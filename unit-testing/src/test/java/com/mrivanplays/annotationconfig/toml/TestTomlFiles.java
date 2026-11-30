@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A TOML file with the values TOML writes in a form of its own reads back. */
+/// A TOML file with the values TOML writes in a form of its own reads back.
 class TestTomlFiles {
 
   @Test

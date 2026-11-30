@@ -35,12 +35,10 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A class, which stores read from config values or serialized values in a developer friendly way.
- *
- * @since 2.0.0
- * @author Ivan Pekov
- */
+/// A class, which stores read from config values or serialized values in a developer friendly way.
+///
+/// @since 2.0.0
+/// @author Ivan Pekov
 @SuppressWarnings("unchecked")
 @NullMarked
 public final class DataObject {
@@ -55,10 +53,8 @@ public final class DataObject {
   // first use (see entries()). Volatile, as that can happen on any thread.
   private volatile @Nullable Map<String, DataObject> serialize;
 
-  /**
-   * Constructs an empty data object: a map without entries, to {@link #put(String, String) put}
-   * values into. It is {@link #isEmpty() empty} and not a {@link #isSingleValue() single value}.
-   */
+  /// Constructs an empty data object: a map without entries, to [`put`][#put(String, String)]
+  /// values into. It is [`empty`][#isEmpty()] and not a [`single value`][#isSingleValue()].
   public DataObject() {
     // it used to hold no map until a value was put, so it was a single value (null) and not empty
     this.serialize = new LinkedHashMap<>();
@@ -67,27 +63,23 @@ public final class DataObject {
     this.immutable = false;
   }
 
-  /**
-   * Constructs a data object, which holds the specified data. If the data is of map type, it gets
-   * converted, so its values are accessible.
-   *
-   * @param data the data which is stored
-   */
+  /// Constructs a data object, which holds the specified data. If the data is of map type, it gets
+  /// converted, so its values are accessible.
+  ///
+  /// @param data the data which is stored
   public DataObject(@Nullable Object data) {
     this(data, false);
   }
 
-  /**
-   * Constructs a data object, which holds the specified data. If the data is of map type, it gets
-   * converted, so its values are accessible.
-   *
-   * <p>If {@code immutable} is {@code true}, the created data object and the data objects it holds
-   * can't be modified. An immutable data object reads a map it holds when it is first accessed,
-   * without copying it first, so the map should not be changed afterwards.
-   *
-   * @param data the data which is stored
-   * @param immutable whether immutable
-   */
+  /// Constructs a data object, which holds the specified data. If the data is of map type, it gets
+  /// converted, so its values are accessible.
+  ///
+  /// If `immutable` is `true`, the created data object and the data objects it holds can't be
+  /// modified. An immutable data object reads a map it holds when it is first accessed, without
+  /// copying it first, so the map should not be changed afterwards.
+  ///
+  /// @param data the data which is stored
+  /// @param immutable whether immutable
   public DataObject(@Nullable Object data, boolean immutable) {
     this.immutable = immutable;
     if (data == null) {
@@ -112,25 +104,21 @@ public final class DataObject {
     this.source = null;
   }
 
-  /**
-   * Constructs a data object, which holds the specified map data.
-   *
-   * @param data the data which is stored
-   */
+  /// Constructs a data object, which holds the specified map data.
+  ///
+  /// @param data the data which is stored
   public DataObject(@Nullable Map<String, Object> data) {
     this(data, false);
   }
 
-  /**
-   * Constructs a data object, which holds the specified map data.
-   *
-   * <p>If {@code immutable} is {@code true}, the created data object and the data objects it holds
-   * can't be modified. An immutable data object reads the map when it is first accessed, without
-   * copying it first, so the map should not be changed afterwards.
-   *
-   * @param data the data which is stored
-   * @param immutable whether immutable
-   */
+  /// Constructs a data object, which holds the specified map data.
+  ///
+  /// If `immutable` is `true`, the created data object and the data objects it holds can't be
+  /// modified. An immutable data object reads the map when it is first accessed, without copying it
+  /// first, so the map should not be changed afterwards.
+  ///
+  /// @param data the data which is stored
+  /// @param immutable whether immutable
   public DataObject(@Nullable Map<String, Object> data, boolean immutable) {
     this.data = null;
     this.immutable = immutable;
@@ -143,29 +131,24 @@ public final class DataObject {
     }
   }
 
-  /**
-   * Creates a new {@link DataObjectBuilder}.
-   *
-   * @return new builder
-   */
+  /// Creates a new [DataObjectBuilder].
+  ///
+  /// @return new builder
   public static DataObjectBuilder builder() {
     return new DataObjectBuilder();
   }
 
-  /** Wraps every value of {@code map}; keys that are not strings are turned into their text. */
+  /// Wraps every value of `map`; keys that are not strings are turned into their text.
   private static Map<String, DataObject> wrap(Map<?, ?> map, boolean immutable) {
     return MapUtils.copyWithStringKeys(map, value -> new DataObject(value, immutable));
   }
 
-  /**
-   * Removes {@code value}, which {@code keyResolver} read for {@code key}, from {@code values}:
-   * from the key {@code key} itself if the resolver reads a dotted key as one key and the value is
-   * stored that way, and otherwise from the sections the parts of the key name. Sections left empty
-   * are removed.
-   *
-   * @throws IllegalArgumentException if the value is in neither place, as for a key resolver that
-   *     stores values another way
-   */
+  /// Removes `value`, which `keyResolver` read for `key`, from `values`: from the key `key` itself
+  /// if the resolver reads a dotted key as one key and the value is stored that way, and otherwise
+  /// from the sections the parts of the key name. Sections left empty are removed.
+  ///
+  /// @throws IllegalArgumentException if the value is in neither place, as for a key resolver that
+  ///   stores values another way
   @SuppressWarnings("unchecked")
   private static void removeRead(
       String key, Object value, Map<String, Object> values, KeyResolver keyResolver) {
@@ -202,7 +185,7 @@ public final class DataObject {
     }
   }
 
-  /** Whether {@code keyResolver} reads {@code key} as one key of the top level. */
+  /// Whether `keyResolver` reads `key` as one key of the top level.
   private static boolean readsWholeKey(String key, KeyResolver keyResolver) {
     if (key.indexOf('.') == -1) {
       return true;
@@ -225,22 +208,18 @@ public final class DataObject {
             + " moved");
   }
 
-  /**
-   * {@code true}, {@code yes} and {@code on}, in any case, are {@code true}; anything else is
-   * {@code false}, as {@code Boolean.parseBoolean} reads it. YAML already reads {@code yes} and
-   * {@code on} as booleans; this lets the other formats read them too.
-   */
+  /// `true`, `yes` and `on`, in any case, are `true`; anything else is `false`, as
+  /// `Boolean.parseBoolean` reads it. YAML already reads `yes` and `on` as booleans; this lets the
+  /// other formats read them too.
   static boolean parseBoolean(String text) {
     return text.equalsIgnoreCase("true")
         || text.equalsIgnoreCase("yes")
         || text.equalsIgnoreCase("on");
   }
 
-  /**
-   * The entries of the map this data object holds, or {@code null} for a single value. An immutable
-   * data object wraps its map here, on first use: the values are wrapped lazily too, so this costs
-   * one map of this level, not a copy of everything below it.
-   */
+  /// The entries of the map this data object holds, or `null` for a single value. An immutable data
+  /// object wraps its map here, on first use: the values are wrapped lazily too, so this costs one
+  /// map of this level, not a copy of everything below it.
   private @Nullable Map<String, DataObject> entries() {
     Map<String, DataObject> entries = this.serialize;
     if (entries == null && this.source != null) {
@@ -251,11 +230,9 @@ public final class DataObject {
     return entries;
   }
 
-  /**
-   * Returns whether this data object is empty.
-   *
-   * @return boolean value
-   */
+  /// Returns whether this data object is empty.
+  ///
+  /// @return boolean value
   public boolean isEmpty() {
     if (isSingleValue()) {
       return false;
@@ -268,30 +245,24 @@ public final class DataObject {
     return source == null || source.isEmpty();
   }
 
-  /**
-   * Returns whether this data object holds a single value and not a map.
-   *
-   * @return boolean value
-   */
+  /// Returns whether this data object holds a single value and not a map.
+  ///
+  /// @return boolean value
   public boolean isSingleValue() {
     return this.serialize == null && this.source == null;
   }
 
-  /**
-   * Returns whether this data object is immutable/unmodifiable.
-   *
-   * @return boolean value
-   */
+  /// Returns whether this data object is immutable/unmodifiable.
+  ///
+  /// @return boolean value
   public boolean isImmutable() {
     return immutable;
   }
 
-  /**
-   * Returns whether the specified key has a value in this data object.
-   *
-   * @param key the key you want to check for a value
-   * @return boolean value
-   */
+  /// Returns whether the specified key has a value in this data object.
+  ///
+  /// @param key the key you want to check for a value
+  /// @return boolean value
   public boolean has(String key) {
     Objects.requireNonNull(key, "key");
     Map<String, DataObject> entries = entries();
@@ -301,13 +272,11 @@ public final class DataObject {
     return entries.containsKey(key);
   }
 
-  /**
-   * Returns the {@link DataObject} value held by the specified key. If there isn't a value, {@code
-   * null} is returned.
-   *
-   * @param key the key for which you want the data
-   * @return data object or null
-   */
+  /// Returns the [DataObject] value held by the specified key. If there isn't a value, `null` is
+  /// returned.
+  ///
+  /// @param key the key for which you want the data
+  /// @return data object or null
   public @Nullable DataObject get(String key) {
     Objects.requireNonNull(key, "key");
     Map<String, DataObject> entries = entries();
@@ -317,81 +286,69 @@ public final class DataObject {
     return entries.get(key);
   }
 
-  /**
-   * Binds the specified value to the specified key.
-   *
-   * @param key the key you want the value to be bound to
-   * @param value the value you want bound
-   */
+  /// Binds the specified value to the specified key.
+  ///
+  /// @param key the key you want the value to be bound to
+  /// @param value the value you want bound
   public void put(String key, String value) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(value, "value");
     mutableEntries("put").put(key, new DataObject(value));
   }
 
-  /**
-   * Binds the specified value to the specified key.
-   *
-   * @param key the key you want the value to be bound to
-   * @param value the value you want bound
-   */
+  /// Binds the specified value to the specified key.
+  ///
+  /// @param key the key you want the value to be bound to
+  /// @param value the value you want bound
   public void put(String key, boolean value) {
     Objects.requireNonNull(key, "key");
     mutableEntries("put").put(key, new DataObject(value));
   }
 
-  /**
-   * Binds the specified value to the specified key.
-   *
-   * @param key the key you want the value to be bound to
-   * @param value the value you want bound
-   */
+  /// Binds the specified value to the specified key.
+  ///
+  /// @param key the key you want the value to be bound to
+  /// @param value the value you want bound
   public void put(String key, Number value) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(value, "value");
     mutableEntries("put").put(key, new DataObject(value));
   }
 
-  /**
-   * Removes the value of the specified key.
-   *
-   * @param key the key you want the value of removed
-   * @return the value removed or null if no value was present
-   */
+  /// Removes the value of the specified key.
+  ///
+  /// @param key the key you want the value of removed
+  /// @return the value removed or null if no value was present
   public @Nullable DataObject remove(String key) {
     Objects.requireNonNull(key, "key");
     return mutableEntries("remove").remove(key);
   }
 
-  /**
-   * Binds the specified {@link DataObject} to the specified key.
-   *
-   * @param key the key you want the value to be bound to
-   * @param object the value you want bound
-   */
+  /// Binds the specified [DataObject] to the specified key.
+  ///
+  /// @param key the key you want the value to be bound to
+  /// @param object the value you want bound
   public void putAll(String key, DataObject object) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(object, "object");
     mutableEntries("putAll").put(key, object);
   }
 
-  /**
-   * Moves the value of the key {@code from} to the key {@code to}, as a migration of a config
-   * renames an option. If {@code to} has a value already, it is kept and the value of {@code from}
-   * is dropped. The moved value comes after the other keys.
-   *
-   * <p>Like {@link #get(String)}, this works on the keys of this data object only: a dotted key
-   * such as {@code server.port} is one key in {@code .properties}, but a key {@code port} in the
-   * data object of the key {@code server} in YAML, JSON and TOML.
-   *
-   * @param from the key whose value to move, not empty
-   * @param to the key to move the value to, not empty
-   * @return whether {@code from} had a value
-   * @throws UnsupportedOperationException if this data object is immutable
-   * @throws IllegalArgumentException if {@code from} or {@code to} is empty, checked first, or if
-   *     this data object holds a single value
-   * @since 3.1.0
-   */
+  /// Moves the value of the key `from` to the key `to`, as a migration of a config renames an
+  /// option. If `to` has a value already, it is kept and the value of `from` is dropped. The moved
+  /// value comes after the other keys.
+  ///
+  /// Like [#get(String)], this works on the keys of this data object only: a dotted key such as
+  /// `server.port` is one key in `.properties`, but a key `port` in the data object of the key
+  /// `server` in YAML, JSON and TOML.
+  ///
+  /// @param from the key whose value to move, not empty
+  /// @param to the key to move the value to, not empty
+  /// @return whether `from` had a value
+  /// @throws UnsupportedOperationException if this data object is immutable
+  /// @throws IllegalArgumentException if `from` or `to` is empty, checked first, or if this data
+  ///   object holds a single value
+  /// @since 3.1.0
   public boolean renameKey(String from, String to) {
     Objects.requireNonNull(from, "from");
     Objects.requireNonNull(to, "to");
@@ -412,34 +369,31 @@ public final class DataObject {
     return true;
   }
 
-  /**
-   * Moves the value of the key {@code from} to the key {@code to}, both read and written the way
-   * {@code keyResolver} reads and writes the keys of options, so that a migration of a config can
-   * move an option between sections in any format. Pass the key resolver the values were read with:
-   * in a {@link com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy
-   * MigrationStrategy}, the one it gets. It is {@link KeyResolver#DEFAULT} for {@code .properties},
-   * which keeps {@code server.port} as one key, and {@link
-   * com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver DottedResolver} for YAML and
-   * JSON, which read it as the key {@code port} of the section {@code server}.
-   *
-   * <p>As with {@link #renameKey(String, String)}, if {@code to} has a value already, it is kept
-   * and the value of {@code from} is dropped. A section that the move leaves empty is removed. A
-   * key that holds {@code null} counts as missing, as key resolvers read it the same way, and so
-   * does a key whose section is a value ({@code server: 5} for {@code server.port}).
-   *
-   * <p>The values are copied, moved and wrapped again: data objects got from this one before are no
-   * longer part of it once a value was moved.
-   *
-   * @param from the key whose value to move, not empty
-   * @param to the key to move the value to, not empty
-   * @param keyResolver the key resolver that reads and writes the keys
-   * @return whether {@code from} had a value
-   * @throws UnsupportedOperationException if this data object is immutable
-   * @throws IllegalArgumentException if {@code from} or {@code to} is empty, checked first, if this
-   *     data object holds a single value, or if {@code keyResolver} can't write {@code to}, e.g. as
-   *     a part of it is a value and not a section; nothing is changed then
-   * @since 3.1.0
-   */
+  /// Moves the value of the key `from` to the key `to`, both read and written the way `keyResolver`
+  /// reads and writes the keys of options, so that a migration of a config can move an option
+  /// between sections in any format. Pass the key resolver the values were read with: in a
+  /// [com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy], the one it
+  /// gets. It is [KeyResolver#DEFAULT] for `.properties`, which keeps `server.port` as one key, and
+  /// [com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver] for YAML and JSON, which
+  /// read it as the key `port` of the section `server`.
+  ///
+  /// As with [#renameKey(String, String)], if `to` has a value already, it is kept and the value of
+  /// `from` is dropped. A section that the move leaves empty is removed. A key that holds `null`
+  /// counts as missing, as key resolvers read it the same way, and so does a key whose section is a
+  /// value (`server: 5` for `server.port`).
+  ///
+  /// The values are copied, moved and wrapped again: data objects got from this one before are no
+  /// longer part of it once a value was moved.
+  ///
+  /// @param from the key whose value to move, not empty
+  /// @param to the key to move the value to, not empty
+  /// @param keyResolver the key resolver that reads and writes the keys
+  /// @return whether `from` had a value
+  /// @throws UnsupportedOperationException if this data object is immutable
+  /// @throws IllegalArgumentException if `from` or `to` is empty, checked first, if this data
+  ///   object holds a single value, or if `keyResolver` can't write `to`, e.g. as a part of it is a
+  ///   value and not a section; nothing is changed then
+  /// @since 3.1.0
   public boolean renameDottedKey(String from, String to, KeyResolver keyResolver) {
     Objects.requireNonNull(from, "from");
     Objects.requireNonNull(to, "to");
@@ -475,15 +429,13 @@ public final class DataObject {
     return true;
   }
 
-  /**
-   * Returns this data object as a {@link Map} with key type of {@link String} and a value type of
-   * {@link Object}. Modifying the returned map won't have any impact on this data object.
-   *
-   * <p>Values are returned as they are held, like {@link #getAsObject()} returns them: a {@link
-   * BigDecimal} or {@link BigInteger} is not turned into a {@code double} or {@code int}.
-   *
-   * @return data as base serialization map
-   */
+  /// Returns this data object as a [Map] with key type of [String] and a value type of [Object].
+  /// Modifying the returned map won't have any impact on this data object.
+  ///
+  /// Values are returned as they are held, like [#getAsObject()] returns them: a [BigDecimal] or
+  /// [BigInteger] is not turned into a `double` or `int`.
+  ///
+  /// @return data as base serialization map
   public Map<String, Object> getAsMap() {
     Map<String, DataObject> entries = this.serialize;
     if (entries == null) {
@@ -508,11 +460,9 @@ public final class DataObject {
     return ret;
   }
 
-  /**
-   * The entries of this data object for reading only, without the deep copy of {@link #getAsMap()}:
-   * the values that are maps are the maps themselves, not copies. An empty map for a single value.
-   * Callers must not modify the returned map or the maps in it.
-   */
+  /// The entries of this data object for reading only, without the deep copy of [#getAsMap()]: the
+  /// values that are maps are the maps themselves, not copies. An empty map for a single value.
+  /// Callers must not modify the returned map or the maps in it.
   Map<String, Object> mapView() {
     Map<?, ?> source = this.source;
     if (this.serialize == null && source != null) {
@@ -523,22 +473,18 @@ public final class DataObject {
     return getAsMap();
   }
 
-  /**
-   * Returns the held value by this data object. If it holds a map, the returned value is null.
-   *
-   * @return held object
-   */
+  /// Returns the held value by this data object. If it holds a map, the returned value is null.
+  ///
+  /// @return held object
   public @Nullable Object getAsObject() {
     return data;
   }
 
-  /**
-   * Returns the held value by this data object. If it holds a map, the returned value is null.
-   *
-   * @param serializeBigIntegerAndBigDecimal whether to serialize the value to a primitive if it is
-   *     a {@link BigInteger} or {@link BigDecimal}
-   * @return held object
-   */
+  /// Returns the held value by this data object. If it holds a map, the returned value is null.
+  ///
+  /// @param serializeBigIntegerAndBigDecimal whether to serialize the value to a primitive if it is
+  ///   a [BigInteger] or [BigDecimal]
+  /// @return held object
   public @Nullable Object getAsObject(boolean serializeBigIntegerAndBigDecimal) {
     if (serializeBigIntegerAndBigDecimal) {
       if (data instanceof BigInteger integer) {
@@ -551,15 +497,13 @@ public final class DataObject {
     return data;
   }
 
-  /**
-   * Returns the held value by this data object as the specified {@code type}, if the held data is
-   * of that type. If it holds a map, the returned value is null.
-   *
-   * @param type the type to transform to
-   * @param <T> generic
-   * @return transformed type or null if data is null
-   * @throws IllegalArgumentException if the held data's type is not the specified type
-   */
+  /// Returns the held value by this data object as the specified `type`, if the held data is of
+  /// that type. If it holds a map, the returned value is null.
+  ///
+  /// @param type the type to transform to
+  /// @param <T> generic
+  /// @return transformed type or null if data is null
+  /// @throws IllegalArgumentException if the held data's type is not the specified type
   public <T> @Nullable T getAs(Class<T> type) {
     Object data = this.data;
     if (data == null) {
@@ -572,32 +516,26 @@ public final class DataObject {
     return type.cast(data);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link String}.
-   *
-   * @return held string
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [String].
+  ///
+  /// @return held string
+  /// @see #getAsObject()
   public String getAsString() {
     return String.valueOf(data);
   }
 
-  /**
-   * Returns the held value by this data object as an {@code int}, read as an {@code int} field
-   * reads it: a decimal, such as a {@code 1.0} read by YAML, is cut at its decimal point.
-   *
-   * @return held int
-   * @throws NumberFormatException if the held value is no number
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as an `int`, read as an `int` field reads it: a
+  /// decimal, such as a `1.0` read by YAML, is cut at its decimal point.
+  ///
+  /// @return held int
+  /// @throws NumberFormatException if the held value is no number
+  /// @see #getAsObject()
   public int getAsInt() {
     return (Integer) number(int.class);
   }
 
-  /**
-   * The held value as a field of {@code type} reads it. The getters used to parse its text, so a
-   * {@code 1.0} that a field read as {@code 1} failed in {@link #getAsInt()}.
-   */
+  /// The held value as a field of `type` reads it. The getters used to parse its text, so a `1.0`
+  /// that a field read as `1` failed in [#getAsInt()].
   private Object number(Class<?> type) {
     Object data = this.data;
     Object number = data == null ? null : DefaultSerializer.readScalar(data, type);
@@ -607,14 +545,11 @@ public final class DataObject {
     return number;
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Boolean}. {@code true}, {@code yes} and
-   * {@code on} are {@code true}, in any case, as YAML 1.1 reads them; anything else is {@code
-   * false}.
-   *
-   * @return held boolean
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Boolean]. `true`, `yes` and `on` are `true`,
+  /// in any case, as YAML 1.1 reads them; anything else is `false`.
+  ///
+  /// @return held boolean
+  /// @see #getAsObject()
   public boolean getAsBoolean() {
     if (data instanceof Boolean bool) {
       return bool;
@@ -622,26 +557,22 @@ public final class DataObject {
     return parseBoolean(getAsString());
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Byte}, read as a {@code byte} field
-   * reads it: a decimal is cut at its decimal point.
-   *
-   * @return held byte
-   * @throws NumberFormatException if the held value is no number or out of range
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Byte], read as a `byte` field reads it: a
+  /// decimal is cut at its decimal point.
+  ///
+  /// @return held byte
+  /// @throws NumberFormatException if the held value is no number or out of range
+  /// @see #getAsObject()
   public byte getAsByte() {
     return (Byte) number(byte.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@code char}: a {@link Character} as it is, and
-   * a one character string, which is how text formats store characters, as its character.
-   *
-   * @return held char
-   * @throws IllegalArgumentException if the held value is neither
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a `char`: a [Character] as it is, and a one
+  /// character string, which is how text formats store characters, as its character.
+  ///
+  /// @return held char
+  /// @throws IllegalArgumentException if the held value is neither
+  /// @see #getAsObject()
   public char getAsChar() {
     if (data instanceof Character character) {
       return character;
@@ -653,60 +584,48 @@ public final class DataObject {
     return text.charAt(0);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Double}, read as a {@code double} field
-   * reads it.
-   *
-   * @return held double
-   * @throws NumberFormatException if the held value is no number
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Double], read as a `double` field reads it.
+  ///
+  /// @return held double
+  /// @throws NumberFormatException if the held value is no number
+  /// @see #getAsObject()
   public double getAsDouble() {
     return (Double) number(double.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Float}, read as a {@code float} field
-   * reads it.
-   *
-   * @return held float
-   * @throws NumberFormatException if the held value is no number
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Float], read as a `float` field reads it.
+  ///
+  /// @return held float
+  /// @throws NumberFormatException if the held value is no number
+  /// @see #getAsObject()
   public float getAsFloat() {
     return (Float) number(float.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Long}, read as a {@code long} field
-   * reads it: a decimal is cut at its decimal point.
-   *
-   * @return held long
-   * @throws NumberFormatException if the held value is no number or out of range
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Long], read as a `long` field reads it: a
+  /// decimal is cut at its decimal point.
+  ///
+  /// @return held long
+  /// @throws NumberFormatException if the held value is no number or out of range
+  /// @see #getAsObject()
   public long getAsLong() {
     return (Long) number(long.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link Short}, read as a {@code short} field
-   * reads it: a decimal is cut at its decimal point.
-   *
-   * @return held short
-   * @throws NumberFormatException if the held value is no number or out of range
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [Short], read as a `short` field reads it: a
+  /// decimal is cut at its decimal point.
+  ///
+  /// @return held short
+  /// @throws NumberFormatException if the held value is no number or out of range
+  /// @see #getAsObject()
   public short getAsShort() {
     return (Short) number(short.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link BigDecimal}.
-   *
-   * @return held big decimal
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [BigDecimal].
+  ///
+  /// @return held big decimal
+  /// @see #getAsObject()
   public BigDecimal getAsBigDecimal() {
     if (data instanceof BigDecimal decimal) {
       return decimal;
@@ -714,37 +633,31 @@ public final class DataObject {
     return new BigDecimal(getAsString());
   }
 
-  /**
-   * Returns the held value by this data object as a {@link BigInteger}, read as a {@code
-   * BigInteger} field reads it: a decimal is cut at its decimal point.
-   *
-   * @return held big integer
-   * @throws NumberFormatException if the held value is no number
-   * @see #getAsObject()
-   */
+  /// Returns the held value by this data object as a [BigInteger], read as a `BigInteger` field
+  /// reads it: a decimal is cut at its decimal point.
+  ///
+  /// @return held big integer
+  /// @throws NumberFormatException if the held value is no number
+  /// @see #getAsObject()
   public BigInteger getAsBigInteger() {
     return (BigInteger) number(BigInteger.class);
   }
 
-  /**
-   * Returns the held value by this data object as a {@link List} of {@link Object}. If the held
-   * value isn't a list, this method will return null.
-   *
-   * @return list or null
-   */
+  /// Returns the held value by this data object as a [List] of [Object]. If the held value isn't a
+  /// list, this method will return null.
+  ///
+  /// @return list or null
   public @Nullable List<@Nullable Object> getAsList() {
     return data instanceof List<?> list ? (List<@Nullable Object>) list : null;
   }
 
-  /**
-   * Returns the held value by this data object as a {@link List} of the specified class type. If
-   * the held value isn't a list, this method will return null. Any values which aren't instances of
-   * the specified value class, {@code null} included, are skipped.
-   *
-   * @param valueClass the value class you want the list entries to be cast to
-   * @param <T> type needed
-   * @return list or null
-   */
+  /// Returns the held value by this data object as a [List] of the specified class type. If the
+  /// held value isn't a list, this method will return null. Any values which aren't instances of
+  /// the specified value class, `null` included, are skipped.
+  ///
+  /// @param valueClass the value class you want the list entries to be cast to
+  /// @param <T> type needed
+  /// @return list or null
   public <T> @Nullable List<T> getList(Class<T> valueClass) {
     List<@Nullable Object> base = getAsList();
     if (base == null) {
@@ -790,12 +703,10 @@ public final class DataObject {
     return result;
   }
 
-  /**
-   * The entries to change, created for an empty data object.
-   *
-   * @throws UnsupportedOperationException if this data object is immutable
-   * @throws IllegalArgumentException if it holds a single value
-   */
+  /// The entries to change, created for an empty data object.
+  ///
+  /// @throws UnsupportedOperationException if this data object is immutable
+  /// @throws IllegalArgumentException if it holds a single value
   private Map<String, DataObject> mutableEntries(String action) {
     if (immutable) {
       throw new UnsupportedOperationException("Cannot " + action + " in an immutable DataObject");

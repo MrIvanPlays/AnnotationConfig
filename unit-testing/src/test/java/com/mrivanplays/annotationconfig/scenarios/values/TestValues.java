@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Values of every type a field can have, in every format: numbers, text, booleans and enums. */
+/// Values of every type a field can have, in every format: numbers, text, booleans and enums.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestValues extends Scenario {

@@ -26,30 +26,26 @@ import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A {@link FieldTypeSerializer} that (de)serializes a value from the value alone, without the
- * {@link SerializationContext} and the {@link AnnotationAccessor}. Implement {@link
- * #deserializeSimple(DataObject)} and {@link #serializeSimple(Object)}; {@link
- * #deserialize(DataObject, SerializationContext, AnnotationAccessor)} and {@link #serialize(Object,
- * SerializationContext, AnnotationAccessor)} call them.
- *
- * @param <T> type for which this serializer is being registered.
- * @author Ivan Pekov
- * @since 3.1.1
- */
+/// A [FieldTypeSerializer] that (de)serializes a value from the value alone, without the
+/// [SerializationContext] and the [AnnotationAccessor]. Implement [#deserializeSimple(DataObject)]
+/// and [#serializeSimple(Object)]; [#deserialize(DataObject, SerializationContext,
+/// AnnotationAccessor)] and [#serialize(Object, SerializationContext, AnnotationAccessor)] call
+/// them.
+///
+/// @param <T> type for which this serializer is being registered.
+/// @author Ivan Pekov
+/// @since 3.1.1
 @NullMarked
 public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T> {
 
-  /**
-   * Creates a new {@link ContextFreeFieldTypeSerializer} from 2 {@link Function functions}.
-   *
-   * @param deserialize deserialize method (see {@link
-   *     ContextFreeFieldTypeSerializer#deserializeSimple(DataObject)})
-   * @param serialize serialize method (see {@link
-   *     ContextFreeFieldTypeSerializer#serializeSimple(Object)}
-   * @param <T> type of which this serializer is being registered.
-   * @return new context free field type serializer
-   */
+  /// Creates a new [ContextFreeFieldTypeSerializer] from 2 [`functions`][Function].
+  ///
+  /// @param deserialize deserialize method (see
+  ///   [ContextFreeFieldTypeSerializer#deserializeSimple(DataObject)])
+  /// @param serialize serialize method (see
+  ///   [ContextFreeFieldTypeSerializer#serializeSimple(Object)]
+  /// @param <T> type of which this serializer is being registered.
+  /// @return new context free field type serializer
   static <T> ContextFreeFieldTypeSerializer<T> functional(
       Function<DataObject, @Nullable T> deserialize, Function<T, DataObject> serialize) {
     return new ContextFreeFieldTypeSerializer<T>() {
@@ -65,52 +61,43 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     };
   }
 
-  /**
-   * Deserializes the provided data.
-   *
-   * @param data the data we received from the config, never {@code null}
-   * @return the deserialized value, or {@code null} for no value
-   * @since 3.1.1
-   */
+  /// Deserializes the provided data.
+  ///
+  /// @param data the data we received from the config, never `null`
+  /// @return the deserialized value, or `null` for no value
+  /// @since 3.1.1
   @Nullable T deserializeSimple(DataObject data);
 
-  /**
-   * Returns {@link #deserializeSimple(DataObject)} as a {@link Function}.
-   *
-   * @return function of deserialize method
-   */
+  /// Returns [#deserializeSimple(DataObject)] as a [Function].
+  ///
+  /// @return function of deserialize method
   default Function<DataObject, @Nullable T> deserializeSimpleAsFunction() {
     return this::deserializeSimple;
   }
 
-  /**
-   * Serializes the provided value.
-   *
-   * @param value the value to serialize
-   * @return a serialized object which is useful for dumping into a configuration file, never {@code
-   *     null}
-   * @since 3.1.1
-   */
+  /// Serializes the provided value.
+  ///
+  /// @param value the value to serialize
+  /// @return a serialized object which is useful for dumping into a configuration file, never
+  ///   `null`
+  ///
+  /// @since 3.1.1
   DataObject serializeSimple(T value);
 
-  /**
-   * Returns {@link #serializeSimple(Object)} as a {@link Function}.
-   *
-   * @return function of serialize method
-   */
+  /// Returns [#serializeSimple(Object)] as a [Function].
+  ///
+  /// @return function of serialize method
   default Function<T, DataObject> serializeSimpleAsFunction() {
     return this::serializeSimple;
   }
 
-  /**
-   * Calls {@link #deserializeSimple(DataObject)} with the data, ignoring the context and the
-   * annotations.
-   *
-   * @param data the data we received from the config
-   * @param context serialization context, not used
-   * @param annotations annotations of the object bound to the deserialized data, not used
-   * @return what {@link #deserializeSimple(DataObject)} returns
-   */
+  /// Calls [#deserializeSimple(DataObject)] with the data, ignoring the context and the
+  /// annotations.
+  ///
+  /// @param data the data we received from the config
+  /// @param context serialization context, not used
+  /// @param annotations annotations of the object bound to the deserialized data, not used
+  /// @return what [#deserializeSimple(DataObject)] returns
   @Override
   default @Nullable T deserialize(
       DataObject data,
@@ -119,15 +106,12 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     return this.deserializeSimple(data);
   }
 
-  /**
-   * Calls {@link #serializeSimple(Object)} with the value, ignoring the context and the
-   * annotations.
-   *
-   * @param value the value to serialize
-   * @param context serialization context, not used
-   * @param annotations annotations of the object bound to the serialized data, not used
-   * @return what {@link #serializeSimple(Object)} returns
-   */
+  /// Calls [#serializeSimple(Object)] with the value, ignoring the context and the annotations.
+  ///
+  /// @param value the value to serialize
+  /// @param context serialization context, not used
+  /// @param annotations annotations of the object bound to the serialized data, not used
+  /// @return what [#serializeSimple(Object)] returns
   @Override
   default DataObject serialize(
       T value,
@@ -136,11 +120,9 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     return this.serializeSimple(value);
   }
 
-  /**
-   * Returns {@code true}: this serializer doesn't use the context or the annotations.
-   *
-   * @return {@code true}
-   */
+  /// Returns `true`: this serializer doesn't use the context or the annotations.
+  ///
+  /// @return `true`
   @Override
   default boolean isContextFree() {
     return true;

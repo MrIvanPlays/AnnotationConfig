@@ -32,7 +32,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** Keys and values are escaped so that java.util.Properties reads back exactly what was written. */
+/// Keys and values are escaped so that java.util.Properties reads back exactly what was written.
 class TestPropertiesEscaping {
 
   private static String dump() {

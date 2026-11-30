@@ -116,7 +116,7 @@ class TestCustomAnnotationRegistry {
     Assertions.assertEquals(threads - 1, rejected.get());
   }
 
-  /** An annotation only this test registers validators for. */
+  /// An annotation only this test registers validators for.
   @Retention(RetentionPolicy.RUNTIME)
   @Target(ElementType.FIELD)
   @interface Checked {}

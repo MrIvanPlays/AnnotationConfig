@@ -29,14 +29,12 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * The YAML value writer of 3.0.x. It now writes through {@link YamlHandler}, as {@link
- * YamlConfig#getConfigResolver()} does.
- *
- * @author Ivan Pekov
- * @since 2.1.0
- * @deprecated replaced by {@link YamlHandler}
- */
+/// The YAML value writer of 3.0.x. It now writes through [YamlHandler], as
+/// [YamlConfig#getConfigResolver()] does.
+///
+/// @author Ivan Pekov
+/// @since 2.1.0
+/// @deprecated replaced by [YamlHandler]
 @Deprecated(since = "3.1.0")
 @NullMarked
 public final class YamlValueWriter implements ValueWriter {

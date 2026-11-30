@@ -52,24 +52,21 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Assertions;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- * A config format, as the shared scenarios see it: its resolver, what it supports, and the text of
- * each scenario in that format.
- *
- * <p>The scenario classes are {@code @ParameterizedClass}es that run once per format having the
- * features they need: their {@code @MethodSource} is one of the static methods here, such as {@link
- * #withSections()}. A new format is a constant here, with its features, and the texts of the
- * scenarios it runs.
- *
- * <p>The texts of a topic in one format are the resource {@code scenarios/<topic>.<extension>}: the
- * inputs its scenarios load and the exact outputs they expect from {@code dump}. Each text is a
- * section that starts with a line {@code # --- <name>} ({@code // --- <name>} in JSON and JSON5)
- * and ends with a blank line, which is not part of the text. JSON5 reads JSON, so a JSON5 scenario
- * without a section in {@code .json5} uses the {@code .json} one; outputs differ, so each has its
- * own. Run the tests with {@code -Dscenarios.record=<directory>} to write the outputs to that
- * directory instead of comparing them: each file there is the resource with the recorded outputs
- * replaced or added. Review them there, then copy them to the resources.
- */
+/// A config format, as the shared scenarios see it: its resolver, what it supports, and the text of
+/// each scenario in that format.
+///
+/// The scenario classes are `@ParameterizedClass`es that run once per format having the features
+/// they need: their `@MethodSource` is one of the static methods here, such as [#withSections()]. A
+/// new format is a constant here, with its features, and the texts of the scenarios it runs.
+///
+/// The texts of a topic in one format are the resource `scenarios/<topic>.<extension>`: the inputs
+/// its scenarios load and the exact outputs they expect from `dump`. Each text is a section that
+/// starts with a line `# --- <name>` (`// --- <name>` in JSON and JSON5) and ends with a blank
+/// line, which is not part of the text. JSON5 reads JSON, so a JSON5 scenario without a section in
+/// `.json5` uses the `.json` one; outputs differ, so each has its own. Run the tests with
+/// `-Dscenarios.record=<directory>` to write the outputs to that directory instead of comparing
+/// them: each file there is the resource with the recorded outputs replaced or added. Review them
+/// there, then copy them to the resources.
 public enum Format {
   PROPERTIES(
       "properties",
@@ -114,10 +111,10 @@ public enum Format {
       Feature.COMMENTS,
       Feature.SPECIAL_FLOATS);
 
-  /** The sections of each resource read so far, by {@code <topic>.<extension>}. */
+  /// The sections of each resource read so far, by `<topic>.<extension>`.
   private static final Map<String, Map<String, String>> SECTIONS = new ConcurrentHashMap<>();
 
-  /** The sections of each file recorded so far, by {@code <topic>.<extension>}. */
+  /// The sections of each file recorded so far, by `<topic>.<extension>`.
   private static final Map<String, Map<String, String>> RECORDED = new LinkedHashMap<>();
 
   private final String extension;
@@ -132,47 +129,47 @@ public enum Format {
     this.features = features.length == 0 ? Set.of() : EnumSet.copyOf(Arrays.asList(features));
   }
 
-  /** The formats having every one of {@code features}. */
+  /// The formats having every one of `features`.
   public static Stream<Format> having(Feature... features) {
     return Arrays.stream(values()).filter(format -> format.has(features));
   }
 
-  /** Every format; a {@code @MethodSource} of the scenarios. */
+  /// Every format; a `@MethodSource` of the scenarios.
   public static Stream<Format> all() {
     return having();
   }
 
-  /** The formats with sections; a {@code @MethodSource} of the scenarios. */
+  /// The formats with sections; a `@MethodSource` of the scenarios.
   public static Stream<Format> withSections() {
     return having(Feature.SECTIONS);
   }
 
-  /** The formats with sections and comments; a {@code @MethodSource} of the scenarios. */
+  /// The formats with sections and comments; a `@MethodSource` of the scenarios.
   public static Stream<Format> withCommentedSections() {
     return having(Feature.SECTIONS, Feature.COMMENTS);
   }
 
-  /** The formats with sections that can write null; a {@code @MethodSource} of the scenarios. */
+  /// The formats with sections that can write null; a `@MethodSource` of the scenarios.
   public static Stream<Format> withNulls() {
     return having(Feature.SECTIONS, Feature.NULLS);
   }
 
-  /** The formats with sections and big integers; a {@code @MethodSource} of the scenarios. */
+  /// The formats with sections and big integers; a `@MethodSource` of the scenarios.
   public static Stream<Format> withBigIntegers() {
     return having(Feature.SECTIONS, Feature.BIG_INTEGERS);
   }
 
-  /** The formats that write NaN and the infinities; a {@code @MethodSource} of the scenarios. */
+  /// The formats that write NaN and the infinities; a `@MethodSource` of the scenarios.
   public static Stream<Format> withSpecialFloats() {
     return having(Feature.SPECIAL_FLOATS);
   }
 
-  /** The line that starts a section, followed by its name, in a file with {@code extension}. */
+  /// The line that starts a section, followed by its name, in a file with `extension`.
   private static String marker(String extension) {
     return extension.startsWith("json") ? "// --- " : "# --- ";
   }
 
-  /** The sections of resource {@code scenarios/<topic>.<extension>} by name; empty if none. */
+  /// The sections of resource `scenarios/<topic>.<extension>` by name; empty if none.
   private static Map<String, String> sections(String topic, String extension) {
     return SECTIONS.computeIfAbsent(
         topic + "." + extension,
@@ -189,10 +186,8 @@ public enum Format {
         });
   }
 
-  /**
-   * Splits {@code text} into its sections. Each starts with a line of {@code marker} and its name,
-   * and ends with the blank line that separates it from the next one, which is not part of it.
-   */
+  /// Splits `text` into its sections. Each starts with a line of `marker` and its name, and ends
+  /// with the blank line that separates it from the next one, which is not part of it.
   static Map<String, String> parseSections(String path, String text, String marker) {
     Map<String, String> sections = new LinkedHashMap<>();
     String name = null;
@@ -230,7 +225,7 @@ public enum Format {
     }
   }
 
-  /** {@code sections} as the text of a resource, the reverse of {@link #parseSections}. */
+  /// `sections` as the text of a resource, the reverse of [#parseSections].
   static String joinSections(Map<String, String> sections, String marker) {
     StringBuilder text = new StringBuilder();
     sections.forEach((name, section) ->
@@ -238,11 +233,8 @@ public enum Format {
     return text.toString();
   }
 
-  /**
-   * Writes {@code directory/<topic>.<extension>}: the resource with the section {@code name} set to
-   * {@code actual}, and every section recorded before in this run. Review it there, then copy it to
-   * the resources.
-   */
+  /// Writes `directory/<topic>.<extension>`: the resource with the section `name` set to `actual`,
+  /// and every section recorded before in this run. Review it there, then copy it to the resources.
   private static synchronized void record(
       Path directory, String topic, String extension, String name, String actual) {
     String file = topic + "." + extension;
@@ -257,7 +249,7 @@ public enum Format {
     }
   }
 
-  /** Whether the format has every one of {@code features}. */
+  /// Whether the format has every one of `features`.
   public boolean has(Feature... features) {
     for (Feature feature : features) {
       if (!this.features.contains(feature)) {
@@ -267,7 +259,7 @@ public enum Format {
     return true;
   }
 
-  /** The shared resolver of the format. */
+  /// The shared resolver of the format.
   public ConfigResolver resolver() {
     return switch (this) {
       case PROPERTIES -> PropertyConfig.getConfigResolver();
@@ -278,22 +270,22 @@ public enum Format {
     };
   }
 
-  /** The file extension of the format, without the dot. */
+  /// The file extension of the format, without the dot.
   public String extension() {
     return this.extension;
   }
 
-  /** The class whose static method {@link #resolverGetter()} returns the shared resolver. */
+  /// The class whose static method [#resolverGetter()] returns the shared resolver.
   public Class<?> entryPoint() {
     return this.entryPoint;
   }
 
-  /** The name of the static method of {@link #entryPoint()} that returns the shared resolver. */
+  /// The name of the static method of [#entryPoint()] that returns the shared resolver.
   public String resolverGetter() {
     return this.resolverGetter;
   }
 
-  /** The writer of the format, which takes the comments by path; formats with comments only. */
+  /// The writer of the format, which takes the comments by path; formats with comments only.
   public ValueWriter commentingWriter() {
     return switch (this) {
       case YAML -> new YamlHandler();
@@ -303,7 +295,7 @@ public enum Format {
     };
   }
 
-  /** Parses {@code text} with the format's library, not with AnnotationConfig. */
+  /// Parses `text` with the format's library, not with AnnotationConfig.
   public Map<?, ?> parse(String text) {
     return switch (this) {
       case YAML -> new Yaml().load(text);
@@ -324,12 +316,10 @@ public enum Format {
     };
   }
 
-  /**
-   * The text of scenario {@code name} of {@code topic} in this format: its section of the resource
-   * {@code scenarios/<topic>.<extension>}.
-   *
-   * @throws AssertionError if the format has no text for it
-   */
+  /// The text of scenario `name` of `topic` in this format: its section of the resource
+  /// `scenarios/<topic>.<extension>`.
+  ///
+  /// @throws AssertionError if the format has no text for it
   public String text(String topic, String name) {
     String found = sections(topic, this.extension).get(name);
     if (found == null && this == JSON5) {
@@ -348,10 +338,8 @@ public enum Format {
     return found;
   }
 
-  /**
-   * Asserts that {@code actual}, the output of a dump, is the text of scenario {@code name}. With
-   * {@code -Dscenarios.record=<directory>}, records it instead: see {@link #record}.
-   */
+  /// Asserts that `actual`, the output of a dump, is the text of scenario `name`. With
+  /// `-Dscenarios.record=<directory>`, records it instead: see [#record].
   public void assertText(String topic, String name, String actual) {
     String recordTo = System.getProperty("scenarios.record");
     if (recordTo != null) {
@@ -365,19 +353,19 @@ public enum Format {
         "section " + name + " of scenarios/" + topic + "." + this.extension);
   }
 
-  /** What a format may or may not support; scenarios run only for the formats with theirs. */
+  /// What a format may or may not support; scenarios run only for the formats with theirs.
   public enum Feature {
-    /** Nested sections: {@code @ConfigObject}, maps, objects and records. */
+    /// Nested sections: `@ConfigObject`, maps, objects and records.
     SECTIONS,
-    /** Comments are written. */
+    /// Comments are written.
     COMMENTS,
-    /** {@code GENERATE_NEW_OPTIONS} is on by default; TOML keeps it off. */
+    /// `GENERATE_NEW_OPTIONS` is on by default; TOML keeps it off.
     GENERATES_NEW_OPTIONS,
-    /** {@code null} can be written, e.g. as an element of an array. */
+    /// `null` can be written, e.g. as an element of an array.
     NULLS,
-    /** Integers beyond 64 bits are written as numbers, not as strings. */
+    /// Integers beyond 64 bits are written as numbers, not as strings.
     BIG_INTEGERS,
-    /** NaN and the infinities are written as numbers. */
+    /// NaN and the infinities are written as numbers.
     SPECIAL_FLOATS
   }
 }

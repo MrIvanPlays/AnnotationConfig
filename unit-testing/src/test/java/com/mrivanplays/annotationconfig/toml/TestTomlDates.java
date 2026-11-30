@@ -41,10 +41,8 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * TOML date-times: written natively when the settings hold {@code MAPPER_KEY}, as the TOML resolver
- * does, and as strings in the other formats.
- */
+/// TOML date-times: written natively when the settings hold `MAPPER_KEY`, as the TOML resolver
+/// does, and as strings in the other formats.
 class TestTomlDates {
 
   @Test

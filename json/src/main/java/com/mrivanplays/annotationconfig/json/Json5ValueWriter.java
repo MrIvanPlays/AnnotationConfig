@@ -38,33 +38,28 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Writes values as JSON5 (<a href="https://spec.json5.org">spec.json5.org</a>), which unlike JSON
- * supports comments.
- *
- * <p>How values are written:
- *
- * <ul>
- *   <li>The comments of an option are written as {@code //} line comments above its key, also for
- *       options inside config objects. Comments of keys inside arrays are not written.
- *   <li>Keys that are identifiers ({@code [A-Za-z_$][A-Za-z0-9_$]*}) are written unquoted, any
- *       other key in double quotes.
- *   <li>Strings are double-quoted. {@code @Multiline} strings are written on one line with {@code
- *       \n} escapes, not split with JSON5's line continuations (a backslash before a line break):
- *       JSON5 drops the line break, but Gson keeps it in the value, so such a string would not read
- *       back the same.
- *   <li>Infinity and NaN are written as {@code Infinity}, {@code -Infinity} and {@code NaN}.
- *   <li>The layout is the one of pretty printed JSON (two spaces per level, one array element per
- *       line), without trailing commas. A {@code null} entry of an object is left out, a {@code
- *       null} array element is written as {@code null}.
- * </ul>
- *
- * <p>The output uses only those JSON5 extensions of JSON, so a lenient JSON reader such as Gson's
- * reads it.
- *
- * @author claude, Ivan Pekov
- * @since 3.1.0
- */
+/// Writes values as JSON5 ([spec.json5.org](https://spec.json5.org)), which unlike JSON supports
+/// comments.
+///
+/// How values are written:
+///
+/// - The comments of an option are written as `//` line comments above its key, also for options
+///   inside config objects. Comments of keys inside arrays are not written.
+/// - Keys that are identifiers (`[A-Za-z_$][A-Za-z0-9_$]*`) are written unquoted, any other key in
+///   double quotes.
+/// - Strings are double-quoted. `@Multiline` strings are written on one line with `\n` escapes,
+///   not split with JSON5's line continuations (a backslash before a line break): JSON5 drops the
+///   line break, but Gson keeps it in the value, so such a string would not read back the same.
+/// - Infinity and NaN are written as `Infinity`, `-Infinity` and `NaN`.
+/// - The layout is the one of pretty printed JSON (two spaces per level, one array element per
+///   line), without trailing commas. A `null` entry of an object is left out, a `null` array
+///   element is written as `null`.
+///
+/// The output uses only those JSON5 extensions of JSON, so a lenient JSON reader such as Gson's
+/// reads it.
+///
+/// @author claude, Ivan Pekov
+/// @since 3.1.0
 @NullMarked
 public final class Json5ValueWriter implements ValueWriter {
 
@@ -214,7 +209,7 @@ public final class Json5ValueWriter implements ValueWriter {
     }
   }
 
-  /** ECMAScript identifier names, limited to ASCII. */
+  /// ECMAScript identifier names, limited to ASCII.
   private static boolean isIdentifier(String key) {
     if (key.isEmpty()) {
       return false;
@@ -262,7 +257,7 @@ public final class Json5ValueWriter implements ValueWriter {
     out.repeat(INDENT, depth);
   }
 
-  /** As in JSON: a {@code "$schema"} key. */
+  /// As in JSON: a `"$schema"` key.
   @Override
   public boolean writesSchemaKey() {
     return true;
@@ -283,13 +278,11 @@ public final class Json5ValueWriter implements ValueWriter {
     writer.append(out);
   }
 
-  /**
-   * The comments to write.
-   *
-   * @param byPath the comments of each option, under its dotted path
-   * @param sections the dotted paths of the objects that hold a commented option, at any depth:
-   *     {@code a} and {@code a.b} for {@code a.b.c}. Inside other objects no paths are built.
-   */
+  /// The comments to write.
+  ///
+  /// @param byPath the comments of each option, under its dotted path
+  /// @param sections the dotted paths of the objects that hold a commented option, at any depth:
+  ///   `a` and `a.b` for `a.b.c`. Inside other objects no paths are built.
   private record Comments(Map<String, List<String>> byPath, Set<String> sections) {
 
     Comments(Map<String, List<String>> byPath) {

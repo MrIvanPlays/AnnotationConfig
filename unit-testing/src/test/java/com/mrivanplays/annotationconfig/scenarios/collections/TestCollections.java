@@ -53,7 +53,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Arrays, lists and lists of objects and maps, in every format with sections. */
+/// Arrays, lists and lists of objects and maps, in every format with sections.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestCollections extends Scenario {
@@ -65,7 +65,7 @@ class TestCollections extends Scenario {
     super(format, "collections");
   }
 
-  /** Runs {@code test}, with the serializer of {@link SingleField} registered if requested. */
+  /// Runs `test`, with the serializer of [SingleField] registered if requested.
   private static void withSerializer(boolean register, Runnable test) {
     SerializerRegistry registry = SerializerRegistry.INSTANCE;
     if (register) {
@@ -446,7 +446,7 @@ class TestCollections extends Scenario {
     }
   }
 
-  /** A map holding a list of maps, whose values are a list in one entry and a map in the other. */
+  /// A map holding a list of maps, whose values are a list in one entry and a map in the other.
   static class MapOfLists {
 
     public Map<String, List<Map<String, Object>>> values = Map.of("entries", entries());

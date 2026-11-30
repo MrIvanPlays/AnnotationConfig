@@ -36,12 +36,10 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * A utility class with utilities about AnnotationConfig's default annotations.
- *
- * @author Ivan Pekov
- * @since 2.1.0
- */
+/// A utility class with utilities about AnnotationConfig's default annotations.
+///
+/// @author Ivan Pekov
+/// @since 2.1.0
 @NullMarked
 public final class AnnotationUtils {
 
@@ -49,12 +47,10 @@ public final class AnnotationUtils {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Returns the key of the specified {@link Field}.
-   *
-   * @param field the field you want the key of
-   * @return the key, always a non-null value
-   */
+  /// Returns the key of the specified [Field].
+  ///
+  /// @param field the field you want the key of
+  /// @return the key, always a non-null value
   public static String getKey(Field field) {
     Objects.requireNonNull(field, "field");
     Key anno = field.getDeclaredAnnotation(Key.class);
@@ -64,75 +60,62 @@ public final class AnnotationUtils {
     return field.getName();
   }
 
-  /**
-   * Returns whether the specified {@link Field} is ignored upon generation.
-   *
-   * @param field the field you want to check if ignored
-   * @return true or false
-   */
+  /// Returns whether the specified [Field] is ignored upon generation.
+  ///
+  /// @param field the field you want to check if ignored
+  /// @return true or false
   public static boolean isIgnored(Field field) {
     Objects.requireNonNull(field, "field");
     return field.isAnnotationPresent(Ignore.class);
   }
 
-  /**
-   * Returns whether the specified {@link Field} is a config object.
-   *
-   * @param field the field you want to check if config object
-   * @return true or false
-   */
+  /// Returns whether the specified [Field] is a config object.
+  ///
+  /// @param field the field you want to check if config object
+  /// @return true or false
   public static boolean isConfigObject(Field field) {
     Objects.requireNonNull(field, "field");
     return field.isAnnotationPresent(ConfigObject.class);
   }
 
-  /**
-   * Returns whether the specified {@link Field} is an accessor of the raw config.
-   *
-   * <p>The raw config in the terminology of AnnotationConfig is the raw values, read from the
-   * config.
-   *
-   * @param field the field you want to check if raw config
-   * @return true or false
-   */
+  /// Returns whether the specified [Field] is an accessor of the raw config.
+  ///
+  /// The raw config in the terminology of AnnotationConfig is the raw values, read from the config.
+  ///
+  /// @param field the field you want to check if raw config
+  /// @return true or false
   public static boolean isRawConfigAccess(Field field) {
     Objects.requireNonNull(field, "field");
     return field.isAnnotationPresent(RawConfig.class);
   }
 
-  /**
-   * Returns the comments of the specified {@link Field}, and does not apply placeholders.
-   *
-   * @param field the field you want to get the comments of
-   * @return comments, either an empty list or a list with comments
-   * @deprecated use {@link #getComments(AnnotationAccessor)}
-   */
+  /// Returns the comments of the specified [Field], and does not apply placeholders.
+  ///
+  /// @param field the field you want to get the comments of
+  /// @return comments, either an empty list or a list with comments
+  /// @deprecated use [#getComments(AnnotationAccessor)]
   @Deprecated(since = "3.1.0")
   public static List<String> getComments(Field field) {
     Objects.requireNonNull(field, "field");
     return getComments(AnnotationAccessor.createFromField(field), false);
   }
 
-  /**
-   * Returns the comments of the specified {@link AnnotationAccessor annotation accessor}, and does
-   * not apply placeholders.
-   *
-   * @param annotationAccessor the annotation accessor for which the comments to get
-   * @return comments, either an empty list or a list with comments
-   * @since 3.1.0
-   */
+  /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor], and does
+  /// not apply placeholders.
+  ///
+  /// @param annotationAccessor the annotation accessor for which the comments to get
+  /// @return comments, either an empty list or a list with comments
+  /// @since 3.1.0
   public static List<String> getComments(AnnotationAccessor annotationAccessor) {
     return getComments(annotationAccessor, false);
   }
 
-  /**
-   * Returns the comments of the specified {@link AnnotationAccessor annotation accessor}.
-   *
-   * @param annotationAccessor the annotation accessor for which the comments to get
-   * @param applyPlaceholders whether to apply placeholders
-   * @return comments, either an empty list or a list with comments
-   * @since 3.1.0
-   */
+  /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor].
+  ///
+  /// @param annotationAccessor the annotation accessor for which the comments to get
+  /// @param applyPlaceholders whether to apply placeholders
+  /// @return comments, either an empty list or a list with comments
+  /// @since 3.1.0
   public static List<String> getComments(
       AnnotationAccessor annotationAccessor, boolean applyPlaceholders) {
     Objects.requireNonNull(annotationAccessor, "annotationAccessor");

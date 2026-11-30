@@ -35,10 +35,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Numbers in maps and lists of {@code Object}, whose type is what the parser reads, in every format
- * that writes integers beyond 64 bits as numbers; TOML writes them as strings.
- */
+/// Numbers in maps and lists of `Object`, whose type is what the parser reads, in every format that
+/// writes integers beyond 64 bits as numbers; TOML writes them as strings.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_BIG_INTEGERS)
 class TestUntypedNumbers extends Scenario {

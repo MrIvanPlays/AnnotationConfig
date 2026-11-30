@@ -34,10 +34,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A migration of a TOML file of 3.0.x, which wrote dotted keys as one quoted key. The migrations of
- * every format are the {@code migration} scenarios.
- */
+/// A migration of a TOML file of 3.0.x, which wrote dotted keys as one quoted key. The migrations
+/// of every format are the `migration` scenarios.
 class TestTomlMigration {
 
   // the subject is used only here, so no other class sees this strategy

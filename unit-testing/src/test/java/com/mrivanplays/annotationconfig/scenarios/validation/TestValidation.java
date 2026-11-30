@@ -38,12 +38,10 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code @Min}, {@code @Max} and the validators of custom annotations check the values a format
- * reads, in every format: each parser hands them on as a type of its own. The comparison rules are
- * covered by {@code core.internal.TestMinMaxValidator}, and checks of values that don't come from a
- * file by {@code core.TestMinMax}.
- */
+/// `@Min`, `@Max` and the validators of custom annotations check the values a format reads, in
+/// every format: each parser hands them on as a type of its own. The comparison rules are covered
+/// by `core.internal.TestMinMaxValidator`, and checks of values that don't come from a file by
+/// `core.TestMinMax`.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 // the formats run in parallel, and DummyAnnotation2Handler counts its calls

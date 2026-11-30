@@ -25,19 +25,17 @@ package com.mrivanplays.annotationconfig.core.utils;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Splits text, such as a comment, into its lines. Useful for a {@link
- * com.mrivanplays.annotationconfig.core.resolver.ValueWriter} that writes a comment marker in front
- * of every line of a comment, as the YAML, JSON5 and TOML writers do.
- *
- * <p>A line break is anything the regex {@code \R} matches: {@code \r\n}, {@code \n}, {@code \r},
- * vertical tab, form feed, next line ({@code U+0085}) and the line and paragraph separators ({@code
- * U+2028}, {@code U+2029}). A writer for a format that knows fewer line breaks, such as {@code
- * .properties}, which only knows {@code \r} and {@code \n}, splits on its own.
- *
- * @author Ivan Pekov
- * @since 3.1.0
- */
+/// Splits text, such as a comment, into its lines. Useful for a
+/// [com.mrivanplays.annotationconfig.core.resolver.ValueWriter] that writes a comment marker in
+/// front of every line of a comment, as the YAML, JSON5 and TOML writers do.
+///
+/// A line break is anything the regex `\R` matches: `\r\n`, `\n`, `\r`, vertical tab, form feed,
+/// next line (`U+0085`) and the line and paragraph separators (`U+2028`, `U+2029`). A writer for a
+/// format that knows fewer line breaks, such as `.properties`, which only knows `\r` and `\n`,
+/// splits on its own.
+///
+/// @author Ivan Pekov
+/// @since 3.1.0
 @NullMarked
 public final class LinesHelper {
 
@@ -47,22 +45,20 @@ public final class LinesHelper {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Splits {@code text} into its lines, at every line break (see {@link LinesHelper}). The line
-   * breaks are not part of the lines, and {@code \r\n} is one line break.
-   *
-   * <p>Empty lines are kept, also at the end: {@code "a\n\nb\n"} gives {@code ["a", "", "b", ""]}.
-   * Text without a line break, as most comments are, gives a one element array of {@code text}
-   * itself, without running a regex. An empty {@code text} gives {@code [""]}.
-   *
-   * @param text the text to split
-   * @return the lines of {@code text}, in a new array that the caller may modify
-   */
+  /// Splits `text` into its lines, at every line break (see [LinesHelper]). The line breaks are not
+  /// part of the lines, and `\r\n` is one line break.
+  ///
+  /// Empty lines are kept, also at the end: `"a\n\nb\n"` gives `["a", "", "b", ""]`. Text
+  /// without a line break, as most comments are, gives a one element array of `text` itself,
+  /// without running a regex. An empty `text` gives `[""]`.
+  ///
+  /// @param text the text to split
+  /// @return the lines of `text`, in a new array that the caller may modify
   public static String[] split(String text) {
     return hasLineBreak(text) ? LINE_BREAK.split(text, -1) : new String[] {text};
   }
 
-  /** Whether {@code text} has a line break as {@code \R} finds one. */
+  /// Whether `text` has a line break as `\R` finds one.
   private static boolean hasLineBreak(String text) {
     for (int i = 0; i < text.length(); i++) {
       char c = text.charAt(i);

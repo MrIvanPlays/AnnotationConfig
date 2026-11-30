@@ -34,29 +34,24 @@ import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Helpers for the maps AnnotationConfig reads and writes, where a value can itself be a map (a
- * section of the config).
- *
- * <p>They cover:
- *
- * <ul>
- *   <li>merging the maps of dotted keys that share their first parts ({@link #populateFirst(Map,
- *       Map)});
- *   <li>copying maps with their keys as text, as values read from a file can have keys that are not
- *       strings, such as numbers in YAML ({@link #copyWithStringKeys(Map, Function)} and the
- *       methods built on it);
- *   <li>copying maps and the maps and lists in them into ones that can't be modified ({@link
- *       #unmodifiableDeepCopy(Map, Function)});
- *   <li>finding the sections that hold a key of a map by dotted path ({@link #parentPaths(Map)}).
- * </ul>
- *
- * <p>They are made for AnnotationConfig's own maps. Each method describes what it does, including
- * its limits, so read it before using it elsewhere.
- *
- * @author Ivan Pekov
- * @since 2.1.0
- */
+/// Helpers for the maps AnnotationConfig reads and writes, where a value can itself be a map (a
+/// section of the config).
+///
+/// They cover:
+///
+/// - merging the maps of dotted keys that share their first parts ([#populateFirst(Map, Map)]);
+/// - copying maps with their keys as text, as values read from a file can have keys that are not
+///   strings, such as numbers in YAML ([#copyWithStringKeys(Map, Function)] and the methods built
+///   on it);
+/// - copying maps and the maps and lists in them into ones that can't be modified (
+///   [#unmodifiableDeepCopy(Map, Function)]);
+/// - finding the sections that hold a key of a map by dotted path ([#parentPaths(Map)]).
+///
+/// They are made for AnnotationConfig's own maps. Each method describes what it does, including its
+/// limits, so read it before using it elsewhere.
+///
+/// @author Ivan Pekov
+/// @since 2.1.0
 @SuppressWarnings("unchecked")
 @NullMarked
 public final class MapUtils {
@@ -65,9 +60,7 @@ public final class MapUtils {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * @deprecated not used by AnnotationConfig anymore
-   */
+  /// @deprecated not used by AnnotationConfig anymore
   @Deprecated(since = "3.1.0", forRemoval = true)
   public static Map<String, Object> getLastCommonMap(
       Map<String, Object> map1, Map<String, Object> map2) {
@@ -83,27 +76,22 @@ public final class MapUtils {
     return ret;
   }
 
-  /**
-   * Merges {@code map2} into {@code map1}, at any depth, changing {@code map1} and the maps in it.
-   * Used to merge the values of dotted keys that share their first parts: {@code server.ip} and
-   * {@code server.port} give {@code {ip=...}} and {@code {port=...}}, merged into one {@code
-   * server} section.
-   *
-   * <p>For every entry of {@code map2}:
-   *
-   * <ul>
-   *   <li>if both maps hold a map under its key, the two maps are merged the same way;
-   *   <li>if {@code map1} doesn't have the key, the entry is put into {@code map1};
-   *   <li>otherwise {@code map1} keeps its value.
-   * </ul>
-   *
-   * <p>So {@code {a={b={c={x=1}}}}} and {@code {a={b={c={y=2}}}}} give {@code {a={b={c={x=1,
-   * y=2}}}}}. {@code map2} is not changed, but the maps it holds are put into {@code map1} as they
-   * are, not copied, so a later merge into {@code map1} can change them.
-   *
-   * @param map1 the map that is merged into
-   * @param map2 the map whose entries are merged into {@code map1}
-   */
+  /// Merges `map2` into `map1`, at any depth, changing `map1` and the maps in it. Used to merge the
+  /// values of dotted keys that share their first parts: `server.ip` and `server.port` give
+  /// `{ip=...}` and `{port=...}`, merged into one `server` section.
+  ///
+  /// For every entry of `map2`:
+  ///
+  /// - if both maps hold a map under its key, the two maps are merged the same way;
+  /// - if `map1` doesn't have the key, the entry is put into `map1`;
+  /// - otherwise `map1` keeps its value.
+  ///
+  /// So `{a={b={c={x=1}}}}` and `{a={b={c={y=2}}}}` give `{a={b={c={x=1, y=2}}}}`. `map2` is not
+  /// changed, but the maps it holds are put into `map1` as they are, not copied, so a later merge
+  /// into `map1` can change them.
+  ///
+  /// @param map1 the map that is merged into
+  /// @param map2 the map whose entries are merged into `map1`
   public static void populateFirst(Map<String, Object> map1, Map<String, Object> map2) {
     for (Map.Entry<String, Object> entry : map2.entrySet()) {
       String key = entry.getKey();
@@ -117,16 +105,14 @@ public final class MapUtils {
     }
   }
 
-  /**
-   * Copies {@code map} into a new map in its iteration order, with each key turned into its text
-   * ({@code String.valueOf}) and each value replaced by what {@code values} returns for it.
-   *
-   * @param map the map to copy
-   * @param values what each value is replaced with
-   * @param <V> value type of the copy
-   * @return a new, mutable map
-   * @since 3.1.0
-   */
+  /// Copies `map` into a new map in its iteration order, with each key turned into its text
+  /// (`String.valueOf`) and each value replaced by what `values` returns for it.
+  ///
+  /// @param map the map to copy
+  /// @param values what each value is replaced with
+  /// @param <V> value type of the copy
+  /// @return a new, mutable map
+  /// @since 3.1.0
   public static <V> Map<String, V> copyWithStringKeys(
       Map<?, ?> map, Function<@Nullable Object, V> values) {
     Map<String, V> copy = LinkedHashMap.newLinkedHashMap(map.size());
@@ -136,33 +122,29 @@ public final class MapUtils {
     return copy;
   }
 
-  /**
-   * Copies {@code map} and every map in it, at any depth, with each key turned into its text. Other
-   * values, lists included, are not copied.
-   *
-   * @param map the map to copy
-   * @return a new, mutable map
-   * @since 3.1.0
-   */
+  /// Copies `map` and every map in it, at any depth, with each key turned into its text. Other
+  /// values, lists included, are not copied.
+  ///
+  /// @param map the map to copy
+  /// @return a new, mutable map
+  /// @since 3.1.0
   public static Map<String, Object> deepCopyWithStringKeys(Map<?, ?> map) {
     return copyWithStringKeys(
         map, value -> value instanceof Map<?, ?> inner ? deepCopyWithStringKeys(inner) : value);
   }
 
-  /**
-   * Copies {@code map} and every map and list in it, at any depth, into maps and lists that can't
-   * be modified, in their iteration order. Every other value, {@code null} included, is replaced by
-   * what {@code values} returns for it, which can throw to reject it.
-   *
-   * <p>Unlike {@link #deepCopyWithStringKeys(Map)}, keys are not turned into text: a map with a key
-   * that is not a {@code String} is rejected.
-   *
-   * @param map the map to copy
-   * @param values what each value that is neither a map nor a list is replaced with
-   * @return a new map that can't be modified, nor can the maps and lists in it
-   * @throws IllegalArgumentException if a map has a key that is not a {@code String}
-   * @since 3.1.1
-   */
+  /// Copies `map` and every map and list in it, at any depth, into maps and lists that can't be
+  /// modified, in their iteration order. Every other value, `null` included, is replaced by what
+  /// `values` returns for it, which can throw to reject it.
+  ///
+  /// Unlike [#deepCopyWithStringKeys(Map)], keys are not turned into text: a map with a key that is
+  /// not a `String` is rejected.
+  ///
+  /// @param map the map to copy
+  /// @param values what each value that is neither a map nor a list is replaced with
+  /// @return a new map that can't be modified, nor can the maps and lists in it
+  /// @throws IllegalArgumentException if a map has a key that is not a `String`
+  /// @since 3.1.1
   public static Map<String, Object> unmodifiableDeepCopy(
       Map<?, ?> map, Function<@Nullable Object, @Nullable Object> values) {
     Map<String, @Nullable Object> copy = LinkedHashMap.newLinkedHashMap(map.size());
@@ -190,14 +172,12 @@ public final class MapUtils {
     return values.apply(value);
   }
 
-  /**
-   * Returns {@code map} itself when all of its keys are strings, and otherwise a copy with each key
-   * turned into its text. The values are not copied.
-   *
-   * @param map the map
-   * @return {@code map} or a new map
-   * @since 3.1.0
-   */
+  /// Returns `map` itself when all of its keys are strings, and otherwise a copy with each key
+  /// turned into its text. The values are not copied.
+  ///
+  /// @param map the map
+  /// @return `map` or a new map
+  /// @since 3.1.0
   public static Map<String, Object> withStringKeys(Map<?, ?> map) {
     for (Object key : map.keySet()) {
       if (!(key instanceof String)) {
@@ -207,15 +187,13 @@ public final class MapUtils {
     return (Map<String, Object>) map;
   }
 
-  /**
-   * Returns the dotted paths of the parents of the keys whose value is not empty: {@code a} and
-   * {@code a.b} for the key {@code a.b.c}. Used to tell which maps hold anything of {@code map},
-   * e.g. which sections hold a commented option.
-   *
-   * @param map values by dotted path
-   * @return the parent paths, in no particular order
-   * @since 3.1.0
-   */
+  /// Returns the dotted paths of the parents of the keys whose value is not empty: `a` and `a.b`
+  /// for the key `a.b.c`. Used to tell which maps hold anything of `map`, e.g. which sections hold
+  /// a commented option.
+  ///
+  /// @param map values by dotted path
+  /// @return the parent paths, in no particular order
+  /// @since 3.1.0
   public static Set<String> parentPaths(Map<String, ? extends Collection<?>> map) {
     Set<String> parents = new HashSet<>();
     for (Map.Entry<String, ? extends Collection<?>> entry : map.entrySet()) {

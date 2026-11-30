@@ -30,10 +30,8 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * A type registered with only a serialize method is read by the default serializer, also as a
- * record component, which has no annotated config.
- */
+/// A type registered with only a serialize method is read by the default serializer, also as a
+/// record component, which has no annotated config.
 class TestSimpleValueSerializerInRecord {
 
   @AfterEach

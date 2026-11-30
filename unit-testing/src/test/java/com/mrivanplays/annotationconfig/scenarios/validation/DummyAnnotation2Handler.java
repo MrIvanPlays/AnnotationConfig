@@ -32,7 +32,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class DummyAnnotation2Handler implements AnnotationValidator<DummyAnnotation2> {
 
-  /** Counts how often the success callback ran, so tests can check that it does. */
+  /// Counts how often the success callback ran, so tests can check that it does.
   static final AtomicInteger SUCCESS_CALLBACKS = new AtomicInteger();
 
   @Override

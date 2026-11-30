@@ -28,14 +28,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Annotation which marks a {@link java.lang.reflect.Field field} a raw config. AnnotationConfig
- * will inject the raw configuration read from the file, if the field is of type {@link
- * com.mrivanplays.annotationconfig.core.serialization.DataObject}.
- *
- * @since 2.1.0
- * @author Ivan Pekov
- */
+/// Annotation which marks a [`field`][java.lang.reflect.Field] a raw config. AnnotationConfig will
+/// inject the raw configuration read from the file, if the field is of type
+/// [com.mrivanplays.annotationconfig.core.serialization.DataObject].
+///
+/// @since 2.1.0
+/// @author Ivan Pekov
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

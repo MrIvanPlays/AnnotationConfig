@@ -39,10 +39,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Maps, {@link DataObject}s, records and other objects, in every format with sections, and keys
- * that need quoting.
- */
+/// Maps, [DataObject]s, records and other objects, in every format with sections, and keys that
+/// need quoting.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestObjects extends Scenario {

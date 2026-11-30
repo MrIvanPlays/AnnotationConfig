@@ -32,13 +32,11 @@ import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Checks a read value against the {@code @Min}, {@code @Max} and {@code @OneOf} annotations and the
- * validators of the custom annotations of its field. Used for the fields of a config and its config
- * objects, the fields of custom data types and the components of records alike.
- *
- * @hidden
- */
+/// Checks a read value against the `@Min`, `@Max` and `@OneOf` annotations and the validators of
+/// the custom annotations of its field. Used for the fields of a config and its config objects, the
+/// fields of custom data types and the components of records alike.
+///
+/// @hidden
 @NullMarked
 public final class FieldValidation {
 
@@ -46,15 +44,13 @@ public final class FieldValidation {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Validates {@code value}, read for {@code field} from {@code key}.
-   *
-   * @return {@code false} if a custom validator failed silently: the value is not set, and the
-   *     field keeps its value
-   * @throws IllegalArgumentException if the value is out of the bounds of {@code @Min} or {@code
-   *     Max}, or not one of the values of {@code @OneOf}
-   * @throws RuntimeException wrapping the error a custom validator reported
-   */
+  /// Validates `value`, read for `field` from `key`.
+  ///
+  /// @return `false` if a custom validator failed silently: the value is not set, and the field
+  ///   keeps its value
+  /// @throws IllegalArgumentException if the value is out of the bounds of `@Min` or `Max`, or not
+  ///   one of the values of `@OneOf`
+  /// @throws RuntimeException wrapping the error a custom validator reported
   @SuppressWarnings({"unchecked", "rawtypes"})
   public static boolean validate(
       FieldInfo field, String key, @Nullable Object value, Settings settings) {

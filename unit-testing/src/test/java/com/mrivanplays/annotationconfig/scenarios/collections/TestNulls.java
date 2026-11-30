@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Null values and elements, in every format that can write {@code null}; TOML has none. */
+/// Null values and elements, in every format that can write `null`; TOML has none.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_NULLS)
 class TestNulls extends Scenario {

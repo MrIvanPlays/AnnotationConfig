@@ -26,19 +26,17 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a response of a custom annotation value validation.
- *
- * @author Ivan Pekov
- * @since 2.0.0
- */
+/// Represents a response of a custom annotation value validation.
+///
+/// @author Ivan Pekov
+/// @since 2.0.0
 @NullMarked
 public interface ValidationResponse {
 
-  /** A successful validation response. */
+  /// A successful validation response.
   ValidationResponse SUCCESS = new ValidationResponse() {};
 
-  /** A failure validation response, which cancels setting the field silently. */
+  /// A failure validation response, which cancels setting the field silently.
   ValidationResponse SILENT_FAIL =
       new ValidationResponse() {
         @Override
@@ -47,50 +45,42 @@ public interface ValidationResponse {
         }
       };
 
-  /**
-   * Returns validation response given the boolean value.
-   *
-   * @param successful whether successful
-   * @return validation response
-   */
+  /// Returns validation response given the boolean value.
+  ///
+  /// @param successful whether successful
+  /// @return validation response
   static ValidationResponse fromBooleanValue(boolean successful) {
     return successful ? success() : failSilently();
   }
 
-  /**
-   * Returns validation response given the boolean value. If it fails, the specified {@link
-   * Throwable} {@code onFailError} will be thrown via a wrapped {@link RuntimeException}.
-   *
-   * @param successful whether successful
-   * @param onFailError error, thrown on fail
-   * @return validation response
-   */
+  /// Returns validation response given the boolean value. If it fails, the specified [Throwable]
+  /// `onFailError` will be thrown via a wrapped [RuntimeException].
+  ///
+  /// @param successful whether successful
+  /// @param onFailError error, thrown on fail
+  /// @return validation response
   static ValidationResponse fromBooleanValue(boolean successful, Throwable onFailError) {
     return successful ? success() : fail(onFailError);
   }
 
-  /**
-   * Returns validation response given the boolean value. If it fails, the specified {@link
-   * Throwable} {@code onFailError} will be thrown via a wrapped {@link RuntimeException}. If it is
-   * successful, it will execute the specified {@link Runnable} {@code onSuccess}.
-   *
-   * @param successful whether successful
-   * @param onFailError error, thrown on fail
-   * @param onSuccess runnable, ran on success
-   * @return validation response
-   */
+  /// Returns validation response given the boolean value. If it fails, the specified [Throwable]
+  /// `onFailError` will be thrown via a wrapped [RuntimeException]. If it is successful, it will
+  /// execute the specified [Runnable] `onSuccess`.
+  ///
+  /// @param successful whether successful
+  /// @param onFailError error, thrown on fail
+  /// @param onSuccess runnable, ran on success
+  /// @return validation response
   static ValidationResponse fromBooleanValue(
       boolean successful, Throwable onFailError, Runnable onSuccess) {
     return successful ? success(onSuccess) : fail(onFailError);
   }
 
-  /**
-   * Returns a successful validation response. The specified {@link Runnable} {@code runnable} will
-   * be executed whenever we get to this response.
-   *
-   * @param runnable runnable to execute
-   * @return successful validation response
-   */
+  /// Returns a successful validation response. The specified [Runnable] `runnable` will be executed
+  /// whenever we get to this response.
+  ///
+  /// @param runnable runnable to execute
+  /// @return successful validation response
   static ValidationResponse success(Runnable runnable) {
     Objects.requireNonNull(runnable, "runnable");
     return new ValidationResponse() {
@@ -101,22 +91,18 @@ public interface ValidationResponse {
     };
   }
 
-  /**
-   * Returns successful validation response.
-   *
-   * @return successful validation response
-   */
+  /// Returns successful validation response.
+  ///
+  /// @return successful validation response
   static ValidationResponse success() {
     return SUCCESS;
   }
 
-  /**
-   * Returns a failure validation response. The specified {@link Throwable} {@code error} will be
-   * thrown via a wrapped {@link RuntimeException} whenever we get to this response.
-   *
-   * @param error the error to throw
-   * @return failure validation response
-   */
+  /// Returns a failure validation response. The specified [Throwable] `error` will be thrown via a
+  /// wrapped [RuntimeException] whenever we get to this response.
+  ///
+  /// @param error the error to throw
+  /// @return failure validation response
   static ValidationResponse fail(Throwable error) {
     Objects.requireNonNull(error, "error");
     return new ValidationResponse() {
@@ -127,40 +113,32 @@ public interface ValidationResponse {
     };
   }
 
-  /**
-   * Returns a failure validation response, which is going to cancel field set silently.
-   *
-   * @return silent failure validation response
-   */
+  /// Returns a failure validation response, which is going to cancel field set silently.
+  ///
+  /// @return silent failure validation response
   static ValidationResponse failSilently() {
     return SILENT_FAIL;
   }
 
-  /**
-   * Returns a {@link Runnable} to run, which marks this validation response is successful.
-   *
-   * @return runnable to run
-   */
+  /// Returns a [Runnable] to run, which marks this validation response is successful.
+  ///
+  /// @return runnable to run
   @Nullable
   default Runnable onSuccess() {
     return null;
   }
 
-  /**
-   * Returns whether to fail silently, which marks this validation response is not successful.
-   *
-   * @return true in order to fail silently, false otherwise
-   */
+  /// Returns whether to fail silently, which marks this validation response is not successful.
+  ///
+  /// @return true in order to fail silently, false otherwise
   default boolean shouldFailSilently() {
     return false;
   }
 
-  /**
-   * Returns a {@link Throwable} to throw, which marks this validation response is not successful.
-   * The returned throwable will be thrown via a wrapped {@link RuntimeException}.
-   *
-   * @return throwable to throw
-   */
+  /// Returns a [Throwable] to throw, which marks this validation response is not successful. The
+  /// returned throwable will be thrown via a wrapped [RuntimeException].
+  ///
+  /// @return throwable to throw
   @Nullable
   default Throwable throwError() {
     return null;

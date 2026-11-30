@@ -36,10 +36,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@link DurationSerializer}, registered by this class for {@link Duration}, which no other test
- * class uses, in every format.
- */
+/// [DurationSerializer], registered by this class for [Duration], which no other test class uses,
+/// in every format.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestDurations extends Scenario {

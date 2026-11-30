@@ -31,10 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Comments of a config without sections, whose keys are dotted, in every format: {@code
- * .properties} writes the keys as they are, the others nest them. JSON writes no comments.
- */
+/// Comments of a config without sections, whose keys are dotted, in every format: `.properties`
+/// writes the keys as they are, the others nest them. JSON writes no comments.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestDottedKeyComments extends Scenario {

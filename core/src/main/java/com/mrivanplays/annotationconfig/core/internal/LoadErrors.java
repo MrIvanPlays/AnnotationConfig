@@ -30,12 +30,10 @@ import java.util.List;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The options one load could not read, collected with {@code REPORT_ALL_ERRORS} instead of stopping
- * at the first.
- *
- * @hidden
- */
+/// The options one load could not read, collected with `REPORT_ALL_ERRORS` instead of stopping at
+/// the first.
+///
+/// @hidden
 @NullMarked
 final class LoadErrors {
 
@@ -43,17 +41,15 @@ final class LoadErrors {
 
   private LoadErrors() {}
 
-  /** A collector if {@code settings} turn {@code REPORT_ALL_ERRORS} on, {@code null} otherwise. */
+  /// A collector if `settings` turn `REPORT_ALL_ERRORS` on, `null` otherwise.
   static @Nullable LoadErrors of(Settings settings) {
     return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false)
         ? new LoadErrors()
         : null;
   }
 
-  /**
-   * Collects {@code error}, which reading the option at {@code key} failed with, or throws it when
-   * {@code errors} is {@code null}.
-   */
+  /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is
+  /// `null`.
   static void report(@Nullable LoadErrors errors, String key, RuntimeException error) {
     if (errors == null) {
       throw error;
@@ -61,11 +57,9 @@ final class LoadErrors {
     errors.problems.add(new ConfigLoadException.Problem(key, error));
   }
 
-  /**
-   * Throws a {@link ConfigLoadException} listing the collected problems, if there are any.
-   *
-   * @param source what was loaded, for the message
-   */
+  /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
+  ///
+  /// @param source what was loaded, for the message
   static void throwIfAny(@Nullable LoadErrors errors, String source) {
     if (errors != null && !errors.problems.isEmpty()) {
       throw new ConfigLoadException(source, errors.problems);

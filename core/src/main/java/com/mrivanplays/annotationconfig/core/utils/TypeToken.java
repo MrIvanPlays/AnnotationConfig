@@ -26,29 +26,24 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents a helper of capturing types of {@link java.util.List Lists} or other generics for ease
- * of registration in {@link
- * com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry}.
- *
- * <pre>{@code
- * Type type = new TypeToken<List<String>>() {}.getType();
- * }</pre>
- *
- * @param <T> type to capture
- * @author Ivan Pekov
- * @since 2.1.1
- */
+/// Represents a helper of capturing types of [`Lists`][java.util.List] or other generics for ease
+/// of registration in [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry].
+///
+/// ```
+/// Type type = new TypeToken<List<String>>() {}.getType();
+/// ```
+///
+/// @param <T> type to capture
+/// @author Ivan Pekov
+/// @since 2.1.1
 @NullMarked
 public abstract class TypeToken<T> {
 
   private final Type type;
 
-  /**
-   * Captures the type argument of the subclass.
-   *
-   * @throws IllegalStateException if the subclass doesn't give a type argument
-   */
+  /// Captures the type argument of the subclass.
+  ///
+  /// @throws IllegalStateException if the subclass doesn't give a type argument
   public TypeToken() {
     if (!(getClass().getGenericSuperclass() instanceof ParameterizedType superclass)) {
       throw new IllegalStateException(
@@ -57,11 +52,9 @@ public abstract class TypeToken<T> {
     this.type = superclass.getActualTypeArguments()[0];
   }
 
-  /**
-   * Returns the captured generic type.
-   *
-   * @return generic type
-   */
+  /// Returns the captured generic type.
+  ///
+  /// @return generic type
   public Type getType() {
     return type;
   }

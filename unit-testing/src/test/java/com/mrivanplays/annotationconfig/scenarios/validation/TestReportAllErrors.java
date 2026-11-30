@@ -41,10 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code REPORT_ALL_ERRORS} reads every option before it reports the ones that failed. Options in
- * sections are in {@link TestReportAllErrorsInSections}.
- */
+/// `REPORT_ALL_ERRORS` reads every option before it reports the ones that failed. Options in
+/// sections are in [TestReportAllErrorsInSections].
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestReportAllErrors extends Scenario {

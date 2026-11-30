@@ -26,16 +26,14 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a resolver of config keys, which boxes and unboxes them.
- *
- * @author Ivan Pekov
- * @since 2.0.1
- */
+/// Represents a resolver of config keys, which boxes and unboxes them.
+///
+/// @author Ivan Pekov
+/// @since 2.0.1
 @NullMarked
 public interface KeyResolver {
 
-  /** The default key resolver used by AnnotationConfig: every key is a key of the root map. */
+  /// The default key resolver used by AnnotationConfig: every key is a key of the root map.
   KeyResolver DEFAULT =
       new KeyResolver() {
         @Override
@@ -49,24 +47,20 @@ public interface KeyResolver {
         }
       };
 
-  /**
-   * AnnotationConfig calls this method whenever it needs the value of the specified {@code key}.
-   *
-   * <p>Don't modify the {@link Map} {@code values}: it holds the values that are being loaded.
-   *
-   * @param key the key of the value
-   * @param values the values to unbox it from
-   * @return value or null
-   */
+  /// AnnotationConfig calls this method whenever it needs the value of the specified `key`.
+  ///
+  /// Don't modify the [Map] `values`: it holds the values that are being loaded.
+  ///
+  /// @param key the key of the value
+  /// @param values the values to unbox it from
+  /// @return value or null
   @Nullable Object unbox(String key, Map<String, Object> values);
 
-  /**
-   * AnnotationConfig calls this method whenever it needs to populate the specified {@link Map}
-   * {@code values} with the specified {@code value} and specified {@code key}.
-   *
-   * @param key the key of the value
-   * @param value the value to box
-   * @param values the place where the value shall be put
-   */
+  /// AnnotationConfig calls this method whenever it needs to populate the specified [Map] `values`
+  /// with the specified `value` and specified `key`.
+  ///
+  /// @param key the key of the value
+  /// @param value the value to box
+  /// @param values the place where the value shall be put
   void boxTo(String key, Object value, Map<String, Object> values);
 }

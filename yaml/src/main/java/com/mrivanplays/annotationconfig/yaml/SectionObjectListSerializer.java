@@ -31,20 +31,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents a section object list serializer.
- *
- * @param <T> section object list object type
- * @author Ivan Pekov
- * @since 2.1.1
- * @see SectionObjectList
- */
+/// Represents a section object list serializer.
+///
+/// @param <T> section object list object type
+/// @author Ivan Pekov
+/// @since 2.1.1
+/// @see SectionObjectList
 @SuppressWarnings({"unchecked", "rawtypes"})
 @NullMarked
 public final class SectionObjectListSerializer<T>
     implements FieldTypeSerializer<SectionObjectList<T>> {
 
-  /** {@inheritDoc} */
+  /// {@inheritDoc}
   @Override
   public SectionObjectList<T> deserialize(
       DataObject data,
@@ -86,7 +84,7 @@ public final class SectionObjectListSerializer<T>
     return new SectionObjectList<>(def.getObjectsType(), deserialized);
   }
 
-  /** {@inheritDoc} */
+  /// {@inheritDoc}
   @Override
   public DataObject serialize(
       SectionObjectList<T> value,

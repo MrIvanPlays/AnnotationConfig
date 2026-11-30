@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Arrays of each element type, in every format, also those without sections. */
+/// Arrays of each element type, in every format, also those without sections.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestArrays extends Scenario {

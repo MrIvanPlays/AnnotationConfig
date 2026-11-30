@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@link ConfigSchema} writes JSON by hand; what a generated schema holds is in the scenarios. */
+/// [ConfigSchema] writes JSON by hand; what a generated schema holds is in the scenarios.
 class TestConfigSchema {
 
   private static final ConfigSchema SCHEMA = new ConfigSchema(Map.of("type", "object"));

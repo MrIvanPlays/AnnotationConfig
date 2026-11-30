@@ -34,31 +34,29 @@ import java.util.stream.StreamSupport;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a section list. A YAML example:
- *
- * <pre><code>
- * foo:
- *   bar:
- *     baz: aa
- *     lorem: ipsum
- *     dolor: sit
- *     amet: lorem
- *   ipsum:
- *     baz: bb
- *     lorem: dolor
- *     dolor: lorem
- *     amet: ipsum
- * </code></pre>
- *
- * <p>How to use: you have to register a {@link SectionObjectListSerializer} with the help of a
- * {@link com.mrivanplays.annotationconfig.core.utils.TypeToken} in order for this list to properly
- * (de)serialize.
- *
- * @param <T> object type
- * @author Ivan Pekov
- * @since 2.1.1
- */
+/// Represents a section list. A YAML example:
+///
+/// ```yaml
+/// foo:
+///   bar:
+///     baz: aa
+///     lorem: ipsum
+///     dolor: sit
+///     amet: lorem
+///   ipsum:
+///     baz: bb
+///     lorem: dolor
+///     dolor: lorem
+///     amet: ipsum
+/// ```
+///
+/// How to use: you have to register a [SectionObjectListSerializer] with the help of a
+/// [com.mrivanplays.annotationconfig.core.utils.TypeToken] in order for this list to properly
+/// (de)serialize.
+///
+/// @param <T> object type
+/// @author Ivan Pekov
+/// @since 2.1.1
 @NullMarked
 public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
 
@@ -70,107 +68,88 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
     this.values = values;
   }
 
-  /**
-   * Creates a new {@link SectionObjectListBuilder} with pre-defined {@link Class} type.
-   *
-   * @param type type
-   * @param <T> object type
-   * @return new builder
-   */
+  /// Creates a new [SectionObjectListBuilder] with pre-defined [Class] type.
+  ///
+  /// @param type type
+  /// @param <T> object type
+  /// @return new builder
   public static <T> SectionObjectListBuilder<T> newBuilderForType(Class<? extends T> type) {
     return new SectionObjectListBuilder<>(type);
   }
 
-  /**
-   * Returns the {@link Class} type of the value objects held in this section object list.
-   *
-   * @return objects type
-   */
+  /// Returns the [Class] type of the value objects held in this section object list.
+  ///
+  /// @return objects type
   public Class<? extends T> getObjectsType() {
     return clazz;
   }
 
-  /**
-   * Returns an unmodifiable representation of this {@code SectionObjectList} as a {@link Map}.
-   *
-   * @return as map
-   */
+  /// Returns an unmodifiable representation of this `SectionObjectList` as a [Map].
+  ///
+  /// @return as map
   public Map<String, T> getAsMap() {
     return Collections.unmodifiableMap(values);
   }
 
-  /**
-   * Returns an immutable {@link Iterator} representation of the keys and values held in this {@code
-   * SectionObjectList}: neither the iterator nor its entries can change the list.
-   *
-   * @return iterator
-   */
+  /// Returns an immutable [Iterator] representation of the keys and values held in this
+  /// `SectionObjectList`: neither the iterator nor its entries can change the list.
+  ///
+  /// @return iterator
   @Override
   public Iterator<Entry<String, T>> iterator() {
     // immutable since 3.1.0
     return Collections.unmodifiableMap(this.values).entrySet().iterator();
   }
 
-  /**
-   * Returns a {@link Spliterator} over the keys and values held in this {@code SectionObjectList},
-   * in the order they were added. Like the {@link #iterator() iterator}, its entries can't change
-   * the list. It is {@link Spliterator#ORDERED ordered} and knows its size; {@link #update(String,
-   * Object) updating} the list while it is used makes it throw a {@link
-   * java.util.ConcurrentModificationException}.
-   *
-   * @return spliterator
-   * @since 3.1.1
-   */
+  /// Returns a [Spliterator] over the keys and values held in this `SectionObjectList`, in the
+  /// order they were added. Like the [`iterator`][#iterator()], its entries can't change the list.
+  /// It is [`ordered`][Spliterator#ORDERED] and knows its size; [`updating`][#update(String,
+  /// Object)] the list while it is used makes it throw a
+  /// [java.util.ConcurrentModificationException].
+  ///
+  /// @return spliterator
+  /// @since 3.1.1
   @Override
   public Spliterator<Entry<String, T>> spliterator() {
     return Collections.unmodifiableMap(this.values).entrySet().spliterator();
   }
 
-  /**
-   * Returns a sequential {@link Stream} of the keys and values held in this {@code
-   * SectionObjectList}, in the order they were added. Its entries can't change the list, and {@link
-   * #update(String, Object) updating} the list while the stream runs makes it throw a {@link
-   * java.util.ConcurrentModificationException}.
-   *
-   * @return stream
-   * @since 3.1.1
-   */
+  /// Returns a sequential [Stream] of the keys and values held in this `SectionObjectList`, in the
+  /// order they were added. Its entries can't change the list, and [`updating`][#update(String,
+  /// Object)] the list while the stream runs makes it throw a
+  /// [java.util.ConcurrentModificationException].
+  ///
+  /// @return stream
+  /// @since 3.1.1
   public Stream<Entry<String, T>> stream() {
     return StreamSupport.stream(this.spliterator(), false);
   }
 
-  /**
-   * Get the stored value specified by this key.
-   *
-   * @param key key to get value for
-   * @return value if present, null otherwise
-   * @since 3.1.0
-   */
+  /// Get the stored value specified by this key.
+  ///
+  /// @param key key to get value for
+  /// @return value if present, null otherwise
+  /// @since 3.1.0
   @Nullable
   public T get(String key) {
     return this.values.get(key);
   }
 
-  /**
-   * Check whether this {@code SectionObjectList} contains a specific key.
-   *
-   * @param key key to check, cannot be null
-   * @return true if contains, false otherwise
-   * @since 3.1.0
-   */
+  /// Check whether this `SectionObjectList` contains a specific key.
+  ///
+  /// @param key key to check, cannot be null
+  /// @return true if contains, false otherwise
+  /// @since 3.1.0
   public boolean contains(String key) {
     Objects.requireNonNull(key, "key");
     return this.values.containsKey(key);
   }
 
-  /**
-   * Update the specified {@code key} with a new value. Setting the value to {@code null} removes
-   * the key.
-   *
-   * @param key key to update, cannot be null
-   * @param newValue new value to update with
-   * @since 3.1.0
-   */
+  /// Update the specified `key` with a new value. Setting the value to `null` removes the key.
+  ///
+  /// @param key key to update, cannot be null
+  /// @param newValue new value to update with
+  /// @since 3.1.0
   public void update(String key, @Nullable T newValue) {
     Objects.requireNonNull(key, "key");
     if (newValue == null) {
@@ -180,25 +159,20 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
     }
   }
 
-  /**
-   * Check whether this {@code SectionObjectList} is empty.
-   *
-   * @return empty or not
-   * @since 3.1.0
-   */
+  /// Check whether this `SectionObjectList` is empty.
+  ///
+  /// @return empty or not
+  /// @since 3.1.0
   public boolean isEmpty() {
     return this.values.isEmpty();
   }
 
-  /**
-   * Whether {@code o} is a {@code SectionObjectList} of the same {@link #getObjectsType() objects
-   * type} with the same entries. As with {@link Map#equals(Object)}, the order of the entries is
-   * not compared.
-   *
-   * @param o the object to compare with
-   * @return whether they are equal
-   * @since 3.1.0
-   */
+  /// Whether `o` is a `SectionObjectList` of the same [`objects type`][#getObjectsType()] with the
+  /// same entries. As with [Map#equals(Object)], the order of the entries is not compared.
+  ///
+  /// @param o the object to compare with
+  /// @return whether they are equal
+  /// @since 3.1.0
   @Override
   public boolean equals(@Nullable Object o) {
     if (this == o) {
@@ -209,36 +183,30 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
         && this.values.equals(other.values);
   }
 
-  /**
-   * A hash code consistent with {@link #equals(Object)}. As with a map, it changes when the list is
-   * {@link #update(String, Object) updated}.
-   *
-   * @return hash code
-   * @since 3.1.0
-   */
+  /// A hash code consistent with [#equals(Object)]. As with a map, it changes when the list is
+  /// [`updated`][#update(String, Object)].
+  ///
+  /// @return hash code
+  /// @since 3.1.0
   @Override
   public int hashCode() {
     return 31 * this.clazz.hashCode() + this.values.hashCode();
   }
 
-  /**
-   * The objects type and the entries, for messages and debugging.
-   *
-   * @return text form
-   * @since 3.1.0
-   */
+  /// The objects type and the entries, for messages and debugging.
+  ///
+  /// @return text form
+  /// @since 3.1.0
   @Override
   public String toString() {
     return "SectionObjectList{type=" + this.clazz.getName() + ", values=" + this.values + "}";
   }
 
-  /**
-   * Represents a builder of {@link SectionObjectList}.
-   *
-   * @param <T> object type
-   * @author Ivan Pekov
-   * @since 2.1.1
-   */
+  /// Represents a builder of [SectionObjectList].
+  ///
+  /// @param <T> object type
+  /// @author Ivan Pekov
+  /// @since 2.1.1
   public static final class SectionObjectListBuilder<T> {
 
     private final Map<String, T> values = new LinkedHashMap<>();
@@ -254,13 +222,11 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
       }
     }
 
-    /**
-     * Specify a default value held by the created {@link SectionObjectList}.
-     *
-     * @param key default value key
-     * @param value default value
-     * @return this instance for chaining
-     */
+    /// Specify a default value held by the created [SectionObjectList].
+    ///
+    /// @param key default value key
+    /// @param value default value
+    /// @return this instance for chaining
     public SectionObjectListBuilder<T> defaultValue(String key, T value) {
       Objects.requireNonNull(key, "key");
       Objects.requireNonNull(value, "value");
@@ -268,11 +234,9 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
       return this;
     }
 
-    /**
-     * Builds a new {@link SectionObjectList} from the given parameters.
-     *
-     * @return new section object list
-     */
+    /// Builds a new [SectionObjectList] from the given parameters.
+    ///
+    /// @return new section object list
     public SectionObjectList<T> build() {
       if (values.isEmpty()) {
         throw new IllegalStateException(

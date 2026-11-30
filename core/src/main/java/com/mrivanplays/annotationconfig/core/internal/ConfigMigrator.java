@@ -43,13 +43,10 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Brings the values read for a {@code @ConfigVersion} class up to its version with the registered
- * {@link MigrationStrategy migration strategies}, and copies a migrated file before it is
- * rewritten.
- *
- * @hidden
- */
+/// Brings the values read for a `@ConfigVersion` class up to its version with the registered
+/// [`migration strategies`][MigrationStrategy], and copies a migrated file before it is rewritten.
+///
+/// @hidden
 @NullMarked
 final class ConfigMigrator {
 
@@ -61,11 +58,9 @@ final class ConfigMigrator {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * The checked {@code @ConfigVersion} of {@code type}, {@code null} if it has none.
-   *
-   * @throws IllegalArgumentException if the version is below 1 or the key is empty or dotted
-   */
+  /// The checked `@ConfigVersion` of `type`, `null` if it has none.
+  ///
+  /// @throws IllegalArgumentException if the version is below 1 or the key is empty or dotted
   static @Nullable ConfigVersion versionOf(Class<?> type) {
     ConfigVersion version = ClassInfo.of(type).version();
     if (version == null) {
@@ -87,17 +82,15 @@ final class ConfigMigrator {
     return version;
   }
 
-  /**
-   * Migrates {@code values}, read for {@code config}, to the version of its class.
-   *
-   * @param settings the settings the values are read with; their key resolver is passed to the
-   *     strategies
-   * @param source what the values were read from, for error messages
-   * @return the values to set the fields from: {@code values} itself if nothing was migrated
-   * @throws IllegalArgumentException if the version in the values is invalid or newer than the
-   *     class's
-   * @throws IllegalStateException if a strategy is missing on the way or fails
-   */
+  /// Migrates `values`, read for `config`, to the version of its class.
+  ///
+  /// @param settings the settings the values are read with; their key resolver is passed to the
+  ///   strategies
+  /// @param source what the values were read from, for error messages
+  /// @return the values to set the fields from: `values` itself if nothing was migrated
+  /// @throws IllegalArgumentException if the version in the values is invalid or newer than the
+  ///   class's
+  /// @throws IllegalStateException if a strategy is missing on the way or fails
   static Result migrate(
       Object config, Map<String, Object> values, Settings settings, String source) {
     Class<?> type = config.getClass();
@@ -201,7 +194,7 @@ final class ConfigMigrator {
     return new Result(tree.getAsMap(), fileVersion, false);
   }
 
-  /** The version {@code stored} under {@code key}: a whole number, also as text. */
+  /// The version `stored` under `key`: a whole number, also as text.
   private static int parseVersion(Object stored, String key, String source) {
     // .properties reads every value as text, the other parsers as numbers of their own types
     String text = stored instanceof Number || stored instanceof String ? stored.toString() : null;
@@ -219,13 +212,11 @@ final class ConfigMigrator {
         "Invalid version '" + stored + "' under the key '" + key + "' of " + source);
   }
 
-  /**
-   * Copies {@code path} to {@code <name>.v<version>.bak} next to it, or to {@code
-   * <name>.v<version>.bak.<n>} if that exists, keeping its attributes. The name doesn't end with
-   * the config's extension, so {@code resolveMultiple} doesn't read the copy.
-   *
-   * @return the copy
-   */
+  /// Copies `path` to `<name>.v<version>.bak` next to it, or to `<name>.v<version>.bak.<n>` if that
+  /// exists, keeping its attributes. The name doesn't end with the config's extension, so
+  /// `resolveMultiple` doesn't read the copy.
+  ///
+  /// @return the copy
   static Path backup(Path path, int version) {
     String name = path.getFileName().toString() + ".v" + version + ".bak";
     try {
@@ -243,13 +234,11 @@ final class ConfigMigrator {
     }
   }
 
-  /**
-   * The values to set the fields from.
-   *
-   * @param fromVersion the version the values were migrated from; 0 if they were not migrated
-   * @param versionMissing whether the values are current but lack the version, so it is a missing
-   *     option
-   */
+  /// The values to set the fields from.
+  ///
+  /// @param fromVersion the version the values were migrated from; 0 if they were not migrated
+  /// @param versionMissing whether the values are current but lack the version, so it is a missing
+  ///   option
   record Result(Map<String, Object> values, int fromVersion, boolean versionMissing) {
 
     boolean migrated() {

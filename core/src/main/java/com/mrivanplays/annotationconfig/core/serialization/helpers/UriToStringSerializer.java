@@ -34,50 +34,46 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A {@link URI} serializer that writes URIs as their text, such as {@code
- * https://example.com/path}, and reads them from it.
- *
- * <p>It is not registered by default. Register it for the {@link URI} fields of your configs before
- * loading or dumping them:
- *
- * <pre>{@code
- * SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
- * }</pre>
- *
- * <p>To accept only some schemes, pass a predicate that tests the scheme:
- *
- * <pre>{@code
- * SerializerRegistry.INSTANCE.registerSerializer(
- *     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains));
- * }</pre>
- *
- * <p>Reading ignores surrounding spaces. An empty value is no value, and text that is not a URI, as
- * {@link URI#URI(String)} reads it, fails loading. With a scheme predicate, a URI without a scheme
- * (a relative URI, such as {@code example.com/path}) or with a scheme the predicate rejects fails
- * loading too. Values are not checked when writing.
- *
- * @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
- * @author Ivan Pekov
- * @since 3.1.1
- */
+/// A [URI] serializer that writes URIs as their text, such as `https://example.com/path`, and reads
+/// them from it.
+///
+/// It is not registered by default. Register it for the [URI] fields of your configs before loading
+/// or dumping them:
+///
+/// ```
+/// SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
+/// ```
+///
+/// To accept only some schemes, pass a predicate that tests the scheme:
+///
+/// ```
+/// SerializerRegistry.INSTANCE.registerSerializer(
+///     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains));
+/// ```
+///
+/// Reading ignores surrounding spaces. An empty value is no value, and text that is not a URI, as
+/// [URI#URI(String)] reads it, fails loading. With a scheme predicate, a URI without a scheme (a
+/// relative URI, such as `example.com/path`) or with a scheme the predicate rejects fails loading
+/// too. Values are not checked when writing.
+///
+/// @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
+/// @author Ivan Pekov
+/// @since 3.1.1
 @NullMarked
 public final class UriToStringSerializer implements ContextFreeFieldTypeSerializer<URI> {
 
   private final @Nullable Predicate<String> schemeValidator;
 
-  /** Creates a URI serializer that reads every URI, also relative ones. */
+  /// Creates a URI serializer that reads every URI, also relative ones.
   public UriToStringSerializer() {
     this.schemeValidator = null;
   }
 
-  /**
-   * Creates a URI serializer that reads only URIs with a scheme that {@code schemeValidator}
-   * accepts, such as {@code Set.of("http", "https")::contains}.
-   *
-   * @param schemeValidator tests the scheme of each URI read, in lower case ({@code https} for
-   *     {@code HTTPS://example.com}), as schemes ignore case
-   */
+  /// Creates a URI serializer that reads only URIs with a scheme that `schemeValidator` accepts,
+  /// such as `Set.of("http", "https")::contains`.
+  ///
+  /// @param schemeValidator tests the scheme of each URI read, in lower case (`https` for
+  ///   `HTTPS://example.com`), as schemes ignore case
   public UriToStringSerializer(Predicate<String> schemeValidator) {
     this.schemeValidator = Objects.requireNonNull(schemeValidator, "schemeValidator");
   }

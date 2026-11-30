@@ -41,10 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Sections in every format that has them: config objects, sections in sections, dotted keys, which
- * are nested in every format, sections of parent classes, and the fields the compiler adds.
- */
+/// Sections in every format that has them: config objects, sections in sections, dotted keys, which
+/// are nested in every format, sections of parent classes, and the fields the compiler adds.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestSections extends Scenario {

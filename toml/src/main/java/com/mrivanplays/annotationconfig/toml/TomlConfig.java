@@ -43,17 +43,15 @@ import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents configuration, utilising TOML.
- *
- * @since 1.0.0
- * @author Ivan Pekov
- */
+/// Represents configuration, utilising TOML.
+///
+/// @since 1.0.0
+/// @author Ivan Pekov
 @SuppressWarnings("unchecked")
 @NullMarked
 public final class TomlConfig {
 
-  /** The {@link Setting} with which the {@link TomlMapper} used for reading is referenced. */
+  /// The [Setting] with which the [TomlMapper] used for reading is referenced.
   public static final Setting<TomlMapper> MAPPER_KEY = Setting.of("mapper", TomlMapper.class);
 
   private static final TomlMapper DEFAULT_TOML_MAPPER =
@@ -61,12 +59,9 @@ public final class TomlConfig {
 
   private static final ValueWriter TOML_VALUE_WRITER = new TomlValueWriter();
 
-  /**
-   * Dotted keys ({@code @Key("server.ip")}) are written as tables, as in YAML and JSON. Before
-   * 3.1.0 they were written as one quoted key ({@code 'server.ip' = ...}), so the key is first
-   * looked up as it is, as one key; if it isn't there, {@link DottedResolver} looks it up in the
-   * tables.
-   */
+  /// Dotted keys (`@Key("server.ip")`) are written as tables, as in YAML and JSON. Before 3.1.0
+  /// they were written as one quoted key (`'server.ip' = ...`), so the key is first looked up as it
+  /// is, as one key; if it isn't there, [DottedResolver] looks it up in the tables.
   private static final KeyResolver TOML_KEY_RESOLVER =
       new KeyResolver() {
         @Override
@@ -88,11 +83,9 @@ public final class TomlConfig {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Returns the {@link ConfigResolver} instance for toml config.
-   *
-   * @return config resolver
-   */
+  /// Returns the [ConfigResolver] instance for toml config.
+  ///
+  /// @return config resolver
   public static ConfigResolver getConfigResolver() {
     return ResolverHolder.RESOLVER;
   }
@@ -121,13 +114,11 @@ public final class TomlConfig {
         .build();
   }
 
-  /**
-   * Registers a serializer for a date or time type, unless one is registered already.
-   *
-   * <p>The registry is shared by all formats. In TOML, whose resolver carries {@link #MAPPER_KEY},
-   * the value is written as a native TOML date-time; every other format gets the ISO string, as
-   * before. Reading accepts both the native value (TOML) and a string.
-   */
+  /// Registers a serializer for a date or time type, unless one is registered already.
+  ///
+  /// The registry is shared by all formats. In TOML, whose resolver carries [#MAPPER_KEY], the
+  /// value is written as a native TOML date-time; every other format gets the ISO string, as
+  /// before. Reading accepts both the native value (TOML) and a string.
   private static <T> void registerDateTimeSerializer(Class<T> type, Function<String, T> parse) {
     SerializerRegistry registry = SerializerRegistry.INSTANCE;
     if (registry.hasSerializer(type)) {
@@ -151,7 +142,7 @@ public final class TomlConfig {
 
   // </editor-fold>
 
-  /** Builds the resolver on first use; class initialisation makes that happen exactly once. */
+  /// Builds the resolver on first use; class initialisation makes that happen exactly once.
   private static final class ResolverHolder {
 
     static final ConfigResolver RESOLVER = createConfigResolver();

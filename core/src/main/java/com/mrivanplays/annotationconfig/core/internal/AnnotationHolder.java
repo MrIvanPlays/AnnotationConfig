@@ -26,13 +26,11 @@ import java.lang.reflect.Field;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A commented class or a field of a config, in the order they are written: the classes first, the
- * class a config extends before the config's class (see {@code FIND_PARENT_FIELDS}), then the
- * fields by descending field order.
- *
- * @hidden
- */
+/// A commented class or a field of a config, in the order they are written: the classes first, the
+/// class a config extends before the config's class (see `FIND_PARENT_FIELDS`), then the fields by
+/// descending field order.
+///
+/// @hidden
 @NullMarked
 final class AnnotationHolder implements Comparable<AnnotationHolder> {
   @Nullable private final FieldInfo info;
@@ -40,11 +38,9 @@ final class AnnotationHolder implements Comparable<AnnotationHolder> {
   @Nullable private final Class<?> clazz;
   private final int classOrder;
 
-  /**
-   * @param classOrder how many classes up from the config's class {@code clazz} is, negated: 0 for
-   *     the config's class, -1 for the class it extends, and so on, so a class sorts before the
-   *     classes that extend it. The class holders of one set have different orders.
-   */
+  /// @param classOrder how many classes up from the config's class `clazz` is, negated: 0 for the
+  ///   config's class, -1 for the class it extends, and so on, so a class sorts before the classes
+  ///   that extend it. The class holders of one set have different orders.
   public AnnotationHolder(Class<?> clazz, int classOrder) {
     this.info = null;
     this.fieldOrder = 0;
@@ -63,12 +59,12 @@ final class AnnotationHolder implements Comparable<AnnotationHolder> {
     return this.clazz != null;
   }
 
-  /** The field of a field holder. */
+  /// The field of a field holder.
   public Field getField() {
     return getInfo().field();
   }
 
-  /** The field of a field holder. */
+  /// The field of a field holder.
   public FieldInfo getInfo() {
     if (this.info == null) {
       throw new IllegalStateException("Not a field holder: " + this);
@@ -76,7 +72,7 @@ final class AnnotationHolder implements Comparable<AnnotationHolder> {
     return this.info;
   }
 
-  /** The class of a class holder. */
+  /// The class of a class holder.
   public Class<?> getClazz() {
     if (this.clazz == null) {
       throw new IllegalStateException("Not a class holder: " + this);

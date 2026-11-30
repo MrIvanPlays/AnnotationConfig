@@ -20,7 +20,6 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -30,10 +29,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * The scheme predicate of {@link UriToStringSerializer}, called directly: the scenarios register
- * one serializer for {@link URI} in the global registry, without a predicate.
- */
+/// The scheme predicate of [UriToStringSerializer], called directly: the scenarios register one
+/// serializer for [URI] in the global registry, without a predicate.
 class TestUriToStringSerializer {
 
   private static final UriToStringSerializer WEB =

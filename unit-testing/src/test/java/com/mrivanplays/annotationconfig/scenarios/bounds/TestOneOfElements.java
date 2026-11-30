@@ -32,10 +32,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code @OneOf} on the element types of lists, maps and record components, in every format with
- * sections. Arrays are in {@code validation.TestOneOf}.
- */
+/// `@OneOf` on the element types of lists, maps and record components, in every format with
+/// sections. Arrays are in `validation.TestOneOf`.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestOneOfElements extends Scenario {

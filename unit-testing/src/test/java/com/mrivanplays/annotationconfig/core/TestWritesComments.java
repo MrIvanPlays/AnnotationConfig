@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** A value writer that doesn't write comments gets none; every other one gets all of them. */
+/// A value writer that doesn't write comments gets none; every other one gets all of them.
 class TestWritesComments {
 
   private static Map<String, List<String>> dump(Recording writer) {
@@ -82,7 +82,7 @@ class TestWritesComments {
     }
   }
 
-  /** Records the comments it gets. */
+  /// Records the comments it gets.
   @NullMarked
   static final class Recording implements ValueWriter {
 

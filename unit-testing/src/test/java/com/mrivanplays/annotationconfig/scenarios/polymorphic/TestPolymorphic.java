@@ -43,10 +43,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code @Polymorphic} values in every format with sections: config fields, lists, arrays, records
- * and custom data types.
- */
+/// `@Polymorphic` values in every format with sections: config fields, lists, arrays, records and
+/// custom data types.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestPolymorphic extends Scenario {

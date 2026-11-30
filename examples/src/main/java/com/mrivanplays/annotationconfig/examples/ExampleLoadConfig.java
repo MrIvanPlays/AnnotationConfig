@@ -38,9 +38,7 @@ import com.mrivanplays.annotationconfig.yaml.SectionObjectListSerializer;
 import com.mrivanplays.annotationconfig.yaml.YamlConfig;
 import java.io.File;
 
-/**
- * Loads {@link ExampleConfig}, or writes defaults for the config type there isn't a default for.
- */
+/// Loads [ExampleConfig], or writes defaults for the config type there isn't a default for.
 public class ExampleLoadConfig {
 
   static void main(String[] args) {

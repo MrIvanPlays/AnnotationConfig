@@ -49,9 +49,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * @hidden
- */
+/// @hidden
 @NullMarked
 public final class ConfigResolverImpl implements ConfigResolver {
 
@@ -87,13 +85,11 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
   }
 
-  /**
-   * Reads {@code values} into {@code annotatedConfig}; with {@code REPORT_ALL_ERRORS}, throws the
-   * options that could not be read once every option is read.
-   *
-   * @param source what is loaded, for the error message
-   * @return whether options are missing
-   */
+  /// Reads `values` into `annotatedConfig`; with `REPORT_ALL_ERRORS`, throws the options that could
+  /// not be read once every option is read.
+  ///
+  /// @param source what is loaded, for the error message
+  /// @return whether options are missing
   private static boolean setFields(
       Object annotatedConfig,
       Map<String, Object> values,
@@ -340,11 +336,9 @@ public final class ConfigResolverImpl implements ConfigResolver {
     return ret;
   }
 
-  /**
-   * Whether the name of {@code path} ends with one of the file extensions, ignoring case, so that
-   * {@code CONFIG.YML} is found too. An extension given without its dot ({@code "yml"}) gets one,
-   * so it doesn't match the end of any name ({@code "html"}).
-   */
+  /// Whether the name of `path` ends with one of the file extensions, ignoring case, so that
+  /// `CONFIG.YML` is found too. An extension given without its dot (`"yml"`) gets one, so it
+  /// doesn't match the end of any name (`"html"`).
   private boolean hasConfigExtension(Path path) {
     String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
     for (String extension : this.fileExtensions) {

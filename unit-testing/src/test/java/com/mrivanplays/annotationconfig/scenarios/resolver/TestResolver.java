@@ -36,10 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Missing options, in every format with sections: added to the file with {@code
- * GENERATE_NEW_OPTIONS}, which TOML keeps off by default.
- */
+/// Missing options, in every format with sections: added to the file with `GENERATE_NEW_OPTIONS`,
+/// which TOML keeps off by default.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestResolver extends Scenario {

@@ -37,42 +37,36 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A <a href="https://json-schema.org/">JSON Schema</a> of a config's files, made by {@link
- * ConfigResolver#schema(Object)}. Point an editor at the file {@link #write(Path)} writes to get
- * completion and checks while a config is edited; with {@link
- * com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE} set,
- * a dump writes the reference into the config itself:
- *
- * <ul>
- *   <li>JSON: a {@code "$schema"} key, or {@code json.schemas} in the settings of VS Code
- *   <li>YAML: a {@code # yaml-language-server: $schema=config.schema.json} comment, with the YAML
- *       extension of VS Code
- *   <li>TOML: a {@code #:schema ./config.schema.json} comment, with Taplo (Even Better TOML)
- * </ul>
- *
- * @author Ivan Pekov
- * @since 3.1.1
- */
+/// A [JSON Schema](https://json-schema.org/) of a config's files, made by
+/// [ConfigResolver#schema(Object)]. Point an editor at the file [#write(Path)] writes to get
+/// completion and checks while a config is edited; with
+/// [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE]
+/// set, a dump writes the reference into the config itself:
+///
+/// - JSON: a `"$schema"` key, or `json.schemas` in the settings of VS Code
+/// - YAML: a `# yaml-language-server: $schema=config.schema.json` comment, with the YAML extension
+///   of VS Code
+/// - TOML: a `#:schema ./config.schema.json` comment, with Taplo (Even Better TOML)
+///
+/// @author Ivan Pekov
+/// @since 3.1.1
 @NullMarked
 public final class ConfigSchema {
 
   private final Map<String, Object> schema;
 
-  /**
-   * Wraps {@code schema}, which is copied.
-   *
-   * @param schema a JSON Schema: maps with {@code String} keys, lists, strings, numbers, booleans
-   *     and {@code null}
-   * @throws IllegalArgumentException if it holds anything else
-   */
+  /// Wraps `schema`, which is copied.
+  ///
+  /// @param schema a JSON Schema: maps with `String` keys, lists, strings, numbers, booleans and
+  ///   `null`
+  /// @throws IllegalArgumentException if it holds anything else
   public ConfigSchema(Map<String, Object> schema) {
     this.schema =
         MapUtils.unmodifiableDeepCopy(
             Objects.requireNonNull(schema, "schema"), ConfigSchema::requireJsonValue);
   }
 
-  /** {@code value}, a value that is neither a map nor a list, if JSON can hold it. */
+  /// `value`, a value that is neither a map nor a list, if JSON can hold it.
   private static @Nullable Object requireJsonValue(@Nullable Object value) {
     if (value == null
         || value instanceof String
@@ -158,32 +152,26 @@ public final class ConfigSchema {
     json.append('"');
   }
 
-  /**
-   * The schema as maps, lists, strings, numbers and booleans, in the order it is written.
-   *
-   * @return the schema; it can't be modified
-   */
+  /// The schema as maps, lists, strings, numbers and booleans, in the order it is written.
+  ///
+  /// @return the schema; it can't be modified
   public Map<String, Object> asMap() {
     return this.schema;
   }
 
-  /**
-   * The schema as JSON, indented by two spaces, ending with a line break.
-   *
-   * @return the JSON text
-   */
+  /// The schema as JSON, indented by two spaces, ending with a line break.
+  ///
+  /// @return the JSON text
   public String toJson() {
     StringBuilder json = new StringBuilder();
     writeValue(json, this.schema, "");
     return json.append('\n').toString();
   }
 
-  /**
-   * Writes {@link #toJson()} to {@code writer}, which is flushed but not closed.
-   *
-   * @param writer where to write
-   * @throws UncheckedIOException if writing fails
-   */
+  /// Writes [#toJson()] to `writer`, which is flushed but not closed.
+  ///
+  /// @param writer where to write
+  /// @throws UncheckedIOException if writing fails
   public void write(Writer writer) {
     Objects.requireNonNull(writer, "writer");
     try {
@@ -194,25 +182,21 @@ public final class ConfigSchema {
     }
   }
 
-  /**
-   * Writes {@link #toJson()} to {@code file} as UTF-8, creating missing directories and replacing
-   * an existing file, as {@link #write(Path)} does.
-   *
-   * @param file the file to write, such as {@code config.schema.json}
-   * @throws UncheckedIOException if writing fails
-   */
+  /// Writes [#toJson()] to `file` as UTF-8, creating missing directories and replacing an existing
+  /// file, as [#write(Path)] does.
+  ///
+  /// @param file the file to write, such as `config.schema.json`
+  /// @throws UncheckedIOException if writing fails
   public void write(File file) {
     Objects.requireNonNull(file, "file");
     this.write(file.toPath());
   }
 
-  /**
-   * Writes {@link #toJson()} to {@code path} as UTF-8, creating missing directories and replacing
-   * an existing file.
-   *
-   * @param path the file to write, such as {@code config.schema.json}
-   * @throws UncheckedIOException if writing fails
-   */
+  /// Writes [#toJson()] to `path` as UTF-8, creating missing directories and replacing an existing
+  /// file.
+  ///
+  /// @param path the file to write, such as `config.schema.json`
+  /// @throws UncheckedIOException if writing fails
   public void write(Path path) {
     Objects.requireNonNull(path, "path");
     try {
@@ -226,13 +210,10 @@ public final class ConfigSchema {
     }
   }
 
-  /**
-   * Writes {@link #toJson()} to {@code file} if nothing exists there yet, as {@link
-   * #writeIfMissing(Path)} does.
-   *
-   * @param file the file to write, such as {@code config.schema.json}
-   * @throws UncheckedIOException if writing fails
-   */
+  /// Writes [#toJson()] to `file` if nothing exists there yet, as [#writeIfMissing(Path)] does.
+  ///
+  /// @param file the file to write, such as `config.schema.json`
+  /// @throws UncheckedIOException if writing fails
   public void writeIfMissing(File file) {
     Objects.requireNonNull(file, "file");
     if (file.exists()) {
@@ -241,17 +222,15 @@ public final class ConfigSchema {
     this.write(file.toPath());
   }
 
-  /**
-   * Writes {@link #toJson()} to {@code path} as {@link #write(Path)} does, but only if nothing
-   * exists there yet: an existing file, or a directory, is left as it is.
-   *
-   * <p>An existing schema is not updated, also when it is outdated: when the config class changes,
-   * its schema changes too. To keep the schema in step with the class, use {@link #write(Path)},
-   * which replaces it.
-   *
-   * @param path the file to write, such as {@code config.schema.json}
-   * @throws UncheckedIOException if writing fails
-   */
+  /// Writes [#toJson()] to `path` as [#write(Path)] does, but only if nothing exists there yet: an
+  /// existing file, or a directory, is left as it is.
+  ///
+  /// An existing schema is not updated, also when it is outdated: when the config class changes,
+  /// its schema changes too. To keep the schema in step with the class, use [#write(Path)], which
+  /// replaces it.
+  ///
+  /// @param path the file to write, such as `config.schema.json`
+  /// @throws UncheckedIOException if writing fails
   public void writeIfMissing(Path path) {
     Objects.requireNonNull(path, "path");
     if (Files.exists(path)) {
@@ -270,11 +249,9 @@ public final class ConfigSchema {
     return this.schema.hashCode();
   }
 
-  /**
-   * The schema as JSON, see {@link #toJson()}.
-   *
-   * @return the JSON text
-   */
+  /// The schema as JSON, see [#toJson()].
+  ///
+  /// @return the JSON text
   @Override
   public String toString() {
     return this.toJson();

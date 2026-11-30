@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** NaN and the infinities, in every format that writes them. */
+/// NaN and the infinities, in every format that writes them.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SPECIAL_FLOATS)
 class TestSpecialFloats extends Scenario {

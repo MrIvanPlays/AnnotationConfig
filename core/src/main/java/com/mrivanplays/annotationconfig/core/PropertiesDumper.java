@@ -30,12 +30,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * Writes an ordered map as a .properties file. Per-key comments are kept, and keys and values are
- * escaped so that {@link java.util.Properties#load} reads back exactly what was written.
- *
- * @hidden
- */
+/// Writes an ordered map as a .properties file. Per-key comments are kept, and keys and values are
+/// escaped so that [java.util.Properties#load] reads back exactly what was written.
+///
+/// @hidden
 final class PropertiesDumper {
 
   // the same on every OS, as the other formats and the class comment are written
@@ -47,11 +45,9 @@ final class PropertiesDumper {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * @param values entries are written in iteration order, so pass a LinkedHashMap to keep order
-   * @param fieldComments comment lines per key. Comments that contain line breaks are split so that
-   *     every line gets its own "#" prefix
-   */
+  /// @param values entries are written in iteration order, so pass a LinkedHashMap to keep order
+  /// @param fieldComments comment lines per key. Comments that contain line breaks are split so
+  ///   that every line gets its own "#" prefix
   static void dump(
       PrintWriter writer, Map<String, Object> values, Map<String, List<String>> fieldComments) {
     // The file is built first and written once, instead of several writes per entry through the
@@ -114,7 +110,7 @@ final class PropertiesDumper {
     }
   }
 
-  /** Works for primitive and object arrays. Elements are joined with ", " (not escaped). */
+  /// Works for primitive and object arrays. Elements are joined with ", " (not escaped).
   private static String arrayToString(String key, Object array) {
     int length = Array.getLength(array);
     StringBuilder joined = new StringBuilder(length * 8);
@@ -135,12 +131,10 @@ final class PropertiesDumper {
     return joined.toString();
   }
 
-  /**
-   * Appends text escaped for the key or value side of a .properties line.
-   *
-   * @param isKey keys also escape spaces and the separator/comment characters '=', ':', '#', '!'
-   * @param multiline write line breaks as "\n" plus a continuation line instead of one long line
-   */
+  /// Appends text escaped for the key or value side of a .properties line.
+  ///
+  /// @param isKey keys also escape spaces and the separator/comment characters '=', ':', '#', '!'
+  /// @param multiline write line breaks as "\n" plus a continuation line instead of one long line
   private static void appendEscaped(StringBuilder out, String s, boolean isKey, boolean multiline) {
     // most keys and values need no escaping: append them as they are
     if (!needsEscaping(s, isKey)) {
@@ -197,10 +191,8 @@ final class PropertiesDumper {
     }
   }
 
-  /**
-   * Whether {@link #appendEscaped} would change {@code s}: when this is false, every character is
-   * written as it is.
-   */
+  /// Whether [#appendEscaped] would change `s`: when this is false, every character is written as
+  /// it is.
   private static boolean needsEscaping(String s, boolean isKey) {
     for (int i = 0; i < s.length(); i++) {
       char c = s.charAt(i);

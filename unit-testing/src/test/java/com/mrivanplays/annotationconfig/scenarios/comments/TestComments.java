@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Where comments are written, in every format with comments and sections. */
+/// Where comments are written, in every format with comments and sections.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_COMMENTED_SECTIONS)
 class TestComments extends Scenario {

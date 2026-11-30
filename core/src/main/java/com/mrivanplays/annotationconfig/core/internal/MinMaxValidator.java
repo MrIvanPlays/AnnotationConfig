@@ -32,18 +32,16 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Validates a deserialized value against the {@link Min} and {@link Max} annotations of its field.
- * Numbers are checked by value, strings by their length.
- *
- * <p>The annotations can also be put on the element types of the field's type: {@code
- * List<@Max(maxInt = 10) Integer>}, {@code Map<String, @Min(minInt = 0) Integer>}, nested ones
- * ({@code List<List<@Max(...) Integer>>}) and arrays. On an array field, {@code @Max(...) int[]}
- * bounds the elements: Java puts such an annotation on the field and on the element type {@code
- * int}, not on the array type.
- *
- * @hidden
- */
+/// Validates a deserialized value against the [Min] and [Max] annotations of its field. Numbers are
+/// checked by value, strings by their length.
+///
+/// The annotations can also be put on the element types of the field's type:
+/// `List<@Max(maxInt = 10) Integer>`, `Map<String, @Min(minInt = 0) Integer>`, nested ones
+/// (`List<List<@Max(...) Integer>>`) and arrays. On an array field, `@Max(...) int[]` bounds the
+/// elements: Java puts such an annotation on the field and on the element type `int`, not on the
+/// array type.
+///
+/// @hidden
 @NullMarked
 final class MinMaxValidator {
 
@@ -51,12 +49,10 @@ final class MinMaxValidator {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Validates {@code value}, the deserialized value of {@code field} read from {@code key}, and,
-   * for a field with bounds on its element types, the elements of the value.
-   *
-   * @throws IllegalArgumentException if a value is out of bounds, or an annotation is invalid
-   */
+  /// Validates `value`, the deserialized value of `field` read from `key`, and, for a field with
+  /// bounds on its element types, the elements of the value.
+  ///
+  /// @throws IllegalArgumentException if a value is out of bounds, or an annotation is invalid
   static void validate(FieldInfo field, String key, @Nullable Object value) {
     if (value == null) {
       // a value read as null has nothing to compare; it used to be reported as a misplaced @Min
@@ -85,7 +81,7 @@ final class MinMaxValidator {
     }
   }
 
-  /** Whether {@code type} has {@code @Min} or {@code @Max} on an element type, at any depth. */
+  /// Whether `type` has `@Min` or `@Max` on an element type, at any depth.
   static boolean hasElementBounds(AnnotatedType type) {
     return ElementTypes.hasAnnotatedElement(type, MinMaxValidator::hasBounds);
   }
@@ -94,7 +90,7 @@ final class MinMaxValidator {
     return type.isAnnotationPresent(Min.class) || type.isAnnotationPresent(Max.class);
   }
 
-  /** Checks one value, a number or a string, against the bounds; {@code where} names it. */
+  /// Checks one value, a number or a string, against the bounds; `where` names it.
   private static void check(@Nullable Min min, @Nullable Max max, String where, Object value) {
     Number compared;
     String subject;
@@ -203,7 +199,7 @@ final class MinMaxValidator {
     return bound;
   }
 
-  /** Compares two numbers by their exact value, whatever their types. */
+  /// Compares two numbers by their exact value, whatever their types.
   private static int compare(Number a, Number b) {
     if (isNonFinite(a) || isNonFinite(b)) {
       // BigDecimal has no NaN or infinity; Double.compare orders them consistently

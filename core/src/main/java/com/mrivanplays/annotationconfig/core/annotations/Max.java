@@ -28,70 +28,56 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Annotation, representing the maximal string length or the maximal
- * int/double/byte/float/short/long value.
- *
- * <p>Exactly one member has to be set. Each member defaults to the highest value of its type
- * ({@code Integer.MAX_VALUE}, {@code Double.POSITIVE_INFINITY}, ...), which means "not set"; any
- * other value, including {@code -1}, is a bound.
- *
- * <p>Since 3.1.0 it also bounds the elements of lists, maps and arrays when it is put on their
- * element type, at any depth:
- *
- * <pre>{@code
- * private List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
- * private Map<String, @Max(maxInt = 16) String> names = Map.of("admin", "Ivan");
- * private @Max(maxInt = 10) int[] weights = {1, 2}; // an array's annotation bounds its elements
- * }</pre>
- *
- * @since 2.0.0
- * @author Ivan Pekov
- */
+/// Annotation, representing the maximal string length or the maximal
+/// int/double/byte/float/short/long value.
+///
+/// Exactly one member has to be set. Each member defaults to the highest value of its type
+/// (`Integer.MAX_VALUE`, `Double.POSITIVE_INFINITY`, ...), which means "not set"; any other value,
+/// including `-1`, is a bound.
+///
+/// Since 3.1.0 it also bounds the elements of lists, maps and arrays when it is put on their
+/// element type, at any depth:
+///
+/// ```
+/// private List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
+/// private Map<String, @Max(maxInt = 16) String> names = Map.of("admin", "Ivan");
+/// private @Max(maxInt = 10) int[] weights = {1, 2}; // an array's annotation bounds its elements
+/// ```
+///
+/// @since 2.0.0
+/// @author Ivan Pekov
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface Max {
 
-  /**
-   * The maximum {@code int} value, or the maximum length of a string.
-   *
-   * @return the bound
-   */
+  /// The maximum `int` value, or the maximum length of a string.
+  ///
+  /// @return the bound
   int maxInt() default Integer.MAX_VALUE;
 
-  /**
-   * The maximum {@code double} value.
-   *
-   * @return the bound
-   */
+  /// The maximum `double` value.
+  ///
+  /// @return the bound
   double maxDouble() default Double.POSITIVE_INFINITY;
 
-  /**
-   * The maximum {@code byte} value.
-   *
-   * @return the bound
-   */
+  /// The maximum `byte` value.
+  ///
+  /// @return the bound
   byte maxByte() default Byte.MAX_VALUE;
 
-  /**
-   * The maximum {@code float} value.
-   *
-   * @return the bound
-   */
+  /// The maximum `float` value.
+  ///
+  /// @return the bound
   float maxFloat() default Float.POSITIVE_INFINITY;
 
-  /**
-   * The maximum {@code short} value.
-   *
-   * @return the bound
-   */
+  /// The maximum `short` value.
+  ///
+  /// @return the bound
   short maxShort() default Short.MAX_VALUE;
 
-  /**
-   * The maximum {@code long} value.
-   *
-   * @return the bound
-   */
+  /// The maximum `long` value.
+  ///
+  /// @return the bound
   long maxLong() default Long.MAX_VALUE;
 }

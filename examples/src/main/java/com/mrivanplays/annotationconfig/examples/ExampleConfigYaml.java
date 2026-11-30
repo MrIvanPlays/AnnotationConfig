@@ -26,7 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.yaml.SectionObjectList;
 import org.jspecify.annotations.NullMarked;
 
-/** An example config, written to {@code examples/application-config.yaml}. */
+/// An example config, written to `examples/application-config.yaml`.
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
 @NullMarked
 public class ExampleConfigYaml extends ExampleConfig {

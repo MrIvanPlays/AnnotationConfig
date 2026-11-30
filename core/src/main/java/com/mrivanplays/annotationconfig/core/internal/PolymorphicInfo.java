@@ -36,13 +36,11 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The implementations a {@link Polymorphic} annotation allows for a base type, checked once. An
- * invalid annotation fails when it is first used, not when the class that holds it is read, so it
- * doesn't break a field that is ignored or skipped.
- *
- * @hidden
- */
+/// The implementations a [Polymorphic] annotation allows for a base type, checked once. An invalid
+/// annotation fails when it is first used, not when the class that holds it is read, so it doesn't
+/// break a field that is ignored or skipped.
+///
+/// @hidden
 @NullMarked
 public final class PolymorphicInfo {
 
@@ -104,15 +102,12 @@ public final class PolymorphicInfo {
     this.names = names;
   }
 
-  /**
-   * The info of the {@link Polymorphic} on the declaration of {@code type}, {@code null} if it has
-   * none.
-   */
+  /// The info of the [Polymorphic] on the declaration of `type`, `null` if it has none.
   public static @Nullable PolymorphicInfo ofType(Class<?> type) {
     return BY_TYPE.get(type).orElse(null);
   }
 
-  /** The info of {@code annotation} for values of {@code baseType}. */
+  /// The info of `annotation` for values of `baseType`.
   public static PolymorphicInfo of(Polymorphic annotation, Class<?> baseType) {
     if (annotation.equals(baseType.getDeclaredAnnotation(Polymorphic.class))) {
       return BY_TYPE.get(baseType).orElseThrow();
@@ -228,22 +223,20 @@ public final class PolymorphicInfo {
     }
   }
 
-  /** The key that names the implementation. */
+  /// The key that names the implementation.
   public String discriminator() {
     return this.discriminator;
   }
 
-  /** The implementations by their names, in the order they are declared. */
+  /// The implementations by their names, in the order they are declared.
   public Map<String, Class<?>> types() {
     return Collections.unmodifiableMap(this.types);
   }
 
-  /**
-   * The name written for a value of {@code type}.
-   *
-   * @param where the value's place in the config, for the error message
-   * @throws IllegalArgumentException if {@code type} is not listed
-   */
+  /// The name written for a value of `type`.
+  ///
+  /// @param where the value's place in the config, for the error message
+  /// @throws IllegalArgumentException if `type` is not listed
   public String nameOf(Class<?> type, Supplier<String> where) {
     String name = this.names.get(type);
     if (name == null) {
@@ -260,20 +253,18 @@ public final class PolymorphicInfo {
     return name;
   }
 
-  /** Whether {@code section} has no value for the discriminator. */
+  /// Whether `section` has no value for the discriminator.
   public boolean lacksDiscriminator(Map<?, ?> section) {
     return section.get(this.discriminator) == null;
   }
 
-  /**
-   * The implementation {@code section} names under the discriminator; without a discriminator, the
-   * class of {@code current} if it is listed.
-   *
-   * @param current the value the field holds, if any
-   * @param where the section's place in the config, for the error message
-   * @throws IllegalArgumentException if the discriminator is unknown, or missing without a listed
-   *     {@code current}
-   */
+  /// The implementation `section` names under the discriminator; without a discriminator, the class
+  /// of `current` if it is listed.
+  ///
+  /// @param current the value the field holds, if any
+  /// @param where the section's place in the config, for the error message
+  /// @throws IllegalArgumentException if the discriminator is unknown, or missing without a listed
+  ///   `current`
   public Class<?> typeOf(Map<?, ?> section, @Nullable Object current, Supplier<String> where) {
     Object value = section.get(this.discriminator);
     if (value == null) {

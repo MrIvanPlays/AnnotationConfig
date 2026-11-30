@@ -33,11 +33,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Min} and {@link Max} on values the default serializer reads without a file: the fields of
- * custom data types, record components and list elements. The values a format reads are checked by
- * the {@code validation} scenarios, the comparison rules by {@code internal.TestMinMaxValidator}.
- */
+/// [Min] and [Max] on values the default serializer reads without a file: the fields of custom data
+/// types, record components and list elements. The values a format reads are checked by the
+/// `validation` scenarios, the comparison rules by `internal.TestMinMaxValidator`.
 class TestMinMax {
 
   private static Object deserialize(Class<?> type, Map<String, ?> values) {

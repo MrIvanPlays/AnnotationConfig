@@ -61,11 +61,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code @ConfigVersion} in every format: the version is written first, older files are migrated
- * step by step with the registered strategies, a migrated file is rewritten after a copy of it is
- * made, and files that can't be migrated fail without being changed.
- */
+/// `@ConfigVersion` in every format: the version is written first, older files are migrated step by
+/// step with the registered strategies, a migrated file is rewritten after a copy of it is made,
+/// and files that can't be migrated fail without being changed.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestMigration extends Scenario {
@@ -133,17 +131,15 @@ class TestMigration extends Scenario {
     MigrationStrategies.INSTANCE.unregisterStrategiesFor(MissingStep.class);
   }
 
-  /** The names of the files in {@code dir}, sorted. */
+  /// The names of the files in `dir`, sorted.
   private static List<String> filesIn(Path dir) throws IOException {
     try (Stream<Path> files = Files.list(dir)) {
       return files.map(path -> path.getFileName().toString()).sorted().toList();
     }
   }
 
-  /**
-   * The comment lines right above the line that writes {@code key}, in a format with comments: the
-   * lines before it that start with the format's comment marker.
-   */
+  /// The comment lines right above the line that writes `key`, in a format with comments: the lines
+  /// before it that start with the format's comment marker.
   private static List<String> commentsAbove(String written, String key) {
     List<String> lines = written.lines().toList();
     int at = -1;
@@ -166,14 +162,14 @@ class TestMigration extends Scenario {
     return comments;
   }
 
-  /** A file name with the format's extension. */
+  /// A file name with the format's extension.
   private String file(String name) {
     return name + "." + this.format.extension();
   }
 
   // <editor-fold desc="Reading">
 
-  /** Writes the input {@code name} to the file {@code fileName} in {@code dir}. */
+  /// Writes the input `name` to the file `fileName` in `dir`.
   private Path write(Path dir, String fileName, String name) throws IOException {
     return Files.writeString(dir.resolve(file(fileName)), text(name));
   }
@@ -484,7 +480,7 @@ class TestMigration extends Scenario {
     String seen = "none";
   }
 
-  /** The key resolver it is made from, told apart by its class. */
+  /// The key resolver it is made from, told apart by its class.
   record MarkedKeyResolver(KeyResolver delegate) implements KeyResolver {
 
     @Override

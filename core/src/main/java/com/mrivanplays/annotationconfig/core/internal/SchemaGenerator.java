@@ -57,17 +57,14 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Generates the JSON Schema (draft-07) of the files a config is written to, from the same holders
- * and settings a dump uses. The defaults are the values a dump writes.
- *
- * <p>Config fields and sections are described from their holders, as {@code
- * AnnotatedConfigResolver} writes them (dotted keys boxed by the key resolver); the values of
- * fields, list elements, records and custom data types from their types, as {@code
- * DefaultSerializer} writes them.
- *
- * @hidden
- */
+/// Generates the JSON Schema (draft-07) of the files a config is written to, from the same holders
+/// and settings a dump uses. The defaults are the values a dump writes.
+///
+/// Config fields and sections are described from their holders, as `AnnotatedConfigResolver` writes
+/// them (dotted keys boxed by the key resolver); the values of fields, list elements, records and
+/// custom data types from their types, as `DefaultSerializer` writes them.
+///
+/// @hidden
 @NullMarked
 final class SchemaGenerator {
 
@@ -88,7 +85,7 @@ final class SchemaGenerator {
     this.findStaticFields = settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
   }
 
-  /** The schema of {@code config}, whose fields are {@code holders}. */
+  /// The schema of `config`, whose fields are `holders`.
   static Map<String, Object> generate(
       Object config, Set<AnnotationHolder> holders, Settings settings) {
     Map<String, Object> schema = new LinkedHashMap<>();
@@ -112,7 +109,7 @@ final class SchemaGenerator {
 
   // <editor-fold desc="Config fields and sections" defaultstate="collapsed">
 
-  /** The value of {@code info} in {@code instance}. */
+  /// The value of `info` in `instance`.
   private static @Nullable Object fieldValue(FieldInfo info, Object instance) {
     try {
       return info.ensureAccessible().get(instance);
@@ -121,7 +118,7 @@ final class SchemaGenerator {
     }
   }
 
-  /** The comments of the classes among {@code holders}, as a dump writes them. */
+  /// The comments of the classes among `holders`, as a dump writes them.
   private static List<String> classComments(Set<AnnotationHolder> holders) {
     List<String> comments = new ArrayList<>();
     for (AnnotationHolder holder : holders) {
@@ -149,12 +146,10 @@ final class SchemaGenerator {
     }
   }
 
-  /**
-   * Puts {@code node} under {@code key}; when both it and the schema there have properties, as a
-   * section and a dotted key into it do, they are merged into the one there.
-   *
-   * @return the schema under {@code key}
-   */
+  /// Puts `node` under `key`; when both it and the schema there have properties, as a section and a
+  /// dotted key into it do, they are merged into the one there.
+  ///
+  /// @return the schema under `key`
   @SuppressWarnings("unchecked")
   private static Map<String, Object> merge(
       Map<String, Object> properties, String key, Map<String, Object> node) {
@@ -169,7 +164,7 @@ final class SchemaGenerator {
     return node;
   }
 
-  /** {@code @OneOf} on a String: its values, which only suggest when case is ignored. */
+  /// `@OneOf` on a String: its values, which only suggest when case is ignored.
   private static void oneOf(Map<String, Object> node, AnnotatedType annotated) {
     OneOf oneOf = annotated.getAnnotation(OneOf.class);
     if (oneOf == null || oneOf.value().length == 0) {
@@ -180,7 +175,7 @@ final class SchemaGenerator {
     node.put(oneOf.ignoreCase() ? "examples" : "enum", values);
   }
 
-  /** {@code @Min} and {@code @Max}: the bounds of a number, or of a String's length. */
+  /// `@Min` and `@Max`: the bounds of a number, or of a String's length.
   private static void bounds(Map<String, Object> node, AnnotatedType annotated, boolean length) {
     String where = annotated.getType().getTypeName();
     Min min = annotated.getAnnotation(Min.class);
@@ -234,7 +229,7 @@ final class SchemaGenerator {
 
   // <editor-fold desc="Values" defaultstate="collapsed">
 
-  /** {@code written} as a JSON value; {@code null} for what JSON can't hold. */
+  /// `written` as a JSON value; `null` for what JSON can't hold.
   private static @Nullable Object json(@Nullable Object written) {
     return switch (written) {
       case null -> null;
@@ -312,12 +307,10 @@ final class SchemaGenerator {
     };
   }
 
-  /**
-   * Puts the schemas of the fields {@code holders} of a config or section into {@code properties}.
-   *
-   * @param instance the config or section, if there is one: it tells the classes of sections
-   * @param values what a dump writes for it, for the defaults
-   */
+  /// Puts the schemas of the fields `holders` of a config or section into `properties`.
+  ///
+  /// @param instance the config or section, if there is one: it tells the classes of sections
+  /// @param values what a dump writes for it, for the defaults
   private void putFields(
       @Nullable Object instance,
       Set<AnnotationHolder> holders,
@@ -371,7 +364,7 @@ final class SchemaGenerator {
 
   // <editor-fold desc="Annotations" defaultstate="collapsed">
 
-  /** The schema of a section whose fields are {@code holders}, as a dump writes it. */
+  /// The schema of a section whose fields are `holders`, as a dump writes it.
   private Map<String, Object> sectionSchema(
       @Nullable Object instance,
       Set<AnnotationHolder> holders,
@@ -384,7 +377,7 @@ final class SchemaGenerator {
     return node;
   }
 
-  /** Puts {@code node} where the key resolver puts the value of {@code key}. */
+  /// Puts `node` where the key resolver puts the value of `key`.
   private void box(Map<String, Object> properties, String key, Map<String, Object> node) {
     Map<String, Object> boxed = new LinkedHashMap<>();
     this.keyResolver.boxTo(key, SLOT, boxed);
@@ -395,7 +388,7 @@ final class SchemaGenerator {
 
   // <editor-fold desc="Helpers" defaultstate="collapsed">
 
-  /** The schema of the value of a field that isn't a section, with its default. */
+  /// The schema of the value of a field that isn't a section, with its default.
   private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
     // on a list, set or array field, @Polymorphic is the elements'
     Polymorphic elements =
@@ -407,12 +400,10 @@ final class SchemaGenerator {
     return this.valueSchema(info.field().getAnnotatedType(), written, elements);
   }
 
-  /**
-   * The schema of a value of {@code annotated}, as the default serializer writes it.
-   *
-   * @param written what a dump writes for it, for the default
-   * @param elementPolymorphic the {@code @Polymorphic} of a list or array field, for its elements
-   */
+  /// The schema of a value of `annotated`, as the default serializer writes it.
+  ///
+  /// @param written what a dump writes for it, for the default
+  /// @param elementPolymorphic the `@Polymorphic` of a list or array field, for its elements
   private Map<String, Object> valueSchema(
       AnnotatedType annotated, @Nullable Object written, @Nullable Polymorphic elementPolymorphic) {
     if (annotated instanceof AnnotatedWildcardType wildcard) {
@@ -509,7 +500,7 @@ final class SchemaGenerator {
     return this.dataSchema(raw, written);
   }
 
-  /** The schema of the elements of a list or array. */
+  /// The schema of the elements of a list or array.
   private Map<String, Object> elementSchema(
       AnnotatedType element, @Nullable Polymorphic polymorphic) {
     if (polymorphic != null) {
@@ -519,7 +510,7 @@ final class SchemaGenerator {
     return this.valueSchema(element, null, null);
   }
 
-  /** The schema of a record or custom data type, as the default serializer writes it. */
+  /// The schema of a record or custom data type, as the default serializer writes it.
   private Map<String, Object> dataSchema(Class<?> type, @Nullable Object written) {
     if (!this.describing.add(type)) {
       // a type that holds itself; described once
@@ -548,7 +539,7 @@ final class SchemaGenerator {
         : ClassInfo.of(type).dataFields(this.findStaticFields);
   }
 
-  /** The schemas of {@code fields} of a record or custom data type, by their keys. */
+  /// The schemas of `fields` of a record or custom data type, by their keys.
   private Map<String, Object> dataProperties(
       List<FieldInfo> fields, @Nullable Map<String, Object> values) {
     Map<String, Object> properties = new LinkedHashMap<>();
@@ -564,15 +555,12 @@ final class SchemaGenerator {
     return properties;
   }
 
-  /**
-   * The schema of a {@code @Polymorphic} value: any of its implementations, chosen by the
-   * discriminator. Only the implementation {@code values} names (or {@code current}) gets the
-   * defaults.
-   *
-   * @param current the class of the value a section holds, if any
-   * @param section whether it is a config section, written as sections are, or a value written by
-   *     the default serializer
-   */
+  /// The schema of a `@Polymorphic` value: any of its implementations, chosen by the discriminator.
+  /// Only the implementation `values` names (or `current`) gets the defaults.
+  ///
+  /// @param current the class of the value a section holds, if any
+  /// @param section whether it is a config section, written as sections are, or a value written by
+  ///   the default serializer
   private Map<String, Object> polymorphicSchema(
       PolymorphicInfo polymorphic,
       @Nullable Class<?> current,

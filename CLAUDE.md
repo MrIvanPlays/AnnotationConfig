@@ -194,13 +194,19 @@ Java 25, Maven multi-module build.
 - `checkstyle.xml` deviates from Google style on purpose: `_` is allowed as a variable name, `AC`
   as an abbreviation (`ACDefaultSettings`), Unicode escapes are not checked (sources are ASCII),
   and test sources are exempt from the naming checks for methods, fields and abbreviations
-  (`aMissingOptionKeepsItsValue`, fields `a`, `b`, `TestYAML`) and from missing Javadoc.
-  The Javadoc of types marked `@hidden` (all of `core.internal`, too) is not checked; the `@hidden`
-  filter (`SuppressWithNearbyTextFilter`) assumes the tag is on a type, as it is everywhere
-  today, and skips the rest of the file after it. `@Deprecated` code needs no Javadoc and is exempt
-  from `LocalVariableName`, and a Javadoc may be
-  only tags (such as `@deprecated`): XPath filters can't exempt `@Deprecated` code from Javadoc
-  checks, so that is allowed everywhere.
+  (`aMissingOptionKeepsItsValue`, fields `a`, `b`, `TestYAML`). `@Deprecated` code is exempt
+  from `LocalVariableName`.
+- Doc comments are Markdown (`///`, JEP 467), which Checkstyle 14.4 can't read, so `checkstyle.xml`
+  has no Javadoc checks. They are verified only when the javadoc jar is built, in the `deployment`
+  profile: doclint without `missing`, and warnings fail, so a broken reference (`[Foo]`) fails the
+  release. It checks the API that javadoc shows (not `@hidden` or private code); to check it
+  without releasing: `mvn -o -P deployment package -DskipTests -Dgpg.skip`. Missing docs aren't
+  checked: doclint ignores `@hidden` and deprecation, so it would want docs on all of
+  `core.internal` and on deprecated code. javac's `-Xdoclint` in the normal build was tried and
+  dropped: in process it drops "reference not found" for Markdown links, and forking it cost time.
+- In Markdown doc comments a backslash in a code span is literal: write `` `\n` ``, not `` `\\n` ``.
+  A fully qualified link that doesn't fit in 100 columns goes without a label (`[a.b.Foo]`
+  renders as `Foo`).
 - A release is `mvn deploy -P deployment`. To check it without publishing, add `-DskipUpload=true`:
   it signs and builds the Central bundle (`target/central-publishing/central-bundle.zip`) but
   doesn't upload it. It must be run online; offline the publish goal skips itself and checks

@@ -33,10 +33,8 @@ import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.DumperOptions.FlowStyle;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- * Numbers and booleans are built by hand for the default Yaml instance instead of through
- * SnakeYAML's representer. The output has to be the same as the representer's.
- */
+/// Numbers and booleans are built by hand for the default Yaml instance instead of through
+/// SnakeYAML's representer. The output has to be the same as the representer's.
 class TestYamlScalars {
 
   private static String dump(Settings settings) {
@@ -45,7 +43,7 @@ class TestYamlScalars {
     return writer.toString();
   }
 
-  /** A configured instance with the default options, which goes through the representer. */
+  /// A configured instance with the default options, which goes through the representer.
   private static Yaml representerInstance() {
     DumperOptions options = new DumperOptions();
     options.setProcessComments(true);

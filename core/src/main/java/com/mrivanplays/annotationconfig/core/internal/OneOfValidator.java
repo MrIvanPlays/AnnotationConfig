@@ -30,17 +30,15 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Validates a deserialized value against the {@link OneOf} annotation of its field, and of the
- * element types of the field's type. On an array field, {@code @OneOf(...) String[]} restricts the
- * elements: Java puts such an annotation on the field and on the element type {@code String}, not
- * on the array type.
- *
- * <p>The annotation is checked here, when a value is validated, and not when the field is read: an
- * invalid one on a field that is never loaded breaks nothing.
- *
- * @hidden
- */
+/// Validates a deserialized value against the [OneOf] annotation of its field, and of the element
+/// types of the field's type. On an array field, `@OneOf(...) String[]` restricts the elements:
+/// Java puts such an annotation on the field and on the element type `String`, not on the array
+/// type.
+///
+/// The annotation is checked here, when a value is validated, and not when the field is read: an
+/// invalid one on a field that is never loaded breaks nothing.
+///
+/// @hidden
 @NullMarked
 final class OneOfValidator {
 
@@ -48,12 +46,10 @@ final class OneOfValidator {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Validates {@code value}, the deserialized value of {@code field} read from {@code key}, and,
-   * for a field with {@code @OneOf} on its element types, the elements of the value.
-   *
-   * @throws IllegalArgumentException if a value is not allowed, or an annotation is invalid
-   */
+  /// Validates `value`, the deserialized value of `field` read from `key`, and, for a field with
+  /// `@OneOf` on its element types, the elements of the value.
+  ///
+  /// @throws IllegalArgumentException if a value is not allowed, or an annotation is invalid
   static void validate(FieldInfo field, String key, @Nullable Object value) {
     if (value == null) {
       return;
@@ -76,7 +72,7 @@ final class OneOfValidator {
     }
   }
 
-  /** Whether {@code type} has {@code @OneOf} on an element type, at any depth. */
+  /// Whether `type` has `@OneOf` on an element type, at any depth.
   static boolean hasElementOneOf(AnnotatedType type) {
     return ElementTypes.hasAnnotatedElement(type, OneOfValidator::hasOneOf);
   }
@@ -85,7 +81,7 @@ final class OneOfValidator {
     return type.isAnnotationPresent(OneOf.class);
   }
 
-  /** Checks one value of the declared type {@code type}; {@code where} names it. */
+  /// Checks one value of the declared type `type`; `where` names it.
   private static void check(OneOf oneOf, Type type, String where, Object value) {
     if (type != String.class) {
       String hint =

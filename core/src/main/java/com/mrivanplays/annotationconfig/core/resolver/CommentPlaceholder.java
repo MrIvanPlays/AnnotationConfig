@@ -26,22 +26,18 @@ import java.util.Objects;
 import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents a placeholder for comments.
- *
- * @author Ivan Pekov
- * @since 3.1.0
- */
+/// Represents a placeholder for comments.
+///
+/// @author Ivan Pekov
+/// @since 3.1.0
 @NullMarked
 public interface CommentPlaceholder extends Function<String, String> {
 
-  /**
-   * Create a simple comment placeholder.
-   *
-   * @param toReplace placeholder to replace
-   * @param replacement replacement
-   * @return comment placeholder instance
-   */
+  /// Create a simple comment placeholder.
+  ///
+  /// @param toReplace placeholder to replace
+  /// @param replacement replacement
+  /// @return comment placeholder instance
   static CommentPlaceholder simple(String toReplace, String replacement) {
     Objects.requireNonNull(toReplace, "toReplace");
     Objects.requireNonNull(replacement, "replacement");
@@ -58,22 +54,19 @@ public interface CommentPlaceholder extends Function<String, String> {
     };
   }
 
-  /**
-   * Shall get what this {@code CommentPlaceholder} instance replaces (e.g. the placeholder).
-   *
-   * @return replaces what
-   */
+  /// Shall get what this `CommentPlaceholder` instance replaces (e.g. the placeholder).
+  ///
+  /// @return replaces what
   String replaces();
 
-  /**
-   * Check whether the passed {@code CommentPlaceholder} instance matches/equals this instance. <br>
-   * AnnotationConfig uses this method for unregistering placeholder objects in the {@link
-   * CommentPlaceholderRegistry}. If you do not intend to unregister placeholders, or the default
-   * implementation works for you, you don't need to override this method.
-   *
-   * @param other to check
-   * @return true if matches, false otherwise
-   */
+  /// Check whether the passed `CommentPlaceholder` instance matches/equals this instance.
+  ///
+  /// AnnotationConfig uses this method for unregistering placeholder objects in the
+  /// [CommentPlaceholderRegistry]. If you do not intend to unregister placeholders, or the default
+  /// implementation works for you, you don't need to override this method.
+  ///
+  /// @param other to check
+  /// @return true if matches, false otherwise
   default boolean matches(CommentPlaceholder other) {
     return other.replaces().equals(this.replaces());
   }

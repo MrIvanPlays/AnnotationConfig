@@ -31,12 +31,10 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link DataObject#renameDottedKey(String, String, KeyResolver)} with the key resolvers of the
- * formats: {@code KeyResolver.DEFAULT} ({@code .properties}), {@link DottedResolver} (YAML, JSON)
- * and one that reads a dotted key as one key first, as TOML's does. The values are shaped as each
- * format's parser reads them; the migration scenarios run it through the formats themselves.
- */
+/// [DataObject#renameDottedKey(String, String, KeyResolver)] with the key resolvers of the formats:
+/// `KeyResolver.DEFAULT` (`.properties`), [DottedResolver] (YAML, JSON) and one that reads a dotted
+/// key as one key first, as TOML's does. The values are shaped as each format's parser reads them;
+/// the migration scenarios run it through the formats themselves.
 class TestDataObjectRenameDottedKey {
 
   private static final KeyResolver DOTTED = DottedResolver.getInstance();
@@ -56,12 +54,12 @@ class TestDataObjectRenameDottedKey {
         }
       };
 
-  /** A mutable data object with the keys and values {@code keysAndValues}, in that order. */
+  /// A mutable data object with the keys and values `keysAndValues`, in that order.
   private static DataObject of(Object... keysAndValues) {
     return new DataObject(map(keysAndValues), false);
   }
 
-  /** A mutable map with the keys and values {@code keysAndValues}, in that order. */
+  /// A mutable map with the keys and values `keysAndValues`, in that order.
   private static Map<String, Object> map(Object... keysAndValues) {
     Map<String, Object> values = new LinkedHashMap<>();
     for (int i = 0; i < keysAndValues.length; i += 2) {

@@ -28,12 +28,10 @@ import java.util.Map;
 import java.util.Properties;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents configuration, utilising the .properties configuration type.
- *
- * @since 1.0.0
- * @author Ivan Pekov
- */
+/// Represents configuration, utilising the .properties configuration type.
+///
+/// @since 1.0.0
+/// @author Ivan Pekov
 @NullMarked
 public final class PropertyConfig {
 
@@ -41,11 +39,9 @@ public final class PropertyConfig {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Returns the {@link ConfigResolver} instance of PropertyConfig.
-   *
-   * @return config resolver
-   */
+  /// Returns the [ConfigResolver] instance of PropertyConfig.
+  ///
+  /// @return config resolver
   public static ConfigResolver getConfigResolver() {
     return ResolverHolder.RESOLVER;
   }
@@ -83,7 +79,7 @@ public final class PropertyConfig {
     return result;
   }
 
-  /** Builds the resolver on first use; class initialisation makes that happen exactly once. */
+  /// Builds the resolver on first use; class initialisation makes that happen exactly once.
   private static final class ResolverHolder {
 
     static final ConfigResolver RESOLVER = createConfigResolver();

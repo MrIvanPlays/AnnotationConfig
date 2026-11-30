@@ -53,10 +53,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * The schema of a config without sections, in every format. Sections, collections and the values of
- * the default serializer are in {@link TestSchemaSections}.
- */
+/// The schema of a config without sections, in every format. Sections, collections and the values
+/// of the default serializer are in [TestSchemaSections].
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestSchema extends Scenario {
@@ -65,14 +63,14 @@ class TestSchema extends Scenario {
     super(format, "schema");
   }
 
-  /** Asserts that the JSON of {@code schema} reads back as {@link ConfigSchema#asMap()}. */
+  /// Asserts that the JSON of `schema` reads back as [ConfigSchema#asMap()].
   static void assertReadsBack(ConfigSchema schema) {
     Gson gson = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL).create();
     Map<?, ?> read = gson.fromJson(schema.toJson(), Map.class);
     Assertions.assertEquals(exactNumbers(schema.asMap()), read);
   }
 
-  /** {@code value} with every number as the {@link BigDecimal} Gson reads its JSON as. */
+  /// `value` with every number as the [BigDecimal] Gson reads its JSON as.
   private static Object exactNumbers(Object value) {
     if (value instanceof Map<?, ?> map) {
       Map<Object, Object> converted = new LinkedHashMap<>();

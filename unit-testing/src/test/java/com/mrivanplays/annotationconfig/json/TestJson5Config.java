@@ -43,10 +43,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The resolver returned by {@link JsonConfig#getJson5ConfigResolver()}. How values are written is
- * covered by {@link TestJson5ValueWriter}; this checks how the resolver is set up.
- */
+/// The resolver returned by [JsonConfig#getJson5ConfigResolver()]. How values are written is
+/// covered by [TestJson5ValueWriter]; this checks how the resolver is set up.
 class TestJson5Config {
 
   private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();

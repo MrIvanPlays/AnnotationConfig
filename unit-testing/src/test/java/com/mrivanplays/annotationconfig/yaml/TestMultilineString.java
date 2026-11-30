@@ -29,10 +29,8 @@ import java.io.StringWriter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * The YAML block style that {@code @Multiline('|')} chooses, and YAML's folded double-quoted
- * strings. What multiline strings share with the other formats is in the scenarios.
- */
+/// The YAML block style that `@Multiline('|')` chooses, and YAML's folded double-quoted strings.
+/// What multiline strings share with the other formats is in the scenarios.
 class TestMultilineString {
 
   @Test

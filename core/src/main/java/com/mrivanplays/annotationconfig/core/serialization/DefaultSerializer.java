@@ -61,9 +61,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-/**
- * @hidden
- */
+/// @hidden
 @SuppressWarnings({"unchecked", "rawtypes"})
 final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
@@ -79,10 +77,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
   private DefaultSerializer() {}
 
-  /**
-   * The field {@code fieldName} of {@code annotatedConfig}'s class or of a class it extends, as
-   * {@code FIND_PARENT_FIELDS} finds fields; {@code null} if there is none.
-   */
+  /// The field `fieldName` of `annotatedConfig`'s class or of a class it extends, as
+  /// `FIND_PARENT_FIELDS` finds fields; `null` if there is none.
   private static @Nullable FieldInfo tryFindField(Object annotatedConfig, String fieldName) {
     for (Class<?> type = annotatedConfig.getClass();
         type != null && type != Object.class;
@@ -96,7 +92,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return null;
   }
 
-  /** {@code "'key': "} for the field the context is for, as errors of the writers name it. */
+  /// `"'key': "` for the field the context is for, as errors of the writers name it.
   private static String keyPrefix(SerializationContext<?> context) {
     Optional<String> name = context.getName();
     if (name.isEmpty()) {
@@ -115,17 +111,15 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return type.isArray() || List.class.isAssignableFrom(type) || isSet(type);
   }
 
-  /** Whether {@code type} is a {@code Set}, which is read from a list and written as one. */
+  /// Whether `type` is a `Set`, which is read from a list and written as one.
   private static boolean isSet(Class<?> type) {
     return Set.class.isAssignableFrom(type);
   }
 
-  /**
-   * The elements read for a field of the set type {@code setType}, in a set of that type: a {@code
-   * LinkedHashSet}, which keeps the order of the file, for {@code Set}, {@code HashSet} and {@code
-   * LinkedHashSet}, an {@code EnumSet} for an {@code EnumSet}, and a {@code TreeSet} for a {@code
-   * SortedSet}, {@code NavigableSet} or {@code TreeSet}. A repeated element is read once.
-   */
+  /// The elements read for a field of the set type `setType`, in a set of that type: a
+  /// `LinkedHashSet`, which keeps the order of the file, for `Set`, `HashSet` and `LinkedHashSet`,
+  /// an `EnumSet` for an `EnumSet`, and a `TreeSet` for a `SortedSet`, `NavigableSet` or `TreeSet`.
+  /// A repeated element is read once.
   private static Set<Object> toSet(
       Class<?> setType, List<Object> elements, SerializationContext<?> context) {
     try {
@@ -166,11 +160,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             + " TreeSet or EnumSet");
   }
 
-  /**
-   * The {@code @Polymorphic} that applies to a value of {@code type}: the one on the field ({@code
-   * annotations}), else the one on the declaration of {@code type}. On a list or array field, the
-   * field's annotation applies to the elements, see {@link #elementAnnotations}.
-   */
+  /// The `@Polymorphic` that applies to a value of `type`: the one on the field (`annotations`),
+  /// else the one on the declaration of `type`. On a list or array field, the field's annotation
+  /// applies to the elements, see [#elementAnnotations].
   private static @Nullable PolymorphicInfo polymorphic(
       Class<?> type, AnnotationAccessor annotations) {
     if (isListOrArray(type)) {
@@ -182,10 +174,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         .orElseGet(() -> PolymorphicInfo.ofType(type));
   }
 
-  /**
-   * What the elements of a list or array read of the field's annotations: only its {@link
-   * Polymorphic}, which applies to them. Writing passes the elements all of them.
-   */
+  /// What the elements of a list or array read of the field's annotations: only its [Polymorphic],
+  /// which applies to them. Writing passes the elements all of them.
   private static AnnotationAccessor elementAnnotations(AnnotationAccessor annotations) {
     Optional<Polymorphic> polymorphic = annotations.getAnnotation(Polymorphic.class);
     return polymorphic.isPresent()
@@ -193,7 +183,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         : AnnotationAccessor.EMPTY;
   }
 
-  /** The value's place in the config, for error messages. */
+  /// The value's place in the config, for error messages.
   private static String describe(SerializationContext<?> context) {
     return context
         .getName()
@@ -201,10 +191,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         .orElseGet(() -> "an element of type " + context.getClassType().getName());
   }
 
-  /**
-   * The value the context's field holds: its default value, or the field of the annotated config
-   * the context names; {@code null} if there is none.
-   */
+  /// The value the context's field holds: its default value, or the field of the annotated config
+  /// the context names; `null` if there is none.
   private static @Nullable Object currentValue(SerializationContext<Object> context) {
     Optional<Object> defaultValue = context.getDefaultValue();
     if (defaultValue.isPresent()) {
@@ -241,22 +229,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     toSerialize.add(serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap());
   }
 
-  /**
-   * {@code value}, read for a field of {@code type}, converted to {@code type} by its {@link
-   * Scalars scalar} reader; kept as it is for a type without one ({@code Object}, {@code Number},
-   * ...).
-   */
+  /// `value`, read for a field of `type`, converted to `type` by its [`scalar`][Scalars] reader;
+  /// kept as it is for a type without one (`Object`, `Number`, ...).
   static @Nullable Object readScalar(Object value, Class<?> type) {
     Function<Object, ?> reader = Scalars.reader(type);
     return reader != null ? reader.apply(value) : value;
   }
 
-  /** Whether {@code raw}, read for an element or value of {@code type}, is a scalar to convert. */
+  /// Whether `raw`, read for an element or value of `type`, is a scalar to convert.
   private static boolean readsAsScalar(Object raw, Class<?> type) {
     return Scalars.isType(type) && Scalars.isType(raw.getClass());
   }
 
-  /** Whether {@code value} is handed to the writers as it is: a scalar, or a map. */
+  /// Whether `value` is handed to the writers as it is: a scalar, or a map.
   private static boolean writesAsIs(Object value) {
     return value instanceof Map || Scalars.isType(value.getClass());
   }
@@ -278,10 +263,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             + writtenNames(constants));
   }
 
-  /**
-   * The names of the constants as they are written (lower case), which is what a config can hold:
-   * toString(), which listed them before, may be overridden to return anything.
-   */
+  /// The names of the constants as they are written (lower case), which is what a config can hold:
+  /// toString(), which listed them before, may be overridden to return anything.
   private static String writtenNames(Object[] constants) {
     StringJoiner names = new StringJoiner(", ", "[", "]");
     for (Object constant : constants) {
@@ -290,15 +273,13 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return names.toString();
   }
 
-  /** Element class of a {@code List<X>} field; {@code Object} when the list is raw. */
+  /// Element class of a `List<X>` field; `Object` when the list is raw.
   private static Class<?> listElementType(SerializationContext<?> context) {
     return rawClass(listElementGenericType(context));
   }
 
-  /**
-   * Element type of {@code List<X>} field with its own type arguments, so that the elements of a
-   * {@code List<List<Integer>>} are read as lists of integers; {@code Object} when the list is raw.
-   */
+  /// Element type of `List<X>` field with its own type arguments, so that the elements of a
+  /// `List<List<Integer>>` are read as lists of integers; `Object` when the list is raw.
   private static Type listElementGenericType(SerializationContext<?> context) {
     if (context.getGenericType() instanceof ParameterizedType parameterized) {
       return parameterized.getActualTypeArguments()[0];
@@ -326,7 +307,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return Object.class;
   }
 
-  /** A list or array read from a config as a list; any other single value as a 1 element list. */
+  /// A list or array read from a config as a list; any other single value as a 1 element list.
   private static List<?> asList(Object source) {
     if (source instanceof List<?> list) {
       return list;
@@ -345,7 +326,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return Collections.singletonList(source);
   }
 
-  /** Whether {@code type} is an array of a scalar type, which is read and written as a whole. */
+  /// Whether `type` is an array of a scalar type, which is read and written as a whole.
   private static boolean isScalarArray(Class<?> type) {
     return type.isArray() && Scalars.reader(type.getComponentType()) != null;
   }
@@ -382,12 +363,10 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return result;
   }
 
-  /**
-   * Puts the value component {@code f} keeps when it has no value of its own: its value in the
-   * record the field held (the context's default value, or the field of the annotated config the
-   * context names). Without such a record the component is {@code null}; if the annotated config
-   * has no such field, nothing is put.
-   */
+  /// Puts the value component `f` keeps when it has no value of its own: its value in the record
+  /// the field held (the context's default value, or the field of the annotated config the context
+  /// names). Without such a record the component is `null`; if the annotated config has no such
+  /// field, nothing is put.
   private static void putComponentDefault(
       Map<String, Object> deserialized, Field f, SerializationContext<Object> context) {
     Optional<Object> recordDefault = context.getDefaultValue();
@@ -420,11 +399,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
   }
 
-  /**
-   * Converts the values of {@code map}, read for a {@code Map<K, V>} field, to {@code V}: numbers
-   * and text to its type, lists and maps by their own type arguments. A value that can't be
-   * converted is kept as it was read, as all values were before 3.1.0.
-   */
+  /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
+  /// type, lists and maps by their own type arguments. A value that can't be converted is kept as
+  /// it was read, as all values were before 3.1.0.
   private void convertMapValues(Map<String, Object> map, SerializationContext<?> context) {
     if (!(context.getGenericType() instanceof ParameterizedType parameterized)
         || parameterized.getActualTypeArguments().length != 2) {
@@ -471,10 +448,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return this.deserialize(data, context, annotations, true);
   }
 
-  /**
-   * @param checkPolymorphic false once {@code @Polymorphic} chose the context's type, so that an
-   *     implementation that is a {@code @Polymorphic} base type itself is not chosen again
-   */
+  /// @param checkPolymorphic false once `@Polymorphic` chose the context's type, so that an
+  ///   implementation that is a `@Polymorphic` base type itself is not chosen again
   private Object deserialize(
       DataObject data,
       SerializationContext<Object> context,
@@ -774,10 +749,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return current != null ? current : ClassInfo.newInstance(fieldType);
   }
 
-  /**
-   * Reads the section {@code data} as the implementation its discriminator names. The value the
-   * field holds is filled when it is of that implementation; otherwise a new one is created.
-   */
+  /// Reads the section `data` as the implementation its discriminator names. The value the field
+  /// holds is filled when it is of that implementation; otherwise a new one is created.
   private Object deserializePolymorphic(
       PolymorphicInfo polymorphic, DataObject data, SerializationContext<Object> context) {
     if (data.isSingleValue()) {
@@ -939,7 +912,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return object;
   }
 
-  /** Puts the serialized values of {@code value}'s {@code fields} into {@code object}. */
+  /// Puts the serialized values of `value`'s `fields` into `object`.
   private void serializeFields(
       Object value,
       List<FieldInfo> fields,
@@ -986,16 +959,13 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
   }
 
-  /**
-   * The scalar types: text, booleans, characters and numbers. Their values are handed to the
-   * writers as they are, as every writer writes them itself (BigDecimal and BigInteger exactly),
-   * and a value read for one of them is converted by its reader. Any other type, such as {@code
-   * UUID} or {@code Duration}, needs a serializer in {@link SerializerRegistry}.
-   *
-   * <p>A field of a supertype of a scalar type ({@code Object}, {@code Number}, {@code
-   * CharSequence}, {@code Comparable}, ...) counts as scalar too, see {@link #isType}: it has no
-   * reader, so it gets the value as read.
-   */
+  /// The scalar types: text, booleans, characters and numbers. Their values are handed to the
+  /// writers as they are, as every writer writes them itself (BigDecimal and BigInteger exactly),
+  /// and a value read for one of them is converted by its reader. Any other type, such as `UUID` or
+  /// `Duration`, needs a serializer in [SerializerRegistry].
+  ///
+  /// A field of a supertype of a scalar type (`Object`, `Number`, `CharSequence`, `Comparable`,
+  /// ...) counts as scalar too, see [#isType]: it has no reader, so it gets the value as read.
   private static final class Scalars {
 
     // only written during class initialisation, which the JVM makes thread safe
@@ -1076,21 +1046,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       register(BigInteger.class, null, stripDot(BigInteger.class, BigInteger::new));
     }
 
-    /** The reader of the scalar type {@code type}; {@code null} if it is none. */
+    /// The reader of the scalar type `type`; `null` if it is none.
     static @Nullable Function<Object, ?> reader(Class<?> type) {
       return READERS.get(type);
     }
 
-    /**
-     * Whether {@code type} is a scalar type, primitive or boxed, or a supertype of one. Values of
-     * other types are written by their serializer, and a value read for a field of another type is
-     * converted by its serializer.
-     */
+    /// Whether `type` is a scalar type, primitive or boxed, or a supertype of one. Values of other
+    /// types are written by their serializer, and a value read for a field of another type is
+    /// converted by its serializer.
     static boolean isType(Class<?> type) {
       return TYPES.get(type);
     }
 
-    /** Registers {@code reader} for {@code type} and for its primitive type, if it has one. */
+    /// Registers `reader` for `type` and for its primitive type, if it has one.
     private static <T> void register(
         Class<T> type, @Nullable Class<?> primitive, Function<Object, T> reader) {
       VALUE_CLASSES.add(type);
@@ -1100,7 +1068,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       }
     }
 
-    /** Parses the text of a value; {@code null} and an empty text are no value. */
+    /// Parses the text of a value; `null` and an empty text are no value.
     private static <T> Function<Object, T> parseNonEmpty(Function<String, T> parse) {
       return o -> {
         if (o == null) {
@@ -1112,7 +1080,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       };
     }
 
-    /** As {@link #parseNonEmpty(Function)}, but a value of {@code type} is kept as it is. */
+    /// As [#parseNonEmpty(Function)], but a value of `type` is kept as it is.
     private static <T> Function<Object, T> parseNonEmpty(Class<T> type, Function<String, T> parse) {
       Function<Object, T> parseText = parseNonEmpty(parse);
       return o -> type.isInstance(o) ? type.cast(o) : parseText.apply(o);

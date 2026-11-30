@@ -30,11 +30,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Every format is written with '\n' on every OS. The class comment used the OS line separator and
- * the values did not, so files written on Windows mixed CRLF and LF. The outputs are compared
- * without normalizing line endings, so a regression only shows on Windows.
- */
+/// Every format is written with '\n' on every OS. The class comment used the OS line separator and
+/// the values did not, so files written on Windows mixed CRLF and LF. The outputs are compared
+/// without normalizing line endings, so a regression only shows on Windows.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestLineEndings extends Scenario {

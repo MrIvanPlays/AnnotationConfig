@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 
 class TestMapUtils {
 
-  /** {@code {outer: {inner: {key: value}}}}, built from mutable maps. */
+  /// `{outer: {inner: {key: value}}}`, built from mutable maps.
   private static Map<String, Object> nested(String outer, String inner, String key, Object value) {
     Map<String, Object> leaf = new HashMap<>();
     leaf.put(key, value);
@@ -44,7 +44,7 @@ class TestMapUtils {
     return root;
   }
 
-  /** {@code {keys[0]: {keys[1]: ... {keys[n-1]: value}}}}, built from mutable maps. */
+  /// `{keys[0]: {keys[1]: ... {keys[n-1]: value}}}`, built from mutable maps.
   private static Map<String, Object> chain(Object value, String... keys) {
     Object current = value;
     for (int i = keys.length - 1; i >= 0; i--) {

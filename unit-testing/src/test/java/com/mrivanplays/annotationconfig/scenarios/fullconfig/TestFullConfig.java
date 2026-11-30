@@ -38,10 +38,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * A config as an application has it, in every format with sections: written to a file and read
- * back, read from a file written by hand, and a file of an older version that gets the new options.
- */
+/// A config as an application has it, in every format with sections: written to a file and read
+/// back, read from a file written by hand, and a file of an older version that gets the new
+/// options.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestFullConfig extends Scenario {

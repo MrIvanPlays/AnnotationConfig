@@ -28,70 +28,56 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Annotation, representing a minimal string length or a minimal int/double/byte/float/short/long
- * value.
- *
- * <p>Exactly one member has to be set. Each member defaults to the lowest value of its type ({@code
- * Integer.MIN_VALUE}, {@code Double.NEGATIVE_INFINITY}, ...), which means "not set"; any other
- * value, including {@code -1}, is a bound.
- *
- * <p>Since 3.1.0 it also bounds the elements of lists, maps and arrays when it is put on their
- * element type, at any depth:
- *
- * <pre>{@code
- * private List<@Min(minInt = 1) Integer> ports = List.of(25565);
- * private Map<String, @Min(minInt = 3) String> names = Map.of("admin", "Ivan");
- * private @Min(minInt = 0) int[] weights = {1, 2}; // an array's annotation bounds its elements
- * }</pre>
- *
- * @since 2.0.0
- * @author Ivan Pekov
- */
+/// Annotation, representing a minimal string length or a minimal int/double/byte/float/short/long
+/// value.
+///
+/// Exactly one member has to be set. Each member defaults to the lowest value of its type (
+/// `Integer.MIN_VALUE`, `Double.NEGATIVE_INFINITY`, ...), which means "not set"; any other value,
+/// including `-1`, is a bound.
+///
+/// Since 3.1.0 it also bounds the elements of lists, maps and arrays when it is put on their
+/// element type, at any depth:
+///
+/// ```
+/// private List<@Min(minInt = 1) Integer> ports = List.of(25565);
+/// private Map<String, @Min(minInt = 3) String> names = Map.of("admin", "Ivan");
+/// private @Min(minInt = 0) int[] weights = {1, 2}; // an array's annotation bounds its elements
+/// ```
+///
+/// @since 2.0.0
+/// @author Ivan Pekov
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface Min {
 
-  /**
-   * The minimum {@code int} value, or the minimum length of a string.
-   *
-   * @return the bound
-   */
+  /// The minimum `int` value, or the minimum length of a string.
+  ///
+  /// @return the bound
   int minInt() default Integer.MIN_VALUE;
 
-  /**
-   * The minimum {@code double} value.
-   *
-   * @return the bound
-   */
+  /// The minimum `double` value.
+  ///
+  /// @return the bound
   double minDouble() default Double.NEGATIVE_INFINITY;
 
-  /**
-   * The minimum {@code byte} value.
-   *
-   * @return the bound
-   */
+  /// The minimum `byte` value.
+  ///
+  /// @return the bound
   byte minByte() default Byte.MIN_VALUE;
 
-  /**
-   * The minimum {@code float} value.
-   *
-   * @return the bound
-   */
+  /// The minimum `float` value.
+  ///
+  /// @return the bound
   float minFloat() default Float.NEGATIVE_INFINITY;
 
-  /**
-   * The minimum {@code short} value.
-   *
-   * @return the bound
-   */
+  /// The minimum `short` value.
+  ///
+  /// @return the bound
   short minShort() default Short.MIN_VALUE;
 
-  /**
-   * The minimum {@code long} value.
-   *
-   * @return the bound
-   */
+  /// The minimum `long` value.
+  ///
+  /// @return the bound
   long minLong() default Long.MIN_VALUE;
 }

@@ -35,7 +35,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObjectBuilder;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Copies of builders are independent of the original, and settings compare by key and type. */
+/// Copies of builders are independent of the original, and settings compare by key and type.
 class TestBuilderCopies {
 
   @Test

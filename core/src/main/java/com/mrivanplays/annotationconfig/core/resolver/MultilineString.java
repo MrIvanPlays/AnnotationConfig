@@ -28,83 +28,73 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a {@link String} value, which is annotated with {@link Multiline}, marking that it
- * should be dumped as a multiline string, if the configuration type used supports them, otherwise
- * should be dumped as a regular {@code String}.
- *
- * <p>If a {@link Field} is annotated with {@code Multiline}, then this object will be put into the
- * map which a {@link ValueWriter} would receive. Example of handling this:
- *
- * <pre>{@code
- * Object value = // ...
- * if (value instanceof MultilineString multiline) {
- *   String toWrite = multiline.getString();
- *   char c = multiline.getMarkerChar();
- *
- *   // do writer logic
- * }
- *
- * }</pre>
- *
- * @since 2.1.0
- * @author Ivan Pekov
- * @see Multiline
- */
+/// Represents a [String] value, which is annotated with [Multiline], marking that it should be
+/// dumped as a multiline string, if the configuration type used supports them, otherwise should be
+/// dumped as a regular `String`.
+///
+/// If a [Field] is annotated with `Multiline`, then this object will be put into the map which a
+/// [ValueWriter] would receive. Example of handling this:
+///
+/// ```
+/// Object value = // ...
+/// if (value instanceof MultilineString multiline) {
+///   String toWrite = multiline.getString();
+///   char c = multiline.getMarkerChar();
+///   // do writer logic
+/// }
+/// ```
+///
+/// @since 2.1.0
+/// @author Ivan Pekov
+/// @see Multiline
 @NullMarked
 public final class MultilineString {
 
   private final String value;
   private final char markerChar;
 
-  /**
-   * Creates a new multiline string.
-   *
-   * @param value the string
-   * @param markerChar the marker character, see {@link #getMarkerChar()}
-   */
+  /// Creates a new multiline string.
+  ///
+  /// @param value the string
+  /// @param markerChar the marker character, see [#getMarkerChar()]
   public MultilineString(String value, char markerChar) {
     this.value = Objects.requireNonNull(value, "value");
     this.markerChar = markerChar;
   }
 
-  /**
-   * Get the {@code String} to write.
-   *
-   * @return to write
-   */
+  /// Get the `String` to write.
+  ///
+  /// @return to write
   public String getString() {
     return value;
   }
 
-  /**
-   * Returns the marker character.
-   *
-   * <p>A marker character could be the "pipe" or '|', could be the double quote or whatever {@code
-   * char} the configuration type this is going to be dumped to supports.
-   *
-   * <p>In YAML's scenario, the '|' or the '>' characters are used before the multiline string is
-   * specified, which makes them "marker" characters e.g.
-   *
-   * <pre>
-   * foo: |
-   *   Lorem ipsum
-   *   dolor sit amet
-   * </pre>
-   *
-   * <p>Or
-   *
-   * <pre>
-   * foo: &gt;
-   *   Lorem ipsum
-   *   dolor sit amet
-   * </pre>
-   *
-   * <p>As shown by the examples above, this character in YAML's scenario could return '|' or '>' or
-   * the double quotes.
-   *
-   * @return marker character
-   */
+  /// Returns the marker character.
+  ///
+  /// A marker character could be the "pipe" or '|', could be the double quote or whatever `char`
+  /// the configuration type this is going to be dumped to supports.
+  ///
+  /// In YAML's scenario, the '|' or the '>' characters are used before the multiline string is
+  /// specified, which makes them "marker" characters e.g.
+  ///
+  /// ```yaml
+  /// foo: |
+  ///   Lorem ipsum
+  ///   dolor sit amet
+  /// ```
+  ///
+  /// Or
+  ///
+  /// ```yaml
+  /// foo: >
+  ///   Lorem ipsum
+  ///   dolor sit amet
+  /// ```
+  ///
+  /// As shown by the examples above, this character in YAML's scenario could return '|' or '>' or
+  /// the double quotes.
+  ///
+  /// @return marker character
   public char getMarkerChar() {
     return markerChar;
   }

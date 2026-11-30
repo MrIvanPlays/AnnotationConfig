@@ -31,26 +31,24 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * The registry of the {@link MigrationStrategy migration strategies} of config classes that have a
- * {@link com.mrivanplays.annotationconfig.core.annotations.ConfigVersion}.
- *
- * <p>Strategies are registered for the class that carries the annotation, one per version they
- * migrate from. Loading a file of version 1 into a class of version 3 uses the strategy from
- * version 1, then the one from the version that strategy migrates to, until version 3 is reached.
- *
- * <p>Register the strategies of a class before the first config of it is loaded. A class without
- * any strategy reads an older file without migrating it, and the file can then be replaced without
- * the migration: a dump, or a load with {@code GENERATE_NEW_OPTIONS} that adds a missing option,
- * writes the current version with only the values that were read, and makes no backup. Later loads
- * count the file as current, so the strategies are never applied to it.
- *
- * <p>The registry is safe to use from several threads: every method is atomic, and a load uses the
- * strategies that were registered when it started.
- *
- * @author Ivan Pekov
- * @since 3.1.0
- */
+/// The registry of the [`migration strategies`][MigrationStrategy] of config classes that have a
+/// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion].
+///
+/// Strategies are registered for the class that carries the annotation, one per version they
+/// migrate from. Loading a file of version 1 into a class of version 3 uses the strategy from
+/// version 1, then the one from the version that strategy migrates to, until version 3 is reached.
+///
+/// Register the strategies of a class before the first config of it is loaded. A class without any
+/// strategy reads an older file without migrating it, and the file can then be replaced without the
+/// migration: a dump, or a load with `GENERATE_NEW_OPTIONS` that adds a missing option, writes the
+/// current version with only the values that were read, and makes no backup. Later loads count the
+/// file as current, so the strategies are never applied to it.
+///
+/// The registry is safe to use from several threads: every method is atomic, and a load uses the
+/// strategies that were registered when it started.
+///
+/// @author Ivan Pekov
+/// @since 3.1.0
 @NullMarked
 public enum MigrationStrategies {
   INSTANCE;
@@ -60,18 +58,15 @@ public enum MigrationStrategies {
   private final Map<Class<?>, NavigableMap<Integer, Registered>> strategies =
       new ConcurrentHashMap<>();
 
-  /**
-   * Registers {@code strategy} to migrate the files of {@code configClass} over {@code range}.
-   *
-   * <p>Call it before a config of {@code configClass} is loaded: a file loaded before is read
-   * without migrating it, and may then be replaced in the current version (see {@link
-   * MigrationStrategies}).
-   *
-   * @param configClass the class that carries {@code @ConfigVersion}
-   * @param range the versions the strategy migrates between
-   * @param strategy the strategy
-   * @throws IllegalArgumentException if a strategy from {@code range.from()} is registered already
-   */
+  /// Registers `strategy` to migrate the files of `configClass` over `range`.
+  ///
+  /// Call it before a config of `configClass` is loaded: a file loaded before is read without
+  /// migrating it, and may then be replaced in the current version (see [MigrationStrategies]).
+  ///
+  /// @param configClass the class that carries `@ConfigVersion`
+  /// @param range the versions the strategy migrates between
+  /// @param strategy the strategy
+  /// @throws IllegalArgumentException if a strategy from `range.from()` is registered already
   public void registerStrategyFor(
       Class<?> configClass, MigrationVersionRange range, MigrationStrategy strategy) {
     Objects.requireNonNull(configClass, "configClass");
@@ -96,13 +91,11 @@ public enum MigrationStrategies {
         });
   }
 
-  /**
-   * Removes the strategy of {@code configClass} registered for {@code range}.
-   *
-   * @param configClass the class the strategy is registered for
-   * @param range the range it is registered for
-   * @throws IllegalArgumentException if no strategy is registered for that range
-   */
+  /// Removes the strategy of `configClass` registered for `range`.
+  ///
+  /// @param configClass the class the strategy is registered for
+  /// @param range the range it is registered for
+  /// @throws IllegalArgumentException if no strategy is registered for that range
   public void unregisterStrategyFor(Class<?> configClass, MigrationVersionRange range) {
     Objects.requireNonNull(configClass, "configClass");
     Objects.requireNonNull(range, "range");
@@ -123,23 +116,19 @@ public enum MigrationStrategies {
         });
   }
 
-  /**
-   * Removes every strategy registered for {@code configClass}, if there are any.
-   *
-   * @param configClass the class the strategies are registered for
-   */
+  /// Removes every strategy registered for `configClass`, if there are any.
+  ///
+  /// @param configClass the class the strategies are registered for
   public void unregisterStrategiesFor(Class<?> configClass) {
     Objects.requireNonNull(configClass, "configClass");
     this.strategies.remove(configClass);
   }
 
-  /**
-   * Returns the strategies registered for {@code configClass}, by the version they migrate from.
-   *
-   * @param configClass the class the strategies are registered for
-   * @return the strategies, ordered by the version they migrate from; one snapshot of the registry,
-   *     which can't be modified
-   */
+  /// Returns the strategies registered for `configClass`, by the version they migrate from.
+  ///
+  /// @param configClass the class the strategies are registered for
+  /// @return the strategies, ordered by the version they migrate from; one snapshot of the
+  ///   registry, which can't be modified
   public Map<MigrationVersionRange, MigrationStrategy> getStrategiesFor(Class<?> configClass) {
     Objects.requireNonNull(configClass, "configClass");
     NavigableMap<Integer, Registered> registered = this.strategies.get(configClass);
@@ -153,6 +142,6 @@ public enum MigrationStrategies {
     return Collections.unmodifiableMap(ret);
   }
 
-  /** A registered strategy and its range. */
+  /// A registered strategy and its range.
   private record Registered(MigrationVersionRange range, MigrationStrategy strategy) {}
 }

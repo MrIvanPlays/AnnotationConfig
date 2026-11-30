@@ -38,10 +38,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Which fields are options, in every format: the fields of parent classes, static fields, ignored
- * fields, the raw config, and data types with one field and a constant.
- */
+/// Which fields are options, in every format: the fields of parent classes, static fields, ignored
+/// fields, the raw config, and data types with one field and a constant.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestFields extends Scenario {
@@ -221,7 +219,7 @@ class TestFields extends Scenario {
     public String own = "own";
   }
 
-  /** Only a static field, so nothing to read or write without FIND_STATIC_FIELDS. */
+  /// Only a static field, so nothing to read or write without FIND_STATIC_FIELDS.
   static class OnlyStatic {
 
     static int counter = 5;
@@ -234,7 +232,7 @@ class TestFields extends Scenario {
     OnlyStatic holder = new OnlyStatic();
   }
 
-  /** One field and a constant: written and read as the field's value alone. */
+  /// One field and a constant: written and read as the field's value alone.
   static class Port {
 
     static final int DEFAULT = 25565;

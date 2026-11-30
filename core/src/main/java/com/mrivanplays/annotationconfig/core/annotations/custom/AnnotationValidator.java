@@ -28,44 +28,38 @@ import java.lang.reflect.Field;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a validator of a custom annotation.
- *
- * @param <T> annotation type
- * @author Ivan Pekov
- * @since 2.0.0
- */
+/// Represents a validator of a custom annotation.
+///
+/// @param <T> annotation type
+/// @author Ivan Pekov
+/// @since 2.0.0
 @NullMarked
 public interface AnnotationValidator<T extends Annotation> {
 
-  /**
-   * AnnotationConfig calls this method whenever it finds the custom annotation this validator is
-   * bound to in order to determine whether the inputted {@code value} is valid for the custom
-   * annotation with which the inputted {@link Field} {@code field} was annotated.
-   *
-   * @param annotation the annotation this validator validates
-   * @param value the value AnnotationConfig received; {@code null} when it is read as null and the
-   *     null read handler is {@code SET_NULL}
-   * @param settings the settings for the config resolver
-   * @param field the annotated field
-   * @return validation response
-   * @see ValidationResponse
-   */
+  /// AnnotationConfig calls this method whenever it finds the custom annotation this validator is
+  /// bound to in order to determine whether the inputted `value` is valid for the custom annotation
+  /// with which the inputted [Field] `field` was annotated.
+  ///
+  /// @param annotation the annotation this validator validates
+  /// @param value the value AnnotationConfig received; `null` when it is read as null and the null
+  ///   read handler is `SET_NULL`
+  /// @param settings the settings for the config resolver
+  /// @param field the annotated field
+  /// @return validation response
+  /// @see ValidationResponse
   ValidationResponse validate(T annotation, @Nullable Object value, Settings settings, Field field);
 
-  /**
-   * AnnotationConfig calls this method whenever it finds the custom annotation this validator is
-   * bound to in order to write the {@code value} to a config. Method is optional to implement, if
-   * it is not implemented, or returns {@code null}, AnnotationConfig will write the {@code value}
-   * in the default way it can.
-   *
-   * <p>If the returned value is an object, for which there is a registered {@link
-   * com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer}, it will serialize it
-   * accordingly.
-   *
-   * @param value the value to write
-   * @return an easier serializable value
-   */
+  /// AnnotationConfig calls this method whenever it finds the custom annotation this validator is
+  /// bound to in order to write the `value` to a config. Method is optional to implement, if it is
+  /// not implemented, or returns `null`, AnnotationConfig will write the `value` in the default way
+  /// it can.
+  ///
+  /// If the returned value is an object, for which there is a registered
+  /// [com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer], it will serialize
+  /// it accordingly.
+  ///
+  /// @param value the value to write
+  /// @return an easier serializable value
   @Nullable
   default Object writeValue(Object value) {
     return null;

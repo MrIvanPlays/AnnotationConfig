@@ -30,9 +30,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * @hidden
- */
+/// @hidden
 @SuppressWarnings("unchecked")
 @NullMarked
 final class AnnotationAccessorImpl implements AnnotationAccessor {
@@ -55,7 +53,7 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
     this(Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation);
   }
 
-  /** An accessor that holds only {@code annotation}. */
+  /// An accessor that holds only `annotation`.
   static AnnotationAccessorImpl only(Annotation annotation) {
     Class<? extends Annotation> type = annotation.annotationType();
     return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null);

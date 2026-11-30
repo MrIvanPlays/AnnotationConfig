@@ -35,33 +35,29 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A {@link Duration} serializer that writes durations as a whole number followed by a unit, such as
- * {@code 30s}, {@code 5m}, {@code 2h} or {@code 1d}.
- *
- * <p>It is not registered by default. Register it for the {@link Duration} fields of your configs
- * before loading or dumping them:
- *
- * <pre>{@code
- * SerializerRegistry.INSTANCE.registerSerializer(
- *     Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
- * }</pre>
- *
- * <p>A duration is written in the unit passed to the constructor when it is a whole number of it,
- * and otherwise in the largest smaller unit it is a whole number of: with {@link
- * ChronoUnit#MINUTES}, five minutes are written as {@code 5m} and 90 seconds as {@code 90s}. A
- * duration with a fraction of a second is written in ISO-8601 ({@link Duration#toString()}, such as
- * {@code PT1.5S}), so nothing is lost.
- *
- * <p>Reading accepts every unit, whichever one is passed to the constructor: a whole number, which
- * may be negative, followed by {@code s}, {@code m}, {@code h} or {@code d}, ignoring case. It also
- * accepts ISO-8601 durations, as {@link Duration#parse(CharSequence)} reads them ({@code PT1H30M}).
- * An empty value is no value.
- *
- * @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
- * @author Ivan Pekov
- * @since 3.1.1
- */
+/// A [Duration] serializer that writes durations as a whole number followed by a unit, such as
+/// `30s`, `5m`, `2h` or `1d`.
+///
+/// It is not registered by default. Register it for the [Duration] fields of your configs before
+/// loading or dumping them:
+///
+/// ```
+/// SerializerRegistry.INSTANCE.registerSerializer(
+///     Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
+/// ```
+///
+/// A duration is written in the unit passed to the constructor when it is a whole number of it, and
+/// otherwise in the largest smaller unit it is a whole number of: with [ChronoUnit#MINUTES], five
+/// minutes are written as `5m` and 90 seconds as `90s`. A duration with a fraction of a second is
+/// written in ISO-8601 ([Duration#toString()], such as `PT1.5S`), so nothing is lost.
+///
+/// Reading accepts every unit, whichever one is passed to the constructor: a whole number, which
+/// may be negative, followed by `s`, `m`, `h` or `d`, ignoring case. It also accepts ISO-8601
+/// durations, as [Duration#parse(CharSequence)] reads them (`PT1H30M`). An empty value is no value.
+///
+/// @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
+/// @author Ivan Pekov
+/// @since 3.1.1
 @NullMarked
 public final class DurationSerializer implements ContextFreeFieldTypeSerializer<Duration> {
 
@@ -72,14 +68,12 @@ public final class DurationSerializer implements ContextFreeFieldTypeSerializer<
 
   private final int firstUnit;
 
-  /**
-   * Creates a serializer that writes durations in {@code serializeTo} where they are a whole number
-   * of it.
-   *
-   * @param serializeTo the unit to write durations in: {@link ChronoUnit#SECONDS}, {@link
-   *     ChronoUnit#MINUTES}, {@link ChronoUnit#HOURS} or {@link ChronoUnit#DAYS}
-   * @throws IllegalArgumentException if {@code serializeTo} is another unit
-   */
+  /// Creates a serializer that writes durations in `serializeTo` where they are a whole number of
+  /// it.
+  ///
+  /// @param serializeTo the unit to write durations in: [ChronoUnit#SECONDS], [ChronoUnit#MINUTES],
+  ///   [ChronoUnit#HOURS] or [ChronoUnit#DAYS]
+  /// @throws IllegalArgumentException if `serializeTo` is another unit
   public DurationSerializer(ChronoUnit serializeTo) {
     Objects.requireNonNull(serializeTo, "serializeTo");
     this.firstUnit = UNITS.indexOf(serializeTo);

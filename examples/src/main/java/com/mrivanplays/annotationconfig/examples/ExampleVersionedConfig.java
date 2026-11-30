@@ -27,22 +27,19 @@ import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * A config with a version, written to {@code examples/versioned-config.yaml}. {@link
- * ExampleMigrateConfig} registers the migrations that bring files of older versions up to date.
- *
- * <p>Its options changed twice. Version 1 had them all at the top level, with the timeout in
- * seconds:
- *
- * <pre>{@code
- * host: "0.0.0.0"
- * port: 25565
- * timeout: 30
- * }</pre>
- *
- * <p>Version 2 moved the host and the port into the section {@code network}, and version 3 made the
- * timeout a duration ({@code "30s"}).
- */
+/// A config with a version, written to `examples/versioned-config.yaml`. [ExampleMigrateConfig]
+/// registers the migrations that bring files of older versions up to date.
+///
+/// Its options changed twice. Version 1 had them all at the top level, with the timeout in seconds:
+///
+/// ```
+/// host: "0.0.0.0"
+/// port: 25565
+/// timeout: 30
+/// ```
+///
+/// Version 2 moved the host and the port into the section `network`, and version 3 made the timeout
+/// a duration (`"30s"`).
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
 @ConfigVersion(
     value = 3,

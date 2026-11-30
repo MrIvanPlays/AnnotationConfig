@@ -61,27 +61,25 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
 
-/**
- * Writes values as YAML using SnakeYAML (2.x). The values are converted into a SnakeYAML node tree,
- * and the comments are attached to the key nodes, so SnakeYAML takes care of indentation, quoting
- * and escaping.
- *
- * <p>The Yaml instance comes from {@code settings.get(YamlConfig.YAML_INSTANCE)}. A configured
- * instance must be created with {@code DumperOptions.setProcessComments(true)}, otherwise SnakeYAML
- * drops the comments. Without a configured instance, one default instance is created on first use
- * and reused.
- *
- * <p>Comment lookup uses the dotted path of the key from the root ({@code database.pool.max}). For
- * keys that hold a map, the plain key ({@code pool}) is used as a fallback when the dotted path has
- * no comments. Comments for keys inside list elements are not written.
- *
- * @author claude, Ivan Pekov
- * @since 3.1.0
- */
+/// Writes values as YAML using SnakeYAML (2.x). The values are converted into a SnakeYAML node
+/// tree, and the comments are attached to the key nodes, so SnakeYAML takes care of indentation,
+/// quoting and escaping.
+///
+/// The Yaml instance comes from `settings.get(YamlConfig.YAML_INSTANCE)`. A configured instance
+/// must be created with `DumperOptions.setProcessComments(true)`, otherwise SnakeYAML drops the
+/// comments. Without a configured instance, one default instance is created on first use and
+/// reused.
+///
+/// Comment lookup uses the dotted path of the key from the root (`database.pool.max`). For keys
+/// that hold a map, the plain key (`pool`) is used as a fallback when the dotted path has no
+/// comments. Comments for keys inside list elements are not written.
+///
+/// @author claude, Ivan Pekov
+/// @since 3.1.0
 @NullMarked
 public final class YamlHandler implements ValueReader, ValueWriter {
 
-  /** Used when no instance is configured. Created on first use, then reused for every write. */
+  /// Used when no instance is configured. Created on first use, then reused for every write.
   @Nullable private Yaml defaultYaml;
 
   @Override
@@ -94,7 +92,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     }
   }
 
-  /** The modeline of the YAML language server, which VS Code's YAML extension and others use. */
+  /// The modeline of the YAML language server, which VS Code's YAML extension and others use.
   @Override
   public String schemaComment(String schema) {
     return "# yaml-language-server: $schema=" + schema;
@@ -158,12 +156,10 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     return yaml;
   }
 
-  /**
-   * SnakeYAML's default constructor, except that a decimal a {@code double} can't hold exactly,
-   * such as {@code 0.12345678901234567890}, is read as a {@code BigDecimal}: SnakeYAML reads every
-   * decimal as a {@code double}, so a {@code BigDecimal} field didn't read back what was written.
-   * Other decimals are still read as {@code Double}.
-   */
+  /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as
+  /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
+  /// `double`, so a `BigDecimal` field didn't read back what was written. Other decimals are still
+  /// read as `Double`.
   private static final class ExactDecimalConstructor extends Constructor {
 
     ExactDecimalConstructor(LoaderOptions options) {
@@ -192,23 +188,19 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     }
   }
 
-  /**
-   * Converts plain Java values into a SnakeYAML node tree. Created once per write call.
-   *
-   * @param sections the dotted paths of the maps that hold a commented key, at any depth ({@code a}
-   *     and {@code a.b} for {@code a.b.c}): in other maps the dotted paths of the keys aren't
-   *     built, as nothing is found under them
-   * @param fastScalars whether numbers and booleans may be built directly instead of through {@link
-   *     Yaml#represent(Object)}, which is only correct for the default instance
-   */
+  /// Converts plain Java values into a SnakeYAML node tree. Created once per write call.
+  ///
+  /// @param sections the dotted paths of the maps that hold a commented key, at any depth (`a` and
+  ///   `a.b` for `a.b.c`): in other maps the dotted paths of the keys aren't built, as nothing is
+  ///   found under them
+  /// @param fastScalars whether numbers and booleans may be built directly instead of through
+  ///   [Yaml#represent(Object)], which is only correct for the default instance
   private record TreeBuilder(
       Yaml yaml, Map<String, List<String>> comments, Set<String> sections, boolean fastScalars) {
 
-    /**
-     * The node the default instance's representer would create for a number or boolean (see
-     * SnakeYAML's {@code SafeRepresenter.RepresentNumber} and {@code RepresentBoolean}), without
-     * its per-call bookkeeping: {@link Yaml#represent(Object)} clears an identity map every time.
-     */
+    /// The node the default instance's representer would create for a number or boolean (see
+    /// SnakeYAML's `SafeRepresenter.RepresentNumber` and `RepresentBoolean`), without its per-call
+    /// bookkeeping: [Yaml#represent(Object)] clears an identity map every time.
     private static ScalarNode scalar(Object value) {
       if (value instanceof Boolean bool) {
         return new ScalarNode(Tag.BOOL, bool ? "true" : "false", null, null, ScalarStyle.PLAIN);
@@ -257,12 +249,10 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       return new ScalarNode(Tag.STR, text, null, null, style);
     }
 
-    /**
-     * Builds the node of {@code map}, with the comments of its keys.
-     *
-     * @param path dotted path of this map ("" for the root), or null to write no comments below it
-     * @param topLevel true for the root map: a blank line is added between its entries
-     */
+    /// Builds the node of `map`, with the comments of its keys.
+    ///
+    /// @param path dotted path of this map ("" for the root), or null to write no comments below it
+    /// @param topLevel true for the root map: a blank line is added between its entries
     MappingNode mapping(Map<?, ?> map, @Nullable String path, boolean topLevel) {
       // No commented key below this map: no dotted paths are built. A key that holds a map is
       // still looked up by its plain key, which commentLines falls back to, so the path given to
@@ -345,7 +335,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       return new ScalarNode(Tag.STR, String.valueOf(value), null, null, ScalarStyle.PLAIN);
     }
 
-    /** List and array elements: no comments, and null is written as an explicit null. */
+    /// List and array elements: no comments, and null is written as an explicit null.
     private Node item(@Nullable Object value) {
       if (value == null) {
         return new ScalarNode(Tag.NULL, "null", null, null, ScalarStyle.PLAIN);
@@ -377,7 +367,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     }
   }
 
-  /** A {@link Writer} into a {@link StringBuilder}, without the locking of a StringWriter. */
+  /// A [Writer] into a [StringBuilder], without the locking of a StringWriter.
   private static final class StringBuilderWriter extends Writer {
 
     private final StringBuilder builder = new StringBuilder(1024);

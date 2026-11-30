@@ -36,33 +36,13 @@
     <property name="optional" value="true"/>
   </module>
   <!-- Tests name their methods as sentences ("aMissingOptionKeepsItsValue"), their subjects'
-       fields "a", "b", ... and some classes after formats ("TestYAML"), and need no Javadoc -->
+       fields "a", "b", ... and some classes after formats ("TestYAML") -->
   <module name="SuppressionSingleFilter">
     <property name="files" value="[\\/]src[\\/]test[\\/]"/>
-    <property name="checks"
-      value="MethodName|MemberName|AbbreviationAsWordInName|MissingJavadocMethod|MissingJavadocType"/>
+    <property name="checks" value="MethodName|MemberName|AbbreviationAsWordInName"/>
   </module>
-  <!-- A Javadoc may be only tags, such as the "@deprecated" of deprecated code: XPath filters
-       can't exempt @Deprecated elements from Javadoc checks. A missing period is still reported. -->
-  <module name="SuppressionSingleFilter">
-    <property name="checks" value="SummaryJavadoc"/>
-    <property name="message" value="^Summary javadoc is missing"/>
-  </module>
-  <!-- Classes marked @hidden are not API: their Javadoc is not checked. Every @hidden is on a type,
-       so its violations are on the lines just above the tag (the start of the Javadoc) and on
-       every line after it (the rest of the type). -->
-  <module name="SuppressWithNearbyTextFilter">
-    <property name="nearbyTextPattern" value="^\s*\*\s*@hidden\b"/>
-    <property name="checkPattern"
-      value="Javadoc|AtclauseOrder|NonEmptyAtclauseDescription|RequireEmptyLineBeforeBlockTagGroup"/>
-    <property name="lineRange" value="-20"/>
-  </module>
-  <module name="SuppressWithNearbyTextFilter">
-    <property name="nearbyTextPattern" value="^\s*\*\s*@hidden\b"/>
-    <property name="checkPattern"
-      value="Javadoc|AtclauseOrder|NonEmptyAtclauseDescription|RequireEmptyLineBeforeBlockTagGroup"/>
-    <property name="lineRange" value="100000"/>
-  </module>
+  <!-- Doc comments are Markdown (///), which Checkstyle can't read: it has no Javadoc checks here.
+       The javadoc run of the deployment profile checks them (doclint, warnings fail). -->
 
   <!-- Checks for whitespace                             -->
   <!-- See http://checkstyle.org/checks/whitespace/index.html -->
@@ -333,49 +313,11 @@
       <property name="tokens" value="VARIABLE_DEF"/>
       <property name="allowSamelineMultipleAnnotations" value="true"/>
     </module>
-    <module name="NonEmptyAtclauseDescription"/>
-    <module name="InvalidJavadocPosition"/>
-    <module name="JavadocTagContinuationIndentation"/>
-    <module name="SummaryJavadoc">
-      <property name="forbiddenSummaryFragments"
-        value="^@return the *|^This method returns |^A [{]@code [a-zA-Z0-9]+[}]( is a )"/>
-    </module>
-    <module name="JavadocParagraph"/>
-    <module name="RequireEmptyLineBeforeBlockTagGroup"/>
-    <module name="AtclauseOrder">
-      <property name="tagOrder" value="@param, @return, @throws, @deprecated"/>
-      <property name="target"
-        value="CLASS_DEF, INTERFACE_DEF, ENUM_DEF, METHOD_DEF, CTOR_DEF, VARIABLE_DEF"/>
-    </module>
-    <module name="JavadocMethod">
-      <property name="accessModifiers" value="public"/>
-      <property name="allowMissingParamTags" value="true"/>
-      <property name="allowMissingReturnTag" value="true"/>
-      <property name="allowedAnnotations" value="Override, Test"/>
-      <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF, COMPACT_CTOR_DEF"/>
-    </module>
-    <module name="MissingJavadocMethod">
-      <property name="scope" value="public"/>
-      <property name="minLineCount" value="2"/>
-      <!-- deprecated code is on its way out and keeps the Javadoc it has -->
-      <property name="allowedAnnotations" value="Override, Test, Deprecated"/>
-      <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF,
-                                   COMPACT_CTOR_DEF"/>
-    </module>
-    <module name="MissingJavadocType">
-      <property name="scope" value="protected"/>
-      <property name="skipAnnotations" value="Generated, Deprecated"/>
-      <property name="tokens"
-        value="CLASS_DEF, INTERFACE_DEF, ENUM_DEF,
-                      RECORD_DEF, ANNOTATION_DEF"/>
-      <property name="excludeScope" value="nothing"/>
-    </module>
     <module name="MethodName">
       <property name="format" value="^[a-z][a-z0-9]\w*$"/>
       <message key="name.invalidPattern"
         value="Method name ''{0}'' must match pattern ''{1}''."/>
     </module>
-    <module name="SingleLineJavadoc"/>
     <module name="EmptyCatchBlock">
       <property name="exceptionVariableName" value="expected"/>
     </module>

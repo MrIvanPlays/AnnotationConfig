@@ -164,7 +164,7 @@ class TestSerializerRegistry {
     Assertions.assertTrue(REGISTRY.hasSerializer(Point.class));
   }
 
-  /** A type only this test registers serializers for. */
+  /// A type only this test registers serializers for.
   static final class Point {
 
     final int x;

@@ -41,12 +41,10 @@ import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents an annotation type, holding utility methods for the held raw annotation type.
- *
- * @author Ivan Pekov
- * @since 2.0.0
- */
+/// Represents an annotation type, holding utility methods for the held raw annotation type.
+///
+/// @author Ivan Pekov
+/// @since 2.0.0
 @NullMarked
 public enum AnnotationType {
   COMMENT(Comment.class),
@@ -77,45 +75,37 @@ public enum AnnotationType {
     this.annotationType = annotationType;
   }
 
-  /**
-   * Returns an {@link Optional} value, which may contain the {@link AnnotationType} matched to the
-   * specified {@code annotationType}.
-   *
-   * @param annotationType the annotation type wanted
-   * @return annotation type or an empty optional
-   */
+  /// Returns an [Optional] value, which may contain the [AnnotationType] matched to the specified
+  /// `annotationType`.
+  ///
+  /// @param annotationType the annotation type wanted
+  /// @return annotation type or an empty optional
   public static Optional<AnnotationType> match(Class<? extends Annotation> annotationType) {
     return Optional.ofNullable(BY_ANNOTATION_CLASS.get(annotationType));
   }
 
-  /**
-   * Returns the raw annotation type, held by this {@link AnnotationType}.
-   *
-   * @return raw annotation class
-   */
+  /// Returns the raw annotation type, held by this [AnnotationType].
+  ///
+  /// @return raw annotation class
   public Class<? extends Annotation> getRawType() {
     return annotationType;
   }
 
-  /**
-   * Returns if the raw annotation type specified meets this {@link AnnotationType}.
-   *
-   * @param anno the raw annotation type you want to check
-   * @return boolean value, representing the outcome of this check
-   */
+  /// Returns if the raw annotation type specified meets this [AnnotationType].
+  ///
+  /// @param anno the raw annotation type you want to check
+  /// @return boolean value, representing the outcome of this check
   public boolean is(Class<? extends Annotation> anno) {
     Objects.requireNonNull(anno, "anno");
     // annotation types can't extend each other
     return anno == annotationType;
   }
 
-  /**
-   * Returns if the specified annotation type is this one.
-   *
-   * @param type annotation type
-   * @return boolean value, representing the outcome of this check
-   * @see #is(Class)
-   */
+  /// Returns if the specified annotation type is this one.
+  ///
+  /// @param type annotation type
+  /// @return boolean value, representing the outcome of this check
+  /// @see #is(Class)
   public boolean is(AnnotationType type) {
     Objects.requireNonNull(type, "type");
     return this == type;

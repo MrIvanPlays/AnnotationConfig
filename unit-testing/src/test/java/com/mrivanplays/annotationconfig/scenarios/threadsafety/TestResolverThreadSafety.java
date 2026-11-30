@@ -38,11 +38,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * The shared resolver of a format is created once even when the first calls come from many threads
- * at once. Other tests have usually created it already, so the entry point is loaded again by a
- * fresh class loader, where its resolver does not exist yet.
- */
+/// The shared resolver of a format is created once even when the first calls come from many threads
+/// at once. Other tests have usually created it already, so the entry point is loaded again by a
+/// fresh class loader, where its resolver does not exist yet.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestResolverThreadSafety {
@@ -80,11 +78,9 @@ class TestResolverThreadSafety {
     }
   }
 
-  /**
-   * Defines the classes of one package itself instead of asking its parent, so their static state
-   * starts fresh. The whole package is loaded, because classes from different loaders don't share
-   * package-private access.
-   */
+  /// Defines the classes of one package itself instead of asking its parent, so their static state
+  /// starts fresh. The whole package is loaded, because classes from different loaders don't share
+  /// package-private access.
   private static final class PackageFirstLoader extends ClassLoader {
 
     private final String packagePrefix;

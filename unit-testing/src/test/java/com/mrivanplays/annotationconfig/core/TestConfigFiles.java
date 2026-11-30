@@ -35,10 +35,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Config files on the file system: what dumping does to directories, permissions and links, empty
- * files, directories and file extensions.
- */
+/// Config files on the file system: what dumping does to directories, permissions and links, empty
+/// files, directories and file extensions.
 class TestConfigFiles {
 
   private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();

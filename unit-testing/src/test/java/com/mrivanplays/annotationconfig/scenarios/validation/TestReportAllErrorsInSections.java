@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** {@code REPORT_ALL_ERRORS} names the options of sections by their path. */
+/// `REPORT_ALL_ERRORS` names the options of sections by their path.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestReportAllErrorsInSections extends Scenario {

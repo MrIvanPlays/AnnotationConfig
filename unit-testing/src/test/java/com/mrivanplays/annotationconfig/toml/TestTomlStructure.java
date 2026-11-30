@@ -34,10 +34,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * What only TOML has: table headers, its forms of dotted keys and no {@code null}. What TOML shares
- * with the other formats is in the scenarios.
- */
+/// What only TOML has: table headers, its forms of dotted keys and no `null`. What TOML shares with
+/// the other formats is in the scenarios.
 class TestTomlStructure {
 
   // <editor-fold desc="Tables">

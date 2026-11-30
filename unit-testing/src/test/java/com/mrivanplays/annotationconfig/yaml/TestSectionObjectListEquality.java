@@ -25,7 +25,7 @@ package com.mrivanplays.annotationconfig.yaml;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** Two section object lists are equal when they hold the same type and the same entries. */
+/// Two section object lists are equal when they hold the same type and the same entries.
 class TestSectionObjectListEquality {
 
   private static SectionObjectList<Kit> kits(String first, String second) {

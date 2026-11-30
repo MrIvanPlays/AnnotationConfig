@@ -27,52 +27,45 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a resolver of dotted keys.
- *
- * <p>A dotted key is a key which is of type "a.b.c". This key resolver boxes it in a {@link Map} as
- * such:
- *
- * <pre>{@code
- * Map<String, Object> values = // ...
- * String key = "foo.bar.baz"; // say this is your key
- * Object val = // ...
- *
- * Map<String, Object> bazMap = new LinkedHashMap<>();
- * bazMap.put("baz", val);
- * Map<String, Object> barMap = new LinkedHashMap<>();
- * barMap.put("bar", bazMap);
- *
- * values.put("foo", barMap);
- * }</pre>
- *
- * <p>Maps that already exist for the first parts of a key are reused, so keys that share their
- * first parts end up in one map.
- *
- * <p>This key resolver also handles non-dotted keys (i.e. keys with no ".") the same way {@link
- * KeyResolver#DEFAULT} does.
- *
- * <p>This is a singleton class; obtain the instance using {@link #getInstance()}.
- *
- * @author Ivan Pekov
- * @since 2.0.1
- */
+/// Represents a resolver of dotted keys.
+///
+/// A dotted key is a key which is of type "a.b.c". This key resolver boxes it in a [Map] as such:
+///
+/// ```
+/// Map<String, Object> values = // ...
+/// String key = "foo.bar.baz"; // say this is your key
+/// Object val = // ...
+/// Map<String, Object> bazMap = new LinkedHashMap<>();
+/// bazMap.put("baz", val);
+/// Map<String, Object> barMap = new LinkedHashMap<>();
+/// barMap.put("bar", bazMap);
+/// values.put("foo", barMap);
+/// ```
+///
+/// Maps that already exist for the first parts of a key are reused, so keys that share their first
+/// parts end up in one map.
+///
+/// This key resolver also handles non-dotted keys (i.e. keys with no ".") the same way
+/// [KeyResolver#DEFAULT] does.
+///
+/// This is a singleton class; obtain the instance using [#getInstance()].
+///
+/// @author Ivan Pekov
+/// @since 2.0.1
 @NullMarked
 @SuppressWarnings("unchecked")
 public final class DottedResolver implements KeyResolver {
 
   private DottedResolver() {}
 
-  /**
-   * Returns the instance of the {@link DottedResolver}.
-   *
-   * @return instance
-   */
+  /// Returns the instance of the [DottedResolver].
+  ///
+  /// @return instance
   public static DottedResolver getInstance() {
     return Holder.INSTANCE;
   }
 
-  /** {@inheritDoc} */
+  /// {@inheritDoc}
   @Override
   @Nullable
   public Object unbox(String key, Map<String, Object> values) {
@@ -111,7 +104,7 @@ public final class DottedResolver implements KeyResolver {
     return currentMap.get(key.substring(start));
   }
 
-  /** {@inheritDoc} */
+  /// {@inheritDoc}
   @Override
   public void boxTo(String key, Object value, Map<String, Object> values) {
     int end = key.indexOf('.');

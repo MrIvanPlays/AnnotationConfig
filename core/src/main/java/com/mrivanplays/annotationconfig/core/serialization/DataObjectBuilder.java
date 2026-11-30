@@ -25,30 +25,26 @@ package com.mrivanplays.annotationconfig.core.serialization;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents a builder of {@link DataObject}. Shall be used for multi value DataObject e.g. {@link
- * DataObject#isSingleValue()} returning {@code false}
- *
- * @since 2.1.0
- * @author Ivan Pekov
- */
+/// Represents a builder of [DataObject]. Shall be used for multi value DataObject e.g.
+/// [DataObject#isSingleValue()] returning `false`
+///
+/// @since 2.1.0
+/// @author Ivan Pekov
 @NullMarked
 public final class DataObjectBuilder {
 
   private final DataObject object;
 
-  /** Creates a new {@link DataObjectBuilder}. */
+  /// Creates a new [DataObjectBuilder].
   public DataObjectBuilder() {
     this.object = new DataObject();
   }
 
-  /**
-   * Creates a copy of the specified {@link DataObjectBuilder} {@code other}. The copy holds its own
-   * {@link DataObject}, and the maps in it are copied too, so adding to one builder doesn't change
-   * the other. Other values, such as lists, are shared.
-   *
-   * @param other builder to copy
-   */
+  /// Creates a copy of the specified [DataObjectBuilder] `other`. The copy holds its own
+  /// [DataObject], and the maps in it are copied too, so adding to one builder doesn't change the
+  /// other. Other values, such as lists, are shared.
+  ///
+  /// @param other builder to copy
   public DataObjectBuilder(DataObjectBuilder other) {
     DataObject source = Objects.requireNonNull(other, "other").object;
     this.object =
@@ -57,31 +53,25 @@ public final class DataObjectBuilder {
             : new DataObject(source.getAsMap(), source.isImmutable());
   }
 
-  /**
-   * Creates a new {@link DataObjectBuilder} from the specified {@link DataObject} {@code from}.
-   *
-   * @param from the data object to build from
-   */
+  /// Creates a new [DataObjectBuilder] from the specified [DataObject] `from`.
+  ///
+  /// @param from the data object to build from
   public DataObjectBuilder(DataObject from) {
     this.object = Objects.requireNonNull(from, "from");
   }
 
-  /**
-   * Creates a new copy of this {@link DataObjectBuilder}.
-   *
-   * @return copy
-   */
+  /// Creates a new copy of this [DataObjectBuilder].
+  ///
+  /// @return copy
   public DataObjectBuilder copy() {
     return new DataObjectBuilder(this);
   }
 
-  /**
-   * Binds the specified {@code value} to the specified {@code key}.
-   *
-   * @param key key to bind to
-   * @param value value to bind
-   * @return this instance for chaining
-   */
+  /// Binds the specified `value` to the specified `key`.
+  ///
+  /// @param key key to bind to
+  /// @param value value to bind
+  /// @return this instance for chaining
   public DataObjectBuilder with(String key, String value) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(value, "value");
@@ -89,26 +79,22 @@ public final class DataObjectBuilder {
     return this;
   }
 
-  /**
-   * Binds the specified {@code value} to the specified {@code key}.
-   *
-   * @param key key to bind to
-   * @param value value to bind
-   * @return this instance for chaining
-   */
+  /// Binds the specified `value` to the specified `key`.
+  ///
+  /// @param key key to bind to
+  /// @param value value to bind
+  /// @return this instance for chaining
   public DataObjectBuilder with(String key, boolean value) {
     Objects.requireNonNull(key, "key");
     object.put(key, value);
     return this;
   }
 
-  /**
-   * Binds the specified {@code value} to the specified {@code key}.
-   *
-   * @param key key to bind to
-   * @param value value to bind
-   * @return this instance for chaining
-   */
+  /// Binds the specified `value` to the specified `key`.
+  ///
+  /// @param key key to bind to
+  /// @param value value to bind
+  /// @return this instance for chaining
   public DataObjectBuilder with(String key, Number value) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(value, "value");
@@ -116,25 +102,20 @@ public final class DataObjectBuilder {
     return this;
   }
 
-  /**
-   * Binds the specified {@link DataObjectBuilder}'s {@link DataObject} to the specified {@code
-   * key}.
-   *
-   * @param key key to bind to
-   * @param other value to bind
-   * @return this instance for chaining
-   */
+  /// Binds the specified [DataObjectBuilder]'s [DataObject] to the specified `key`.
+  ///
+  /// @param key key to bind to
+  /// @param other value to bind
+  /// @return this instance for chaining
   public DataObjectBuilder with(String key, DataObjectBuilder other) {
     return with(key, other.build());
   }
 
-  /**
-   * Binds the specified {@link DataObject} to the specified {@code key}.
-   *
-   * @param key key to bind to
-   * @param object value to bind
-   * @return this instance for chaining
-   */
+  /// Binds the specified [DataObject] to the specified `key`.
+  ///
+  /// @param key key to bind to
+  /// @param object value to bind
+  /// @return this instance for chaining
   public DataObjectBuilder with(String key, DataObject object) {
     Objects.requireNonNull(key, "key");
     Objects.requireNonNull(object, "object");
@@ -142,11 +123,9 @@ public final class DataObjectBuilder {
     return this;
   }
 
-  /**
-   * Builds this {@link DataObjectBuilder} into a {@link DataObject}.
-   *
-   * @return built object
-   */
+  /// Builds this [DataObjectBuilder] into a [DataObject].
+  ///
+  /// @return built object
   public DataObject build() {
     return object;
   }

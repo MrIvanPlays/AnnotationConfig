@@ -28,14 +28,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/**
- * Annotation, representing that the annotated field should be treated as a config object/section.
- *
- * <p>The annotated field has to be initialised with the section object.
- *
- * @author Ivan Pekov
- * @since 1.0.0
- */
+/// Annotation, representing that the annotated field should be treated as a config object/section.
+///
+/// The annotated field has to be initialised with the section object.
+///
+/// @author Ivan Pekov
+/// @since 1.0.0
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

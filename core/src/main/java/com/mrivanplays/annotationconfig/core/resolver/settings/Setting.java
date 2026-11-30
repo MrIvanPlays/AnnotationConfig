@@ -26,36 +26,30 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a modifiable setting.
- *
- * @param <T> value type held
- * @since 3.0.0
- * @author Ivan Pekov
- */
+/// Represents a modifiable setting.
+///
+/// @param <T> value type held
+/// @since 3.0.0
+/// @author Ivan Pekov
 @NullMarked
 public interface Setting<T> {
 
-  /**
-   * Create a new {@link Setting} instance.
-   *
-   * @param type class type representation of the setting
-   * @param <T> value type held
-   * @return new setting instance
-   * @since 3.1.0
-   */
+  /// Create a new [Setting] instance.
+  ///
+  /// @param type class type representation of the setting
+  /// @param <T> value type held
+  /// @return new setting instance
+  /// @since 3.1.0
   static <T> Setting<T> of(Class<T> type) {
     return of(null, type);
   }
 
-  /**
-   * Create a new {@link Setting} instance.
-   *
-   * @param key key with which this setting is stored
-   * @param type class type representation of the setting
-   * @param <T> value type held
-   * @return new setting instance
-   */
+  /// Create a new [Setting] instance.
+  ///
+  /// @param key key with which this setting is stored
+  /// @param type class type representation of the setting
+  /// @param <T> value type held
+  /// @return new setting instance
   static <T> Setting<T> of(@Nullable String key, Class<T> type) {
     Objects.requireNonNull(type, "type");
     String settingKey = key == null ? type.getName() : key;
@@ -93,35 +87,27 @@ public interface Setting<T> {
     };
   }
 
-  /**
-   * Returns the key with which this setting is associated.
-   *
-   * @return setting key
-   */
+  /// Returns the key with which this setting is associated.
+  ///
+  /// @return setting key
   String key();
 
-  /**
-   * Returns the {@link Class} type this setting shall hold.
-   *
-   * @return value type this setting holds
-   */
+  /// Returns the [Class] type this setting shall hold.
+  ///
+  /// @return value type this setting holds
   Class<T> type();
 
-  /**
-   * Compares 2 {@code Setting} objects to check whether they are equal.
-   *
-   * @param o setting object
-   * @return whether equals
-   */
+  /// Compares 2 `Setting` objects to check whether they are equal.
+  ///
+  /// @param o setting object
+  /// @return whether equals
   @Override
   boolean equals(@Nullable Object o);
 
-  /**
-   * Returns a hash code consistent with {@link #equals(Object)}.
-   *
-   * @return hash code
-   * @since 3.1.0
-   */
+  /// Returns a hash code consistent with [#equals(Object)].
+  ///
+  /// @return hash code
+  /// @since 3.1.0
   @Override
   int hashCode();
 }

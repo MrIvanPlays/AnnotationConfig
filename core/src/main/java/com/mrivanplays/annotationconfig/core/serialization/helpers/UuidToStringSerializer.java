@@ -30,28 +30,26 @@ import java.util.UUID;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * A {@link UUID} serializer that writes UUIDs as their text, such as {@code
- * 123e4567-e89b-12d3-a456-426614174000}, and reads them from it.
- *
- * <p>It is not registered by default. Register it for the {@link UUID} fields of your configs
- * before loading or dumping them:
- *
- * <pre>{@code
- * SerializerRegistry.INSTANCE.registerSerializer(UUID.class, new UuidToStringSerializer());
- * }</pre>
- *
- * <p>Reading ignores case and surrounding spaces. An empty value is no value, and text that is not
- * a UUID fails loading.
- *
- * @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
- * @author Ivan Pekov
- * @since 3.1.1
- */
+/// A [UUID] serializer that writes UUIDs as their text, such as
+/// `123e4567-e89b-12d3-a456-426614174000`, and reads them from it.
+///
+/// It is not registered by default. Register it for the [UUID] fields of your configs before
+/// loading or dumping them:
+///
+/// ```
+/// SerializerRegistry.INSTANCE.registerSerializer(UUID.class, new UuidToStringSerializer());
+/// ```
+///
+/// Reading ignores case and surrounding spaces. An empty value is no value, and text that is not a
+/// UUID fails loading.
+///
+/// @see SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)
+/// @author Ivan Pekov
+/// @since 3.1.1
 @NullMarked
 public final class UuidToStringSerializer implements ContextFreeFieldTypeSerializer<UUID> {
 
-  /** Creates a UUID serializer. */
+  /// Creates a UUID serializer.
   public UuidToStringSerializer() {}
 
   private static IllegalArgumentException invalid(String text, @Nullable Throwable cause) {

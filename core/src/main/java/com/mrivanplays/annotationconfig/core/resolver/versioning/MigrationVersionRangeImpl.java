@@ -24,7 +24,7 @@ package com.mrivanplays.annotationconfig.core.resolver.versioning;
 
 import org.jspecify.annotations.NullMarked;
 
-/** The only {@link MigrationVersionRange}, created by {@link MigrationVersionRange#of}. */
+/// The only [MigrationVersionRange], created by [MigrationVersionRange#of].
 @NullMarked
 record MigrationVersionRangeImpl(int from, int to) implements MigrationVersionRange {
 

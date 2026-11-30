@@ -28,71 +28,56 @@ import java.lang.reflect.Field;
 import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 
-/**
- * Represents an annotation accessor, a controlled manner of accessing (field) annotations.
- *
- * @author Ivan Pekov
- * @since 3.0.0
- */
+/// Represents an annotation accessor, a controlled manner of accessing (field) annotations.
+///
+/// @author Ivan Pekov
+/// @since 3.0.0
 @NullMarked
 public sealed interface AnnotationAccessor permits AnnotationAccessorImpl {
 
-  /**
-   * Returns an {@link AnnotationAccessor}, which {@link #getAnnotation(Class)} method will always
-   * return {@link Optional#empty()}.
-   */
+  /// Returns an [AnnotationAccessor], which [#getAnnotation(Class)] method will always return
+  /// [Optional#empty()].
   AnnotationAccessor EMPTY = AnnotationAccessorImpl.EMPTY;
 
-  /**
-   * Creates a new {@link AnnotationAccessor} from the specified {@link Field} {@code field}.
-   *
-   * @param field field to create annotation accessor from
-   * @return annotation accessor
-   */
+  /// Creates a new [AnnotationAccessor] from the specified [Field] `field`.
+  ///
+  /// @param field field to create annotation accessor from
+  /// @return annotation accessor
   static AnnotationAccessor createFromField(Field field) {
     return new AnnotationAccessorImpl(field);
   }
 
-  /**
-   * Creates a new {@link AnnotationAccessor} from the specified {@link Class} {@code clazz}.
-   *
-   * @param clazz class to create annotation accessor from
-   * @return annotation accessor
-   * @since 3.1.0
-   */
+  /// Creates a new [AnnotationAccessor] from the specified [Class] `clazz`.
+  ///
+  /// @param clazz class to create annotation accessor from
+  /// @return annotation accessor
+  /// @since 3.1.0
   static AnnotationAccessor createFromClass(Class<?> clazz) {
     return new AnnotationAccessorImpl(clazz);
   }
 
-  /**
-   * Returns whether this annotation accessor holds the specified {@link Class} {@code
-   * annotationClass}.
-   *
-   * @param annotationClass annotation class, not null
-   * @return true if holds, false otherwise
-   * @since 3.1.0
-   */
+  /// Returns whether this annotation accessor holds the specified [Class] `annotationClass`.
+  ///
+  /// @param annotationClass annotation class, not null
+  /// @return true if holds, false otherwise
+  /// @since 3.1.0
   boolean hasAnnotation(Class<? extends Annotation> annotationClass);
 
-  /**
-   * Returns whether this annotation accessor holds the specified {@link AnnotationType annotation
-   * type}.
-   *
-   * @param annotationType annotation type to check
-   * @return true if holds, false otherwise
-   * @since 3.1.0
-   */
+  /// Returns whether this annotation accessor holds the specified [`annotation
+  /// type`][AnnotationType].
+  ///
+  /// @param annotationType annotation type to check
+  /// @return true if holds, false otherwise
+  /// @since 3.1.0
   default boolean hasAnnotation(AnnotationType annotationType) {
     return this.hasAnnotation(annotationType.getRawType());
   }
 
-  /**
-   * Returns an {@link Optional}, which may be fulfilled with the needed {@link Annotation}, nailed
-   * to the specified {@link Class} {@code annotationClass}.
-   *
-   * @param annotationClass annotation class
-   * @param <T> annotation type
-   * @return annotation or empty optional
-   */
+  /// Returns an [Optional], which may be fulfilled with the needed [Annotation], nailed to the
+  /// specified [Class] `annotationClass`.
+  ///
+  /// @param annotationClass annotation class
+  /// @param <T> annotation type
+  /// @return annotation or empty optional
   <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass);
 }

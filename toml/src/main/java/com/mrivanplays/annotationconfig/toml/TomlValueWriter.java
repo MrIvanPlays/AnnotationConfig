@@ -49,68 +49,59 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents the default toml value writer. It writes TOML 1.0:
- *
- * <ul>
- *   <li>Every top-level option is separated by an empty line, and its comments are written above
- *       it. Config objects and other objects are written as tables ({@code [server]}), with the
- *       comments of the object above the header and one line per value below it, each with its own
- *       comments. Objects inside them become sub-tables ({@code [server.limits]}). A table with
- *       neither values nor comments of its own gets no header: {@code [a.b]} defines {@code a}
- *       already.
- *   <li>TOML ends a table only where the next one starts, so options that are not tables are
- *       written first, and the tables after them, both in declaration order. Empty objects are
- *       written as {@code {}}, in place.
- *   <li>Strings are written as literal strings ({@code 'text'}) when they contain nothing that
- *       needs escaping, as basic strings ({@code "te\"xt"}) otherwise, and {@code @Multiline}
- *       strings as multi-line basic strings ({@code """}).
- *   <li>Floats use {@code inf} and {@code nan}. Integers that do not fit in 64 bits, which TOML
- *       does not allow, are written as strings.
- *   <li>Date and time values ({@link OffsetDateTime}, {@link LocalDateTime}, {@link LocalDate},
- *       {@link LocalTime}) are written as TOML date-times, and so are {@link ZonedDateTime} (with
- *       its offset, without the zone ID) and {@link Instant} (in UTC).
- *   <li>Arrays and lists are written as arrays, objects inside them as inline tables.
- * </ul>
- *
- * <p>Lines end with '\n' and never with {@code println()}: the line separator of the OS would mix
- * with the '\n' of the class comment.
- *
- * @author claude, Ivan Pekov
- * @since 2.1.0
- */
+/// Represents the default toml value writer. It writes TOML 1.0:
+///
+/// - Every top-level option is separated by an empty line, and its comments are written above it.
+///   Config objects and other objects are written as tables (`[server]`), with the comments of the
+///   object above the header and one line per value below it, each with its own comments. Objects
+///   inside them become sub-tables (`[server.limits]`). A table with neither values nor comments of
+///   its own gets no header: `[a.b]` defines `a` already.
+/// - TOML ends a table only where the next one starts, so options that are not tables are written
+///   first, and the tables after them, both in declaration order. Empty objects are written as
+///   `{}`, in place.
+/// - Strings are written as literal strings (`'text'`) when they contain nothing that needs
+///   escaping, as basic strings (`"te\"xt"`) otherwise, and `@Multiline` strings as multi-line
+///   basic strings (`"""`).
+/// - Floats use `inf` and `nan`. Integers that do not fit in 64 bits, which TOML does not allow,
+///   are written as strings.
+/// - Date and time values ([OffsetDateTime], [LocalDateTime], [LocalDate], [LocalTime]) are written
+///   as TOML date-times, and so are [ZonedDateTime] (with its offset, without the zone ID) and
+///   [Instant] (in UTC).
+/// - Arrays and lists are written as arrays, objects inside them as inline tables.
+///
+/// Lines end with '\n' and never with `println()`: the line separator of the OS would mix with the
+/// '\n' of the class comment.
+///
+/// @author claude, Ivan Pekov
+/// @since 2.1.0
 @NullMarked
 public final class TomlValueWriter implements ValueWriter {
 
   private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
-  /** Creates a new value writer. */
+  /// Creates a new value writer.
   public TomlValueWriter() {}
 
-  /**
-   * Creates a new value writer.
-   *
-   * @param defaultMapper not used: values are written by this writer, the mapper is only used for
-   *     reading
-   * @deprecated use {@link #TomlValueWriter()}
-   */
+  /// Creates a new value writer.
+  ///
+  /// @param defaultMapper not used: values are written by this writer, the mapper is only used for
+  ///   reading
+  /// @deprecated use [#TomlValueWriter()]
   @Deprecated(since = "3.1.0")
   public TomlValueWriter(TomlMapper defaultMapper) {
     Objects.requireNonNull(defaultMapper, "defaultMapper");
   }
 
-  /**
-   * Writes one table: its header, the values that are not tables, then each table inside it.
-   *
-   * <p>The header is left out when the table has neither values nor comments of its own, as {@code
-   * [a.b]} defines {@code a} already; an {@code [a]} above it would be empty.
-   *
-   * @param path the dotted key of the table as the comments are stored under, also used in error
-   *     messages; {@code null} for the top level, which has no header
-   * @param tomlKey the same key as written in the header, quoted where TOML requires it
-   * @param written whether anything was written before, so an empty line has to come first
-   * @return whether anything has been written now
-   */
+  /// Writes one table: its header, the values that are not tables, then each table inside it.
+  ///
+  /// The header is left out when the table has neither values nor comments of its own, as `[a.b]`
+  /// defines `a` already; an `[a]` above it would be empty.
+  ///
+  /// @param path the dotted key of the table as the comments are stored under, also used in error
+  ///   messages; `null` for the top level, which has no header
+  /// @param tomlKey the same key as written in the header, quoted where TOML requires it
+  /// @param written whether anything was written before, so an empty line has to come first
+  /// @return whether anything has been written now
   private static boolean writeTable(
       StringBuilder out,
       @Nullable String path,
@@ -206,19 +197,17 @@ public final class TomlValueWriter implements ValueWriter {
     }
   }
 
-  /** The dotted path of {@code key} in {@code table} ({@code null} at the top level). */
+  /// The dotted path of `key` in `table` (`null` at the top level).
   private static String path(@Nullable String table, String key) {
     return table == null ? key : table + '.' + key;
   }
 
   // <editor-fold desc="Values">
 
-  /**
-   * Appends {@code value} in TOML syntax.
-   *
-   * @param table the table of the option the value belongs to ({@code null} at the top level) and
-   * @param key its key: only used in error messages, so the dotted path is only built for one
-   */
+  /// Appends `value` in TOML syntax.
+  ///
+  /// @param table the table of the option the value belongs to (`null` at the top level) and
+  /// @param key its key: only used in error messages, so the dotted path is only built for one
   private static void appendValue(
       StringBuilder out, @Nullable Object value, @Nullable String table, String key) {
     switch (value) {
@@ -378,7 +367,7 @@ public final class TomlValueWriter implements ValueWriter {
 
   // <editor-fold desc="Keys and strings">
 
-  /** The key as written in TOML: bare when it can be, quoted otherwise. */
+  /// The key as written in TOML: bare when it can be, quoted otherwise.
   private static String formatKey(String key) {
     if (isBareKey(key)) {
       return key;
@@ -396,7 +385,7 @@ public final class TomlValueWriter implements ValueWriter {
     }
   }
 
-  /** Bare keys may only contain A-Z, a-z, 0-9, '_' and '-'. */
+  /// Bare keys may only contain A-Z, a-z, 0-9, '_' and '-'.
   private static boolean isBareKey(String key) {
     if (key.isEmpty()) {
       return false;
@@ -414,7 +403,7 @@ public final class TomlValueWriter implements ValueWriter {
     return true;
   }
 
-  /** A literal string when nothing needs escaping, a basic string otherwise. */
+  /// A literal string when nothing needs escaping, a basic string otherwise.
   private static void appendString(StringBuilder out, String value) {
     boolean literal = true;
     for (int i = 0; i < value.length(); i++) {
@@ -441,11 +430,9 @@ public final class TomlValueWriter implements ValueWriter {
     out.append('"');
   }
 
-  /**
-   * A multi-line basic string. The line break after the opening delimiter is not part of the value.
-   * Line breaks are written as a line feed ('\n') and a carriage return as the {@code \r} escape,
-   * so the value reads back the same on every platform.
-   */
+  /// A multi-line basic string. The line break after the opening delimiter is not part of the
+  /// value. Line breaks are written as a line feed ('\n') and a carriage return as the `\r`
+  /// escape, so the value reads back the same on every platform.
   private static void appendMultilineString(StringBuilder out, String value) {
     out.append("\"\"\"\n");
     int quotes = 0;
@@ -488,7 +475,7 @@ public final class TomlValueWriter implements ValueWriter {
     }
   }
 
-  /** Control characters may not appear unescaped in TOML strings; tab is allowed if requested. */
+  /// Control characters may not appear unescaped in TOML strings; tab is allowed if requested.
   private static boolean isControl(char c, boolean tabAllowed) {
     if (c == '\t') {
       return !tabAllowed;
@@ -498,7 +485,7 @@ public final class TomlValueWriter implements ValueWriter {
 
   // </editor-fold>
 
-  /** The schema directive of Taplo, which Even Better TOML and other editors use. */
+  /// The schema directive of Taplo, which Even Better TOML and other editors use.
   @Override
   public String schemaComment(String schema) {
     return "#:schema " + schema;
@@ -517,14 +504,12 @@ public final class TomlValueWriter implements ValueWriter {
     writer.append(out);
   }
 
-  /**
-   * The comments to write.
-   *
-   * @param byPath the comments of each option, under its dotted path
-   * @param sections the dotted paths of the tables that hold a commented option, at any depth:
-   *     {@code a} and {@code a.b} for {@code a.b.c}. In other tables the values' paths aren't
-   *     built, as nothing is looked up under them.
-   */
+  /// The comments to write.
+  ///
+  /// @param byPath the comments of each option, under its dotted path
+  /// @param sections the dotted paths of the tables that hold a commented option, at any depth: `a`
+  ///   and `a.b` for `a.b.c`. In other tables the values' paths aren't built, as nothing is looked
+  ///   up under them.
   private record Comments(Map<String, List<String>> byPath, Set<String> sections) {
 
     Comments(Map<String, List<String>> byPath) {
@@ -532,7 +517,7 @@ public final class TomlValueWriter implements ValueWriter {
       this(byPath, MapUtils.parentPaths(byPath));
     }
 
-    /** The comments of {@code path}, or {@code null}: options without comments have none. */
+    /// The comments of `path`, or `null`: options without comments have none.
     @Nullable List<String> get(String path) {
       if (this.byPath.isEmpty()) {
         return null;

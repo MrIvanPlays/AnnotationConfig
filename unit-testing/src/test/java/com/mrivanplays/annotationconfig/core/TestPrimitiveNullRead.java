@@ -34,12 +34,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * No value: a field of a custom data type read as {@code null} or missing keeps its value, as an
- * option of a config does; an empty value is no value, which {@code SET_NULL} sets on fields that
- * can hold it, while primitive fields keep their value instead of failing to load. Record
- * components read as {@code null} follow the null read handler.
- */
+/// No value: a field of a custom data type read as `null` or missing keeps its value, as an option
+/// of a config does; an empty value is no value, which `SET_NULL` sets on fields that can hold it,
+/// while primitive fields keep their value instead of failing to load. Record components read as
+/// `null` follow the null read handler.
 class TestPrimitiveNullRead {
 
   private static final Settings SET_NULL =
@@ -52,7 +50,7 @@ class TestPrimitiveNullRead {
           .copy()
           .put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
 
-  /** The map a format reads for an option written without a value, e.g. {@code a: ~} in YAML. */
+  /// The map a format reads for an option written without a value, e.g. `a: ~` in YAML.
   private static Map<String, Object> nulls(String... keys) {
     Map<String, Object> map = new HashMap<>();
     for (String key : keys) {

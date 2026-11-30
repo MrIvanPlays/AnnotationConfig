@@ -28,14 +28,12 @@ import java.math.BigInteger;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Utilities to help with reflection stuff.
- *
- * @author Ivan Pekov
- * @since 3.0.0
- * @deprecated AnnotationConfig does not use this internally anymore, and since it is basically a
- *     bunch of hack code will be removed in a future release.
- */
+/// Utilities to help with reflection stuff.
+///
+/// @author Ivan Pekov
+/// @since 3.0.0
+/// @deprecated AnnotationConfig does not use this internally anymore, and since it is basically a
+///   bunch of hack code will be removed in a future release.
 @NullMarked
 @Deprecated(since = "3.1.0", forRemoval = true)
 public final class ReflectionUtils {
@@ -101,9 +99,7 @@ public final class ReflectionUtils {
     return name;
   }
 
-  /**
-   * @deprecated redundant as of 3.1.0
-   */
+  /// @deprecated redundant as of 3.1.0
   @Deprecated(since = "3.1.0", forRemoval = true)
   @SuppressWarnings("UnnecessaryUnboxing")
   public enum PrimitiveNameTypes {

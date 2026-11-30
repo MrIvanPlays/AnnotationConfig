@@ -20,7 +20,6 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-
 package com.mrivanplays.annotationconfig.scenarios.values;
 
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
@@ -38,11 +37,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@link UriToStringSerializer}, registered by this class for {@link URI}, which no other test
- * class uses: as a field in every format, and in the formats with sections as the elements of
- * lists and a record component, which the default serializer hands to the registered serializer.
- */
+/// [UriToStringSerializer], registered by this class for [URI], which no other test class uses: as
+/// a field in every format, and in the formats with sections as the elements of lists and a record
+/// component, which the default serializer hands to the registered serializer.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestUris extends Scenario {
@@ -101,8 +98,7 @@ class TestUris extends Scenario {
     while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
       error = error.getCause();
     }
-    Assertions.assertTrue(
-        error.getMessage().contains("'http://exa mple.com'"), error.getMessage());
+    Assertions.assertTrue(error.getMessage().contains("'http://exa mple.com'"), error.getMessage());
   }
 
   // </editor-fold>

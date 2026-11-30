@@ -43,23 +43,19 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents configuration, utilising JSON.
- *
- * @since 3.1.0
- * @author Ivan Pekov
- */
+/// Represents configuration, utilising JSON.
+///
+/// @since 3.1.0
+/// @author Ivan Pekov
 @SuppressWarnings("unchecked")
 @NullMarked
 public final class JsonConfig {
 
-  /**
-   * The {@link Setting} with which the {@link Gson} instance is referenced in the {@link Settings}.
-   *
-   * <p>A configured instance is used for reading and writing. To read numbers exactly, it should be
-   * created with {@code setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)}, as the default
-   * instance is.
-   */
+  /// The [Setting] with which the [Gson] instance is referenced in the [Settings].
+  ///
+  /// A configured instance is used for reading and writing. To read numbers exactly, it should be
+  /// created with `setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)`, as the default instance
+  /// is.
   public static final Setting<Gson> GSON_INSTANCE = Setting.of("gson", Gson.class);
 
   private static final Gson GSON =
@@ -76,32 +72,28 @@ public final class JsonConfig {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Returns the {@link ConfigResolver} instance of plain JSON spec configuration.
-   *
-   * @return config resolver
-   */
+  /// Returns the [ConfigResolver] instance of plain JSON spec configuration.
+  ///
+  /// @return config resolver
   public static ConfigResolver getConfigResolver() {
     return StandardHolder.RESOLVER;
   }
 
-  /**
-   * Returns the {@link ConfigResolver} instance for <a href="https://spec.json5.org">JSON5</a>
-   * configuration files ({@code .json5}), a superset of JSON that supports comments.
-   *
-   * <p>Configs are written by {@link Json5ValueWriter}: comments as {@code //} lines above their
-   * keys, identifier keys without quotes, and {@code Infinity} and {@code NaN} as JSON5 numbers.
-   * They are read with Gson in lenient mode, like {@link #getConfigResolver()} reads them, so plain
-   * JSON files load as well, and so does hand-written JSON5 with comments, unquoted keys and
-   * single-quoted strings. Gson does not read all of JSON5: trailing commas, hexadecimal numbers,
-   * numbers with a leading {@code +} or a leading or trailing decimal point, the {@code \x}, {@code
-   * \v} and {@code \0} escapes and line continuations in strings are rejected or read differently.
-   *
-   * <p>{@link #GSON_INSTANCE} is used for reading, as with JSON; writing does not use Gson.
-   *
-   * @return config resolver
-   * @since 3.1.0
-   */
+  /// Returns the [ConfigResolver] instance for [JSON5](https://spec.json5.org) configuration files
+  /// (`.json5`), a superset of JSON that supports comments.
+  ///
+  /// Configs are written by [Json5ValueWriter]: comments as `//` lines above their keys, identifier
+  /// keys without quotes, and `Infinity` and `NaN` as JSON5 numbers. They are read with Gson in
+  /// lenient mode, like [#getConfigResolver()] reads them, so plain JSON files load as well, and so
+  /// does hand-written JSON5 with comments, unquoted keys and single-quoted strings. Gson does not
+  /// read all of JSON5: trailing commas, hexadecimal numbers, numbers with a leading `+` or a
+  /// leading or trailing decimal point, the `\x`, `\v` and `\0` escapes and line continuations
+  /// in strings are rejected or read differently.
+  ///
+  /// [#GSON_INSTANCE] is used for reading, as with JSON; writing does not use Gson.
+  ///
+  /// @return config resolver
+  /// @since 3.1.0
   public static ConfigResolver getJson5ConfigResolver() {
     return Json5Holder.RESOLVER;
   }
@@ -153,10 +145,8 @@ public final class JsonConfig {
     };
   }
 
-  /**
-   * JSON has no multiline string syntax, so {@code @Multiline} values are written as plain strings.
-   * Gson would otherwise write the {@link MultilineString} wrapper as an object.
-   */
+  /// JSON has no multiline string syntax, so `@Multiline` values are written as plain strings. Gson
+  /// would otherwise write the [MultilineString] wrapper as an object.
   private static @Nullable Object unwrapMultiline(@Nullable Object value) {
     if (value instanceof MultilineString multiline) {
       return multiline.getString();

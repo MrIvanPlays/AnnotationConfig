@@ -22,27 +22,27 @@
 
 package com.mrivanplays.annotationconfig.scenarios;
 
-/** The {@code @MethodSource}s of the scenario classes: the formats with what a topic needs. */
+/// The `@MethodSource`s of the scenario classes: the formats with what a topic needs.
 public final class Sources {
 
   private static final String FORMAT = "com.mrivanplays.annotationconfig.scenarios.Format#";
 
-  /** {@link Format#all()}. */
+  /// [Format#all()].
   public static final String ALL = FORMAT + "all";
 
-  /** {@link Format#withSections()}. */
+  /// [Format#withSections()].
   public static final String WITH_SECTIONS = FORMAT + "withSections";
 
-  /** {@link Format#withCommentedSections()}. */
+  /// [Format#withCommentedSections()].
   public static final String WITH_COMMENTED_SECTIONS = FORMAT + "withCommentedSections";
 
-  /** {@link Format#withNulls()}. */
+  /// [Format#withNulls()].
   public static final String WITH_NULLS = FORMAT + "withNulls";
 
-  /** {@link Format#withBigIntegers()}. */
+  /// [Format#withBigIntegers()].
   public static final String WITH_BIG_INTEGERS = FORMAT + "withBigIntegers";
 
-  /** {@link Format#withSpecialFloats()}. */
+  /// [Format#withSpecialFloats()].
   public static final String WITH_SPECIAL_FLOATS = FORMAT + "withSpecialFloats";
 
   private Sources() {}

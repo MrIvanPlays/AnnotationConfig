@@ -29,10 +29,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** {@link DataObject#renameKey(String, String)}, which migrations use to rename options. */
+/// [DataObject#renameKey(String, String)], which migrations use to rename options.
 class TestDataObjectRenameKey {
 
-  /** A mutable data object with the keys and values {@code keysAndValues}, in that order. */
+  /// A mutable data object with the keys and values `keysAndValues`, in that order.
   private static DataObject of(Object... keysAndValues) {
     Map<String, Object> values = new LinkedHashMap<>();
     for (int i = 0; i < keysAndValues.length; i += 2) {

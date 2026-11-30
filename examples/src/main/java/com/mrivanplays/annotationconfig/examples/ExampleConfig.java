@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 
-/** An example config, written to {@code examples/application-config.(file format)}. */
+/// An example config, written to `examples/application-config.(file format)`.
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
 @Comment("Generated using AnnotationConfig v%version%")
 @NullMarked
@@ -126,17 +126,15 @@ public class ExampleConfig {
     return map;
   }
 
-  /** Where the application stores its data; the config chooses the implementation. */
+  /// Where the application stores its data; the config chooses the implementation.
   public interface Storage {}
 
-  /**
-   * A reward. Its permitted subclasses are its implementations, so {@link Polymorphic} doesn't list
-   * them; the 'kind' key names them.
-   */
+  /// A reward. Its permitted subclasses are its implementations, so [Polymorphic] doesn't list
+  /// them; the 'kind' key names them.
   @Polymorphic(discriminator = "kind")
   public sealed interface Reward permits MoneyReward, ItemReward {}
 
-  /** A config object: its fields are options of their own, in a section. */
+  /// A config object: its fields are options of their own, in a section.
   @Comment("All configurable messages")
   public static final class MessagesSection {
 
@@ -151,14 +149,12 @@ public class ExampleConfig {
     // getters would go here
   }
 
-  /** Records are supported too, since 3.1.0. */
+  /// Records are supported too, since 3.1.0.
   public record SomethingToSerialize(String foo, int bar, byte baz) {}
 
-  /**
-   * This should be registered before calling the dump method for this annotated config using the
-   * SerializerRegistry. This is purely optional to implement, records are by default supported,
-   * only implement if you have custom logic.
-   */
+  /// This should be registered before calling the dump method for this annotated config using the
+  /// SerializerRegistry. This is purely optional to implement, records are by default supported,
+  /// only implement if you have custom logic.
   public static final class SomethingToSerializeSerializer
       implements FieldTypeSerializer<SomethingToSerialize> {
 
@@ -196,10 +192,8 @@ public class ExampleConfig {
 
   record Foo(String bar, int baz) {}
 
-  /**
-   * A class without a serializer of its own, read and written by the default serializer. It needs
-   * an empty constructor.
-   */
+  /// A class without a serializer of its own, read and written by the default serializer. It needs
+  /// an empty constructor.
   public static final class DefaultSerializationExample {
 
     private String foo;
@@ -208,7 +202,7 @@ public class ExampleConfig {
 
     public DefaultSerializationExample() {}
 
-    /** Creates the default value of the option. */
+    /// Creates the default value of the option.
     public DefaultSerializationExample(String foo, int bar, double baz) {
       this.foo = foo;
       this.bar = bar;
@@ -218,7 +212,7 @@ public class ExampleConfig {
     // getters would go here
   }
 
-  /** A config object whose dotted keys make sections inside its section. */
+  /// A config object whose dotted keys make sections inside its section.
   @Comment("This is a section inside a section example")
   public static class SectionInsideSection {
 
@@ -233,10 +227,10 @@ public class ExampleConfig {
     // getters would go here
   }
 
-  /** An element of the section object list; see {@link ExampleLoadConfig} for its serializer. */
+  /// An element of the section object list; see [ExampleLoadConfig] for its serializer.
   public record SectionObject(int aabb, String ccdd) {}
 
-  /** A storage in a file. */
+  /// A storage in a file.
   public static final class SqliteStorage implements Storage {
 
     @Comment("The database file")
@@ -245,7 +239,7 @@ public class ExampleConfig {
     // getters would go here
   }
 
-  /** A storage on a database server. */
+  /// A storage on a database server.
   public static final class MysqlStorage implements Storage {
 
     private String host = "localhost";
@@ -254,10 +248,10 @@ public class ExampleConfig {
     // getters would go here
   }
 
-  /** Named "MoneyReward" in the config, after its simple class name. */
+  /// Named "MoneyReward" in the config, after its simple class name.
   public record MoneyReward(int amount) implements Reward {}
 
-  /** Named "item" in the config: the name stays the same if the class is renamed or obfuscated. */
+  /// Named "item" in the config: the name stays the same if the class is renamed or obfuscated.
   @Polymorphic.Name("item")
   public record ItemReward(String item, int count) implements Reward {}
 

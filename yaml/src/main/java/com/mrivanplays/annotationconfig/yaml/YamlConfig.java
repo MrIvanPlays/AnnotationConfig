@@ -30,20 +30,16 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import org.jspecify.annotations.NullMarked;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- * Represents configuration, utilising YAML.
- *
- * @since 1.0.0
- * @author Ivan Pekov
- */
+/// Represents configuration, utilising YAML.
+///
+/// @since 1.0.0
+/// @author Ivan Pekov
 @NullMarked
 public final class YamlConfig {
 
-  /**
-   * The {@link Setting} with which the {@link Yaml} instance is referenced in the {@link Settings}.
-   * A configured instance is used for reading and writing, and has to be created with {@code
-   * DumperOptions.setProcessComments(true)}, otherwise comments are dropped.
-   */
+  /// The [Setting] with which the [Yaml] instance is referenced in the [Settings]. A configured
+  /// instance is used for reading and writing, and has to be created with
+  /// `DumperOptions.setProcessComments(true)`, otherwise comments are dropped.
   public static final Setting<Yaml> YAML_INSTANCE = Setting.of("yaml", Yaml.class);
 
   static final YamlHandler HANDLER = new YamlHandler();
@@ -52,11 +48,9 @@ public final class YamlConfig {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Returns the {@link ConfigResolver} instance of YamlConfig.
-   *
-   * @return config resolver
-   */
+  /// Returns the [ConfigResolver] instance of YamlConfig.
+  ///
+  /// @return config resolver
   public static ConfigResolver getConfigResolver() {
     return ResolverHolder.RESOLVER;
   }
@@ -74,7 +68,7 @@ public final class YamlConfig {
         .build();
   }
 
-  /** Builds the resolver on first use; class initialisation makes that happen exactly once. */
+  /// Builds the resolver on first use; class initialisation makes that happen exactly once.
   private static final class ResolverHolder {
 
     static final ConfigResolver RESOLVER = createConfigResolver();

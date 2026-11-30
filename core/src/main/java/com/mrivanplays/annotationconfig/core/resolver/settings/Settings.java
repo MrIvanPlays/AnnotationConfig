@@ -29,12 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a {@link Setting} holder.
- *
- * @since 3.0.0
- * @author Ivan Pekov
- */
+/// Represents a [Setting] holder.
+///
+/// @since 3.0.0
+/// @author Ivan Pekov
 @NullMarked
 public final class Settings {
 
@@ -50,56 +48,46 @@ public final class Settings {
     this.values = values;
   }
 
-  /**
-   * Creates a mutable copy of the current settings object.
-   *
-   * @return copy
-   */
+  /// Creates a mutable copy of the current settings object.
+  ///
+  /// @return copy
   public Settings copy() {
     return this.copy(false);
   }
 
-  /**
-   * Creates a copy of the current settings object.
-   *
-   * @param immutable whether the copy to be immutable
-   * @return copy
-   */
+  /// Creates a copy of the current settings object.
+  ///
+  /// @param immutable whether the copy to be immutable
+  /// @return copy
   public Settings copy(boolean immutable) {
     return new Settings(immutable, new ConcurrentHashMap<>(this.values));
   }
 
-  /**
-   * Checks whether this settings instance stores a value for this setting.
-   *
-   * @param setting setting
-   * @return whether it has value or not
-   */
+  /// Checks whether this settings instance stores a value for this setting.
+  ///
+  /// @param setting setting
+  /// @return whether it has value or not
   public boolean has(Setting<?> setting) {
     Objects.requireNonNull(setting, "setting");
     return this.values.containsKey(setting.key());
   }
 
-  /**
-   * Returns whether this settings instance is immutable.
-   *
-   * @return immutable or not
-   */
+  /// Returns whether this settings instance is immutable.
+  ///
+  /// @return immutable or not
   public boolean immutable() {
     return this.immutable;
   }
 
-  /**
-   * Puts the specified {@link Setting} {@code setting} {@code value} into this settings instance,
-   * or if it already exists it replaces it.
-   *
-   * @param setting setting to modify
-   * @param value value to put/replace
-   * @param <T> value type
-   * @return this settings instance for chaining
-   * @throws IllegalArgumentException when the setting key is occupied by another value data type
-   * @throws UnsupportedOperationException if this settings instance is immutable
-   */
+  /// Puts the specified [Setting] `setting``value` into this settings instance, or if it already
+  /// exists it replaces it.
+  ///
+  /// @param setting setting to modify
+  /// @param value value to put/replace
+  /// @param <T> value type
+  /// @return this settings instance for chaining
+  /// @throws IllegalArgumentException when the setting key is occupied by another value data type
+  /// @throws UnsupportedOperationException if this settings instance is immutable
   public <T> Settings put(Setting<T> setting, T value) {
     if (immutable) {
       throw new UnsupportedOperationException("This settings instance is immutable");
@@ -124,15 +112,13 @@ public final class Settings {
     return this;
   }
 
-  /**
-   * Combines the specified {@code Settings} with this {@code Settings} instance. If a setting, that
-   * is present in the specified settings, is also present in this settings instance, then the value
-   * of this settings instance is respected.
-   *
-   * @param settings settings to combine with
-   * @return this instance for chaining
-   * @throws UnsupportedOperationException if this settings instance is immutable
-   */
+  /// Combines the specified `Settings` with this `Settings` instance. If a setting, that is present
+  /// in the specified settings, is also present in this settings instance, then the value of this
+  /// settings instance is respected.
+  ///
+  /// @param settings settings to combine with
+  /// @return this instance for chaining
+  /// @throws UnsupportedOperationException if this settings instance is immutable
   public Settings combine(Settings settings) {
     if (immutable) {
       throw new UnsupportedOperationException("This settings instance is immutable");
@@ -142,14 +128,12 @@ public final class Settings {
     return this;
   }
 
-  /**
-   * Copies this settings instance and overrides the values which the provided settings instance has
-   * defined.
-   *
-   * @param other other settings to override these settings from
-   * @return new mutable settings instance
-   * @since 3.1.0
-   */
+  /// Copies this settings instance and overrides the values which the provided settings instance
+  /// has defined.
+  ///
+  /// @param other other settings to override these settings from
+  /// @return new mutable settings instance
+  /// @since 3.1.0
   public Settings copyWithOverrides(Settings other) {
     Objects.requireNonNull(other, "other");
 
@@ -159,15 +143,13 @@ public final class Settings {
     return new Settings(false, combined);
   }
 
-  /**
-   * Get the stored value in these settings of the specified {@link Setting}, if any.
-   *
-   * @param setting the setting needed to get
-   * @param <T> value type
-   * @return empty optional or optional fulfilled with value
-   * @throws IllegalArgumentException if the submitted setting's type mismatches the setting type
-   *     held.
-   */
+  /// Get the stored value in these settings of the specified [Setting], if any.
+  ///
+  /// @param setting the setting needed to get
+  /// @param <T> value type
+  /// @return empty optional or optional fulfilled with value
+  /// @throws IllegalArgumentException if the submitted setting's type mismatches the setting type
+  ///   held.
   public <T> Optional<T> get(Setting<T> setting) {
     Objects.requireNonNull(setting, "setting");
     // one lookup: the map is concurrent, so a value could be removed between two

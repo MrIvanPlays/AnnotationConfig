@@ -31,14 +31,12 @@ import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a registry of all the serializers.
- *
- * <p>The registry is safe to use from several threads: every method is atomic.
- *
- * @since 2.0.0
- * @author Ivan Pekov
- */
+/// Represents a registry of all the serializers.
+///
+/// The registry is safe to use from several threads: every method is atomic.
+///
+/// @since 2.0.0
+/// @author Ivan Pekov
 @SuppressWarnings("unchecked")
 @NullMarked
 public enum SerializerRegistry {
@@ -60,26 +58,22 @@ public enum SerializerRegistry {
         value, (SerializationContext<Object>) context, annotations);
   }
 
-  /**
-   * Registers a new serializer.
-   *
-   * @param serializedType the field type that should be serialized
-   * @param typeSerializer the serializer of the serializedType
-   * @param <T> the serialized type
-   * @throws IllegalArgumentException if a serializer for this type has been already registered
-   */
+  /// Registers a new serializer.
+  ///
+  /// @param serializedType the field type that should be serialized
+  /// @param typeSerializer the serializer of the serializedType
+  /// @param <T> the serialized type
+  /// @throws IllegalArgumentException if a serializer for this type has been already registered
   public <T> void registerSerializer(
       Class<T> serializedType, FieldTypeSerializer<T> typeSerializer) {
     this.registerSerializer((Type) serializedType, typeSerializer);
   }
 
-  /**
-   * Registers a new serializer.
-   *
-   * @param serializedType the generic field type that should be serialized
-   * @param typeSerializer the serializer of the serialized type
-   * @throws IllegalArgumentException if a serializer for this type has been already registered.
-   */
+  /// Registers a new serializer.
+  ///
+  /// @param serializedType the generic field type that should be serialized
+  /// @param typeSerializer the serializer of the serialized type
+  /// @throws IllegalArgumentException if a serializer for this type has been already registered.
   public void registerSerializer(Type serializedType, FieldTypeSerializer<?> typeSerializer) {
     Objects.requireNonNull(serializedType, "serializedType");
     Objects.requireNonNull(typeSerializer, "typeSerializer");
@@ -90,16 +84,14 @@ public enum SerializerRegistry {
     }
   }
 
-  /**
-   * Register a new {@link FieldTypeSerializer} which can resolve data without a {@link
-   * SerializationContext} and an {@link AnnotationAccessor}.
-   *
-   * @param serializedType the field type that should be serialized
-   * @param deserialize deserialization method of the serializedType
-   * @param serialize serialization method of the serializedType
-   * @param <T> the serialized type
-   * @throws IllegalArgumentException if a serializer for this type has been already registered
-   */
+  /// Register a new [FieldTypeSerializer] which can resolve data without a [SerializationContext]
+  /// and an [AnnotationAccessor].
+  ///
+  /// @param serializedType the field type that should be serialized
+  /// @param deserialize deserialization method of the serializedType
+  /// @param serialize serialization method of the serializedType
+  /// @param <T> the serialized type
+  /// @throws IllegalArgumentException if a serializer for this type has been already registered
   public <T> void registerSimpleSerializer(
       Class<T> serializedType,
       Function<DataObject, @Nullable T> deserialize,
@@ -126,21 +118,20 @@ public enum SerializerRegistry {
   // default value are kept, and a value without an annotated config (e.g. a record component)
   // works as well.
 
-  /**
-   * Registers a new {@link FieldTypeSerializer} with only a serialize method which can resolve
-   * without a {@link SerializationContext} and an {@link AnnotationAccessor}.<br>
-   * How is the deserialize method handled? If there is a registered serializer for this {@code
-   * serializedType}, then the method will forward deserialize calls to it, otherwise deserialize
-   * calls are forwarded to the default serializer.
-   *
-   * <p>Unlike {@link #registerSerializer(Class, FieldTypeSerializer)}, this does not throw when a
-   * serializer is registered for the type already: it replaces that serializer, and keeps its
-   * deserialize method.
-   *
-   * @param serializedType the field type that should be serialized
-   * @param serialize serialization method of the serializedType
-   * @param <T> the serialized type
-   */
+  /// Registers a new [FieldTypeSerializer] with only a serialize method which can resolve without a
+  /// [SerializationContext] and an [AnnotationAccessor].
+  ///
+  /// How is the deserialize method handled? If there is a registered serializer for this
+  /// `serializedType`, then the method will forward deserialize calls to it, otherwise deserialize
+  /// calls are forwarded to the default serializer.
+  ///
+  /// Unlike [#registerSerializer(Class, FieldTypeSerializer)], this does not throw when a
+  /// serializer is registered for the type already: it replaces that serializer, and keeps its
+  /// deserialize method.
+  ///
+  /// @param serializedType the field type that should be serialized
+  /// @param serialize serialization method of the serializedType
+  /// @param <T> the serialized type
   public <T> void registerSimpleValueSerializer(
       Class<T> serializedType, Function<T, DataObject> serialize) {
     Objects.requireNonNull(serializedType, "serializedType");
@@ -157,21 +148,20 @@ public enum SerializerRegistry {
                 (value, _, _) -> serialize.apply(value)));
   }
 
-  /**
-   * Registers a new {@link FieldTypeSerializer} with only a deserialize method which can resolve
-   * without a {@link SerializationContext} and an {@link AnnotationAccessor}.<br>
-   * How is the serialize method handled? If there is a registered serializer for this {@code
-   * serializedType}, then the method will forward serialize calls to it, otherwise serialize calls
-   * are forwarded to the default serializer.
-   *
-   * <p>Unlike {@link #registerSerializer(Class, FieldTypeSerializer)}, this does not throw when a
-   * serializer is registered for the type already: it replaces that serializer, and keeps its
-   * serialize method.
-   *
-   * @param serializedType the field type that should be deserialized
-   * @param deserialize deserialization method of the serialized type
-   * @param <T> the serialized type
-   */
+  /// Registers a new [FieldTypeSerializer] with only a deserialize method which can resolve without
+  /// a [SerializationContext] and an [AnnotationAccessor].
+  ///
+  /// How is the serialize method handled? If there is a registered serializer for this
+  /// `serializedType`, then the method will forward serialize calls to it, otherwise serialize
+  /// calls are forwarded to the default serializer.
+  ///
+  /// Unlike [#registerSerializer(Class, FieldTypeSerializer)], this does not throw when a
+  /// serializer is registered for the type already: it replaces that serializer, and keeps its
+  /// serialize method.
+  ///
+  /// @param serializedType the field type that should be deserialized
+  /// @param deserialize deserialization method of the serialized type
+  /// @param <T> the serialized type
   public <T> void registerSimpleValueDeserializer(
       Class<T> serializedType, Function<DataObject, T> deserialize) {
     Objects.requireNonNull(serializedType, "serializedType");
@@ -186,22 +176,18 @@ public enum SerializerRegistry {
                     : SerializerRegistry::defaultSerialize));
   }
 
-  /**
-   * Unregisters the serializer of the specified serialized type.
-   *
-   * @param serializedType the serialized type you want the serializer of unregistered
-   * @throws IllegalArgumentException if there isn't a serializer for the type specified
-   */
+  /// Unregisters the serializer of the specified serialized type.
+  ///
+  /// @param serializedType the serialized type you want the serializer of unregistered
+  /// @throws IllegalArgumentException if there isn't a serializer for the type specified
   public void unregisterSerializer(Class<?> serializedType) {
     this.unregisterSerializer((Type) serializedType);
   }
 
-  /**
-   * Unregisters the serializer of the specified serialized type.
-   *
-   * @param serializedType the serialized type you want the serializer of unregistered
-   * @throws IllegalArgumentException if there isn't a serializer for the type specified
-   */
+  /// Unregisters the serializer of the specified serialized type.
+  ///
+  /// @param serializedType the serialized type you want the serializer of unregistered
+  /// @throws IllegalArgumentException if there isn't a serializer for the type specified
   public void unregisterSerializer(Type serializedType) {
     Objects.requireNonNull(serializedType, "serializedType");
     if (this.serializers.remove(serializedType) == null) {
@@ -212,56 +198,46 @@ public enum SerializerRegistry {
     }
   }
 
-  /**
-   * Returns whether the specified type has a serializer registered.
-   *
-   * @param serializedType the serialized type you want to check
-   * @return a boolean value
-   */
+  /// Returns whether the specified type has a serializer registered.
+  ///
+  /// @param serializedType the serialized type you want to check
+  /// @return a boolean value
   public boolean hasSerializer(Class<?> serializedType) {
     return this.hasSerializer((Type) serializedType);
   }
 
-  /**
-   * Returns whether the specified type has a serializer registered.
-   *
-   * @param serializedType the serialized type you want to check
-   * @return a boolean value
-   */
+  /// Returns whether the specified type has a serializer registered.
+  ///
+  /// @param serializedType the serialized type you want to check
+  /// @return a boolean value
   public boolean hasSerializer(Type serializedType) {
     Objects.requireNonNull(serializedType, "serializedType");
     return this.serializers.containsKey(serializedType);
   }
 
-  /**
-   * Returns an {@link Optional} value, which may or may not be filled with a {@link
-   * FieldTypeSerializer}, depending on if the {@code serializedType} has been registered or not.
-   *
-   * @param serializedType the type which is serialized you want the serializer of
-   * @return an optional with value or an empty optional
-   */
+  /// Returns an [Optional] value, which may or may not be filled with a [FieldTypeSerializer],
+  /// depending on if the `serializedType` has been registered or not.
+  ///
+  /// @param serializedType the type which is serialized you want the serializer of
+  /// @return an optional with value or an empty optional
   public Optional<FieldTypeSerializer<?>> getSerializer(Class<?> serializedType) {
     return this.getSerializer((Type) serializedType);
   }
 
-  /**
-   * Returns an {@link Optional} value, which may or may not be filled with a {@link
-   * FieldTypeSerializer}, depending on if the {@code serializedType} has been registered or not.
-   *
-   * @param serializedType the type which is serialized you want the serializer of
-   * @return an optional with value or an empty optional
-   */
+  /// Returns an [Optional] value, which may or may not be filled with a [FieldTypeSerializer],
+  /// depending on if the `serializedType` has been registered or not.
+  ///
+  /// @param serializedType the type which is serialized you want the serializer of
+  /// @return an optional with value or an empty optional
   public Optional<FieldTypeSerializer<?>> getSerializer(Type serializedType) {
     Objects.requireNonNull(serializedType, "serializedType");
     return Optional.ofNullable(this.serializers.get(serializedType));
   }
 
-  /**
-   * Returns the default serializer. This is used when there isn't a registered serializer available
-   * for a specific value.
-   *
-   * @return default serializer
-   */
+  /// Returns the default serializer. This is used when there isn't a registered serializer
+  /// available for a specific value.
+  ///
+  /// @return default serializer
   public FieldTypeSerializer<Object> getDefaultSerializer() {
     return DefaultSerializer.INSTANCE;
   }

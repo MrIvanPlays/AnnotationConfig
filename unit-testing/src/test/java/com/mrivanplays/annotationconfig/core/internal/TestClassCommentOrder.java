@@ -29,12 +29,9 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * With {@code FIND_PARENT_FIELDS}, the holders of the classes in the hierarchy come first, the
- * class a config extends before the config's class, in a consistent {@link Comparable} order, not
- * one that depends on how a {@code TreeSet} inserts. The written comments are checked by the {@code
- * fields} scenarios.
- */
+/// With `FIND_PARENT_FIELDS`, the holders of the classes in the hierarchy come first, the class a
+/// config extends before the config's class, in a consistent [Comparable] order, not one that
+/// depends on how a `TreeSet` inserts. The written comments are checked by the `fields` scenarios.
 class TestClassCommentOrder {
 
   private static Settings findParentFields() {

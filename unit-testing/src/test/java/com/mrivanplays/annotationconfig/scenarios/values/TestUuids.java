@@ -37,12 +37,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@link UuidToStringSerializer}, registered by this class for {@link UUID}, which no other test
- * class uses: as a field in every format, and in the formats with sections as the elements of
- * arrays and lists and a record component, which the default serializer hands to the registered
- * serializer.
- */
+/// [UuidToStringSerializer], registered by this class for [UUID], which no other test class uses:
+/// as a field in every format, and in the formats with sections as the elements of arrays and lists
+/// and a record component, which the default serializer hands to the registered serializer.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestUuids extends Scenario {

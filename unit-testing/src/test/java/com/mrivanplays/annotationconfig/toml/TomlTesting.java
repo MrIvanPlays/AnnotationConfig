@@ -32,7 +32,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Helpers shared by the TOML tests. */
+/// Helpers shared by the TOML tests.
 final class TomlTesting {
 
   static final ConfigResolver RESOLVER = TomlConfig.getConfigResolver();
@@ -42,7 +42,7 @@ final class TomlTesting {
 
   private TomlTesting() {}
 
-  /** Dumps {@code config}, checks that the output is valid TOML and returns it with LF endings. */
+  /// Dumps `config`, checks that the output is valid TOML and returns it with LF endings.
   static String dump(Object config) {
     StringWriter writer = new StringWriter();
     RESOLVER.dump(config, writer);
@@ -56,12 +56,12 @@ final class TomlTesting {
     return config;
   }
 
-  /** Dumps {@code config} and loads the output into {@code target}. */
+  /// Dumps `config` and loads the output into `target`.
   static <T> T roundTrip(Object config, T target) {
     return load(target, dump(config));
   }
 
-  /** Parses TOML with a parser of its own, independently of AnnotationConfig. */
+  /// Parses TOML with a parser of its own, independently of AnnotationConfig.
   @SuppressWarnings("unchecked")
   static Map<String, Object> parse(String toml) {
     try {

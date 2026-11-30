@@ -32,13 +32,11 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Walks the element types of a field's type next to its value, for annotations put on element types
- * ({@code List<@Max(...) Integer>}, {@code Map<@OneOf(...) String, Integer>}, nested types,
- * wildcard bounds and arrays).
- *
- * @hidden
- */
+/// Walks the element types of a field's type next to its value, for annotations put on element
+/// types (`List<@Max(...) Integer>`, `Map<@OneOf(...) String, Integer>`, nested types, wildcard
+/// bounds and arrays).
+///
+/// @hidden
 @NullMarked
 final class ElementTypes {
 
@@ -46,7 +44,7 @@ final class ElementTypes {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /** Whether an element type of {@code type}, at any depth, is {@code annotated}. */
+  /// Whether an element type of `type`, at any depth, is `annotated`.
   static boolean hasAnnotatedElement(AnnotatedType type, Predicate<AnnotatedType> annotated) {
     for (AnnotatedType element : elementTypes(type)) {
       if (annotated.test(element) || hasAnnotatedElement(element, annotated)) {
@@ -56,7 +54,7 @@ final class ElementTypes {
     return false;
   }
 
-  /** The element types of an array, a parameterized type or a wildcard's bounds. */
+  /// The element types of an array, a parameterized type or a wildcard's bounds.
   private static AnnotatedType[] elementTypes(AnnotatedType type) {
     if (type instanceof AnnotatedArrayType array) {
       return new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
@@ -70,10 +68,8 @@ final class ElementTypes {
     return new AnnotatedType[0];
   }
 
-  /**
-   * Passes every element of {@code value}, whose type is {@code type}, at any depth, whose type is
-   * {@code annotated} to {@code check}. Null elements are skipped.
-   */
+  /// Passes every element of `value`, whose type is `type`, at any depth, whose type is `annotated`
+  /// to `check`. Null elements are skipped.
   static void forEachAnnotated(
       AnnotatedType type,
       Object value,
@@ -126,7 +122,7 @@ final class ElementTypes {
     forEachAnnotated(checked, element, where, annotated, check);
   }
 
-  /** Checks one element whose type carries an annotation; {@code where} names it. */
+  /// Checks one element whose type carries an annotation; `where` names it.
   @FunctionalInterface
   interface ElementCheck {
 

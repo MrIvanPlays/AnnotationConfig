@@ -31,7 +31,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** The checks of {@code @Polymorphic} annotations, and where their errors are reported. */
+/// The checks of `@Polymorphic` annotations, and where their errors are reported.
 class TestPolymorphicChecks {
 
   private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();

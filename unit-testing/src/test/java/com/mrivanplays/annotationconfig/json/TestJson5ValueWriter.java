@@ -35,10 +35,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * The JSON5 syntax of {@link Json5ValueWriter}, and the JSON5 that Gson's lenient reader reads.
- * What JSON5 shares with the other formats is in the scenarios.
- */
+/// The JSON5 syntax of [Json5ValueWriter], and the JSON5 that Gson's lenient reader reads. What
+/// JSON5 shares with the other formats is in the scenarios.
 class TestJson5ValueWriter {
 
   private static final ConfigResolver RESOLVER = JsonConfig.getJson5ConfigResolver();

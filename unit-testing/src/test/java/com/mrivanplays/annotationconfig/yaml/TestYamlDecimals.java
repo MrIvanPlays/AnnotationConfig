@@ -28,11 +28,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * SnakeYAML reads every decimal as a {@code double}; the YAML resolver reads one that a double
- * can't hold exactly as a {@code BigDecimal}, so that it reads back what was written. That a {@code
- * BigDecimal} field reads back is in the {@code values} scenarios.
- */
+/// SnakeYAML reads every decimal as a `double`; the YAML resolver reads one that a double can't
+/// hold exactly as a `BigDecimal`, so that it reads back what was written. That a `BigDecimal`
+/// field reads back is in the `values` scenarios.
 class TestYamlDecimals {
 
   @Test

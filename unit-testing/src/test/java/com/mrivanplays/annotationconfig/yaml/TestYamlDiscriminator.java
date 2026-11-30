@@ -27,10 +27,7 @@ import java.io.StringReader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * What only YAML reads differently for {@code @Polymorphic}; the rest is in the {@code polymorphic}
- * scenarios.
- */
+/// What only YAML reads differently for `@Polymorphic`; the rest is in the `polymorphic` scenarios.
 class TestYamlDiscriminator {
 
   @Test

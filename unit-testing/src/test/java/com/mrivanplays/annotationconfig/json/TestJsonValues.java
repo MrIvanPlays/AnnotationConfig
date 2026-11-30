@@ -32,10 +32,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * Gson reads every number as a {@code BigDecimal}, so numbers in maps and lists of {@code Object}
- * are read exactly, as that type. What JSON shares with the other formats is in the scenarios.
- */
+/// Gson reads every number as a `BigDecimal`, so numbers in maps and lists of `Object` are read
+/// exactly, as that type. What JSON shares with the other formats is in the scenarios.
 class TestJsonValues {
 
   private static final ConfigResolver RESOLVER = JsonConfig.getConfigResolver();

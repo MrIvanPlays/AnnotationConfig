@@ -33,50 +33,48 @@ import java.util.function.BiPredicate;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@link Enum} serializer, which uses different tricks to serialize enum constants to user-friendly
- * values for configs, and also to read them properly.
- *
- * <p>Let's be real, every developer tried or is going to try to serialize enum constants, so they
- * are more user-friendly to be configured. Yet everyone who tried wasn't really able to go further
- * than accepting this input: {@code enum_constant} for an enum constant of {@code ENUM_CONSTANT}.
- * As already mentioned, this serializer uses tricks in order to accept literally every output
- * possible. Say you have an enum constant of {@code ACCEPT_ONLY_TRUE}. This serializer serializes
- * this constant as {@code accept only true}, but upon deserialization, the serializer accepts
- * literally any possible way of combining these words. This basically means it will accept {@code
- * only accept true}, {@code accept true only}, etc., and of course the input as a regular enum
- * constant e.g. {@code ACCEPT_ONLY_TRUE} and {@code accept_only_true}.
- *
- * <p>Example: Say you have an enum of:
- *
- * <pre>{@code
- * public enum Option {
- *   ACCEPT_TRUE,
- *   ACCEPT_FALSE,
- *   ACCEPT_BOTH,
- *   DO_NOT_ACCEPT_TRUE,
- *   DO_NOT_ACCEPT_FALSE,
- *   DO_NOT_ACCEPT_BOTH
- * }
- * }</pre>
- *
- * <p>To use AdvancedEnumSerializer to serialize it, you just register it using the {@link
- * SerializerRegistry}. An example of this is:
- *
- * <pre>{@code
- * SerializerRegistry.INSTANCE.registerSerializer(
- *     Option.class, AdvancedEnumSerializer.forEnum(Option.class));
- * }</pre>
- *
- * @since 2.0.0
- * @author Ivan Pekov
- * @param <E> enum class
- */
+/// [Enum] serializer, which uses different tricks to serialize enum constants to user-friendly
+/// values for configs, and also to read them properly.
+///
+/// Let's be real, every developer tried or is going to try to serialize enum constants, so they are
+/// more user-friendly to be configured. Yet everyone who tried wasn't really able to go further
+/// than accepting this input: `enum_constant` for an enum constant of `ENUM_CONSTANT`. As already
+/// mentioned, this serializer uses tricks in order to accept literally every output possible. Say
+/// you have an enum constant of `ACCEPT_ONLY_TRUE`. This serializer serializes this constant as
+/// `accept only true`, but upon deserialization, the serializer accepts literally any possible way
+/// of combining these words. This basically means it will accept `only accept true`, `accept true
+/// only`, etc., and of course the input as a regular enum constant e.g. `ACCEPT_ONLY_TRUE` and
+/// `accept_only_true`.
+///
+/// Example: Say you have an enum of:
+///
+/// ```
+/// public enum Option {
+///   ACCEPT_TRUE,
+///   ACCEPT_FALSE,
+///   ACCEPT_BOTH,
+///   DO_NOT_ACCEPT_TRUE,
+///   DO_NOT_ACCEPT_FALSE,
+///   DO_NOT_ACCEPT_BOTH
+/// }
+/// ```
+///
+/// To use AdvancedEnumSerializer to serialize it, you just register it using the
+/// [SerializerRegistry]. An example of this is:
+///
+/// ```
+/// SerializerRegistry.INSTANCE.registerSerializer(
+///     Option.class, AdvancedEnumSerializer.forEnum(Option.class));
+/// ```
+///
+/// @since 2.0.0
+/// @author Ivan Pekov
+/// @param <E> enum class
 @NullMarked
 public final class AdvancedEnumSerializer<E extends Enum<E>>
     implements ContextFreeFieldTypeSerializer<E> {
 
-  /** The default matches condition. */
+  /// The default matches condition.
   public static final BiPredicate<Integer, List<String>> DEFAULT_MATCHES_CONDITION =
       (matches, parts) -> matches == parts.size();
 
@@ -97,33 +95,29 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     this.matchesCondition = Objects.requireNonNull(matchesCondition, "matchesCondition");
   }
 
-  /**
-   * Creates a new {@link AdvancedEnumSerializer} for the specified {@code enumClass}.
-   *
-   * @param enumClass the enum class you want an advanced enum serializer
-   * @param <E> enum class
-   * @return advanced enum serializer
-   * @throws NullPointerException if null enumClass specified
-   * @throws IllegalArgumentException if specified enumClass is not an {@link Enum}
-   */
+  /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass`.
+  ///
+  /// @param enumClass the enum class you want an advanced enum serializer
+  /// @param <E> enum class
+  /// @return advanced enum serializer
+  /// @throws NullPointerException if null enumClass specified
+  /// @throws IllegalArgumentException if specified enumClass is not an [Enum]
   public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnum(Class<E> enumClass) {
     return new AdvancedEnumSerializer<>(enumClass);
   }
 
-  /**
-   * Creates a new {@link AdvancedEnumSerializer} for the specified {@code enumClass} with the
-   * specified {@code matchesCondition}.
-   *
-   * <p>The matches condition is used when the deserializer does a last effort to try and return an
-   * enum value from the specified input.
-   *
-   * @param enumClass the enum class you want an advanced enum serializer
-   * @param matchesCondition matches condition
-   * @param <E> enum class
-   * @return advanced enum serializer
-   * @throws NullPointerException if null enumClass or null matchesCondition specified
-   * @throws IllegalArgumentException if the specified enumClass is not an {@link Enum}
-   */
+  /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass` with the specified
+  /// `matchesCondition`.
+  ///
+  /// The matches condition is used when the deserializer does a last effort to try and return an
+  /// enum value from the specified input.
+  ///
+  /// @param enumClass the enum class you want an advanced enum serializer
+  /// @param matchesCondition matches condition
+  /// @param <E> enum class
+  /// @return advanced enum serializer
+  /// @throws NullPointerException if null enumClass or null matchesCondition specified
+  /// @throws IllegalArgumentException if the specified enumClass is not an [Enum]
   public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnumWithCondition(
       Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
     return new AdvancedEnumSerializer<>(enumClass, matchesCondition);
@@ -133,14 +127,12 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return val.indexOf(c) != -1;
   }
 
-  /**
-   * Tries to deserialize the inputted {@link DataObject data object} into an {@link Enum enum
-   * constant}. If no match is found, returns {@code null}.
-   *
-   * @param data data object
-   * @return enum constant deserialized, or null
-   * @since 3.1.0
-   */
+  /// Tries to deserialize the inputted [`data object`][DataObject] into an [`enum constant`][Enum].
+  /// If no match is found, returns `null`.
+  ///
+  /// @param data data object
+  /// @return enum constant deserialized, or null
+  /// @since 3.1.0
   @Nullable
   @Override
   public E deserializeSimple(@Nullable DataObject data) {
@@ -150,14 +142,12 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return this.deserializeSimple(data.getAsString());
   }
 
-  /**
-   * Tries to deserialize the inputted string into an {@link Enum enum constant}. If no match is
-   * found, returns {@code null}
-   *
-   * @param input input to deserialize
-   * @return enum constant deserialized, or null
-   * @since 3.1.0
-   */
+  /// Tries to deserialize the inputted string into an [`enum constant`][Enum]. If no match is
+  /// found, returns `null`
+  ///
+  /// @param input input to deserialize
+  /// @return enum constant deserialized, or null
+  /// @since 3.1.0
   @Nullable
   public E deserializeSimple(@Nullable String input) {
     if (input == null) {
@@ -206,13 +196,12 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return findTheBestMatch(possibleConstants, parts);
   }
 
-  /**
-   * Tries to find the most matching enum constant from the inputted values with the parts inputted.
-   *
-   * @param values the values to search from
-   * @param parts the matches to search for in a constant parts
-   * @return best match
-   */
+  /// Tries to find the most matching enum constant from the inputted values with the parts
+  /// inputted.
+  ///
+  /// @param values the values to search from
+  /// @param parts the matches to search for in a constant parts
+  /// @return best match
   @Nullable
   private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
     for (E val : values) {
@@ -245,12 +234,10 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return null;
   }
 
-  /**
-   * Gets the enum constants, parts of which equal the inputted length.
-   *
-   * @param length the length of the parts
-   * @return enum set
-   */
+  /// Gets the enum constants, parts of which equal the inputted length.
+  ///
+  /// @param length the length of the parts
+  /// @return enum set
   private EnumSet<E> getSearchThroughConstants(int length) {
     EnumSet<E> ret = EnumSet.noneOf(enumClass);
     for (E val : enumClass.getEnumConstants()) {
@@ -269,12 +256,10 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return ret;
   }
 
-  /**
-   * Tries to split the value to its base parts.
-   *
-   * @param val the value which needs splitting
-   * @return parts list, or an empty list
-   */
+  /// Tries to split the value to its base parts.
+  ///
+  /// @param val the value which needs splitting
+  /// @return parts list, or an empty list
   private List<String> getParts(String val) {
     if (!containsChar(val, '_') && !containsChar(val, ' ')) {
       return Collections.emptyList();
@@ -289,14 +274,12 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
     return parts;
   }
 
-  /**
-   * Serializes the specified {@link Enum enum constant} in a config user-friendly way, by replacing
-   * underscores with spaces, and lowercase.
-   *
-   * @param value value to serialize
-   * @return {@link DataObject data object}
-   * @since 3.1.0
-   */
+  /// Serializes the specified [`enum constant`][Enum] in a config user-friendly way, by replacing
+  /// underscores with spaces, and lowercase.
+  ///
+  /// @param value value to serialize
+  /// @return [`data object`][DataObject]
+  /// @since 3.1.0
   @Override
   public DataObject serializeSimple(E value) {
     return new DataObject(value.name().toLowerCase(Locale.ROOT).replace("_", " "));

@@ -26,13 +26,11 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Calls AnnotationConfig's default serializer, for use inside a custom serializer for values that
- * need no custom serializer of their own.
- *
- * @author Ivan Pekov
- * @since 3.0.0
- */
+/// Calls AnnotationConfig's default serializer, for use inside a custom serializer for values that
+/// need no custom serializer of their own.
+///
+/// @author Ivan Pekov
+/// @since 3.0.0
 @SuppressWarnings("unchecked")
 @NullMarked
 public final class SimpleValueSerializer {
@@ -41,33 +39,29 @@ public final class SimpleValueSerializer {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * Deserializes {@code value} with the default serializer.
-   *
-   * @param value the data to deserialize
-   * @param neededValueType the type to deserialize to
-   * @param annotatedConfig the annotated config the value belongs to, if any
-   * @param <T> the type to deserialize to
-   * @return the deserialized value, or {@code null}
-   * @see FieldTypeSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)
-   */
+  /// Deserializes `value` with the default serializer.
+  ///
+  /// @param value the data to deserialize
+  /// @param neededValueType the type to deserialize to
+  /// @param annotatedConfig the annotated config the value belongs to, if any
+  /// @param <T> the type to deserialize to
+  /// @return the deserialized value, or `null`
+  /// @see FieldTypeSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)
   public static <T> @Nullable T deserialize(
       DataObject value, Class<? extends T> neededValueType, @Nullable Object annotatedConfig) {
     return deserialize(value, neededValueType, annotatedConfig, AnnotationAccessor.EMPTY);
   }
 
-  /**
-   * Deserializes {@code value} with the default serializer.
-   *
-   * @param value the data to deserialize
-   * @param neededValueType the type to deserialize to
-   * @param annotatedConfig the annotated config the value belongs to, if any
-   * @param annotationAccessor the annotations of the value
-   * @param <T> the type to deserialize to
-   * @return the deserialized value, or {@code null}
-   * @see FieldTypeSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)
-   * @since 3.1.0
-   */
+  /// Deserializes `value` with the default serializer.
+  ///
+  /// @param value the data to deserialize
+  /// @param neededValueType the type to deserialize to
+  /// @param annotatedConfig the annotated config the value belongs to, if any
+  /// @param annotationAccessor the annotations of the value
+  /// @param <T> the type to deserialize to
+  /// @return the deserialized value, or `null`
+  /// @see FieldTypeSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)
+  /// @since 3.1.0
   public static <T> @Nullable T deserialize(
       DataObject value,
       Class<? extends T> neededValueType,
@@ -83,33 +77,29 @@ public final class SimpleValueSerializer {
             annotationAccessor);
   }
 
-  /**
-   * Serializes {@code value} with the default serializer.
-   *
-   * @param value the value to serialize
-   * @param valueType the type of the value
-   * @param annotatedConfig the annotated config the value belongs to, if any
-   * @param <T> the type of the value
-   * @return the serialized value
-   * @see FieldTypeSerializer#serialize(Object, SerializationContext, AnnotationAccessor)
-   */
+  /// Serializes `value` with the default serializer.
+  ///
+  /// @param value the value to serialize
+  /// @param valueType the type of the value
+  /// @param annotatedConfig the annotated config the value belongs to, if any
+  /// @param <T> the type of the value
+  /// @return the serialized value
+  /// @see FieldTypeSerializer#serialize(Object, SerializationContext, AnnotationAccessor)
   public static <T> DataObject serialize(
       T value, Class<? extends T> valueType, @Nullable Object annotatedConfig) {
     return serialize(value, valueType, annotatedConfig, AnnotationAccessor.EMPTY);
   }
 
-  /**
-   * Serializes {@code value} with the default serializer.
-   *
-   * @param value the value to serialize
-   * @param valueType the type of the value
-   * @param annotatedConfig the annotated config the value belongs to, if any
-   * @param annotationAccessor the annotations of the value
-   * @param <T> the type of the value
-   * @return the serialized value
-   * @see FieldTypeSerializer#serialize(Object, SerializationContext, AnnotationAccessor)
-   * @since 3.1.0
-   */
+  /// Serializes `value` with the default serializer.
+  ///
+  /// @param value the value to serialize
+  /// @param valueType the type of the value
+  /// @param annotatedConfig the annotated config the value belongs to, if any
+  /// @param annotationAccessor the annotations of the value
+  /// @param <T> the type of the value
+  /// @return the serialized value
+  /// @see FieldTypeSerializer#serialize(Object, SerializationContext, AnnotationAccessor)
+  /// @since 3.1.0
   public static <T> DataObject serialize(
       T value,
       Class<? extends T> valueType,

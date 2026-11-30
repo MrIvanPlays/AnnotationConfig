@@ -41,10 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Config files in every format: missing options are added, changes are saved, an empty file gets
- * the defaults, and {@code resolveMultiple} reads the files with the format's extension.
- */
+/// Config files in every format: missing options are added, changes are saved, an empty file gets
+/// the defaults, and `resolveMultiple` reads the files with the format's extension.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestFiles extends Scenario {
@@ -53,12 +51,12 @@ class TestFiles extends Scenario {
     super(format, "files");
   }
 
-  /** A file name with the format's extension. */
+  /// A file name with the format's extension.
   private String file(String name) {
     return name + "." + this.format.extension();
   }
 
-  /** The text of a config whose option foo is {@code value}. */
+  /// The text of a config whose option foo is `value`.
   private String foo(int value) {
     return text("foo-template").replace("%s", Integer.toString(value));
   }

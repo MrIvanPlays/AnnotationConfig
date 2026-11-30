@@ -31,10 +31,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * An immutable data object reads the map it holds only when it is accessed. It has to behave as one
- * that wrapped the whole map up front, as mutable data objects still do.
- */
+/// An immutable data object reads the map it holds only when it is accessed. It has to behave as
+/// one that wrapped the whole map up front, as mutable data objects still do.
 class TestDataObjectMaps {
 
   private static Map<Object, Object> source() {

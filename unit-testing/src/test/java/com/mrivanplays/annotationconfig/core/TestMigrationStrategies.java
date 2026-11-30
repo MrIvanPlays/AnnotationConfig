@@ -31,7 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/** The registry of migration strategies and the ranges they are registered for. */
+/// The registry of migration strategies and the ranges they are registered for.
 class TestMigrationStrategies {
 
   private static final MigrationStrategy IDENTITY = (values, keyResolver) -> values;

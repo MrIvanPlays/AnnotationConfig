@@ -34,11 +34,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/**
- * Which fields of a custom data type the default serializer reads and writes: static fields only
- * with {@code FIND_STATIC_FIELDS}, as for the fields of a config, and fields that a config class
- * inherits are found when an instance to reuse is looked up.
- */
+/// Which fields of a custom data type the default serializer reads and writes: static fields only
+/// with `FIND_STATIC_FIELDS`, as for the fields of a config, and fields that a config class
+/// inherits are found when an instance to reuse is looked up.
 @SuppressWarnings({"unchecked", "rawtypes"})
 class TestDefaultSerializerFields {
 

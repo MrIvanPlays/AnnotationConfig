@@ -39,12 +39,10 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * What AnnotationConfig needs to know about a field, read once per field by {@link ClassInfo}
- * instead of on every dump and load: its key, annotations, types and comments.
- *
- * @hidden
- */
+/// What AnnotationConfig needs to know about a field, read once per field by [ClassInfo] instead of
+/// on every dump and load: its key, annotations, types and comments.
+///
+/// @hidden
 @NullMarked
 public final class FieldInfo {
 
@@ -138,12 +136,10 @@ public final class FieldInfo {
     return this.configObject;
   }
 
-  /**
-   * The implementations the field's value can have, if it is a {@code @Polymorphic} section: the
-   * annotation is on the field, or on the declaration of its type.
-   *
-   * @throws IllegalArgumentException if the annotation is invalid
-   */
+  /// The implementations the field's value can have, if it is a `@Polymorphic` section: the
+  /// annotation is on the field, or on the declaration of its type.
+  ///
+  /// @throws IllegalArgumentException if the annotation is invalid
   public @Nullable PolymorphicInfo polymorphic() {
     Polymorphic annotation = this.polymorphic;
     if (annotation == null) {
@@ -177,15 +173,13 @@ public final class FieldInfo {
     return this.isStatic;
   }
 
-  /**
-   * Whether the field has {@code @Min} or {@code @Max}, on itself or on an element type, so its
-   * value has to be validated.
-   */
+  /// Whether the field has `@Min` or `@Max`, on itself or on an element type, so its value has to
+  /// be validated.
   public boolean minOrMax() {
     return this.min != null || this.max != null || this.elementBounds;
   }
 
-  /** Whether {@code @Min} or {@code @Max} is on an element type of the field's type. */
+  /// Whether `@Min` or `@Max` is on an element type of the field's type.
   public boolean elementBounds() {
     return this.elementBounds;
   }
@@ -202,7 +196,7 @@ public final class FieldInfo {
     return this.multiline;
   }
 
-  /** The field's annotations. Shared: don't modify the array. */
+  /// The field's annotations. Shared: don't modify the array.
   public Annotation[] annotations() {
     return this.annotations;
   }
@@ -211,12 +205,12 @@ public final class FieldInfo {
     return this.accessor;
   }
 
-  /** The comments with the registered placeholders applied. */
+  /// The comments with the registered placeholders applied.
   public List<String> comments() {
     return applyPlaceholders(this.comments);
   }
 
-  /** Makes the field accessible, throwing the reason if it can't be. */
+  /// Makes the field accessible, throwing the reason if it can't be.
   public Field ensureAccessible() {
     if (!this.accessible) {
       this.field.setAccessible(true);
@@ -225,12 +219,12 @@ public final class FieldInfo {
     return this.field;
   }
 
-  /** Whether the field has {@code @OneOf}, on itself or on an element type. */
+  /// Whether the field has `@OneOf`, on itself or on an element type.
   public boolean hasOneOf() {
     return this.oneOf != null || this.elementOneOf;
   }
 
-  /** Whether {@code @OneOf} is on an element type of the field's type. */
+  /// Whether `@OneOf` is on an element type of the field's type.
   public boolean elementOneOf() {
     return this.elementOneOf;
   }

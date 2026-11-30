@@ -31,15 +31,13 @@ import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Represents a serialization context: what is known about the value that's being (de)serialized.
- * AnnotationConfig can not always get the {@link Field} the value belongs to, so this context holds
- * the information instead.
- *
- * @param <T> generic type of information that's being (de)serialized
- * @author Ivan Pekov
- * @since 3.0.0
- */
+/// Represents a serialization context: what is known about the value that's being (de)serialized.
+/// AnnotationConfig can not always get the [Field] the value belongs to, so this context holds the
+/// information instead.
+///
+/// @param <T> generic type of information that's being (de)serialized
+/// @author Ivan Pekov
+/// @since 3.0.0
 @NullMarked
 public final class SerializationContext<T> {
 
@@ -65,31 +63,27 @@ public final class SerializationContext<T> {
     this.settings = Objects.requireNonNullElse(settings, ACDefaultSettings.getDefault());
   }
 
-  /**
-   * Creates a new {@link SerializationContext} from a {@link Field}.
-   *
-   * @param field field to create context from
-   * @param annotatedConfig annotated config
-   * @param <T> type
-   * @return new serialization context
-   * @throws IllegalAccessException see {@link Field#get(Object)}
-   */
+  /// Creates a new [SerializationContext] from a [Field].
+  ///
+  /// @param field field to create context from
+  /// @param annotatedConfig annotated config
+  /// @param <T> type
+  /// @return new serialization context
+  /// @throws IllegalAccessException see [Field#get(Object)]
   public static <T> SerializationContext<T> fromField(Field field, @Nullable Object annotatedConfig)
       throws IllegalAccessException {
     return fromField(field, annotatedConfig, null);
   }
 
-  /**
-   * Creates a new {@link SerializationContext} from a {@link Field}.
-   *
-   * @param field field to create context from
-   * @param annotatedConfig annotated config
-   * @param settings used settings
-   * @param <T> type
-   * @return new serialization context
-   * @since 3.1.0
-   * @throws IllegalAccessException see {@link Field#get(Object)}
-   */
+  /// Creates a new [SerializationContext] from a [Field].
+  ///
+  /// @param field field to create context from
+  /// @param annotatedConfig annotated config
+  /// @param settings used settings
+  /// @param <T> type
+  /// @return new serialization context
+  /// @since 3.1.0
+  /// @throws IllegalAccessException see [Field#get(Object)]
   public static <T> SerializationContext<T> fromField(
       Field field, @Nullable Object annotatedConfig, @Nullable Settings settings)
       throws IllegalAccessException {
@@ -103,31 +97,27 @@ public final class SerializationContext<T> {
         field.getName(), def, field.getType(), field.getGenericType(), annotatedConfig, settings);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param <T> type
-   * @return new serialization context
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param <T> type
+  /// @return new serialization context
   public static <T> SerializationContext<T> of(
       Class<?> classType, Type genericType, @Nullable Object annotatedConfig) {
     return of(null, classType, genericType, annotatedConfig);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param settings used settings
-   * @param <T> type
-   * @return new serialization context
-   * @since 3.1.0
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param settings used settings
+  /// @param <T> type
+  /// @return new serialization context
+  /// @since 3.1.0
   public static <T> SerializationContext<T> of(
       Class<?> classType,
       Type genericType,
@@ -136,33 +126,29 @@ public final class SerializationContext<T> {
     return of(null, classType, genericType, annotatedConfig, settings);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param def default value. can be null
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param <T> type
-   * @return new serialization context
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param def default value. can be null
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param <T> type
+  /// @return new serialization context
   public static <T> SerializationContext<T> of(
       @Nullable T def, Class<?> classType, Type genericType, @Nullable Object annotatedConfig) {
     return of(null, def, classType, genericType, annotatedConfig);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param def default value. can be null
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param settings used settings
-   * @param <T> type
-   * @return new serialization context
-   * @since 3.1.0
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param def default value. can be null
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param settings used settings
+  /// @param <T> type
+  /// @return new serialization context
+  /// @since 3.1.0
   public static <T> SerializationContext<T> of(
       @Nullable T def,
       Class<?> classType,
@@ -172,17 +158,15 @@ public final class SerializationContext<T> {
     return of(null, def, classType, genericType, annotatedConfig, settings);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param name name of field. can be null
-   * @param def default value. can be null
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param <T> type
-   * @return new serialization context
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param name name of field. can be null
+  /// @param def default value. can be null
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param <T> type
+  /// @return new serialization context
   public static <T> SerializationContext<T> of(
       @Nullable String name,
       @Nullable T def,
@@ -192,19 +176,17 @@ public final class SerializationContext<T> {
     return of(name, def, classType, genericType, annotatedConfig, null);
   }
 
-  /**
-   * Creates a new {@link SerializationContext}.
-   *
-   * @param name name of field. can be null
-   * @param def default value. can be null
-   * @param classType class type
-   * @param genericType generic class type
-   * @param annotatedConfig the annotated config, if any
-   * @param settings used settings
-   * @param <T> type
-   * @return new serialization context
-   * @since 3.1.0
-   */
+  /// Creates a new [SerializationContext].
+  ///
+  /// @param name name of field. can be null
+  /// @param def default value. can be null
+  /// @param classType class type
+  /// @param genericType generic class type
+  /// @param annotatedConfig the annotated config, if any
+  /// @param settings used settings
+  /// @param <T> type
+  /// @return new serialization context
+  /// @since 3.1.0
   public static <T> SerializationContext<T> of(
       @Nullable String name,
       @Nullable T def,
@@ -215,61 +197,49 @@ public final class SerializationContext<T> {
     return new SerializationContext<>(name, def, classType, genericType, annotatedConfig, settings);
   }
 
-  /**
-   * Returns an {@link Optional} which may or may not be fulfilled with a name. In most of the
-   * cases, this is a field name.
-   *
-   * @return name or empty optional
-   */
+  /// Returns an [Optional] which may or may not be fulfilled with a name. In most of the cases,
+  /// this is a field name.
+  ///
+  /// @return name or empty optional
   public Optional<String> getName() {
     return Optional.ofNullable(name);
   }
 
-  /**
-   * Returns an {@link Optional} which may or may not be fulfilled with a default value, usually the
-   * current value of the field.
-   *
-   * @return default value or empty optional
-   */
+  /// Returns an [Optional] which may or may not be fulfilled with a default value, usually the
+  /// current value of the field.
+  ///
+  /// @return default value or empty optional
   public Optional<T> getDefaultValue() {
     return Optional.ofNullable(def);
   }
 
-  /**
-   * Returns the {@link Class} type of the (de)serialized object.
-   *
-   * @return class type
-   */
+  /// Returns the [Class] type of the (de)serialized object.
+  ///
+  /// @return class type
   public Class<?> getClassType() {
     return classType;
   }
 
-  /**
-   * Returns the generic {@link Type} of the (de)serialized object.
-   *
-   * @return generic type
-   */
+  /// Returns the generic [Type] of the (de)serialized object.
+  ///
+  /// @return generic type
   public Type getGenericType() {
     return genericType;
   }
 
-  /**
-   * Returns the annotated config this context originated from. Will always return {@code null} if
-   * this context originated from a record-type class.
-   *
-   * @return annotated config
-   */
+  /// Returns the annotated config this context originated from. Will always return `null` if this
+  /// context originated from a record-type class.
+  ///
+  /// @return annotated config
   @Nullable
   public Object getAnnotatedConfig() {
     return annotatedConfig;
   }
 
-  /**
-   * Returns the used {@link Settings settings} for serializing/deserializing.
-   *
-   * @return used settings
-   * @since 3.1.0
-   */
+  /// Returns the used [`settings`][Settings] for serializing/deserializing.
+  ///
+  /// @return used settings
+  /// @since 3.1.0
   public Settings getSettings() {
     return this.settings;
   }

@@ -32,11 +32,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * {@code @OneOf} checks the values a format reads, in every format: each parser hands them on as a
- * type of its own. Its use on the element types of lists, maps and records is in {@code
- * bounds.TestOneOfElements}: {@code .properties} doesn't read a {@code List<String>}.
- */
+/// `@OneOf` checks the values a format reads, in every format: each parser hands them on as a type
+/// of its own. Its use on the element types of lists, maps and records is in
+/// `bounds.TestOneOfElements`: `.properties` doesn't read a `List<String>`.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestOneOf extends Scenario {

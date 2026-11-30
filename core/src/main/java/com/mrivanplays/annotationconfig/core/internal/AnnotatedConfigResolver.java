@@ -62,9 +62,7 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * @hidden
- */
+/// @hidden
 @SuppressWarnings({"unchecked", "rawtypes", "ConstantValue"})
 @NullMarked
 final class AnnotatedConfigResolver {
@@ -78,10 +76,8 @@ final class AnnotatedConfigResolver {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /**
-   * The commented classes and the fields of {@code annotatedClass}'s class, in the order they are
-   * written. The set is cached per class and settings, and can't be modified.
-   */
+  /// The commented classes and the fields of `annotatedClass`'s class, in the order they are
+  /// written. The set is cached per class and settings, and can't be modified.
   public static Set<AnnotationHolder> resolveAnnotationHolders(
       Object annotatedClass, Settings settings) {
     boolean findParentFields = settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
@@ -182,7 +178,7 @@ final class AnnotatedConfigResolver {
     }
   }
 
-  /** The file {@code path} points to, following symbolic links, also to a file that is missing. */
+  /// The file `path` points to, following symbolic links, also to a file that is missing.
   private static Path followLinks(Path path) throws IOException {
     Path current = path;
     // a cycle of links is not followed forever
@@ -247,7 +243,7 @@ final class AnnotatedConfigResolver {
     valueWriter.write(toWrite, fieldComments, writer, settings);
   }
 
-  /** {@code values} after a {@code "$schema"} key holding {@code schema}. */
+  /// `values` after a `"$schema"` key holding `schema`.
   private static Map<String, Object> withSchemaKey(Map<String, Object> values, String schema) {
     if (values.containsKey(SCHEMA_KEY)) {
       // as for any duplicate key; a config field may not take the key the reference needs
@@ -260,21 +256,17 @@ final class AnnotatedConfigResolver {
     return withKey;
   }
 
-  /**
-   * The values a dump of {@code annotatedConfig} with {@code settings} writes, as the map the
-   * {@link ValueWriter} gets. The {@code @RawConfig} field is left as it is.
-   */
+  /// The values a dump of `annotatedConfig` with `settings` writes, as the map the [ValueWriter]
+  /// gets. The `@RawConfig` field is left as it is.
   public static Map<String, Object> values(
       Object annotatedConfig, Set<AnnotationHolder> holders, Settings settings) {
     KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
     return values(annotatedConfig, holders, new WriteContext(settings, keyResolver, null), false);
   }
 
-  /**
-   * The values to write, and their comments into the context.
-   *
-   * @param setRawConfig whether the {@code @RawConfig} field gets the values, as a dump does
-   */
+  /// The values to write, and their comments into the context.
+  ///
+  /// @param setRawConfig whether the `@RawConfig` field gets the values, as a dump does
   private static Map<String, Object> values(
       Object annotatedConfig,
       Set<AnnotationHolder> holders,
@@ -314,12 +306,12 @@ final class AnnotatedConfigResolver {
     return toWrite;
   }
 
-  /** The written form of a serialized value: the value itself, a list, or a map for a section. */
+  /// The written form of a serialized value: the value itself, a list, or a map for a section.
   private static @Nullable Object unwrap(DataObject serialized) {
     return serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
   }
 
-  /** The registered serializer of {@code type}, or the default serializer. */
+  /// The registered serializer of `type`, or the default serializer.
   private static FieldTypeSerializer serializerFor(Type type) {
     SerializerRegistry registry = SerializerRegistry.INSTANCE;
     return registry.getSerializer(type).orElse(registry.getDefaultSerializer());
@@ -337,7 +329,7 @@ final class AnnotatedConfigResolver {
     return serialized;
   }
 
-  /** Puts the read or written values into a {@code @RawConfig} field. */
+  /// Puts the read or written values into a `@RawConfig` field.
   private static void setRawConfig(
       FieldInfo info, Object annotatedConfig, Map<String, Object> values) {
     Field field = info.ensureAccessible();
@@ -347,7 +339,7 @@ final class AnnotatedConfigResolver {
     setField(field, annotatedConfig, new DataObject(values, true));
   }
 
-  /** The section of {@code info} in {@code annotatedConfig}, for error messages. */
+  /// The section of `info` in `annotatedConfig`, for error messages.
   private static String describe(FieldInfo info, Object annotatedConfig) {
     return "the section '"
         + info.key()
@@ -358,15 +350,13 @@ final class AnnotatedConfigResolver {
         + ")";
   }
 
-  /**
-   * Reads the {@code @Polymorphic} section {@code section} into {@code field}: the value it holds
-   * is filled when the section names its class, and otherwise replaced by a new instance of the
-   * class the section names.
-   *
-   * @param errors as for {@link #setFields}
-   * @param path the dotted path of the section followed by a dot
-   * @return whether options are missing, the discriminator included
-   */
+  /// Reads the `@Polymorphic` section `section` into `field`: the value it holds is filled when the
+  /// section names its class, and otherwise replaced by a new instance of the class the section
+  /// names.
+  ///
+  /// @param errors as for [#setFields]
+  /// @param path the dotted path of the section followed by a dot
+  /// @return whether options are missing, the discriminator included
   private static boolean setPolymorphic(
       FieldInfo info,
       PolymorphicInfo polymorphic,
@@ -411,12 +401,10 @@ final class AnnotatedConfigResolver {
     return missingOptions;
   }
 
-  /**
-   * Serializes {@code field} of {@code annotatedConfig} into {@code toWrite}, the values of the
-   * section it is in, and its comments into the context under {@code commentPath} + its key.
-   *
-   * @param commentPath the dotted path of the section followed by a dot, "" at the top level
-   */
+  /// Serializes `field` of `annotatedConfig` into `toWrite`, the values of the section it is in,
+  /// and its comments into the context under `commentPath` + its key.
+  ///
+  /// @param commentPath the dotted path of the section followed by a dot, "" at the top level
   private static void writeField(
       Object annotatedConfig,
       FieldInfo info,
@@ -591,14 +579,13 @@ final class AnnotatedConfigResolver {
     MapUtils.populateFirst((Map<String, Object>) stored, (Map<String, Object>) value);
   }
 
-  /**
-   * Reads {@code values} into the fields of {@code annotatedConfig}.
-   *
-   * @param errors where the options that can't be read go; {@code null} to throw the first
-   * @param path the dotted path of the section followed by a dot, "" at the top level; for {@code
-   *     errors}
-   * @return whether options are missing
-   */
+  /// Reads `values` into the fields of `annotatedConfig`.
+  ///
+  /// @param errors where the options that can't be read go; `null` to throw the first
+  /// @param path the dotted path of the section followed by a dot, "" at the top level; for
+  ///   `errors`
+  ///
+  /// @return whether options are missing
   public static boolean setFields(
       Object annotatedConfig,
       Map<String, Object> values,
@@ -735,10 +722,8 @@ final class AnnotatedConfigResolver {
     return missingOptions;
   }
 
-  /**
-   * Whether a deserialized {@code null} should leave the field untouched: always when the option is
-   * missing, and when it is present but read as null only with {@code USE_DEFAULT_VALUE}.
-   */
+  /// Whether a deserialized `null` should leave the field untouched: always when the option is
+  /// missing, and when it is present but read as null only with `USE_DEFAULT_VALUE`.
   private static boolean skipNull(
       @Nullable Object deserialized, boolean missingOption, NullReadHandleOption handler) {
     return deserialized == null
@@ -753,14 +738,11 @@ final class AnnotatedConfigResolver {
     }
   }
 
-  /**
-   * What stays the same while one config is dumped.
-   *
-   * @param comments where the comments of all options go, under their dotted path from the root;
-   *     {@code null} when the writer doesn't write comments
-   * @param boxed a map reused for every {@link KeyResolver#boxTo} call, instead of a new one per
-   *     option
-   */
+  /// What stays the same while one config is dumped.
+  ///
+  /// @param comments where the comments of all options go, under their dotted path from the root;
+  ///   `null` when the writer doesn't write comments
+  /// @param boxed a map reused for every [KeyResolver#boxTo] call, instead of a new one per option
   private record WriteContext(
       Settings settings,
       KeyResolver keyResolver,

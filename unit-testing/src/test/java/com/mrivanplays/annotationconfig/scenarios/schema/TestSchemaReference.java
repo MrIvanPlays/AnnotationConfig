@@ -39,7 +39,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** {@code SCHEMA_REFERENCE} makes a dump reference a schema the way each format's editors read. */
+/// `SCHEMA_REFERENCE` makes a dump reference a schema the way each format's editors read.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestSchemaReference extends Scenario {

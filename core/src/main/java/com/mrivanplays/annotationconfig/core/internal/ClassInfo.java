@@ -39,13 +39,11 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/**
- * What AnnotationConfig needs to know about a class, read once per class instead of on every dump
- * and load. Classes don't change at runtime, so nothing here is ever invalidated; the serializers
- * that are registered can change, so they are looked up on every use and not cached here.
- *
- * @hidden
- */
+/// What AnnotationConfig needs to know about a class, read once per class instead of on every dump
+/// and load. Classes don't change at runtime, so nothing here is ever invalidated; the serializers
+/// that are registered can change, so they are looked up on every use and not cached here.
+///
+/// @hidden
 @NullMarked
 public final class ClassInfo {
 
@@ -105,16 +103,14 @@ public final class ClassInfo {
     this.versionClass = versionClass;
   }
 
-  /** The info of {@code type}, created on first use. */
+  /// The info of `type`, created on first use.
   public static ClassInfo of(Class<?> type) {
     return CACHE.get(type);
   }
 
-  /**
-   * Creates an instance of {@code type} with its declared empty constructor, which may be private.
-   *
-   * @throws RuntimeException if there is none, or it fails
-   */
+  /// Creates an instance of `type` with its declared empty constructor, which may be private.
+  ///
+  /// @throws RuntimeException if there is none, or it fails
   public static Object newInstance(Class<?> type) {
     try {
       Constructor<?> constructor = type.getDeclaredConstructor();
@@ -134,41 +130,35 @@ public final class ClassInfo {
     }
   }
 
-  /** Every declared field that isn't synthetic, in declaration order. */
+  /// Every declared field that isn't synthetic, in declaration order.
   public List<FieldInfo> fields() {
     return this.fields;
   }
 
-  /**
-   * The fields the default serializer reads and writes: static fields only with {@code
-   * FIND_STATIC_FIELDS}, and never synthetic ones. Fields with {@code @Ignore} are included.
-   */
+  /// The fields the default serializer reads and writes: static fields only with
+  /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` are included.
   public List<FieldInfo> dataFields(boolean findStaticFields) {
     return findStaticFields ? this.fields : this.instanceFields;
   }
 
-  /** The {@code @ConfigVersion} of the class, also an inherited one; {@code null} if none. */
+  /// The `@ConfigVersion` of the class, also an inherited one; `null` if none.
   public @Nullable ConfigVersion version() {
     return this.version;
   }
 
-  /**
-   * The class that declares {@link #version()}, which its migration strategies are registered for;
-   * {@code null} if the class has no version.
-   */
+  /// The class that declares [#version()], which its migration strategies are registered for;
+  /// `null` if the class has no version.
   public @Nullable Class<?> versionClass() {
     return this.versionClass;
   }
 
-  /** The class comments with the registered placeholders applied. */
+  /// The class comments with the registered placeholders applied.
   public List<String> comments() {
     return FieldInfo.applyPlaceholders(this.comments);
   }
 
-  /**
-   * The annotation holders {@code AnnotatedConfigResolver} iterates over: the commented classes,
-   * then the fields. Computed once per combination of settings; the returned set can't be modified.
-   */
+  /// The annotation holders `AnnotatedConfigResolver` iterates over: the commented classes, then
+  /// the fields. Computed once per combination of settings; the returned set can't be modified.
   Set<AnnotationHolder> holders(
       boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
     int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
@@ -233,7 +223,7 @@ public final class ClassInfo {
     return Collections.unmodifiableSet(ret);
   }
 
-  /** How to create an instance of this record class. Only for records. */
+  /// How to create an instance of this record class. Only for records.
   public RecordInfo record() {
     RecordInfo record = this.record;
     if (record == null) {
@@ -244,11 +234,9 @@ public final class ClassInfo {
     return record;
   }
 
-  /**
-   * The constructor of a record and the order of its parameters.
-   *
-   * @hidden
-   */
+  /// The constructor of a record and the order of its parameters.
+  ///
+  /// @hidden
   public static final class RecordInfo {
 
     private final List<FieldInfo> components;
@@ -280,7 +268,7 @@ public final class ClassInfo {
       this.accessible = constructor.trySetAccessible();
     }
 
-    /** The record's components: its fields that are neither static nor synthetic. */
+    /// The record's components: its fields that are neither static nor synthetic.
     public List<FieldInfo> components() {
       return this.components;
     }
@@ -289,15 +277,13 @@ public final class ClassInfo {
       return this.constructor;
     }
 
-    /** Whether {@link #constructor()} could be made accessible. */
+    /// Whether [#constructor()] could be made accessible.
     public boolean accessible() {
       return this.accessible;
     }
 
-    /**
-     * The names of the record's components, in the order the constructor takes them. Shared: don't
-     * modify the array.
-     */
+    /// The names of the record's components, in the order the constructor takes them. Shared: don't
+    /// modify the array.
     public String[] parameterNames() {
       return this.parameterNames;
     }
