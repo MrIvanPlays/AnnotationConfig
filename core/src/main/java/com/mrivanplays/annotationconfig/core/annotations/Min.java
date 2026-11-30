@@ -38,7 +38,7 @@ import java.lang.annotation.Target;
 /// Since 3.1.0 it also bounds the elements of lists, maps and arrays when it is put on their
 /// element type, at any depth:
 ///
-/// ```
+/// ```java
 /// private List<@Min(minInt = 1) Integer> ports = List.of(25565);
 /// private Map<String, @Min(minInt = 3) String> names = Map.of("admin", "Ivan");
 /// private @Min(minInt = 0) int[] weights = {1, 2}; // an array's annotation bounds its elements

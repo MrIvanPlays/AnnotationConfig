@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
 /// It is not registered by default. Register it for the [UUID] fields of your configs before
 /// loading or dumping them:
 ///
-/// ```
+/// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(UUID.class, new UuidToStringSerializer());
 /// ```
 ///

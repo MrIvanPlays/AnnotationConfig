@@ -32,7 +32,7 @@ import org.jspecify.annotations.NullMarked;
 ///
 /// Its options changed twice. Version 1 had them all at the top level, with the timeout in seconds:
 ///
-/// ```
+/// ```yaml
 /// host: "0.0.0.0"
 /// port: 25565
 /// timeout: 30

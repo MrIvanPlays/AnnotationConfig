@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
 /// If a [Field] is annotated with `Multiline`, then this object will be put into the map which a
 /// [ValueWriter] would receive. Example of handling this:
 ///
-/// ```
+/// ```java
 /// Object value = // ...
 /// if (value instanceof MultilineString multiline) {
 ///   String toWrite = multiline.getString();

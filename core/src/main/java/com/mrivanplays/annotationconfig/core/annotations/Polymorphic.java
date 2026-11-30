@@ -32,7 +32,7 @@ import java.lang.annotation.Target;
 /// whose implementations are listed here. The section holding the value names its implementation
 /// under the [`discriminator`][#discriminator()] key:
 ///
-/// ```
+/// ```java
 /// class Subject {
 ///   @Polymorphic({
 ///     @Polymorphic.Subtype(name = "sequential", type = SequentialStrategy.class),
@@ -42,7 +42,7 @@ import java.lang.annotation.Target;
 /// }
 /// ```
 ///
-/// ```
+/// ```yaml
 /// execution:
 ///   type: "parallel"
 ///   threads: 8
@@ -60,7 +60,7 @@ import java.lang.annotation.Target;
 /// On a sealed type, the implementations can be left out: the permitted subclasses are used, named
 /// by [Name] or else by their simple class name.
 ///
-/// ```
+/// ```java
 /// @Polymorphic(discriminator = "kind")
 /// sealed interface Shape permits Circle, Square {}
 /// record Circle(double radius) implements Shape {} // named "Circle"
@@ -71,7 +71,7 @@ import java.lang.annotation.Target;
 /// }
 /// ```
 ///
-/// ```
+/// ```yaml
 /// shapes:
 ///   - kind: "Circle"
 ///     radius: 1.5
@@ -149,7 +149,7 @@ public @interface Polymorphic {
   /// when it is a permitted subclass of a sealed base type whose [Polymorphic] lists no subtypes.
   /// Without it, the class's simple name is used.
   ///
-  /// ```
+  /// ```java
   /// @Polymorphic
   /// sealed interface Storage permits SqliteStorage, MysqlStorage {}
   /// @Polymorphic.Name("sqlite")

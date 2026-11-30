@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// A dotted key is a key which is of type "a.b.c". This key resolver boxes it in a [Map] as such:
 ///
-/// ```
+/// ```java
 /// Map<String, Object> values = // ...
 /// String key = "foo.bar.baz"; // say this is your key
 /// Object val = // ...

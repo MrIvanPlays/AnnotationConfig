@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// Example: Say you have an enum of:
 ///
-/// ```
+/// ```java
 /// public enum Option {
 ///   ACCEPT_TRUE,
 ///   ACCEPT_FALSE,
@@ -62,7 +62,7 @@ import org.jspecify.annotations.Nullable;
 /// To use AdvancedEnumSerializer to serialize it, you just register it using the
 /// [SerializerRegistry]. An example of this is:
 ///
-/// ```
+/// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(
 ///     Option.class, AdvancedEnumSerializer.forEnum(Option.class));
 /// ```

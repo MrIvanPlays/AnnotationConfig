@@ -32,7 +32,7 @@ import java.lang.annotation.Target;
 /// them fails with an [IllegalArgumentException] that names the option and lists the allowed
 /// values.
 ///
-/// ```
+/// ```java
 /// @OneOf({"survival", "creative", "adventure"})
 /// private String gamemode = "survival";
 /// ```
@@ -45,7 +45,7 @@ import java.lang.annotation.Target;
 /// Like [Min] and [Max] it can be put on the element types of a field's type, to restrict every
 /// element:
 ///
-/// ```
+/// ```java
 /// private List<@OneOf({"read", "write"}) String> permissions = List.of("read");
 /// private Map<@OneOf({"eu", "us"}) String, Integer> servers = Map.of("eu", 2);
 /// private @OneOf({"a", "b"}) String[] letters = {"a"}; // restricts the elements

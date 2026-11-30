@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
 /// It is not registered by default. Register it for the [Duration] fields of your configs before
 /// loading or dumping them:
 ///
-/// ```
+/// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(
 ///     Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
 /// ```

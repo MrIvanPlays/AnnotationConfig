@@ -29,7 +29,7 @@ import org.jspecify.annotations.NullMarked;
 /// Represents a helper of capturing types of [`Lists`][java.util.List] or other generics for ease
 /// of registration in [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry].
 ///
-/// ```
+/// ```java
 /// Type type = new TypeToken<List<String>>() {}.getType();
 /// ```
 ///

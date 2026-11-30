@@ -34,7 +34,7 @@ import org.jspecify.annotations.NullMarked;
 ///
 /// It is an [IllegalArgumentException], as the first failure is without the setting.
 ///
-/// ```
+/// ```java
 /// try {
 ///   resolver.load(config, path, new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true));
 /// } catch (ConfigLoadException e) {

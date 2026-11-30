@@ -40,13 +40,13 @@ import org.jspecify.annotations.Nullable;
 /// It is not registered by default. Register it for the [URI] fields of your configs before loading
 /// or dumping them:
 ///
-/// ```
+/// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
 /// ```
 ///
 /// To accept only some schemes, pass a predicate that tests the scheme:
 ///
-/// ```
+/// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(
 ///     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains));
 /// ```
