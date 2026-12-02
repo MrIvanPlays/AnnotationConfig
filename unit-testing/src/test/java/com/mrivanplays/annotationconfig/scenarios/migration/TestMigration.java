@@ -51,6 +51,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 import java.util.stream.Stream;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -481,6 +482,7 @@ class TestMigration extends Scenario {
   }
 
   /// The key resolver it is made from, told apart by its class.
+  @NullMarked
   record MarkedKeyResolver(KeyResolver delegate) implements KeyResolver {
 
     @Override

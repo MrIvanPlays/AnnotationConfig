@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 
 /// Represents a section object list serializer.
@@ -111,10 +112,8 @@ public final class SectionObjectListSerializer<T>
                   context.getAnnotatedConfig(),
                   context.getSettings()),
               AnnotationAccessor.EMPTY);
-      if (serialized == null) {
-        throw new NullPointerException(
-            "Expected DataObject, but got null ; SectionObjectList key: " + entry.getKey());
-      }
+      Objects.requireNonNull(
+          serialized, "Expected DataObject, got null ; SectionObjectList key: " + entry.getKey());
       ret.putAll(entry.getKey(), serialized);
     }
     return ret;

@@ -27,6 +27,7 @@ import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -43,13 +44,14 @@ class TestDataObjectRenameDottedKey {
   private static final KeyResolver WHOLE_KEY_FIRST =
       new KeyResolver() {
         @Override
-        public @Nullable Object unbox(String key, Map<String, Object> values) {
+        public @Nullable Object unbox(@NonNull String key, @NonNull Map<String, Object> values) {
           Object value = values.get(key);
           return value != null ? value : DOTTED.unbox(key, values);
         }
 
         @Override
-        public void boxTo(String key, Object value, Map<String, Object> values) {
+        public void boxTo(
+            @NonNull String key, @NonNull Object value, @NonNull Map<String, Object> values) {
           DOTTED.boxTo(key, value, values);
         }
       };

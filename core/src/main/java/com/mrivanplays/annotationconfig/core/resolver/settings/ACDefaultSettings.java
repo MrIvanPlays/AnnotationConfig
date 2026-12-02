@@ -32,7 +32,7 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class ACDefaultSettings {
 
-  /// Whether the fields of a config class are written in declaration order. Without it they are
+  /// Whether the fields of a config class are written in declaration order. Without it, they are
   /// written in reverse declaration order, as `.properties` does; YAML, JSON and TOML set it.
   /// Defaults to `false`.
   public static final Setting<Boolean> SHOULD_REVERSE_FIELDS =

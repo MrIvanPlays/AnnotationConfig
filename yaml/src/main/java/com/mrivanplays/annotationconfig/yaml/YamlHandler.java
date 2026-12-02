@@ -203,7 +203,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     /// bookkeeping: [Yaml#represent(Object)] clears an identity map every time.
     private static ScalarNode scalar(Object value) {
       if (value instanceof Boolean bool) {
-        return new ScalarNode(Tag.BOOL, bool ? "true" : "false", null, null, ScalarStyle.PLAIN);
+        return new ScalarNode(Tag.BOOL, bool.toString(), null, null, ScalarStyle.PLAIN);
       }
       if (value instanceof Byte
           || value instanceof Short
