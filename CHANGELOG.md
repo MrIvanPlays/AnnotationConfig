@@ -250,6 +250,21 @@ public final class PointSerializer implements ContextFreeFieldTypeSerializer<Poi
   context-free.
   `AdvancedEnumSerializer`'s `deserializeSimple` and `serializeSimple` are the ones it had.
 
+#### What a `ConfigResolver` was built with
+
+`ConfigResolver` returns what its builder was given:
+
+- `valueReader()` and `valueWriter()`: the `ValueReader` and `ValueWriter` it reads and writes
+  values with.
+- `commentPrefix()`: the prefix of its comments, such as `"# "` for YAML, or `null` for a format
+  without comments, such as JSON.
+- `fileExtensions()`: the file extensions it reads, as a list that can't be modified.
+
+#### `LinesHelper#hasLineBreak`
+
+`LinesHelper.hasLineBreak(text)` (in `core.utils`) tells whether `text` has a line break, as
+`\R` finds one: the ones `LinesHelper#split` splits at.
+
 ### Fixes
 
 - `.properties` does not support lists, and writing one already failed. Reading a value with a
