@@ -104,6 +104,26 @@ public final class ConfigResolverImpl implements ConfigResolver {
   }
 
   @Override
+  public ValueReader valueReader() {
+    return this.valueReader;
+  }
+
+  @Override
+  public ValueWriter valueWriter() {
+    return this.valueWriter;
+  }
+
+  @Override
+  public @Nullable String commentPrefix() {
+    return this.commentPrefix;
+  }
+
+  @Override
+  public List<String> fileExtensions() {
+    return Collections.unmodifiableList(this.fileExtensions);
+  }
+
+  @Override
   public Settings settings() {
     return this.settings;
   }

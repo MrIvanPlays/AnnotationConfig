@@ -65,6 +65,32 @@ public interface ConfigResolver {
     return new ConfigResolver.Builder();
   }
 
+  /// Returns the [ValueReader] this config resolver uses to read values.
+  ///
+  /// @return value reader
+  /// @since 3.1.1
+  ValueReader valueReader();
+
+  /// Returns the [ValueWriter] this config resolver uses to write values.
+  ///
+  /// @return value writer
+  /// @since 3.1.1
+  ValueWriter valueWriter();
+
+  /// Returns the comment prefix for this config resolver. May be null if the config type this
+  /// resolver implements does not support comments. For example, for JSON this will always return
+  /// `null`, while for YAML this will return `"# "`
+  ///
+  /// @return comment prefix
+  /// @since 3.1.1
+  @Nullable String commentPrefix();
+
+  /// Returns an immutable [List] copy of the file extensions, supported by this config resolver.
+  ///
+  /// @return file extensions
+  /// @since 3.1.1
+  List<String> fileExtensions();
+
   /// Returns the [Settings] instance held by this config resolver.
   ///
   /// @return settings
