@@ -260,6 +260,23 @@ public final class PointSerializer implements ContextFreeFieldTypeSerializer<Poi
   without comments, such as JSON.
 - `fileExtensions()`: the file extensions it reads, as a list that can't be modified.
 
+#### Migrating without backup files
+
+A file that a load migrates to the current `@ConfigVersion` is copied to `<name>.v<version>.bak`
+before it is rewritten. The new `ACDefaultSettings.BACKUP_MIGRATED_FILES` setting turns that copy
+off, for example for a directory of many small data files whose backups would pile up:
+
+```java
+resolver.load(data, path, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_FILES, false));
+```
+
+- It defaults to `true`: files are backed up as before unless the setting is turned off.
+- **Without a backup, the file as it was before the migration is lost.** A migration strategy with
+  a bug, one that drops or changes a value it shouldn't, or rolling back to an older version of
+  the config class can't be undone, and the old values can't be recovered. Turn it off only for
+  files that can be lost or rebuilt.
+- Loads from a reader or a map never write a file, so the setting changes nothing for them.
+
 #### `LinesHelper#hasLineBreak`
 
 `LinesHelper.hasLineBreak(text)` (in `core.utils`) tells whether `text` has a line break, as

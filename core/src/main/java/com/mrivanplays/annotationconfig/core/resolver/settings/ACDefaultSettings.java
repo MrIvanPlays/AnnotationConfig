@@ -127,6 +127,21 @@ public final class ACDefaultSettings {
   public static final Setting<String> SCHEMA_REFERENCE =
       Setting.of("schema_reference", String.class);
 
+  /// Whether a file that a load migrates to the current
+  /// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is first copied to
+  /// `<name>.v<version>.bak` next to it, before it is rewritten. Defaults to `true`.
+  ///
+  /// Turn it off only for files that can be lost or rebuilt, such as many small data files whose
+  /// backups would pile up. **Without a backup, the file as it was before the migration is gone**:
+  /// if a migration strategy has a bug, drops or changes a value it shouldn't, or the new version
+  /// of the config class is rolled back, the old values can't be recovered, and a file the older
+  /// code can no longer read stays that way. Loading from a reader or a map never writes, so this
+  /// setting only matters for loads from a path.
+  ///
+  /// @since 3.1.1
+  public static final Setting<Boolean> BACKUP_MIGRATED_FILES =
+      Setting.of("backup_migrated_files", Boolean.class);
+
   private ACDefaultSettings() {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
@@ -147,6 +162,7 @@ public final class ACDefaultSettings {
         .put(FIND_PARENT_FIELDS, false)
         .put(FIND_STATIC_FIELDS, false)
         .put(REPORT_ALL_ERRORS, false)
+        .put(BACKUP_MIGRATED_FILES, true)
         .put(KEY_RESOLVER, KeyResolver.DEFAULT)
         .copy(true);
   }

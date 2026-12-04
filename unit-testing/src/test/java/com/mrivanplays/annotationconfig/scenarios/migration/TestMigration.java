@@ -345,6 +345,19 @@ class TestMigration extends Scenario {
   }
 
   @Test
+  void aMigratedFileIsNotCopiedWithoutBackups(@TempDir Path dir) throws IOException {
+    Path file = write(dir, "config", "v1");
+
+    Server config = new Server();
+    this.resolver.load(
+        config, file, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_FILES, false));
+
+    Assertions.assertEquals(25565, config.port);
+    assertOutput("migrated", Files.readString(file));
+    Assertions.assertEquals(List.of(file("config")), filesIn(dir));
+  }
+
+  @Test
   void loadOrDumpMigratesAnExistingFile(@TempDir Path dir) throws IOException {
     Path file = write(dir, "config", "v1");
     this.resolver.loadOrDump(new Server(), file);

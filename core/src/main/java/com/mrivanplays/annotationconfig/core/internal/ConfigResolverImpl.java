@@ -391,8 +391,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
             || migration.versionMissing();
     if (migration.migrated()) {
       // a migrated file is always rewritten in the current version, also in formats that keep
-      // GENERATE_NEW_OPTIONS off, once the old one is copied
-      ConfigMigrator.backup(path, migration.fromVersion());
+      // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off)
+      if (settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()) {
+        ConfigMigrator.backup(path, migration.fromVersion());
+      }
       AnnotatedConfigResolver.dump(
           annotatedConfig, holders, path, settings, this.commentPrefix, this.valueWriter);
     } else if (missingOptions

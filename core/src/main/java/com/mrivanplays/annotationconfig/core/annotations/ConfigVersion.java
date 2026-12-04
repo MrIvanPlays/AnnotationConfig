@@ -44,6 +44,10 @@ import java.lang.annotation.Target;
 /// `<name>.v<version>.bak` next to it. Loading from a reader or a map migrates the values without
 /// writing anything.
 ///
+/// The setting `ACDefaultSettings.BACKUP_MIGRATED_FILES` turns the copy off. Then the file is
+/// rewritten without one, and its values from before the migration are lost: a faulty migration
+/// strategy, or rolling back to an older version of the class, can't be undone.
+///
 /// If no strategy is registered for the class at all, an older file is read as it is, without
 /// migrating, copying or rewriting it, and a warning is logged through [System.Logger] (
 /// `com.mrivanplays.annotationconfig.migration`) on every load. So register the strategies before

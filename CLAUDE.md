@@ -83,7 +83,8 @@ Java 25, Maven multi-module build.
   `AnnotatedConfigResolver` writes the version as the first key. Strategies are in the global
   `MigrationStrategies` registry, keyed by the class that declares the annotation
   (`ClassInfo#versionClass()`). A migrated file loaded from a path is copied to
-  `<name>.v<version>.bak` and rewritten; loads from a reader or map don't write.
+  `<name>.v<version>.bak` (unless `ACDefaultSettings.BACKUP_MIGRATED_FILES` is off, default on)
+  and rewritten; loads from a reader or map don't write.
 - `ACDefaultSettings.REPORT_ALL_ERRORS`: `AnnotatedConfigResolver#setFields` hands each option's
   failure (deserializing, validating, an unknown `@Polymorphic` type) to `core.internal.LoadErrors`
   with the option's dotted path, which rethrows it when the setting is off. `ConfigResolverImpl`
