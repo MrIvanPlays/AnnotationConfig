@@ -141,7 +141,8 @@ private EnumSet<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
 - A `null` element fails to load into an `EnumSet` or `TreeSet`, which can't hold it, and so do
   elements of a `TreeSet` that are not comparable.
 - `ConfigResolver#schema` describes a set as an array with `"uniqueItems": true`.
-- `.properties` does not support sets, as it does not support lists.
+- `.properties` writes a set of scalars or enums as a value with commas, as it writes lists (see
+  [Lists and sets in `.properties`](#lists-and-sets-in-properties)).
 
 Sets failed before: writing one with `Can't serialize a java.util.LinkedHashSet: it has no
 fields`, reading one with `Can not set java.util.Set field ... to java.util.ArrayList`.
@@ -282,13 +283,45 @@ resolver.load(data, path, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_F
 `LinesHelper.hasLineBreak(text)` (in `core.utils`) tells whether `text` has a line break, as
 `\R` finds one: the ones `LinesHelper#split` splits at.
 
+#### Lists and sets in `.properties`
+
+`.properties` writes lists, sets and arrays of enums and other types written as text as it writes
+arrays of scalars, as one value with the elements separated by commas, and reads them back:
+
+```java
+public List<String> names = List.of("a", "b");
+public Set<Integer> ports = new LinkedHashSet<>(List.of(80, 443));
+public TimeUnit[] units = {TimeUnit.SECONDS, TimeUnit.MINUTES};
+public List<String> empty = List.of();
+```
+
+```properties
+empty=
+units=seconds, minutes
+ports=80, 443
+names=a, b
+```
+
+- Each element is written and read by its type's serializer, so an enum with a registered
+  serializer, `UUID` with `UuidToStringSerializer` and other types written as text work too.
+- An empty value is read into a list, set or array field as no elements, so empty ones are read
+  back. It was a list or array with one element, an empty string or `null` for numbers, and failed
+  for arrays of primitives and lists and arrays of enums. Into any other field it is still an empty
+  string, and the other formats are unchanged: `names: ''` in YAML is still a list with one empty
+  string.
+- A single value of any type is read as a list with that one element. It failed for elements that
+  are not scalars, such as enums (`units=days`), which an array already read.
+- As in arrays, an element with a comma is read as two, and a list of lists or maps fails to write
+  with `'<key>': .properties does not support nested arrays, maps or lists`.
+- A `List<Object>` or `Object[]` is written, but its elements are read back as strings: there is no
+  type to convert them to.
+
+Writing a list or set failed with `'<key>': .properties does not support lists`, as did an array of
+enums. Reading a value with a comma into a `List<String>` gave one element holding the array's
+text (`[Ljava.lang.Object;@...`), and into a list of numbers failed with an unrelated error.
+
 ### Fixes
 
-- `.properties` does not support lists, and writing one already failed. Reading a value with a
-  comma into a `List` field now fails the same way, `'<key>': .properties does not support lists;
-  use an array, such as String[]`. A `List<String>` used to get one element holding the array's
-  text (`[Ljava.lang.Object;@...`), and a list of numbers failed with an unrelated error. A value
-  without a comma is still read as a list with that one element.
 - Arrays are read and written like lists:
   - An empty map in an array of non-scalar elements (`Object[]`, `Map<String, Object>[]`, ...)
     is written as an empty section. It was left out, so the array came back one element shorter.

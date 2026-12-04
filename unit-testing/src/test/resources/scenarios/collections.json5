@@ -160,3 +160,25 @@
   empty: []
 }
 
+// --- scalar-collections
+{
+  names: [
+    "a",
+    "b"
+  ],
+  ports: [
+    80,
+    443
+  ],
+  units: [
+    "seconds",
+    "minutes"
+  ],
+  unitList: [
+    "hours"
+  ],
+  empty: [],
+  emptyArray: [],
+  noNumbers: []
+}
+

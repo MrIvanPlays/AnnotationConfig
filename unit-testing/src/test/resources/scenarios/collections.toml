@@ -102,3 +102,26 @@ empty = []
 [groups]
 odd = [1, 3]
 
+# --- empty-texts
+names = ''
+emptyArray = ''
+
+# --- single-enums
+units = 'days'
+unitList = 'DAYS'
+
+# --- scalar-collections
+names = ['a', 'b']
+
+ports = [80, 443]
+
+units = ['seconds', 'minutes']
+
+unitList = ['hours']
+
+empty = []
+
+emptyArray = []
+
+noNumbers = []
+

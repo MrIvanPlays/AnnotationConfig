@@ -12,6 +12,11 @@ Java 25, Maven multi-module build.
   3.1.1 does is described in its own section, not as a change or a fix.
 - Decisions made on purpose, don't change them without asking:
   - An empty string in a config is read as `""`, not as no value; empty numbers are no value.
+    Only `.properties`' empty value is no elements in a list, set or array field, as it writes an
+    empty one that way: `PropertyConfig` reads it as `core.internal.EmptyPropertiesValue#VALUE`, a
+    `String` of its own that `DefaultSerializer` recognizes by identity (`==`). Everywhere else it
+    is a normal `""`, and `''` in other formats is still one element, as in 3.1.0. Not a setting:
+    users could see one in `ConfigResolver#settings()` and set or copy it to other formats.
   - Static fields are skipped unless `ACDefaultSettings.FIND_STATIC_FIELDS` is set.
   - TOML keeps `GENERATE_NEW_OPTIONS` off. Dotted `@Key`s are nested in every format except
     `.properties`: YAML and JSON use `DottedResolver`, TOML a key resolver in `TomlConfig` that
@@ -134,7 +139,10 @@ Java 25, Maven multi-module build.
 - `.properties` splits every value that holds a comma into an array when reading
   (`PropertyConfig#parseValue`), as 3.0.x did, so a string with a comma does not read back. This
   is kept on purpose: telling them apart needs the field's type, which the reader doesn't have,
-  and a setting for the default serializer was tried and dropped.
+  and a setting for the default serializer was tried and dropped. The array is read into list,
+  set and array fields alike, and `PropertiesDumper` writes lists (also those `DefaultSerializer`
+  makes of sets and of arrays that aren't scalar arrays) as it writes arrays, joined with `, `.
+  Nested lists, arrays and maps fail to write.
 - Writing: `.properties` by `PropertiesDumper`, YAML by `YamlHandler` (a SnakeYAML node tree; for
   the default `Yaml` instance numbers and booleans are built by hand exactly as SnakeYAML's
   representer would, guarded by `TestYamlScalars`), JSON by Gson, TOML by `TomlValueWriter`

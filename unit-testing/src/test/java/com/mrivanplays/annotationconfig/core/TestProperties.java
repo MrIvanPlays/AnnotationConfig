@@ -26,7 +26,10 @@ import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -37,39 +40,51 @@ class TestProperties {
   // <editor-fold desc="Lists">
 
   @Test
-  void aListFailsToLoadAsItFailsToDump() {
-    // the array read from a value with a comma used to become one element, "[Ljava.lang...@..."
-    IllegalArgumentException load =
-        Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> resolver.load(new WithList(), new StringReader("allowed-users=a, b\n")));
-    Assertions.assertEquals(
-        "'allowed-users': .properties does not support lists; use an array, such as String[]",
-        load.getMessage());
-    IllegalArgumentException dump =
-        Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> resolver.dump(new WithList(), new StringWriter()));
-    Assertions.assertEquals(
-        "'allowed-users': .properties does not support lists", dump.getMessage());
+  void aValueWithACommaIsReadIntoAList() {
+    // the array read from it used to become one element, "[Ljava.lang.Object;@..."
+    WithList read = new WithList();
+    resolver.load(read, new StringReader("allowed-users=a, b\n"));
+    Assertions.assertEquals(List.of("a", "b"), read.users);
   }
 
   @Test
-  void aListOfNumbersFailsToLoad() {
+  void aCommaInAnElementSplitsIt() {
+    // .properties has no quoting: an element with a comma is read as two
+    StringWriter written = new StringWriter();
+    resolver.dump(new WithList(List.of("a,b")), written);
+    Assertions.assertEquals("allowed-users=a,b\n", written.toString());
+    WithList read = new WithList();
+    resolver.load(read, new StringReader(written.toString()));
+    Assertions.assertEquals(List.of("a", "b"), read.users);
+  }
+
+  @Test
+  void anEmptyValueIsNoElements() {
+    // as an empty list, set or array is written; every other format reads '' as one element
+    EmptyValues read = new EmptyValues();
+    resolver.load(read, new StringReader("ports=\nunits=\nunitArray=\nnumbers=\n"));
+    Assertions.assertEquals(List.of(), read.ports);
+    Assertions.assertEquals(Set.of(), read.units);
+    Assertions.assertArrayEquals(new TimeUnit[0], read.unitArray);
+    Assertions.assertArrayEquals(new int[0], read.numbers);
+  }
+
+  @Test
+  void anEmptyValueIsStillAnEmptyString() {
+    EmptyStrings read = new EmptyStrings();
+    resolver.load(read, new StringReader("text=\nany=\n"));
+    Assertions.assertEquals("", read.text);
+    Assertions.assertEquals("", read.any);
+  }
+
+  @Test
+  void aNestedListFailsToDump() {
     IllegalArgumentException e =
         Assertions.assertThrows(
             IllegalArgumentException.class,
-            () -> resolver.load(new WithNumbers(), new StringReader("ports=1, 2\n")));
+            () -> resolver.dump(new WithNestedList(), new StringWriter()));
     Assertions.assertEquals(
-        "'ports': .properties does not support lists; use an array, such as Integer[]",
-        e.getMessage());
-  }
-
-  @Test
-  void aSingleValueStillLoadsIntoAList() {
-    WithList read = new WithList();
-    resolver.load(read, new StringReader("allowed-users=a\n"));
-    Assertions.assertEquals(List.of("a"), read.users);
+        "'groups': .properties does not support nested arrays, maps or lists", e.getMessage());
   }
 
   // </editor-fold>
@@ -79,12 +94,34 @@ class TestProperties {
   static class WithList {
 
     @Key("allowed-users")
-    List<String> users = List.of("x");
+    List<String> users;
+
+    WithList() {
+      this(List.of("x"));
+    }
+
+    WithList(List<String> users) {
+      this.users = users;
+    }
   }
 
-  static class WithNumbers {
+  static class EmptyValues {
 
     List<Integer> ports = List.of(1);
+    Set<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
+    TimeUnit[] unitArray = {TimeUnit.SECONDS};
+    int[] numbers = {1};
+  }
+
+  static class EmptyStrings {
+
+    String text = "x";
+    Object any = "x";
+  }
+
+  static class WithNestedList {
+
+    List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
   }
 
   // </editor-fold>

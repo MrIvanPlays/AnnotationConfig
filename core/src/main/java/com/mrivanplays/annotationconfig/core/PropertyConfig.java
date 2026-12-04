@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,6 +68,10 @@ public final class PropertyConfig {
   }
 
   private static Object parseValue(String s) {
+    if (s.isEmpty()) {
+      // "" everywhere, and no elements in a list, set or array field
+      return EmptyPropertiesValue.VALUE;
+    }
     if (s.indexOf(',') < 0) {
       return s;
     }

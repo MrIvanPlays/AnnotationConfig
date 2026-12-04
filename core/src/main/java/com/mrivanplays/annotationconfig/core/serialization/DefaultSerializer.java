@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.internal.ClassInfo;
+import com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue;
 import com.mrivanplays.annotationconfig.core.internal.FieldInfo;
 import com.mrivanplays.annotationconfig.core.internal.FieldValidation;
 import com.mrivanplays.annotationconfig.core.internal.PolymorphicInfo;
@@ -463,9 +464,11 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       if (dataRaw instanceof List<?> list) {
         return this.readList(list, fieldType, context, annotations);
       }
-      // a single value read for a list or set field is read as one with that one element
       if (fieldType.isAssignableFrom(List.class) || isSet(fieldType)) {
-        return readAsOneElement(data, dataRaw, fieldType, context);
+        // .properties reads a value with a comma as an array; any other single value is read as
+        // a list of that one element, and .properties' empty value as an empty list
+        List<?> read = EmptyPropertiesValue.is(dataRaw) ? List.of() : asList(dataRaw);
+        return this.readList(read, fieldType, context, annotations);
       }
     }
     if (checkPolymorphic) {
@@ -504,8 +507,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       return castArray(fieldType, dataRaw);
     }
     Class<?> type = fieldType.getComponentType();
-    // SnakeYAML (and others) return a list instead of an array for all types
-    List<?> read = asList(dataRaw);
+    // SnakeYAML (and others) return a list instead of an array for all types; .properties' empty
+    // value is an empty array, as it writes one
+    List<?> read = EmptyPropertiesValue.is(dataRaw) ? List.of() : asList(dataRaw);
     Object arr = Array.newInstance(type, read.size());
     if (read.isEmpty()) {
       return arr;
@@ -532,36 +536,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       }
     }
     return isSet(fieldType) ? toSet(fieldType, ret, context) : ret;
-  }
-
-  /// The list or set with the one element `dataRaw`, the single value `data` read for a field of
-  /// the list or set type `fieldType`.
-  private static Object readAsOneElement(
-      DataObject data, Object dataRaw, Class<?> fieldType, SerializationContext<?> context) {
-    boolean set = isSet(fieldType);
-    Class<?> listValueNeeded = listElementType(context);
-    if (dataRaw.getClass().isArray()) {
-      // Of the built-in formats only .properties reads arrays (a value with a comma), and it
-      // writes no lists. The array used to become one element, "[Ljava.lang.Object;@...".
-      throw new IllegalArgumentException(
-          keyPrefix(context)
-              + ".properties does not support "
-              + (set ? "sets" : "lists")
-              + "; use an array, such as "
-              + listValueNeeded.getSimpleName()
-              + "[]");
-    }
-    if (!Scalars.isType(listValueNeeded)) {
-      throw new IllegalArgumentException(
-          "Can't read "
-              + data
-              + " as a "
-              + (set ? "set" : "list")
-              + " of the non-primitive "
-              + listValueNeeded.getName());
-    }
-    List<Object> one = Collections.singletonList(readScalar(dataRaw, listValueNeeded));
-    return set ? toSet(fieldType, one, context) : one;
   }
 
   /// A value of the context's type, a type with exactly one field, whose field is read from the

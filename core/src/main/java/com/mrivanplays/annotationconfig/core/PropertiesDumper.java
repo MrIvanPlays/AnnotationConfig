@@ -98,8 +98,8 @@ final class PropertiesDumper {
       }
       case Map<?, ?> map ->
           throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
-      case List<?> _ ->
-          throw new IllegalArgumentException("'" + key + "': .properties does not support lists");
+      // a list, set or array of a type that isn't scalar, written as an array is
+      case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
       case MultilineString multilineString ->
           appendEscaped(out, multilineString.getString(), false, true);
       default -> {
@@ -115,20 +115,35 @@ final class PropertiesDumper {
     int length = Array.getLength(array);
     StringBuilder joined = new StringBuilder(length * 8);
     for (int i = 0; i < length; i++) {
-      Object element = Array.get(array, i);
-      if (element != null
-          && (element.getClass().isArray()
-              || element instanceof Map<?, ?>
-              || element instanceof Collection<?>)) {
-        throw new IllegalArgumentException(
-            "'" + key + "': .properties does not support nested arrays, maps or lists");
-      }
-      if (i > 0) {
-        joined.append(", ");
-      }
-      joined.append(element);
+      appendElement(joined, key, Array.get(array, i), i == 0);
     }
     return joined.toString();
+  }
+
+  /// As [#arrayToString], for a list.
+  private static String listToString(String key, List<?> list) {
+    StringBuilder joined = new StringBuilder(list.size() * 8);
+    boolean first = true;
+    for (Object element : list) {
+      appendElement(joined, key, element, first);
+      first = false;
+    }
+    return joined.toString();
+  }
+
+  private static void appendElement(
+      StringBuilder joined, String key, Object element, boolean first) {
+    if (element != null
+        && (element.getClass().isArray()
+            || element instanceof Map<?, ?>
+            || element instanceof Collection<?>)) {
+      throw new IllegalArgumentException(
+          "'" + key + "': .properties does not support nested arrays, maps or lists");
+    }
+    if (!first) {
+      joined.append(", ");
+    }
+    joined.append(element);
   }
 
   /// Appends text escaped for the key or value side of a .properties line.
