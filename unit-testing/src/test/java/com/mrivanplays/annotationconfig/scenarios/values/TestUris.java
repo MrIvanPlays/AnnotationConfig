@@ -75,7 +75,7 @@ class TestUris extends Scenario {
 
   @Test
   void urisInListsAndRecordsAreWrittenAsTextAndReadBack() {
-    // .properties has neither lists nor records
+    // .properties can't write records (nested maps)
     Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS));
     final String written = assertDump("uri-elements", new Elements());
     Elements read = new Elements();

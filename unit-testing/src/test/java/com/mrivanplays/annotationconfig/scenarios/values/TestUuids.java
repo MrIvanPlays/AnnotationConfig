@@ -75,8 +75,7 @@ class TestUuids extends Scenario {
 
   @Test
   void uuidsInArraysListsAndRecordsAreWrittenAsTextAndReadBack() {
-    // .properties has neither lists nor records, and writes an array of a type with a serializer
-    // as a list
+    // .properties can't write records (nested maps)
     Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS));
     final String written = assertDump("uuid-elements", new Elements());
     Elements read = new Elements();
