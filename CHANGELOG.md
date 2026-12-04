@@ -289,6 +289,13 @@ resolver.load(data, path, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_F
   use an array, such as String[]`. A `List<String>` used to get one element holding the array's
   text (`[Ljava.lang.Object;@...`), and a list of numbers failed with an unrelated error. A value
   without a comma is still read as a list with that one element.
+- Arrays are read and written like lists:
+  - An empty map in an array of non-scalar elements (`Object[]`, `Map<String, Object>[]`, ...)
+    is written as an empty section. It was left out, so the array came back one element shorter.
+  - A text, boolean, number or map element of such an array is written as it is, as in a list,
+    not by a serializer registered for the array's element type.
+  - A `null` element read for an array is `null`. It was passed to the serializer registered for
+    the element type, which a list never did.
 
 ## Version 3.1.0
 

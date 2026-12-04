@@ -32,9 +32,8 @@ Java 25, Maven multi-module build.
   - `TomlConfig` registers the `java.time` serializers in the shared `SerializerRegistry` on first
     use; they write native TOML date-times when the settings hold `MAPPER_KEY`, strings otherwise.
   - Kept as they are: the name `SHOULD_REVERSE_FIELDS` (`true` means declaration order),
-    `DefaultSerializer`'s `LOGGER` warning and `printStackTrace()`,
-    `DataObject#putAll`, `@author claude, Ivan Pekov`, and the "DO NOT TOUCH" comment of the
-    record code in `DefaultSerializer`.
+    `DefaultSerializer`'s `LOGGER` warning and the `LOGGER` error that replaced its
+    `printStackTrace()` (in `currentValue`), `DataObject#putAll` and `@author claude, Ivan Pekov`.
   - `ConfigResolver` is not meant to be implemented (its Javadoc and the README say so): resolvers
     are created with its builder. Adding abstract methods to it is not a breaking change, also in
     a patch release; `ValueWriter` and `ValueReader`, which users do implement, get default
@@ -73,7 +72,10 @@ Java 25, Maven multi-module build.
   or array field, the annotation applies to the elements: reading passes the elements only the
   field's `@Polymorphic` (writing already passed them all its annotations).
 - `Set`s are read like lists and then put in a set of the field's type (`DefaultSerializer#toSet`),
-  and written as lists. Where a `List` field is special (`@Polymorphic` on the elements in
+  and written as lists. The elements of lists, sets and arrays are read by one
+  `DefaultSerializer.ElementReader` and written by one `serializeElements`, so they behave the
+  same (`null` kept, scalars and maps as they are); only arrays of scalars read from an array are
+  converted as a whole (`castArray`). Where a `List` field is special (`@Polymorphic` on the elements in
   `FieldInfo`, `SchemaGenerator` and `DefaultSerializer#isListOrArray`), a `Set` field is too.
 - Records are created with their canonical constructor, found by and filled in the order of
   `Class#getRecordComponents()`; constructor parameter names are not used, as tools like
