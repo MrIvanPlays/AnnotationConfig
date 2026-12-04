@@ -125,9 +125,9 @@ public enum SerializerRegistry {
   /// `serializedType`, then the method will forward deserialize calls to it, otherwise deserialize
   /// calls are forwarded to the default serializer.
   ///
-  /// Unlike [#registerSerializer(Class, FieldTypeSerializer)], this does not throw when a
-  /// serializer is registered for the type already: it replaces that serializer, and keeps its
-  /// deserialize method.
+  /// Unlike [#registerSerializer(Class,FieldTypeSerializer)], this does not throw when a serializer
+  /// is registered for the type already: it replaces that serializer, and keeps its deserialize
+  /// method.
   ///
   /// @param serializedType the field type that should be serialized
   /// @param serialize serialization method of the serializedType
@@ -155,9 +155,9 @@ public enum SerializerRegistry {
   /// `serializedType`, then the method will forward serialize calls to it, otherwise serialize
   /// calls are forwarded to the default serializer.
   ///
-  /// Unlike [#registerSerializer(Class, FieldTypeSerializer)], this does not throw when a
-  /// serializer is registered for the type already: it replaces that serializer, and keeps its
-  /// serialize method.
+  /// Unlike [#registerSerializer(Class,FieldTypeSerializer)], this does not throw when a serializer
+  /// is registered for the type already: it replaces that serializer, and keeps its serialize
+  /// method.
   ///
   /// @param serializedType the field type that should be deserialized
   /// @param deserialize deserialization method of the serialized type

@@ -16,6 +16,12 @@ max_line_length = 100
 # Continuation lines are indented by at least +4 (4.5.2)
 ij_continuation_indent_size = 4
 ij_visual_guides = 100
+# Don't wrap or reflow comments: IntelliJ breaks lines at the spaces inside a Markdown doc comment
+# link ([#method(A, B)]), and javadoc then shows the reference as raw text. Its JavaDoc formatter
+# reflows doc comments to the right margin whatever ij_java_wrap_comments says, so it is off too.
+# Checkstyle still fails the build on lines over 100 columns, so wrap them by hand.
+ij_java_wrap_comments = false
+ij_java_doc_enable_formatting = false
 # All static imports in one block, then all other imports, never wildcards (3.3)
 ij_java_imports_layout = $*, |, *
 ij_java_class_count_to_use_import_on_demand = 999

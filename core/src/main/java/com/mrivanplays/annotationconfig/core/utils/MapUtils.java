@@ -39,12 +39,12 @@ import org.jspecify.annotations.Nullable;
 ///
 /// They cover:
 ///
-/// - merging the maps of dotted keys that share their first parts ([#populateFirst(Map, Map)]);
+/// - merging the maps of dotted keys that share their first parts ([#populateFirst(Map,Map)]);
 /// - copying maps with their keys as text, as values read from a file can have keys that are not
-///   strings, such as numbers in YAML ([#copyWithStringKeys(Map, Function)] and the methods built
-///   on it);
+///   strings, such as numbers in YAML ([#copyWithStringKeys(Map,Function)] and the methods built on
+///   it);
 /// - copying maps and the maps and lists in them into ones that can't be modified (
-///   [#unmodifiableDeepCopy(Map, Function)]);
+///   [#unmodifiableDeepCopy(Map,Function)]);
 /// - finding the sections that hold a key of a map by dotted path ([#parentPaths(Map)]).
 ///
 /// They are made for AnnotationConfig's own maps. Each method describes what it does, including its

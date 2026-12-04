@@ -87,8 +87,8 @@ public final class JsonConfig {
   /// lenient mode, like [#getConfigResolver()] reads them, so plain JSON files load as well, and so
   /// does hand-written JSON5 with comments, unquoted keys and single-quoted strings. Gson does not
   /// read all of JSON5: trailing commas, hexadecimal numbers, numbers with a leading `+` or a
-  /// leading or trailing decimal point, the `\x`, `\v` and `\0` escapes and line continuations
-  /// in strings are rejected or read differently.
+  /// leading or trailing decimal point, the `\x`, `\v` and `\0` escapes and line continuations in
+  /// strings are rejected or read differently.
   ///
   /// [#GSON_INSTANCE] is used for reading, as with JSON; writing does not use Gson.
   ///

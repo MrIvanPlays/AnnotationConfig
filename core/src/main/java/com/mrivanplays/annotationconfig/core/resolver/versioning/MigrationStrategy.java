@@ -35,8 +35,8 @@ import org.jspecify.annotations.NullMarked;
 /// the newer version: the same data object changed, or a new one. Keys are the keys of the file as
 /// the format read them: sections are nested data objects in YAML, JSON and TOML, while
 /// `.properties` keeps dotted keys such as `server.port` flat. Pass the key resolver to
-/// [DataObject#renameDottedKey(String, String, KeyResolver)] to move an option the same way in
-/// every format:
+/// [DataObject#renameDottedKey(String,String,KeyResolver)] to move an option the same way in every
+/// format:
 ///
 /// ```
 /// (values, keyResolver) -> {

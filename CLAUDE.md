@@ -218,6 +218,13 @@ Java 25, Maven multi-module build.
 - In Markdown doc comments a backslash in a code span is literal: write `` `\n` ``, not `` `\\n` ``.
   A fully qualified link that doesn't fit in 100 columns goes without a label (`[a.b.Foo]`
   renders as `Foo`).
+- Java sources are formatted with google-java-format (its IntelliJ plugin is enabled in `.idea`;
+  it ignores `.editorconfig`, whose `ij_` settings apply only with the plugin off). It reflows
+  `///` paragraphs and breaks lines at any space, also inside a link, and javadoc then shows a
+  broken reference as raw text. So write references without spaces: `[#load(Object,Path)]`, not
+  `[#load(Object, Path)]` (it renders as `load(Object,Path)`). To format from the command line,
+  run `com.google.googlejavaformat.java.Main` from the plugin's `lib` folder (with
+  `--add-exports` for `jdk.compiler/com.sun.tools.javac.{api,code,file,parser,tree,util}`).
 - A release is `mvn deploy -P deployment`. To check it without publishing, add `-DskipUpload=true`:
   it signs and builds the Central bundle (`target/central-publishing/central-bundle.zip`) but
   doesn't upload it. It must be run online; offline the publish goal skips itself and checks

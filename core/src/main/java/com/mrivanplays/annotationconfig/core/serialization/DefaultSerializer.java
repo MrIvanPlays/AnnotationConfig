@@ -745,8 +745,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       if (readsAsScalar(raw, this.type)) {
         return readScalar(raw, this.type);
       }
-      return this.serializer.deserialize(
-          new DataObject(raw, true), this.context, this.annotations);
+      return this.serializer.deserialize(new DataObject(raw, true), this.context, this.annotations);
     }
   }
 
@@ -894,8 +893,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return new DataObject(list);
   }
 
-  /// `fieldValue`, the value of the field `info` (`field`) of a custom data type, serialized by
-  /// the serializer of the field's type.
+  /// `fieldValue`, the value of the field `info` (`field`) of a custom data type, serialized by the
+  /// serializer of the field's type.
   private DataObject serializeField(
       FieldInfo info, Field field, Object fieldValue, SerializationContext<?> context) {
     return this.serializerFor(info.genericType())

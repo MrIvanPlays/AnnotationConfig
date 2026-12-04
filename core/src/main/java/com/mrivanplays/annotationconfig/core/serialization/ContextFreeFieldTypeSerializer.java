@@ -28,9 +28,9 @@ import org.jspecify.annotations.Nullable;
 
 /// A [FieldTypeSerializer] that (de)serializes a value from the value alone, without the
 /// [SerializationContext] and the [AnnotationAccessor]. Implement [#deserializeSimple(DataObject)]
-/// and [#serializeSimple(Object)]; [#deserialize(DataObject, SerializationContext,
-/// AnnotationAccessor)] and [#serialize(Object, SerializationContext, AnnotationAccessor)] call
-/// them.
+/// and [#serializeSimple(Object)];
+/// [#deserialize(DataObject,SerializationContext,AnnotationAccessor)] and
+/// [#serialize(Object,SerializationContext,AnnotationAccessor)] call them.
 ///
 /// @param <T> type for which this serializer is being registered.
 /// @author Ivan Pekov

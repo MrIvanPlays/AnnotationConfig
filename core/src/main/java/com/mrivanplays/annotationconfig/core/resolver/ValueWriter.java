@@ -58,7 +58,7 @@ public interface ValueWriter {
       throws IOException;
 
   /// Returns whether this writer writes the comments of options. When it doesn't, AnnotationConfig
-  /// doesn't collect them and [`write`][#write(Map, Map, PrintWriter, Settings)] gets an empty
+  /// doesn't collect them and [`write`][#write(Map,Map,PrintWriter,Settings)] gets an empty
   /// `fieldComments` map. A format without comments, such as JSON, saves the work.
   ///
   /// @return whether `fieldComments` is used; `true` unless overridden
@@ -81,7 +81,7 @@ public interface ValueWriter {
 
   /// Returns whether a file of this format references the JSON Schema with a `"$schema"` key, as
   /// JSON does. When [ACDefaultSettings#SCHEMA_REFERENCE] is set, the key is then the first of the
-  /// values [`write`][#write(Map, Map, PrintWriter, Settings)] gets.
+  /// values [`write`][#write(Map,Map,PrintWriter,Settings)] gets.
   ///
   /// @return whether the reference is a `"$schema"` key; `false` unless overridden
   /// @since 3.1.1

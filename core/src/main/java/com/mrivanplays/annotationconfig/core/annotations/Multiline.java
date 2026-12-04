@@ -35,8 +35,8 @@ import java.lang.annotation.Target;
 /// (YAML related): Since 3.1.0 the YAML module writes values through SnakeYAML instead of its own
 /// writer, i.e. AnnotationConfig does a bit of preprocessing before calling SnakeYAML's dumper.
 /// This means that, if double quotes are used to dump multiline strings, SnakeYAML writes them as
-/// `"foo \n bar \n baz"`. The string still reads back with its line breaks, but it isn't pretty
-/// in the file. For a block, change the marker char to either '|' or '>'. The default is kept for
+/// `"foo \n bar \n baz"`. The string still reads back with its line breaks, but it isn't pretty in
+/// the file. For a block, change the marker char to either '|' or '>'. The default is kept for
 /// compatibility.
 ///
 /// @since 2.1.0

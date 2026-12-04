@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// [DataObject#renameDottedKey(String, String, KeyResolver)] with the key resolvers of the formats:
+/// [DataObject#renameDottedKey(String,String,KeyResolver)] with the key resolvers of the formats:
 /// `KeyResolver.DEFAULT` (`.properties`), [DottedResolver] (YAML, JSON) and one that reads a dotted
 /// key as one key first, as TOML's does. The values are shaped as each format's parser reads them;
 /// the migration scenarios run it through the formats themselves.

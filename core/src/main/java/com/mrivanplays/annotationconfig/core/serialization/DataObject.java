@@ -53,8 +53,8 @@ public final class DataObject {
   // first use (see entries()). Volatile, as that can happen on any thread.
   private volatile @Nullable Map<String, DataObject> serialize;
 
-  /// Constructs an empty data object: a map without entries, to [`put`][#put(String, String)]
-  /// values into. It is [`empty`][#isEmpty()] and not a [`single value`][#isSingleValue()].
+  /// Constructs an empty data object: a map without entries, to [`put`][#put(String,String)] values
+  /// into. It is [`empty`][#isEmpty()] and not a [`single value`][#isSingleValue()].
   public DataObject() {
     // it used to hold no map until a value was put, so it was a single value (null) and not empty
     this.serialize = new LinkedHashMap<>();
@@ -377,7 +377,7 @@ public final class DataObject {
   /// [com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver] for YAML and JSON, which
   /// read it as the key `port` of the section `server`.
   ///
-  /// As with [#renameKey(String, String)], if `to` has a value already, it is kept and the value of
+  /// As with [#renameKey(String,String)], if `to` has a value already, it is kept and the value of
   /// `from` is dropped. A section that the move leaves empty is removed. A key that holds `null`
   /// counts as missing, as key resolvers read it the same way, and so does a key whose section is a
   /// value (`server: 5` for `server.port`).

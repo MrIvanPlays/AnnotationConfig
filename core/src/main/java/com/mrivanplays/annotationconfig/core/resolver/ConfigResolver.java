@@ -102,7 +102,7 @@ public interface ConfigResolver {
   /// created.
   ///
   /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object, File)].
+  /// [#loadOrDump(Object,File)].
   ///
   /// @param annotatedConfig the annotated config you want to dump
   /// @param file the file you want to dump the annotated config to
@@ -113,7 +113,7 @@ public interface ConfigResolver {
   /// its permissions; missing directories are created.
   ///
   /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object, File, Settings)].
+  /// [#loadOrDump(Object,File,Settings)].
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
   /// they are missing.
@@ -130,7 +130,7 @@ public interface ConfigResolver {
   /// created.
   ///
   /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object, Path)].
+  /// [#loadOrDump(Object,Path)].
   ///
   /// @param annotatedConfig the annotated config you want to dump
   /// @param path the file path you want to dump the annotation config to
@@ -141,7 +141,7 @@ public interface ConfigResolver {
   /// its permissions; missing directories are created.
   ///
   /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object, Path, Settings)].
+  /// [#loadOrDump(Object,Path,Settings)].
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
   /// they are missing.
@@ -225,7 +225,7 @@ public interface ConfigResolver {
   /// Loads the specified `annotatedConfig` from the specified [File] `file` using the default
   /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
   ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object, File)].
+  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,File)].
   ///
   /// @param annotatedConfig the annotated config you want to load to
   /// @param file the file you want to load
@@ -234,7 +234,7 @@ public interface ConfigResolver {
   /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the default
   /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
   ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object, Path)].
+  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,Path)].
   ///
   /// @param annotatedConfig the annotated config you want to load to
   /// @param path the file path you want to load
@@ -243,8 +243,8 @@ public interface ConfigResolver {
   /// Loads the specified `annotatedConfig` from the specified [File] `file` using the [Settings]
   /// `settings` specified.
   ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object, File,
-  /// Settings)].
+  /// To write the defaults when the file doesn't exist yet, use
+  /// [#loadOrDump(Object,File,Settings)].
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
   /// they are missing.
@@ -258,8 +258,8 @@ public interface ConfigResolver {
   /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the [Settings]
   /// `settings` specified.
   ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object, Path,
-  /// Settings)].
+  /// To write the defaults when the file doesn't exist yet, use
+  /// [#loadOrDump(Object,Path,Settings)].
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
   /// they are missing.
@@ -293,7 +293,7 @@ public interface ConfigResolver {
   /// using the default [Settings] from the builder of this config resolver, or
   /// [ACDefaultSettings#getDefault()]. The stream is closed afterwards.
   ///
-  /// If you have a [File] or [Path], consider using [#load(Object, File)] or [#load(Object, Path)].
+  /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
   /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
   ///
   /// @param annotatedConfig the annotated config you want to load to
@@ -306,7 +306,7 @@ public interface ConfigResolver {
   /// [Settings] `settings` specified.
   ///
   /// The stream is read as UTF-8 and closed afterwards. If you have a [File] or [Path], consider
-  /// using [#load(Object, File, Settings)] or [#load(Object, Path, Settings)]. This way
+  /// using [#load(Object,File,Settings)] or [#load(Object,Path,Settings)]. This way
   /// AnnotationConfig can add missing options to the file if the load settings allow it.
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
@@ -324,7 +324,7 @@ public interface ConfigResolver {
   /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()]. The
   /// reader is closed afterwards.
   ///
-  /// If you have a [File] or [Path], consider using [#load(Object, File)] or [#load(Object, Path)].
+  /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
   /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
   ///
   /// @param annotatedConfig the annotated config you want to load to
@@ -334,8 +334,8 @@ public interface ConfigResolver {
   /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the
   /// [Settings] `settings` specified. The reader is closed afterwards.
   ///
-  /// If you have a [File] or [Path], consider using [#load(Object, File, Settings)] or
-  /// [#load(Object, Path, Settings)]. This way AnnotationConfig can add missing options to the file
+  /// If you have a [File] or [Path], consider using [#load(Object,File,Settings)] or
+  /// [#load(Object,Path,Settings)]. This way AnnotationConfig can add missing options to the file
   /// if the load settings allow it.
   ///
   /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
@@ -465,7 +465,7 @@ public interface ConfigResolver {
 
   /// Generates a [JSON Schema](https://json-schema.org/) of the files this resolver writes for
   /// `annotatedConfig`, using the default [Settings] from the builder of this config resolver, or
-  /// [ACDefaultSettings#getDefault()] if none were specified. See [#schema(Object, Settings)].
+  /// [ACDefaultSettings#getDefault()] if none were specified. See [#schema(Object,Settings)].
   ///
   /// @param annotatedConfig the config to describe; its values are the defaults of the schema
   /// @return the schema
@@ -491,8 +491,8 @@ public interface ConfigResolver {
   /// the serializer knows what it writes. Custom annotation validators are not described.
   ///
   /// @param annotatedConfig the config to describe; its values are the defaults of the schema
-  /// @param settings the settings to describe the files of; mutable, as for [#dump(Object, Path,
-  ///   Settings)]
+  /// @param settings the settings to describe the files of; mutable, as for
+  ///   [#dump(Object,Path,Settings)]
   /// @return the schema
   /// @throws IllegalArgumentException if the provided settings are immutable
   /// @since 3.1.1
@@ -578,7 +578,7 @@ public interface ConfigResolver {
     ///
     /// @param resolver the resolver you want to set
     /// @return this instance for chaining
-    /// @deprecated use [#withSetting(Setting, Object)] with the [ACDefaultSettings#KEY_RESOLVER]
+    /// @deprecated use [#withSetting(Setting,Object)] with the [ACDefaultSettings#KEY_RESOLVER]
     ///   setting.
     @Deprecated(since = "3.1.0", forRemoval = true)
     public Builder withKeyResolver(KeyResolver resolver) {
@@ -610,7 +610,7 @@ public interface ConfigResolver {
     ///
     /// @param val whether to reverse fields
     /// @return this instance for chaining
-    /// @deprecated use [#withSetting(Setting, Object)] with the
+    /// @deprecated use [#withSetting(Setting,Object)] with the
     ///   [ACDefaultSettings#SHOULD_REVERSE_FIELDS] setting.
     @Deprecated(since = "3.0.2", forRemoval = true)
     public Builder shouldReverseFields(boolean val) {

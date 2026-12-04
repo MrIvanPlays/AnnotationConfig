@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Assertions;
 /// }
 /// ```
 ///
-/// Inputs and expected outputs are named by scenario; see [Format#text(String, String)].
+/// Inputs and expected outputs are named by scenario; see [Format#text(String,String)].
 public abstract class Scenario {
 
   protected final Format format;

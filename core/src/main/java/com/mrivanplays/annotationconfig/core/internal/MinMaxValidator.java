@@ -35,11 +35,10 @@ import org.jspecify.annotations.Nullable;
 /// Validates a deserialized value against the [Min] and [Max] annotations of its field. Numbers are
 /// checked by value, strings by their length.
 ///
-/// The annotations can also be put on the element types of the field's type:
-/// `List<@Max(maxInt = 10) Integer>`, `Map<String, @Min(minInt = 0) Integer>`, nested ones
-/// (`List<List<@Max(...) Integer>>`) and arrays. On an array field, `@Max(...) int[]` bounds the
-/// elements: Java puts such an annotation on the field and on the element type `int`, not on the
-/// array type.
+/// The annotations can also be put on the element types of the field's type: `List<@Max(maxInt =
+/// 10) Integer>`, `Map<String, @Min(minInt = 0) Integer>`, nested ones (`List<List<@Max(...)
+/// Integer>>`) and arrays. On an array field, `@Max(...) int[]` bounds the elements: Java puts such
+/// an annotation on the field and on the element type `int`, not on the array type.
 ///
 /// @hidden
 @NullMarked

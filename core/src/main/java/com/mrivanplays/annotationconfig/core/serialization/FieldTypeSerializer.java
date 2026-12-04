@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 /// Interface representing a custom serializer and deserializer of a field type. You should write a
 /// custom one if you are not happy with how AnnotationConfig serializes and deserializes by
 /// default. You will also need to register your newly created class, implementing this interface,
-/// through [SerializerRegistry#registerSerializer(Class, FieldTypeSerializer)]
+/// through [SerializerRegistry#registerSerializer(Class,FieldTypeSerializer)]
 ///
 /// @param <T> type for which this serializer is being registered.
 /// @since 2.0.0
@@ -40,10 +40,10 @@ public interface FieldTypeSerializer<T> {
 
   /// Creates a new [FieldTypeSerializer] from 2 [`TriFunctions`][TriFunction].
   ///
-  /// @param deserialize deserialize method (see [FieldTypeSerializer#deserialize(DataObject,
-  ///   SerializationContext, AnnotationAccessor)])
-  /// @param serialize serialize method (see [FieldTypeSerializer#serialize(Object,
-  ///   SerializationContext, AnnotationAccessor)])
+  /// @param deserialize deserialize method (see
+  ///   [FieldTypeSerializer#deserialize(DataObject,SerializationContext,AnnotationAccessor)])
+  /// @param serialize serialize method (see
+  ///   [FieldTypeSerializer#serialize(Object,SerializationContext,AnnotationAccessor)])
   /// @param <T> type for which this serializer is being registered.
   /// @return new field type serializer
   static <T> FieldTypeSerializer<T> functional(
@@ -91,8 +91,7 @@ public interface FieldTypeSerializer<T> {
   @Nullable T deserialize(
       DataObject data, SerializationContext<T> context, AnnotationAccessor annotations);
 
-  /// Returns [#deserialize(DataObject, SerializationContext, AnnotationAccessor)] as a
-  /// [TriFunction].
+  /// Returns [#deserialize(DataObject,SerializationContext,AnnotationAccessor)] as a [TriFunction].
   ///
   /// @return tri function of the deserialize method
   default TriFunction<DataObject, SerializationContext<T>, AnnotationAccessor, @Nullable T>
@@ -111,7 +110,7 @@ public interface FieldTypeSerializer<T> {
   /// @see AnnotationAccessor
   DataObject serialize(T value, SerializationContext<T> context, AnnotationAccessor annotations);
 
-  /// Returns [#serialize(Object, SerializationContext, AnnotationAccessor)] as a [TriFunction].
+  /// Returns [#serialize(Object,SerializationContext,AnnotationAccessor)] as a [TriFunction].
   ///
   /// @return tri function of the serialize method
   default TriFunction<T, SerializationContext<T>, AnnotationAccessor, DataObject>

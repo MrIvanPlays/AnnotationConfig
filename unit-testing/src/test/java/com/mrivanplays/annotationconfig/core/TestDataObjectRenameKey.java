@@ -29,7 +29,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// [DataObject#renameKey(String, String)], which migrations use to rename options.
+/// [DataObject#renameKey(String,String)], which migrations use to rename options.
 class TestDataObjectRenameKey {
 
   /// A mutable data object with the keys and values `keysAndValues`, in that order.

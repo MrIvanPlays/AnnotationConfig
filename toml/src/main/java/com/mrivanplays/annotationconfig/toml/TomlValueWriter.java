@@ -431,8 +431,8 @@ public final class TomlValueWriter implements ValueWriter {
   }
 
   /// A multi-line basic string. The line break after the opening delimiter is not part of the
-  /// value. Line breaks are written as a line feed ('\n') and a carriage return as the `\r`
-  /// escape, so the value reads back the same on every platform.
+  /// value. Line breaks are written as a line feed ('\n') and a carriage return as the `\r` escape,
+  /// so the value reads back the same on every platform.
   private static void appendMultilineString(StringBuilder out, String value) {
     out.append("\"\"\"\n");
     int quotes = 0;

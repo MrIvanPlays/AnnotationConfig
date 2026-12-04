@@ -103,8 +103,8 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
 
   /// Returns a [Spliterator] over the keys and values held in this `SectionObjectList`, in the
   /// order they were added. Like the [`iterator`][#iterator()], its entries can't change the list.
-  /// It is [`ordered`][Spliterator#ORDERED] and knows its size; [`updating`][#update(String,
-  /// Object)] the list while it is used makes it throw a
+  /// It is [`ordered`][Spliterator#ORDERED] and knows its size;
+  /// [`updating`][#update(String,Object)] the list while it is used makes it throw a
   /// [java.util.ConcurrentModificationException].
   ///
   /// @return spliterator
@@ -115,8 +115,8 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
   }
 
   /// Returns a sequential [Stream] of the keys and values held in this `SectionObjectList`, in the
-  /// order they were added. Its entries can't change the list, and [`updating`][#update(String,
-  /// Object)] the list while the stream runs makes it throw a
+  /// order they were added. Its entries can't change the list, and
+  /// [`updating`][#update(String,Object)] the list while the stream runs makes it throw a
   /// [java.util.ConcurrentModificationException].
   ///
   /// @return stream
@@ -184,7 +184,7 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
   }
 
   /// A hash code consistent with [#equals(Object)]. As with a map, it changes when the list is
-  /// [`updated`][#update(String, Object)].
+  /// [`updated`][#update(String,Object)].
   ///
   /// @return hash code
   /// @since 3.1.0

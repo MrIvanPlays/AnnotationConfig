@@ -47,9 +47,9 @@ import org.jspecify.annotations.Nullable;
 ///   inside config objects. Comments of keys inside arrays are not written.
 /// - Keys that are identifiers (`[A-Za-z_$][A-Za-z0-9_$]*`) are written unquoted, any other key in
 ///   double quotes.
-/// - Strings are double-quoted. `@Multiline` strings are written on one line with `\n` escapes,
-///   not split with JSON5's line continuations (a backslash before a line break): JSON5 drops the
-///   line break, but Gson keeps it in the value, so such a string would not read back the same.
+/// - Strings are double-quoted. `@Multiline` strings are written on one line with `\n` escapes, not
+///   split with JSON5's line continuations (a backslash before a line break): JSON5 drops the line
+///   break, but Gson keeps it in the value, so such a string would not read back the same.
 /// - Infinity and NaN are written as `Infinity`, `-Infinity` and `NaN`.
 /// - The layout is the one of pretty printed JSON (two spaces per level, one array element per
 ///   line), without trailing commas. A `null` entry of an object is left out, a `null` array
