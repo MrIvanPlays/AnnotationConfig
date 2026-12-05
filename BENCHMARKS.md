@@ -144,6 +144,15 @@ per benchmark, a spread is a rough guide, not a confidence interval.
   tree a second time looking for nodes to anchor and resolved every scalar's tag with regular
   expressions; the emitter is now about three quarters of a dump. A `Yaml` passed through
   `YAML_INSTANCE` still goes through the serializer, as its options and resolver may differ.
+- **YAML dumping since 3.0.x** is still slower than it was. 3.0.x wrote YAML with a hand-written
+  writer that didn't quote and escape every value correctly; 3.1.0 switched to SnakeYAML, which
+  does, and made dumps 4.0 to 7.1 times slower than `6207cbc` (3.0.4-SNAPSHOT, right after 3.0.3;
+  flat 3.44 µs, nested 11.19 µs, large 0.75 ms, from the 3.1.0 tag's `BENCHMARKS.md`). Going
+  straight to the emitter halved that: dumps are now 2.2 to 2.7 times slower than `6207cbc`. That
+  is about as far as it goes with correct escaping, as what remains is mostly SnakeYAML's emitter
+  working out how to quote and escape each value. Those numbers were measured with an earlier
+  harness whose configs differ, and `6207cbc` wrote different output, so the comparison is rough.
+  Loading is as fast as in 3.0.x.
 - **Reflection** is read once per class: the fields of a config class and of the data types in it,
   their keys, annotations and comments are cached, so a dump or load only reads and sets values.
   Loading reads the maps a parser returns without wrapping and copying them once per level of
