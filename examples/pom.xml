@@ -16,9 +16,7 @@
     <maven.javadoc.skip>true</maven.javadoc.skip>
   </properties>
 
-  <description>A module containing example configurations utilising AnnotationConfig with YAML and
-    JSON5
-  </description>
+  <description>A module containing example configurations utilising AnnotationConfig</description>
 
   <dependencies>
     <dependency>

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "Generated using AnnotationConfig v3.1.0",
+  "description": "Generated using AnnotationConfig v3.1.1",
   "type": "object",
   "properties": {
     "allowOption": {

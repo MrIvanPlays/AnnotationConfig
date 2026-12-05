@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.examples;
 
+import com.mrivanplays.annotationconfig.core.PropertyConfig;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
@@ -38,7 +39,8 @@ import com.mrivanplays.annotationconfig.yaml.SectionObjectListSerializer;
 import com.mrivanplays.annotationconfig.yaml.YamlConfig;
 import java.io.File;
 
-/// Loads [ExampleConfig], or writes defaults for the config type there isn't a default for.
+/// Loads [ExampleConfig] and [ExampleConfigProperties], or writes defaults for the config type
+/// there isn't a default for.
 public class ExampleLoadConfig {
 
   static void main(String[] args) {
@@ -50,7 +52,7 @@ public class ExampleLoadConfig {
         SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
 
     // register a custom placeholder; a real application would put its own version here
-    commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.0"));
+    commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
 
     // loads if the file exists, otherwise writes the defaults to it
     ExampleConfig config = new ExampleConfig();
@@ -61,6 +63,7 @@ public class ExampleLoadConfig {
     loadJson(config);
     loadToml(config);
     loadYaml(serializers);
+    loadProperties();
 
     // do stuff with config ...
   }
@@ -88,6 +91,13 @@ public class ExampleLoadConfig {
 
   private static void loadToml(ExampleConfig cfg) {
     TomlConfig.getConfigResolver().loadOrDump(cfg, new File("examples/application-config.toml"));
+  }
+
+  private static void loadProperties() {
+    // .properties is flat, so it has a config class of its own, without sections and objects
+    PropertyConfig.getConfigResolver()
+        .loadOrDump(
+            new ExampleConfigProperties(), new File("examples/application-config.properties"));
   }
 
   private static void loadYaml(SerializerRegistry serializers) {
