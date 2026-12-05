@@ -5,11 +5,14 @@ Java 25, Maven multi-module build.
 
 ## Project state
 
-- The version is `3.1.1-SNAPSHOT` and not released yet. The last release is 3.1.0 (on Maven
-  Central, tag `3.1.0`). 3.1.1 is a patch release: no breaking changes. Every user-visible change
-  goes into a 3.1.1 section of `CHANGELOG.md` (add it with the first one). Changes are compared
-  with 3.1.0 (`git show 3.1.0:<path>`), not with earlier 3.1.1 commits: what something new in
-  3.1.1 does is described in its own section, not as a change or a fix.
+- The version is `3.1.2-SNAPSHOT` and not released yet. The last release is 3.1.1 (on Maven
+  Central, tag `3.1.1`). The next release may become 3.2.0 instead of 3.1.2 if it gets rich
+  enough features (new APIs or settings, such as the ones planned for 3.2.0); the maintainer
+  decides, so propose the bump rather than making it. Either way: no breaking changes. Every
+  user-visible change goes into a section of `CHANGELOG.md` for the next version (add it with the
+  first one, and rename it with the version). Changes are compared with 3.1.1
+  (`git show 3.1.1:<path>`), not with earlier commits since then: what something new in the next
+  version does is described in its own section, not as a change or a fix.
 - Decisions made on purpose, don't change them without asking:
   - An empty string in a config is read as `""`, not as no value; empty numbers are no value.
     Only `.properties`' empty value is no elements in a list, set or array field, as it writes an
@@ -251,7 +254,7 @@ Java 25, Maven multi-module build.
   noise.
 - Then update `BENCHMARKS.md` by re-measuring the current version and replacing the numbers in the
   result tables and notes. Don't add a note about the change on top of old numbers.
-- The comparison is with 3.1.0, built from its tag and measured in the same run as the current
+- The comparison is with the last release (3.1.1), built from its tag and measured in the same run as the current
   version, the two back to back in alternating order: numbers from another run or another copy of
   the harness are not comparable (the first harness was lost, and its rebuilt configs differ).
   `benchmarks/tables.sh` prints the result and comparison tables from `results.txt`; the
