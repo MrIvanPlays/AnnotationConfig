@@ -241,15 +241,17 @@ Java 25, Maven multi-module build.
   not available offline): a standalone class compiled against the module jars, one JVM per
   benchmark, 3 s warm-up, 10 measured rounds, median per operation, allocation per thread. It
   dumps and loads four configs (flat, nested, large, dotted; `.properties` only flat) per format,
-  plus the format's parser alone. Every benchmark runs in two passes; one whose passes differ by
-  more than 10% runs twice more, and the median of all runs counts.
+  plus the format's parser alone (one reused instance, as the handlers reuse theirs; a
+  `new Yaml()` per operation measures its constructor). Every benchmark runs in two passes; one
+  whose passes differ by more than 10% runs twice more, and the median of all runs counts.
 - When a change can affect a writer's or reader's speed, measure the affected benchmarks the same
   way against the previous commit before calling it an improvement. Differences below ~10% are
   noise.
 - Then update `BENCHMARKS.md` by re-measuring the current version and replacing the numbers in the
   result tables and notes. Don't add a note about the change on top of old numbers.
-- Don't rebuild or re-measure old commits for the comparison with `6207cbc` (3.0.x): its column is
-  fixed. Only the current version's column and the "Change" column are updated.
+- The comparison is with 3.1.0, built from its tag and measured in the same run as the current
+  version, the two back to back in alternating order: numbers from another run or another copy of
+  the harness are not comparable (the 3.1.0 harness was lost, and its rebuilt configs differ).
 - A change in percent is relative to the old value (`new / old - 1`, so 3.18 -> 3.56 is +12%),
   computed from the rounded numbers the tables show; from 2x on it is written as "4.4x slower".
 
