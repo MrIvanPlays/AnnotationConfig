@@ -15,6 +15,10 @@ This file summarises the notable changes of each version.
     made accessible, a record without its canonical constructor) fails with an
     `IllegalStateException`;
   - a record whose constructor rejects the values read fails with an `IllegalArgumentException`.
+- Writing YAML without a configured `YamlConfig.YAML_INSTANCE` takes 40-58% less time and
+  allocates 30-45% less (see `BENCHMARKS.md`): the values go straight to SnakeYAML's emitter
+  instead of through its serializer.
+  The output is the same. Such writes also no longer wait for each other on the shared instance.
 
 ### Fixes
 

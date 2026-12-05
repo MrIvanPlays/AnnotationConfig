@@ -28,8 +28,10 @@ import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
@@ -37,6 +39,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,13 +56,27 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.comments.CommentLine;
 import org.yaml.snakeyaml.comments.CommentType;
 import org.yaml.snakeyaml.constructor.Constructor;
+import org.yaml.snakeyaml.emitter.Emitter;
+import org.yaml.snakeyaml.events.CommentEvent;
+import org.yaml.snakeyaml.events.DocumentEndEvent;
+import org.yaml.snakeyaml.events.DocumentStartEvent;
+import org.yaml.snakeyaml.events.ImplicitTuple;
+import org.yaml.snakeyaml.events.MappingEndEvent;
+import org.yaml.snakeyaml.events.MappingStartEvent;
+import org.yaml.snakeyaml.events.ScalarEvent;
+import org.yaml.snakeyaml.events.SequenceEndEvent;
+import org.yaml.snakeyaml.events.SequenceStartEvent;
+import org.yaml.snakeyaml.events.StreamEndEvent;
+import org.yaml.snakeyaml.events.StreamStartEvent;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeId;
 import org.yaml.snakeyaml.nodes.NodeTuple;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
+import org.yaml.snakeyaml.resolver.Resolver;
 
 /// Writes values as YAML using SnakeYAML (2.x). The values are converted into a SnakeYAML node
 /// tree, and the comments are attached to the key nodes, so SnakeYAML takes care of indentation,
@@ -68,7 +85,9 @@ import org.yaml.snakeyaml.representer.Representer;
 /// The Yaml instance comes from `settings.get(YamlConfig.YAML_INSTANCE)`. A configured instance
 /// must be created with `DumperOptions.setProcessComments(true)`, otherwise SnakeYAML drops the
 /// comments. Without a configured instance, one default instance is created on first use and
-/// reused.
+/// reused. The node tree of the default instance goes straight to SnakeYAML's [Emitter] (see
+/// `NodeEmitter`); a configured instance writes it with [Yaml#serialize(Node,Writer)], which uses
+/// its own options and resolver.
 ///
 /// Comment lookup uses the dotted path of the key from the root (`database.pool.max`). For keys
 /// that hold a map, the plain key (`pool`) is used as a fallback when the dotted path has no
@@ -80,11 +99,11 @@ import org.yaml.snakeyaml.representer.Representer;
 public final class YamlHandler implements ValueReader, ValueWriter {
 
   /// Used when no instance is configured. Created on first use, then reused for every write.
-  @Nullable private Yaml defaultYaml;
+  @Nullable private DefaultInstance defaultInstance;
 
   @Override
   public Map<String, Object> read(Reader reader, Settings settings) {
-    Yaml yaml = settings.get(YamlConfig.YAML_INSTANCE).orElseGet(this::defaultYaml);
+    Yaml yaml = settings.get(YamlConfig.YAML_INSTANCE).orElseGet(() -> defaultInstance().yaml());
     synchronized (yaml) {
       //noinspection unchecked
       return Objects.requireNonNullElse(
@@ -105,34 +124,46 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       PrintWriter writer,
       Settings settings) {
     Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
-    // numbers and booleans are only built by hand for the default instance, a configured one may
-    // represent them differently
-    boolean defaultInstance = configured == null;
-    Yaml yaml = defaultInstance ? defaultYaml() : configured;
     // SnakeYAML emits token by token; collecting the output and writing it once avoids thousands
     // of small writes through the PrintWriter, each of which takes its lock
     StringBuilderWriter output = new StringBuilderWriter();
-    // A YAML instance is not thread safe (its representer keeps state while converting values),
-    // and it is reused between writes, so only one thread may use it at a time.
-    synchronized (yaml) {
-      // without comments there is nothing to look up, so no dotted paths are built
-      String rootPath = fieldComments.isEmpty() ? null : "";
-      // options without comments have an empty list, which MapUtils#parentPaths skips
+    // without comments there is nothing to look up, so no dotted paths are built
+    String rootPath = fieldComments.isEmpty() ? null : "";
+    // options without comments have an empty list, which MapUtils#parentPaths skips
+    Set<String> sections = MapUtils.parentPaths(fieldComments);
+    if (configured == null) {
+      // Numbers and booleans are built by hand, so the instance's representer isn't used, and its
+      // options and resolver are only read: no lock is needed.
+      DefaultInstance instance = defaultInstance();
       MappingNode root =
-          new TreeBuilder(yaml, fieldComments, MapUtils.parentPaths(fieldComments), defaultInstance)
+          new TreeBuilder(instance.yaml(), fieldComments, sections, true)
               .mapping(values, rootPath, true);
       if (root.getValue().isEmpty()) {
         return;
       }
-      // uses the instance's own options and resolver
-      yaml.serialize(root, output);
+      DumperOptions options = instance.options();
+      new NodeEmitter(new Emitter(output, options), instance.resolver(), options).emit(root);
+    } else {
+      // A YAML instance is not thread safe (its representer keeps state while converting values),
+      // so only one thread may use it at a time. Numbers and booleans go through its representer,
+      // which may represent them differently.
+      synchronized (configured) {
+        MappingNode root =
+            new TreeBuilder(configured, fieldComments, sections, false)
+                .mapping(values, rootPath, true);
+        if (root.getValue().isEmpty()) {
+          return;
+        }
+        // uses the instance's own options and resolver
+        configured.serialize(root, output);
+      }
     }
     writer.append(output.builder);
   }
 
-  private synchronized Yaml defaultYaml() {
-    Yaml yaml = this.defaultYaml;
-    if (yaml == null) {
+  private synchronized DefaultInstance defaultInstance() {
+    DefaultInstance instance = this.defaultInstance;
+    if (instance == null) {
       DumperOptions options = new DumperOptions();
       // required, otherwise comments are silently dropped
       options.setProcessComments(true);
@@ -145,15 +176,195 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       options.setSplitLines(false);
       // what new Yaml(options) creates, but decimals are read exactly
       LoaderOptions loaderOptions = new LoaderOptions();
-      yaml =
+      Resolver resolver = new Resolver();
+      Yaml yaml =
           new Yaml(
               new ExactDecimalConstructor(loaderOptions),
               new Representer(options),
               options,
-              loaderOptions);
-      this.defaultYaml = yaml;
+              loaderOptions,
+              resolver);
+      instance = new DefaultInstance(yaml, options, resolver);
+      this.defaultInstance = instance;
     }
-    return yaml;
+    return instance;
+  }
+
+  /// The default instance with the options and resolver it was created with, which [Yaml] doesn't
+  /// give out: `NodeEmitter` needs them.
+  private record DefaultInstance(Yaml yaml, DumperOptions options, Resolver resolver) {}
+
+  /// Gives the events of a node tree built by `TreeBuilder` for the default instance straight to
+  /// the [Emitter]: the events SnakeYAML's `Serializer` gives for the same tree, at less than half
+  /// its cost. The `Serializer` walks the tree once more to find nodes that appear twice, which
+  /// need an anchor, and tracks each node it writes in two sets; `TreeBuilder` creates a new node
+  /// for every value, so there are none. It also resolves the implicit tag of every scalar twice (a
+  /// few regular expressions each), which is only needed where it can change the output:
+  ///
+  /// - The emitter reads the first flag of an [ImplicitTuple] (whether the tag can be left out of a
+  ///   plain scalar) only for a scalar whose style is plain. The second flag (whether it can be
+  ///   left out of a quoted scalar) is whether the tag is `str`, the tag every scalar resolves to
+  ///   without looking at its text.
+  /// - Integers, booleans and `null` are built in `TreeBuilder#scalar` and `TreeBuilder#item` from
+  ///   values whose text always resolves to their own tag.
+  /// - Decimals as `Double#toString` writes them (`isDecimal`) always resolve to `float`. Other
+  ///   decimals (whose text may resolve to another tag, as a `BigDecimal`'s `10` does) and plain
+  ///   strings (keys and enums: `yes` must be quoted) are resolved. Plain strings are mostly keys
+  ///   that repeat in every element of a list, so their result is kept for the write.
+  ///
+  /// Strings are given to the emitter without their tag, as it never writes it for them: either
+  /// flag lets it leave the tag out. Given the tag, it would format it (`!!str`) for every key only
+  /// to count its length when it decides whether the key fits on one line, so a key that the tag
+  /// would make too long still gets it.
+  ///
+  /// The default instance's options write no explicit document start or end, version directive or
+  /// tag directives, so the `Serializer` gives no other events for them.
+  private static final class NodeEmitter {
+
+    /// Integers, booleans and `null`, and decimals that resolve to `float`: their text resolves to
+    /// their tag, which is not `str`.
+    private static final ImplicitTuple TYPED = new ImplicitTuple(true, false);
+
+    /// A decimal whose text resolves to another tag, which the emitter then writes.
+    private static final ImplicitTuple TAGGED = new ImplicitTuple(false, false);
+
+    /// A plain string whose text resolves to `str`, and every quoted or block string.
+    private static final ImplicitTuple STRING = new ImplicitTuple(true, true);
+
+    /// A plain string whose text resolves to another tag, which the emitter then quotes.
+    private static final ImplicitTuple QUOTED_STRING = new ImplicitTuple(false, true);
+
+    /// The length the emitter adds for the tag of a string, `!!str`, to the length of a key.
+    private static final int STRING_TAG_LENGTH = "!!str".length();
+
+    private final Emitter emitter;
+    private final Resolver resolver;
+
+    /// Strings at least this long are given with their tag: as keys, the tag's length could change
+    /// whether they fit on one line.
+    private final int taggedStringLength;
+
+    private final Map<String, ImplicitTuple> plainStrings = new HashMap<>();
+
+    NodeEmitter(Emitter emitter, Resolver resolver, DumperOptions options) {
+      this.emitter = emitter;
+      this.resolver = resolver;
+      this.taggedStringLength = options.getMaxSimpleKeyLength() - STRING_TAG_LENGTH;
+    }
+
+    void emit(Node root) {
+      try {
+        emitter.emit(new StreamStartEvent(null, null));
+        emitter.emit(new DocumentStartEvent(null, null, false, null, null));
+        node(root);
+        emitter.emit(new DocumentEndEvent(null, null, false));
+        emitter.emit(new StreamEndEvent(null, null));
+      } catch (IOException e) {
+        // the emitter writes to a StringBuilder, which never fails
+        throw new UncheckedIOException(e);
+      }
+    }
+
+    private void node(Node node) throws IOException {
+      List<CommentLine> comments = node.getBlockComments();
+      if (comments != null) {
+        for (CommentLine line : comments) {
+          emitter.emit(new CommentEvent(line.getCommentType(), line.getValue(), null, null));
+        }
+      }
+      switch (node) {
+        case ScalarNode scalar -> {
+          Tag tag = scalar.getTag();
+          String value = scalar.getValue();
+          ScalarStyle style = scalar.getScalarStyle();
+          String tagValue =
+              tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
+          emitter.emit(
+              new ScalarEvent(
+                  null, tagValue, implicit(tag, value, style), value, null, null, style));
+        }
+        case SequenceNode sequence -> {
+          emitter.emit(
+              new SequenceStartEvent(
+                  null, Tag.SEQ.getValue(), true, null, null, sequence.getFlowStyle()));
+          for (Node item : sequence.getValue()) {
+            node(item);
+          }
+          emitter.emit(new SequenceEndEvent(null, null));
+        }
+        case MappingNode mapping -> {
+          emitter.emit(
+              new MappingStartEvent(
+                  null, Tag.MAP.getValue(), true, null, null, mapping.getFlowStyle()));
+          for (NodeTuple tuple : mapping.getValue()) {
+            node(tuple.getKeyNode());
+            node(tuple.getValueNode());
+          }
+          emitter.emit(new MappingEndEvent(null, null));
+        }
+        default -> throw new IllegalStateException("Unexpected node " + node);
+      }
+    }
+
+    private ImplicitTuple implicit(Tag tag, String value, ScalarStyle style) {
+      if (tag.equals(Tag.STR)) {
+        if (style != ScalarStyle.PLAIN) {
+          return STRING;
+        }
+        ImplicitTuple tuple = plainStrings.get(value);
+        if (tuple == null) {
+          tuple = resolves(value, Tag.STR) ? STRING : QUOTED_STRING;
+          plainStrings.put(value, tuple);
+        }
+        return tuple;
+      }
+      if (tag.equals(Tag.FLOAT)) {
+        return isDecimal(value) || resolves(value, Tag.FLOAT) ? TYPED : TAGGED;
+      }
+      return TYPED;
+    }
+
+    private boolean resolves(String value, Tag tag) {
+      return resolver.resolve(NodeId.scalar, value, true).equals(tag);
+    }
+
+    /// Whether `text` is a decimal as [Double#toString(double)] and [Float#toString(float)] write
+    /// it (`-1.5`, `1.0E-5`), or `.NaN`, `.inf` or `-.inf`, which the resolver reads as `float`: no
+    /// expression it tries before (`int`) matches text with a `.`, and its `float` expression
+    /// matches these. It runs both for every decimal, which took a seventh of a write.
+    private static boolean isDecimal(String text) {
+      if (text.equals(".NaN") || text.equals(".inf") || text.equals("-.inf")) {
+        return true;
+      }
+      int length = text.length();
+      int start = !text.isEmpty() && text.charAt(0) == '-' ? 1 : 0;
+      int point = digits(text, start);
+      if (point == start || point == length || text.charAt(point) != '.') {
+        return false;
+      }
+      int end = digits(text, point + 1);
+      if (end == point + 1) {
+        return false;
+      }
+      if (end == length) {
+        return true;
+      }
+      if (text.charAt(end) != 'E') {
+        return false;
+      }
+      int exponent = end + 1 < length && text.charAt(end + 1) == '-' ? end + 2 : end + 1;
+      int exponentEnd = digits(text, exponent);
+      return exponentEnd != exponent && exponentEnd == length;
+    }
+
+    /// The index of the first character at or after `from` that is not a digit.
+    private static int digits(String text, int from) {
+      int index = from;
+      while (index < text.length() && text.charAt(index) >= '0' && text.charAt(index) <= '9') {
+        index++;
+      }
+      return index;
+    }
   }
 
   /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as

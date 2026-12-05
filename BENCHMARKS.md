@@ -1,7 +1,7 @@
 # Benchmarks
 
-Dump and load times of AnnotationConfig 3.1.1 (commit `29f97ed`), and a comparison with 3.1.0.
-Lower is better.
+Dump and load times of AnnotationConfig 3.1.2-SNAPSHOT (the working tree after commit `c3c4903`),
+and a comparison with 3.1.1. Lower is better.
 
 ## Setup
 
@@ -16,9 +16,9 @@ Lower is better.
   for JSON5, Jackson's `TomlMapper`): the part of a load that is not AnnotationConfig.
 - Every benchmark ran twice, in two passes. Benchmarks whose passes differed by more than 10% ran
   twice more; the tables show the median of all runs. How far the runs were apart is the
-  comparison's spread (see [Compared with 3.1.0](#compared-with-310)).
-- 3.1.0 was built from its tag and measured in the same run as 3.1.1, with the two versions back
-  to back in alternating order. Both write the same output for every config.
+  comparison's spread (see [Compared with 3.1.1](#compared-with-311)).
+- 3.1.1 was built from its tag and measured in the same run as 3.1.2-SNAPSHOT, with the two
+  versions back to back in alternating order. Both write the same output for every config.
 - These are warmed-up numbers. An application usually loads its config once at startup, before the
   JIT has compiled anything; that first call is dominated by class loading and is not measured.
 - Differences below ~10% are within noise, for the large YAML config up to ~20%.
@@ -41,43 +41,43 @@ Lower is better.
 
 | Format | Dump | Load | Parser | Allocated (dump / load) | Output |
 |---|---|---|---|---|---|
-| Properties | 1.78 µs | 4.05 µs | 2.59 µs | 5.5 / 21.6 KB | 242 chars |
-| YAML | 14.44 µs | 15.80 µs | 14.17 µs | 28.8 / 33.7 KB | 262 chars |
-| JSON | 1.91 µs | 2.12 µs | 1.18 µs | 4.6 / 5.2 KB | 270 chars |
-| JSON5 | 1.96 µs | 2.23 µs | 1.29 µs | 5.6 / 5.2 KB | 296 chars |
-| TOML | 1.79 µs | 3.16 µs | 2.33 µs | 5.0 / 3.7 KB | 274 chars |
+| Properties | 1.79 µs | 4.09 µs | 2.59 µs | 5.5 / 21.6 KB | 242 chars |
+| YAML | 8.38 µs | 15.17 µs | 14.16 µs | 19.6 / 33.7 KB | 262 chars |
+| JSON | 1.81 µs | 1.97 µs | 1.11 µs | 4.6 / 5.2 KB | 270 chars |
+| JSON5 | 1.86 µs | 2.13 µs | 1.24 µs | 5.6 / 5.2 KB | 296 chars |
+| TOML | 1.72 µs | 3.12 µs | 2.33 µs | 5.0 / 3.7 KB | 274 chars |
 
 ### Nested config
 
 | Format | Dump | Load | Parser | Allocated (dump / load) | Output |
 |---|---|---|---|---|---|
-| YAML | 52.69 µs | 62.73 µs | 56.33 µs | 95.1 / 124.9 KB | 775 chars |
-| JSON | 7.29 µs | 7.52 µs | 3.81 µs | 17.1 / 18.5 KB | 993 chars |
-| JSON5 | 7.39 µs | 8.23 µs | 4.49 µs | 20.0 / 18.5 KB | 1,039 chars |
-| TOML | 5.86 µs | 10.52 µs | 7.31 µs | 16.2 / 20.0 KB | 719 chars |
+| YAML | 24.40 µs | 61.28 µs | 55.73 µs | 58.1 / 124.3 KB | 775 chars |
+| JSON | 7.18 µs | 7.21 µs | 3.78 µs | 17.1 / 18.5 KB | 993 chars |
+| JSON5 | 7.10 µs | 7.68 µs | 4.37 µs | 20.0 / 18.5 KB | 1,039 chars |
+| TOML | 5.80 µs | 10.33 µs | 7.35 µs | 16.2 / 20.0 KB | 719 chars |
 
 ### Large config
 
 | Format | Dump | Load | Parser | Allocated (dump / load) | Output |
 |---|---|---|---|---|---|
-| YAML | 5.32 ms | 7.71 ms | 7.44 ms | 8.8 / 12.1 MB | 80,386 chars |
-| JSON | 0.84 ms | 0.83 ms | 0.45 ms | 2.0 / 1.7 MB | 117,416 chars |
-| JSON5 | 0.64 ms | 0.83 ms | 0.48 ms | 1.6 / 1.6 MB | 109,410 chars |
-| TOML | 0.43 ms | 1.11 ms | 0.80 ms | 1.4 / 1.9 MB | 74,190 chars |
+| YAML | 2.06 ms | 7.59 ms | 7.34 ms | 4.8 / 12.1 MB | 80,386 chars |
+| JSON | 0.83 ms | 0.76 ms | 0.45 ms | 2.0 / 1.7 MB | 117,416 chars |
+| JSON5 | 0.62 ms | 0.81 ms | 0.49 ms | 1.6 / 1.6 MB | 109,410 chars |
+| TOML | 0.44 ms | 1.11 ms | 0.82 ms | 1.4 / 1.9 MB | 74,190 chars |
 
 ### Dotted config
 
 | Format | Dump | Load | Parser | Allocated (dump / load) | Output |
 |---|---|---|---|---|---|
-| YAML | 18.76 µs | 21.70 µs | 18.94 µs | 39.5 / 43.2 KB | 280 chars |
-| JSON | 3.23 µs | 3.01 µs | 1.48 µs | 9.8 / 7.9 KB | 348 chars |
-| JSON5 | 3.28 µs | 3.12 µs | 1.62 µs | 10.2 / 7.9 KB | 368 chars |
-| TOML | 3.00 µs | 4.39 µs | 2.94 µs | 10.2 / 7.9 KB | 276 chars |
+| YAML | 10.68 µs | 21.38 µs | 19.44 µs | 27.7 / 43.3 KB | 280 chars |
+| JSON | 3.11 µs | 2.81 µs | 1.46 µs | 9.8 / 7.9 KB | 348 chars |
+| JSON5 | 3.23 µs | 3.00 µs | 1.55 µs | 10.2 / 7.9 KB | 368 chars |
+| TOML | 2.97 µs | 4.31 µs | 2.93 µs | 10.2 / 7.9 KB | 276 chars |
 
-## Compared with 3.1.0
+## Compared with 3.1.1
 
-**Change** is the 3.1.1 time relative to the 3.1.0 time (`3.1.1 / 3.1.0 - 1`), computed from the
-rounded numbers the table shows.
+**Change** is the 3.1.2-SNAPSHOT time relative to the 3.1.1 time (`3.1.2 / 3.1.1 - 1`), computed
+from the rounded numbers the table shows.
 
 **Spread** is how far the runs of one version were apart: every benchmark ran at least twice per
 version, each run in its own JVM and giving one median time, and the spread is the range of those
@@ -87,77 +87,81 @@ times relative to their median:
 spread = (slowest run - fastest run) / median of the runs
 ```
 
-For example, TOML's large load ran four times on 3.1.0, as its first two passes were more than 10%
-apart. The runs took 1.12 to 1.24 ms, with a median of 1.15 ms: a spread of
-(1.24 - 1.12) / 1.15 = 10%. The column shows both versions' spreads, 3.1.0 first.
+For example, JSON's large load ran four times on 3.1.1, as its first two passes were more than 10%
+apart. The runs took 0.755 to 0.846 ms, with a median of 0.785 ms: a spread of
+(0.846 - 0.755) / 0.785 = 12%. The column shows both versions' spreads, 3.1.1 first.
 
 Read a change against the spreads: a change larger than both is a real difference, while one about
 as large as a spread or smaller can turn out otherwise when measured again. With two to four runs
 per benchmark, a spread is a rough guide, not a confidence interval.
 
-| Benchmark | 3.1.0 | 3.1.1 | Change | Spread (3.1.0 / 3.1.1) |
+| Benchmark | 3.1.1 | 3.1.2-SNAPSHOT | Change | Spread (3.1.1 / 3.1.2-SNAPSHOT) |
 |---|---|---|---|---|
-| Properties dump, flat | 1.74 µs | 1.78 µs | +2% | 2% / 0% |
-| Properties load, flat | 4.05 µs | 4.05 µs | ±0% | 1% / 2% |
-| YAML dump, flat | 14.24 µs | 14.44 µs | +1% | 1% / 5% |
-| YAML dump, nested | 51.69 µs | 52.69 µs | +2% | 1% / 0% |
-| YAML dump, large | 5.22 ms | 5.32 ms | +2% | 1% / 0% |
-| YAML dump, dotted | 18.37 µs | 18.76 µs | +2% | 2% / 5% |
-| YAML load, flat | 16.03 µs | 15.80 µs | −1% | 1% / 0% |
-| YAML load, nested | 61.73 µs | 62.73 µs | +2% | 3% / 2% |
-| YAML load, large | 7.62 ms | 7.71 ms | +1% | 5% / 0% |
-| YAML load, dotted | 21.77 µs | 21.70 µs | ±0% | 5% / 1% |
-| JSON dump, flat | 1.87 µs | 1.91 µs | +2% | 1% / 2% |
-| JSON dump, nested | 7.48 µs | 7.29 µs | −3% | 1% / 1% |
-| JSON dump, large | 0.84 ms | 0.84 ms | ±0% | 1% / 3% |
-| JSON dump, dotted | 3.29 µs | 3.23 µs | −2% | 3% / 2% |
-| JSON load, flat | 2.20 µs | 2.12 µs | −4% | 6% / 0% |
-| JSON load, nested | 7.63 µs | 7.52 µs | −1% | 5% / 3% |
-| JSON load, large | 0.84 ms | 0.83 ms | −1% | 2% / 9% |
-| JSON load, dotted | 3.07 µs | 3.01 µs | −2% | 4% / 5% |
-| JSON5 dump, flat | 1.92 µs | 1.96 µs | +2% | 4% / 1% |
-| JSON5 dump, nested | 7.37 µs | 7.39 µs | ±0% | 6% / 2% |
-| JSON5 dump, large | 0.61 ms | 0.64 ms | +5% | 0% / 4% |
-| JSON5 dump, dotted | 3.21 µs | 3.28 µs | +2% | 0% / 8% |
-| JSON5 load, flat | 2.35 µs | 2.23 µs | −5% | 0% / 3% |
-| JSON5 load, nested | 8.28 µs | 8.23 µs | −1% | 1% / 4% |
-| JSON5 load, large | 0.88 ms | 0.83 ms | −6% | 8% / 3% |
-| JSON5 load, dotted | 3.10 µs | 3.12 µs | +1% | 10% / 5% |
-| TOML dump, flat | 1.77 µs | 1.79 µs | +1% | 1% / 4% |
-| TOML dump, nested | 5.82 µs | 5.86 µs | +1% | 2% / 3% |
-| TOML dump, large | 0.43 ms | 0.43 ms | ±0% | 3% / 3% |
-| TOML dump, dotted | 3.00 µs | 3.00 µs | ±0% | 4% / 2% |
-| TOML load, flat | 3.33 µs | 3.16 µs | −5% | 3% / 6% |
-| TOML load, nested | 10.87 µs | 10.52 µs | −3% | 5% / 4% |
-| TOML load, large | 1.15 ms | 1.11 ms | −3% | 10% / 5% |
-| TOML load, dotted | 4.55 µs | 4.39 µs | −4% | 2% / 8% |
+| Properties dump, flat | 1.74 µs | 1.79 µs | +3% | 1% / 1% |
+| Properties load, flat | 3.88 µs | 4.09 µs | +5% | 7% / 16% |
+| YAML dump, flat | 14.05 µs | 8.38 µs | −40% | 3% / 1% |
+| YAML dump, nested | 49.62 µs | 24.40 µs | −51% | 3% / 5% |
+| YAML dump, large | 4.95 ms | 2.06 ms | −58% | 4% / 2% |
+| YAML dump, dotted | 18.21 µs | 10.68 µs | −41% | 3% / 7% |
+| YAML load, flat | 15.22 µs | 15.17 µs | ±0% | 2% / 2% |
+| YAML load, nested | 61.43 µs | 61.28 µs | ±0% | 1% / 4% |
+| YAML load, large | 7.51 ms | 7.59 ms | +1% | 9% / 8% |
+| YAML load, dotted | 20.98 µs | 21.38 µs | +2% | 2% / 3% |
+| JSON dump, flat | 1.91 µs | 1.81 µs | −5% | 9% / 7% |
+| JSON dump, nested | 7.07 µs | 7.18 µs | +2% | 3% / 2% |
+| JSON dump, large | 0.80 ms | 0.83 ms | +4% | 7% / 4% |
+| JSON dump, dotted | 3.02 µs | 3.11 µs | +3% | 0% / 0% |
+| JSON load, flat | 2.04 µs | 1.97 µs | −3% | 0% / 1% |
+| JSON load, nested | 7.22 µs | 7.21 µs | ±0% | 1% / 7% |
+| JSON load, large | 0.79 ms | 0.76 ms | −4% | 12% / 7% |
+| JSON load, dotted | 2.73 µs | 2.81 µs | +3% | 3% / 4% |
+| JSON5 dump, flat | 1.89 µs | 1.86 µs | −2% | 2% / 2% |
+| JSON5 dump, nested | 7.09 µs | 7.10 µs | ±0% | 1% / 2% |
+| JSON5 dump, large | 0.64 ms | 0.62 ms | −3% | 9% / 1% |
+| JSON5 dump, dotted | 3.23 µs | 3.23 µs | ±0% | 3% / 4% |
+| JSON5 load, flat | 2.12 µs | 2.13 µs | ±0% | 1% / 0% |
+| JSON5 load, nested | 7.89 µs | 7.68 µs | −3% | 3% / 1% |
+| JSON5 load, large | 0.81 ms | 0.81 ms | ±0% | 1% / 3% |
+| JSON5 load, dotted | 3.05 µs | 3.00 µs | −2% | 1% / 4% |
+| TOML dump, flat | 1.78 µs | 1.72 µs | −3% | 0% / 0% |
+| TOML dump, nested | 5.65 µs | 5.80 µs | +3% | 1% / 1% |
+| TOML dump, large | 0.43 ms | 0.44 ms | +2% | 1% / 0% |
+| TOML dump, dotted | 3.00 µs | 2.97 µs | −1% | 0% / 2% |
+| TOML load, flat | 3.06 µs | 3.12 µs | +2% | 6% / 3% |
+| TOML load, nested | 10.53 µs | 10.33 µs | −2% | 1% / 2% |
+| TOML load, large | 1.14 ms | 1.11 ms | −3% | 6% / 6% |
+| TOML load, dotted | 4.33 µs | 4.31 µs | ±0% | 5% / 0% |
 
 ## Notes
 
-- **3.1.0 to 3.1.1**: every dump and load is within 6% of 3.1.0, inside the noise, although 3.1.1
-  checks `@OneOf` and `@Matches`, collects errors for `REPORT_ALL_ERRORS` and reads `Set`s. Loads
-  of the flat and dotted configs allocate 0.6 to 0.9 KB less than in 3.1.0.
-- **YAML** is the slowest format both ways, and its time is SnakeYAML's: loading is mostly its
-  parser (87 to 96% of a load), and dumping builds a SnakeYAML node tree and lets SnakeYAML emit
-  it, which handles quoting, escaping and indentation correctly.
+- **3.1.1 to 3.1.2-SNAPSHOT**: YAML dumps take 40 to 58% less time and allocate 30 to 45% less
+  (the large config: 4.8 against 8.8 MB). Every other dump and load is within 5% of 3.1.1, inside
+  the noise.
+- **YAML** is the slowest format both ways, and its time is mostly SnakeYAML's: loading is mostly
+  its parser (91 to 97% of a load). Dumping builds a SnakeYAML node tree and, for the default
+  `Yaml` instance, gives its events straight to SnakeYAML's emitter, which handles quoting,
+  escaping and indentation correctly. SnakeYAML's serializer, which 3.1.1 went through, walked the
+  tree a second time looking for nodes to anchor and resolved every scalar's tag with regular
+  expressions; the emitter is now about three quarters of a dump. A `Yaml` passed through
+  `YAML_INSTANCE` still goes through the serializer, as its options and resolver may differ.
 - **Reflection** is read once per class: the fields of a config class and of the data types in it,
   their keys, annotations and comments are cached, so a dump or load only reads and sets values.
   Loading reads the maps a parser returns without wrapping and copying them once per level of
   nesting.
 - **TOML** is written by `TomlValueWriter`, by hand, and builds the whole file before writing it:
   it dumps the nested and large configs fastest of all formats.
-- **JSON** loading takes 1.8 to 2.0 times the parser's time: Gson is fast, so the reflection and
+- **JSON** loading takes 1.7 to 1.9 times the parser's time: Gson is fast, so the reflection and
   value conversion of AnnotationConfig make up about half of a load.
-- **JSON5** is written by `Json5ValueWriter` and dumps as fast as JSON, the large config 24% faster
-  (0.64 against 0.84 ms) with 7% less output, as identifier keys are written without quotes. It is
-  read by Gson in lenient mode, whose parser is 7 to 18% slower than for JSON; loads are within 9%
+- **JSON5** is written by `Json5ValueWriter` and dumps as fast as JSON, the large config 25% faster
+  (0.62 against 0.83 ms) with 7% less output, as identifier keys are written without quotes. It is
+  read by Gson in lenient mode, whose parser is 6 to 16% slower than for JSON; loads are within 8%
   of JSON's.
 - **Dotted keys**: the dotted config's dump and load take 1.4 to 1.7 times as long as the flat
-  config's, which has as many options, in JSON, JSON5 and TOML (TOML: 3.00 against 1.79 µs dump,
-  4.39 against 3.16 µs load), and allocate 52-114% more. Dumping pays for `DottedResolver#boxTo`
+  config's, which has as many options, in JSON, JSON5 and TOML (TOML: 2.97 against 1.72 µs dump,
+  4.31 against 3.12 µs load), and allocate 52-114% more. Dumping pays for `DottedResolver#boxTo`
   and the merging of boxed keys in core, loading for `DottedResolver#unbox` and for the parser
-  building nested maps instead of one flat one (TOML's parser: 2.94 against 2.33 µs). In YAML both
-  take 1.3 to 1.4 times as long, mostly in SnakeYAML (its parser alone: 18.94 against 14.17 µs).
+  building nested maps instead of one flat one (TOML's parser: 2.93 against 2.33 µs). In YAML both
+  take 1.3 to 1.4 times as long, mostly in SnakeYAML (its parser alone: 19.44 against 14.16 µs).
 - **Big numbers in maps and lists** are kept exact instead of being turned into `double` and `int`.
   Gson and Jackson's TOML parser read decimals as `BigDecimal`; for `double` / `float` fields it is
   converted with `doubleValue()` / `floatValue()` rather than through its text.

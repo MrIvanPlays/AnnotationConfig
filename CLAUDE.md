@@ -149,7 +149,11 @@ Java 25, Maven multi-module build.
   Nested lists, arrays and maps fail to write.
 - Writing: `.properties` by `PropertiesDumper`, YAML by `YamlHandler` (a SnakeYAML node tree; for
   the default `Yaml` instance numbers and booleans are built by hand exactly as SnakeYAML's
-  representer would, guarded by `TestYamlScalars`), JSON by Gson, TOML by `TomlValueWriter`
+  representer would, and `NodeEmitter` gives the tree's events straight to SnakeYAML's `Emitter`
+  as its `Serializer` would, without its anchor pass, resolving tags only where the output can
+  differ, and giving strings without the tag the emitter would only measure; both guarded by
+  `TestYamlScalars`, which compares with a configured instance that goes through the representer
+  and `Yaml#serialize`), JSON by Gson, TOML by `TomlValueWriter`
   (written by hand to the TOML 1.0 spec; Jackson only reads TOML). Jackson's TOML writer (checked
   with 2.23.0) can't write comments or `java.time` values, writes `null` as `''` and integers
   beyond 64 bits as bare integers, and was slower than `TomlValueWriter`.
