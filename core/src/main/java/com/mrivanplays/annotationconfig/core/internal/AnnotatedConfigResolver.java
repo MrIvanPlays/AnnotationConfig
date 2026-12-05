@@ -41,6 +41,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -128,7 +129,7 @@ final class AnnotatedConfigResolver {
         Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
       }
     } catch (IOException e) {
-      throw new RuntimeException("Failed to dump configuration to " + path, e);
+      throw new UncheckedIOException("Failed to dump configuration to " + path, e);
     } finally {
       // best effort clean-up of a temporary file, or of a new file that couldn't be written
       for (Path leftOver : new Path[] {tmp, created}) {
@@ -157,7 +158,7 @@ final class AnnotatedConfigResolver {
         throw new IOException("Failed to write configuration");
       }
     } catch (IOException e) {
-      throw new RuntimeException("Failed to dump configuration to writer", e);
+      throw new UncheckedIOException("Failed to dump configuration to writer", e);
     }
   }
 

@@ -587,7 +587,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     // synthetic
     ClassInfo.RecordInfo record = ClassInfo.of(neededInstanceAllocation).record();
     if (!record.accessible()) {
-      throw new RuntimeException(
+      throw new IllegalStateException(
           "ctor of record is not accessible '" + neededInstanceAllocation.getName() + "'");
     }
     NullReadHandleOption nullReadHandle =
@@ -650,11 +650,11 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       // try to not set with fields and directly use a ctor
       Constructor<?> ctor = record.constructor();
       // sort values by the order they occur
-      String[] parameterNames = record.parameterNames();
-      Object[] ctorValues = new Object[parameterNames.length];
+      List<String> parameterNames = record.parameterNames();
+      Object[] ctorValues = new Object[parameterNames.size()];
       Class<?>[] parameterTypes = ctor.getParameterTypes();
-      for (int i = 0; i < parameterNames.length; i++) {
-        Object value = deserialized.get(parameterNames[i]);
+      for (int i = 0; i < ctorValues.length; i++) {
+        Object value = deserialized.get(parameterNames.get(i));
         if (value == null && parameterTypes[i].isPrimitive()) {
           // the zero value of the primitive type (0, false, '\0')
           value = Array.get(Array.newInstance(parameterTypes[i], 1), 0);
@@ -664,13 +664,13 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
       return ctor.newInstance(ctorValues);
     } catch (InvocationTargetException e) {
-      throw new RuntimeException(
+      throw new IllegalArgumentException(
           "ctor of '" + neededInstanceAllocation.getName() + "' threw an exception", e);
     } catch (InstantiationException e) {
-      throw new RuntimeException(
+      throw new IllegalStateException(
           "could not instantiate '" + neededInstanceAllocation.getName() + "'", e);
     } catch (IllegalAccessException e) {
-      throw new RuntimeException(
+      throw new IllegalStateException(
           "ctor became inaccessible '" + neededInstanceAllocation.getName() + "'", e);
     }
   }

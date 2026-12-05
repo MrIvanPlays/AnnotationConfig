@@ -31,6 +31,7 @@ import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrate
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -232,7 +233,7 @@ final class ConfigMigrator {
         }
       }
     } catch (IOException e) {
-      throw new RuntimeException("Could not back up " + path + " before migrating it", e);
+      throw new UncheckedIOException("Could not back up " + path + " before migrating it", e);
     }
   }
 

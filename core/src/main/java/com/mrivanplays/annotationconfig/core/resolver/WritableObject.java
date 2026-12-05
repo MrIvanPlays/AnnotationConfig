@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -63,7 +64,7 @@ public interface WritableObject {
         // creates the file, or replaces what it holds
         return new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8));
       } catch (IOException e) {
-        throw new RuntimeException("Could not open " + path + " for writing", e);
+        throw new UncheckedIOException("Could not open " + path + " for writing", e);
       }
     };
   }

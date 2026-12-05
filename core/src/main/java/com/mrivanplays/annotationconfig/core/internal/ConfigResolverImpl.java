@@ -35,6 +35,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -265,7 +266,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     try (reader) {
       values = this.valueReader.read(reader, passed);
     } catch (IOException e) {
-      throw new RuntimeException("Could not read the configuration", e);
+      throw new UncheckedIOException("Could not read the configuration", e);
     }
     // migrated, but not written back: there is no file to write to
     setFields(
@@ -360,7 +361,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
             paths.filter(Files::isRegularFile).filter(this::hasConfigExtension).sorted().toList();
       }
     } catch (IOException e) {
-      throw new RuntimeException("Could not read the configurations in " + dir, e);
+      throw new UncheckedIOException("Could not read the configurations in " + dir, e);
     }
     if (configFiles.isEmpty()) {
       // the settings are combined already: they aren't passed through passSettings again
@@ -407,7 +408,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
       values = this.valueReader.read(reader, settings);
     } catch (IOException e) {
-      throw new RuntimeException("Could not read the configuration " + path, e);
+      throw new UncheckedIOException("Could not read the configuration " + path, e);
     }
     String source = "the configuration " + path;
     ConfigMigrator.Result migration =

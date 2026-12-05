@@ -114,17 +114,18 @@ public final class ClassInfo {
     try {
       Constructor<?> constructor = type.getDeclaredConstructor();
       if (!constructor.trySetAccessible()) {
-        throw new RuntimeException("Could not set constructor accessible: " + type.getName());
+        throw new IllegalStateException("Could not set constructor accessible: " + type.getName());
       }
       return constructor.newInstance();
     } catch (InstantiationException e) {
-      throw new RuntimeException("Cannot instantiate " + type.getName(), e);
+      throw new IllegalStateException("Cannot instantiate " + type.getName(), e);
     } catch (InvocationTargetException e) {
-      throw new RuntimeException("Cannot invoke constructor of " + type.getName(), e);
+      throw new IllegalStateException("Cannot invoke constructor of " + type.getName(), e);
     } catch (IllegalAccessException e) {
-      throw new RuntimeException("Constructor of " + type.getName() + " became inaccessible", e);
+      throw new IllegalStateException(
+          "Constructor of " + type.getName() + " became inaccessible", e);
     } catch (NoSuchMethodException e) {
-      throw new RuntimeException(
+      throw new IllegalStateException(
           "Type " + type.getName() + " does not have an empty constructor", e);
     }
   }
@@ -243,7 +244,7 @@ public final class ClassInfo {
     private final List<FieldInfo> components;
     private final Constructor<?> constructor;
     private final boolean accessible;
-    private final String[] parameterNames;
+    private final List<String> parameterNames;
 
     private RecordInfo(ClassInfo info) {
       Class<?> type = info.type;
@@ -253,17 +254,19 @@ public final class ClassInfo {
       // arg1, ... otherwise.
       RecordComponent[] recordComponents = type.getRecordComponents();
       Class<?>[] types = new Class<?>[recordComponents.length];
-      this.parameterNames = new String[recordComponents.length];
+      String[] parameterNames = new String[recordComponents.length];
       for (int i = 0; i < recordComponents.length; i++) {
         types[i] = recordComponents[i].getType();
         // the name of the component, which is the name of its field
-        this.parameterNames[i] = recordComponents[i].getName();
+        parameterNames[i] = recordComponents[i].getName();
       }
+      this.parameterNames = List.of(parameterNames);
       Constructor<?> constructor;
       try {
         constructor = type.getDeclaredConstructor(types);
       } catch (NoSuchMethodException e) {
-        throw new RuntimeException("could not find record ctor of '" + type.getName() + "'", e);
+        throw new IllegalStateException(
+            "could not find record ctor of '" + type.getName() + "'", e);
       }
       this.constructor = constructor;
       this.accessible = constructor.trySetAccessible();
@@ -283,9 +286,8 @@ public final class ClassInfo {
       return this.accessible;
     }
 
-    /// The names of the record's components, in the order the constructor takes them. Shared: don't
-    /// modify the array.
-    public String[] parameterNames() {
+    /// The names of the record's components, in the order the constructor takes them; unmodifiable.
+    public List<String> parameterNames() {
       return this.parameterNames;
     }
   }

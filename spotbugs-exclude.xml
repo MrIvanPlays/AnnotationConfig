@@ -1,20 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Findings left out of the SpotBugs check: what the code does on purpose, and deprecated API,
-     which is kept as it is until it is removed. -->
+     which is kept as it is until it is removed. Each match names the class, and the method where
+     it can, so that new code is still checked. -->
 <FindBugsFilter
   xmlns="https://github.com/spotbugs/filter/3.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
 
-  <!-- Unchecked exceptions are how the library reports invalid configs and arguments -->
+  <!-- They rethrow what a validator or a value's reader threw, whatever its type -->
   <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.FieldValidation"/>
+    <Method name="validate"/>
+    <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
+    <Method name="report"/>
     <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
   </Match>
 
-  <!-- Objects are shared, not copied: internal classes hand their state to each other, builders
-       and exceptions keep what they are given, and DataObject wraps a map lazily on purpose -->
+  <!-- Objects are shared, not copied. The error a validation response was made with is the one it
+       throws -->
   <Match>
-    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    <Class
+      name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
+    <Method name="throwError"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <!-- Internal classes hand their state to each other: reflection objects and the resolver's
+       writer -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.ClassInfo$RecordInfo"/>
+    <Or>
+      <Method name="components"/>
+      <Method name="constructor"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
+    <Method name="valueWriter"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.FieldInfo"/>
+    <Or>
+      <Method name="ensureAccessible"/>
+      <Method name="field"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <!-- Builders and exceptions keep what they are given -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
+    <Method name="cause"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
+    <Method name="withValueWriter"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <!-- The schema's own map, which can't be modified -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigSchema"/>
+    <Method name="asMap"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <!-- DataObject wraps a map lazily on purpose, and its builder hands over the one it built -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObject"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObjectBuilder"/>
+    <Method name="build"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
   </Match>
 
   <!-- A String of its own, recognized by identity (see its documentation) -->
@@ -72,7 +139,8 @@
 
   <!-- SnakeYAML calls a float constructor with scalar nodes only -->
   <Match>
-    <Class name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
+    <Class
+      name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
     <Bug pattern="BC_UNCONFIRMED_CAST"/>
   </Match>
 

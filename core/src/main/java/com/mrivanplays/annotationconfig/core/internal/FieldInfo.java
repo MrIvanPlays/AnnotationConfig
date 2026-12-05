@@ -68,7 +68,7 @@ public final class FieldInfo {
   @Nullable private final Matches matches;
   // @Matches on an element type: List<@Matches(...) String>, or @Matches(...) String[]
   private final boolean elementMatches;
-  private final Annotation[] annotations;
+  private final List<Annotation> annotations;
   private final AnnotationAccessor accessor;
   // without placeholders: the placeholders that are registered can change between dumps
   private final List<String> comments;
@@ -102,7 +102,7 @@ public final class FieldInfo {
     this.matches = field.getDeclaredAnnotation(Matches.class);
     this.elementMatches = MatchesValidator.hasElementMatches(field.getAnnotatedType());
     this.multiline = field.getDeclaredAnnotation(Multiline.class);
-    this.annotations = field.getDeclaredAnnotations();
+    this.annotations = List.of(field.getDeclaredAnnotations());
     this.accessor = AnnotationAccessor.createFromField(field);
     this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
     // an inaccessible field fails with the reason in ensureAccessible(), when it is used
@@ -203,8 +203,8 @@ public final class FieldInfo {
     return this.multiline;
   }
 
-  /// The field's annotations. Shared: don't modify the array.
-  public Annotation[] annotations() {
+  /// The field's annotations, unmodifiable.
+  public List<Annotation> annotations() {
     return this.annotations;
   }
 

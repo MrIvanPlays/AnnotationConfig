@@ -4,6 +4,18 @@ This file summarises the notable changes of each version.
 
 ## Version 3.1.2
 
+### Changes
+
+- Failures that were thrown as a plain `RuntimeException` now have a more specific type, still a
+  `RuntimeException`, so code that catches `RuntimeException` keeps working:
+  - reading or writing a file, a reader or a writer fails with an `UncheckedIOException` (in
+    `load`, `dump`, `resolveMultiple`, backing up a migrated file, and the writer
+    `WritableObject` opens for a path);
+  - a class that can't be created (no empty constructor, a constructor that throws or can't be
+    made accessible, a record without its canonical constructor) fails with an
+    `IllegalStateException`;
+  - a record whose constructor rejects the values read fails with an `IllegalArgumentException`.
+
 ### Fixes
 
 - `AnnotationAccessor.EMPTY` could be `null` for the rest of the JVM's life if the library
