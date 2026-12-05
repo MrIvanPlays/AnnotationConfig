@@ -33,6 +33,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.StringReader;
+import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -184,6 +186,18 @@ public final class ConfigResolverImpl implements ConfigResolver {
   }
 
   @Override
+  public String dumpToString(Object annotatedConfig) {
+    return this.dumpToString(annotatedConfig, this.settings);
+  }
+
+  @Override
+  public String dumpToString(Object annotatedConfig, Settings settings) {
+    StringWriter writer = new StringWriter();
+    this.dump(annotatedConfig, writer, settings);
+    return writer.toString();
+  }
+
+  @Override
   public void load(Object annotatedConfig, File file) {
     this.load(annotatedConfig, file, this.settings);
   }
@@ -261,6 +275,17 @@ public final class ConfigResolverImpl implements ConfigResolver {
         AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
         passed,
         "the configuration");
+  }
+
+  @Override
+  public void loadFromString(Object annotatedConfig, String text) {
+    this.loadFromString(annotatedConfig, text, this.settings);
+  }
+
+  @Override
+  public void loadFromString(Object annotatedConfig, String text, Settings settings) {
+    Objects.requireNonNull(text, "text");
+    this.load(annotatedConfig, new StringReader(text), settings);
   }
 
   @Override

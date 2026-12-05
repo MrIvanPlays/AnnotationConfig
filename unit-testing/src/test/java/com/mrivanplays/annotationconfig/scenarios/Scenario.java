@@ -25,8 +25,6 @@ package com.mrivanplays.annotationconfig.scenarios;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,16 +85,12 @@ public abstract class Scenario {
 
   /// Dumps `config` with the resolver's settings.
   protected String dump(Object config) {
-    StringWriter writer = new StringWriter();
-    this.resolver.dump(config, writer);
-    return writer.toString();
+    return this.resolver.dumpToString(config);
   }
 
   /// Dumps `config` with `settings`.
   protected String dump(Object config, Settings settings) {
-    StringWriter writer = new StringWriter();
-    this.resolver.dump(config, writer, settings);
-    return writer.toString();
+    return this.resolver.dumpToString(config, settings);
   }
 
   /// The text of scenario `name` of this topic in this format.
@@ -111,19 +105,19 @@ public abstract class Scenario {
 
   /// Loads the input `name` into `config` with `settings`.
   protected <T> T load(T config, String name, Settings settings) {
-    this.resolver.load(config, new StringReader(this.text(name)), settings);
+    this.resolver.loadFromString(config, this.text(name), settings);
     return config;
   }
 
   /// Loads `text` into `config`.
   protected <T> T loadText(T config, String text) {
-    this.resolver.load(config, new StringReader(text));
+    this.resolver.loadFromString(config, text);
     return config;
   }
 
   /// Loads `text` into `config` with `settings`.
   protected <T> T loadText(T config, String text, Settings settings) {
-    this.resolver.load(config, new StringReader(text), settings);
+    this.resolver.loadFromString(config, text, settings);
     return config;
   }
 

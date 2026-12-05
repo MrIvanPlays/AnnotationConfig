@@ -222,6 +222,33 @@ public interface ConfigResolver {
   /// @since 3.1.0
   void dump(Object annotatedConfig, Writer writer, Settings settings);
 
+  /// Dumps the specified `annotatedConfig` to a [String], using the default [Settings] from the
+  /// builder of this config resolver, or [ACDefaultSettings#getDefault()]. The text is what
+  /// [#dump(Object,File)] would write to a file, comments and the final line break included.
+  ///
+  /// ```java
+  /// String yaml = YamlConfig.getConfigResolver().dumpToString(config);
+  /// ```
+  ///
+  /// @param annotatedConfig the annotated config to dump
+  /// @return the config as text in this resolver's format
+  /// @since 3.1.1
+  String dumpToString(Object annotatedConfig);
+
+  /// Dumps the specified `annotatedConfig` to a [String], using the specified
+  /// [`settings`][Settings]. The text is what [#dump(Object,File,Settings)] would write to a file,
+  /// comments and the final line break included.
+  ///
+  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+  /// they are missing.
+  ///
+  /// @param annotatedConfig the annotated config to dump
+  /// @param settings the settings to use
+  /// @return the config as text in this resolver's format
+  /// @throws IllegalArgumentException if the provided settings are immutable
+  /// @since 3.1.1
+  String dumpToString(Object annotatedConfig, Settings settings);
+
   /// Loads the specified `annotatedConfig` from the specified [File] `file` using the default
   /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
   ///
@@ -346,6 +373,42 @@ public interface ConfigResolver {
   /// @param settings the load settings
   /// @throws IllegalArgumentException if the provided settings are immutable
   void load(Object annotatedConfig, Reader reader, Settings settings);
+
+  /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
+  /// format, using the default [Settings] from the builder of this config resolver, or
+  /// [ACDefaultSettings#getDefault()].
+  ///
+  /// ```java
+  /// YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
+  /// ```
+  ///
+  /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
+  /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
+  /// config back to. If you have a [File] or [Path], consider using [#load(Object,File)] or
+  /// [#load(Object,Path)].
+  ///
+  /// @param annotatedConfig the annotated config to load to
+  /// @param text the text to load
+  /// @since 3.1.1
+  void loadFromString(Object annotatedConfig, String text);
+
+  /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
+  /// format, using the [Settings] `settings` specified.
+  ///
+  /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
+  /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
+  /// config back to. If you have a [File] or [Path], consider using [#load(Object,File,Settings)]
+  /// or [#load(Object,Path,Settings)].
+  ///
+  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+  /// they are missing.
+  ///
+  /// @param annotatedConfig the annotated config to load to
+  /// @param text the text to load
+  /// @param settings the load settings
+  /// @throws IllegalArgumentException if the provided settings are immutable
+  /// @since 3.1.1
+  void loadFromString(Object annotatedConfig, String text, Settings settings);
 
   /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
   /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from

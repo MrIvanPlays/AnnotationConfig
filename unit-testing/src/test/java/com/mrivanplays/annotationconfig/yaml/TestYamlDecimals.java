@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
-import java.io.StringReader;
 import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
@@ -37,17 +36,16 @@ class TestYamlDecimals {
   void onlyDecimalsADoubleCantHoldAreBigDecimals() {
     Subject subject = new Subject();
     YamlConfig.getConfigResolver()
-        .load(
+        .loadFromString(
             subject,
-            new StringReader(
-                """
-                values:
-                  plain: 2.5
-                  exact: 0.12345678901234567890
-                  underscored: 1_000.5
-                  exponent: 6.8523015e+5
-                  sexagesimal: 190:20:30.15
-                """));
+            """
+            values:
+              plain: 2.5
+              exact: 0.12345678901234567890
+              underscored: 1_000.5
+              exponent: 6.8523015e+5
+              sexagesimal: 190:20:30.15
+            """);
     // read as before
     Assertions.assertEquals(2.5, subject.values.get("plain"));
     Assertions.assertEquals(1000.5, subject.values.get("underscored"));

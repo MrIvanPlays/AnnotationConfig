@@ -27,7 +27,6 @@ import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import java.io.IOException;
 import java.io.StringReader;
-import java.io.StringWriter;
 import java.util.Properties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -36,9 +35,7 @@ import org.junit.jupiter.api.Test;
 class TestPropertiesEscaping {
 
   private static String dump() {
-    StringWriter writer = new StringWriter();
-    PropertyConfig.getConfigResolver().dump(new Subject(), writer);
-    return writer.toString();
+    return PropertyConfig.getConfigResolver().dumpToString(new Subject());
   }
 
   @Test

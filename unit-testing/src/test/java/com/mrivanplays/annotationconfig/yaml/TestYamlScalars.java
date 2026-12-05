@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -38,9 +37,7 @@ import org.yaml.snakeyaml.Yaml;
 class TestYamlScalars {
 
   private static String dump(Settings settings) {
-    StringWriter writer = new StringWriter();
-    YamlConfig.getConfigResolver().dump(new Scalars(), writer, settings);
-    return writer.toString();
+    return YamlConfig.getConfigResolver().dumpToString(new Scalars(), settings);
   }
 
   /// A configured instance with the default options, which goes through the representer.

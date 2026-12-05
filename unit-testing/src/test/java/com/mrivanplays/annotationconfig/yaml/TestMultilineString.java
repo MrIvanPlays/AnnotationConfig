@@ -24,8 +24,6 @@ package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
-import java.io.StringReader;
-import java.io.StringWriter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -36,8 +34,7 @@ class TestMultilineString {
   @Test
   void testDump() {
     Subject config = new Subject();
-    StringWriter writer = new StringWriter();
-    YamlConfig.getConfigResolver().dump(config, writer);
+    String written = YamlConfig.getConfigResolver().dumpToString(config);
 
     String expectedMultiline =
         """
@@ -47,7 +44,7 @@ class TestMultilineString {
 
     String expected = "control-field: -1\n" + "\n" + "multiline: |\n" + expectedMultiline;
 
-    Assertions.assertEquals(expected, writer.toString());
+    Assertions.assertEquals(expected, written);
   }
 
   @Test
@@ -63,7 +60,7 @@ class TestMultilineString {
 
         control-field: -2
         """;
-    YamlConfig.getConfigResolver().load(config, new StringReader(yaml));
+    YamlConfig.getConfigResolver().loadFromString(config, yaml);
 
     String expected = " Hello! \n" + " My name is Ivan! \n" + " I like to code! \n ";
 

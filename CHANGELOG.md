@@ -87,6 +87,11 @@ try {
 - A problem's key is the option's path: `server.port` for an option of the section `server`. The
   options of a section, also of a `@Polymorphic` one, are reported one by one. A list, map,
   record or custom data type is one option: its first failing element is the problem.
+- A problem's `value()` is the value the file holds for the option, as the format read it (a
+  `BigDecimal` from JSON, a `Map` for a record or an unknown `@Polymorphic` type, ...), to show it
+  in your own messages. It is `null` when the file has no value for it.
+- `ConfigLoadException` is serialized without its problems, as their values can be of any type:
+  a deserialized one has no `problems()`, but its message and suppressed exceptions list them.
 - The options that can be read get their values; the ones that fail keep theirs.
 - `ConfigLoadException` is an `IllegalArgumentException`, as the first failure is without the
   setting, and each problem's exception is also a suppressed exception of it.
@@ -291,6 +296,21 @@ public final class PointSerializer implements ContextFreeFieldTypeSerializer<Poi
 - `commentPrefix()`: the prefix of its comments, such as `"# "` for YAML, or `null` for a format
   without comments, such as JSON.
 - `fileExtensions()`: the file extensions it reads, as a list that can't be modified.
+
+#### Dumping to and loading from a `String`
+
+`ConfigResolver#dumpToString(config)` returns the text a dump would write to a file, and
+`ConfigResolver#loadFromString(config, text)` loads a config from such a text, each also with
+`Settings`. Before, this took a `StringWriter` or `StringReader` around `dump` and `load`.
+
+```java
+String yaml = YamlConfig.getConfigResolver().dumpToString(config);
+YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
+```
+
+- The text is exactly what a file gets, comments and the final line break included.
+- Loading from a `String` works as loading from a `Reader`: a `@ConfigVersion` config is migrated
+  in memory, and nothing is written back.
 
 #### Migrating without backup files
 

@@ -24,8 +24,6 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -43,18 +41,17 @@ class TestProperties {
   void aValueWithACommaIsReadIntoAList() {
     // the array read from it used to become one element, "[Ljava.lang.Object;@..."
     WithList read = new WithList();
-    resolver.load(read, new StringReader("allowed-users=a, b\n"));
+    resolver.loadFromString(read, "allowed-users=a, b\n");
     Assertions.assertEquals(List.of("a", "b"), read.users);
   }
 
   @Test
   void aCommaInAnElementSplitsIt() {
     // .properties has no quoting: an element with a comma is read as two
-    StringWriter written = new StringWriter();
-    resolver.dump(new WithList(List.of("a,b")), written);
-    Assertions.assertEquals("allowed-users=a,b\n", written.toString());
+    String written = resolver.dumpToString(new WithList(List.of("a,b")));
+    Assertions.assertEquals("allowed-users=a,b\n", written);
     WithList read = new WithList();
-    resolver.load(read, new StringReader(written.toString()));
+    resolver.loadFromString(read, written);
     Assertions.assertEquals(List.of("a", "b"), read.users);
   }
 
@@ -62,7 +59,7 @@ class TestProperties {
   void anEmptyValueIsNoElements() {
     // as an empty list, set or array is written; every other format reads '' as one element
     EmptyValues read = new EmptyValues();
-    resolver.load(read, new StringReader("ports=\nunits=\nunitArray=\nnumbers=\n"));
+    resolver.loadFromString(read, "ports=\nunits=\nunitArray=\nnumbers=\n");
     Assertions.assertEquals(List.of(), read.ports);
     Assertions.assertEquals(Set.of(), read.units);
     Assertions.assertArrayEquals(new TimeUnit[0], read.unitArray);
@@ -72,7 +69,7 @@ class TestProperties {
   @Test
   void anEmptyValueIsStillAnEmptyString() {
     EmptyStrings read = new EmptyStrings();
-    resolver.load(read, new StringReader("text=\nany=\n"));
+    resolver.loadFromString(read, "text=\nany=\n");
     Assertions.assertEquals("", read.text);
     Assertions.assertEquals("", read.any);
   }
@@ -81,8 +78,7 @@ class TestProperties {
   void aNestedListFailsToDump() {
     IllegalArgumentException e =
         Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> resolver.dump(new WithNestedList(), new StringWriter()));
+            IllegalArgumentException.class, () -> resolver.dumpToString(new WithNestedList()));
     Assertions.assertEquals(
         "'groups': .properties does not support nested arrays, maps or lists", e.getMessage());
   }

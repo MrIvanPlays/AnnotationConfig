@@ -27,6 +27,7 @@ import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// Thrown by a load with [ACDefaultSettings#REPORT_ALL_ERRORS] on when options could not be read:
 /// it lists every one of them, in the order they were read. Each failure is also a suppressed
@@ -51,7 +52,8 @@ public final class ConfigLoadException extends IllegalArgumentException {
 
   @Serial private static final long serialVersionUID = 1L;
 
-  private final List<Problem> problems;
+  // not serialized: a problem's value can be of any type. Null once deserialized
+  private final transient @Nullable List<Problem> problems;
 
   /// Creates a new exception for `problems`.
   ///
@@ -59,8 +61,9 @@ public final class ConfigLoadException extends IllegalArgumentException {
   /// @param problems the options that could not be read; at least one
   public ConfigLoadException(String source, List<Problem> problems) {
     super(message(Objects.requireNonNull(source, "source"), problems));
-    this.problems = List.copyOf(problems);
-    for (Problem problem : this.problems) {
+    List<Problem> copy = List.copyOf(problems);
+    this.problems = copy;
+    for (Problem problem : copy) {
       this.addSuppressed(problem.cause());
     }
   }
@@ -88,23 +91,29 @@ public final class ConfigLoadException extends IllegalArgumentException {
 
   /// The options that could not be read, in the order they were read.
   ///
-  /// @return the problems; never empty, and can't be modified
+  /// The problems are not serialized, as their values can be of any type: an exception that was
+  /// deserialized has none. Its message and suppressed exceptions still list them.
+  ///
+  /// @return the problems, which can't be modified; never empty, unless this exception was
+  ///   deserialized
   public List<Problem> problems() {
-    return this.problems;
+    return this.problems != null ? this.problems : List.of();
   }
 
   /// An option that could not be read.
   ///
   /// @param key the option's key, with the keys of the sections it is in, joined by dots (
   ///   `server.port`)
+  /// @param value the value read from the file, as it is. Can be null
   /// @param cause why it could not be read: the exception loading would have stopped at without
   ///   [ACDefaultSettings#REPORT_ALL_ERRORS]
   /// @since 3.1.1
-  public record Problem(String key, RuntimeException cause) {
+  public record Problem(String key, @Nullable Object value, RuntimeException cause) {
 
     /// Creates a new problem.
     ///
     /// @param key the option's key
+    /// @param value the value read from the file, as it is. Can be null
     /// @param cause why it could not be read
     public Problem {
       Objects.requireNonNull(key, "key");

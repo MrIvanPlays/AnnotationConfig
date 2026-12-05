@@ -31,7 +31,6 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
@@ -108,8 +107,7 @@ class TestSections extends Scenario {
   void aNullSectionIsNamedInTheError() {
     IllegalArgumentException e =
         Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> this.resolver.dump(new NullSection(), new StringWriter()));
+            IllegalArgumentException.class, () -> this.resolver.dumpToString(new NullSection()));
     Assertions.assertTrue(e.getMessage().contains("'section'"), e.getMessage());
   }
 

@@ -23,8 +23,6 @@
 package com.mrivanplays.annotationconfig.json;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -39,13 +37,11 @@ class TestJsonValues {
   private static final ConfigResolver RESOLVER = JsonConfig.getConfigResolver();
 
   private static String dump(Object config) {
-    StringWriter writer = new StringWriter();
-    RESOLVER.dump(config, writer);
-    return writer.toString();
+    return RESOLVER.dumpToString(config);
   }
 
   private static <T> T load(T config, String json) {
-    RESOLVER.load(config, new StringReader(json));
+    RESOLVER.loadFromString(config, json);
     return config;
   }
 

@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
-import java.io.StringReader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +37,7 @@ class TestYamlDiscriminator {
                 IllegalArgumentException.class,
                 () ->
                     YamlConfig.getConfigResolver()
-                        .load(new Subject(), new StringReader("value: {type: on}")))
+                        .loadFromString(new Subject(), "value: {type: on}"))
             .getMessage();
     Assertions.assertTrue(message.contains("'true'"), message);
     Assertions.assertTrue(message.contains("quote it"), message);

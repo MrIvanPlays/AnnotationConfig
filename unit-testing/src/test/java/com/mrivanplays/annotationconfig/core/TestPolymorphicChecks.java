@@ -26,7 +26,6 @@ import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
-import java.io.StringWriter;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -37,9 +36,7 @@ class TestPolymorphicChecks {
   private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();
 
   private static String dump(Object config) {
-    StringWriter writer = new StringWriter();
-    RESOLVER.dump(config, writer);
-    return writer.toString();
+    return RESOLVER.dumpToString(config);
   }
 
   private static String rejected(Object config) {

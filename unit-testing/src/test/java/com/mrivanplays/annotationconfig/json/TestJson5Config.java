@@ -32,8 +32,6 @@ import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,9 +48,7 @@ class TestJson5Config {
   private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
 
   private static String dump(ConfigResolver resolver, Object config) {
-    StringWriter writer = new StringWriter();
-    resolver.dump(config, writer);
-    return writer.toString();
+    return resolver.dumpToString(config);
   }
 
   @Test
@@ -162,13 +158,13 @@ class TestJson5Config {
     String input = "{value: 1.5}";
 
     Untyped byDefault = new Untyped();
-    JSON5.load(byDefault, new StringReader(input));
+    JSON5.loadFromString(byDefault, input);
     Assertions.assertEquals(new BigDecimal("1.5"), byDefault.value);
 
     // Gson's default number policy reads untyped numbers as Double
     Gson gson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
     Untyped custom = new Untyped();
-    JSON5.load(custom, new StringReader(input), new Settings().put(JsonConfig.GSON_INSTANCE, gson));
+    JSON5.loadFromString(custom, input, new Settings().put(JsonConfig.GSON_INSTANCE, gson));
     Assertions.assertEquals(1.5, custom.value);
   }
 

@@ -25,7 +25,6 @@ package com.mrivanplays.annotationconfig.core;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
-import java.io.StringWriter;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -37,9 +36,7 @@ class TestCommentPlaceholderRegistry {
   private static final CommentPlaceholderRegistry REGISTRY = CommentPlaceholderRegistry.INSTANCE;
 
   private static String dump() {
-    StringWriter writer = new StringWriter();
-    PropertyConfig.getConfigResolver().dump(new Subject(), writer);
-    return writer.toString();
+    return PropertyConfig.getConfigResolver().dumpToString(new Subject());
   }
 
   // the registry is global, so no test may leave a placeholder registered

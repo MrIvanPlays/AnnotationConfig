@@ -26,8 +26,6 @@ import com.fasterxml.jackson.dataformat.toml.TomlMapper;
 import com.fasterxml.jackson.dataformat.toml.TomlReadFeature;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.io.IOException;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,15 +42,13 @@ final class TomlTesting {
 
   /// Dumps `config`, checks that the output is valid TOML and returns it with LF endings.
   static String dump(Object config) {
-    StringWriter writer = new StringWriter();
-    RESOLVER.dump(config, writer);
-    String toml = writer.toString();
+    String toml = RESOLVER.dumpToString(config);
     parse(toml);
     return toml;
   }
 
   static <T> T load(T config, String toml) {
-    RESOLVER.load(config, new StringReader(toml));
+    RESOLVER.loadFromString(config, toml);
     return config;
   }
 

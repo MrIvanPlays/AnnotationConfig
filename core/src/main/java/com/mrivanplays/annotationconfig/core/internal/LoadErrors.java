@@ -50,11 +50,12 @@ final class LoadErrors {
 
   /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is
   /// `null`.
-  static void report(@Nullable LoadErrors errors, String key, RuntimeException error) {
+  static void report(
+      @Nullable LoadErrors errors, String key, @Nullable Object value, RuntimeException error) {
     if (errors == null) {
       throw error;
     }
-    errors.problems.add(new ConfigLoadException.Problem(key, error));
+    errors.problems.add(new ConfigLoadException.Problem(key, value, error));
   }
 
   /// Throws a [ConfigLoadException] listing the collected problems, if there are any.

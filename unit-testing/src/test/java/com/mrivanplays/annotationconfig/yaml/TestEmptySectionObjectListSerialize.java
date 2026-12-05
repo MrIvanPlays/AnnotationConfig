@@ -24,7 +24,6 @@ package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
-import java.io.StringWriter;
 import java.lang.reflect.Type;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -47,9 +46,7 @@ class TestEmptySectionObjectListSerialize {
   }
 
   private static String dump(SubjectConfig config) {
-    StringWriter writer = new StringWriter();
-    YamlConfig.getConfigResolver().dump(config, writer);
-    return writer.toString();
+    return YamlConfig.getConfigResolver().dumpToString(config);
   }
 
   @Test

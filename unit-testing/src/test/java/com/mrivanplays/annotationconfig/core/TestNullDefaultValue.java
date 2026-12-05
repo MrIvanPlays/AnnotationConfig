@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.core;
 
-import java.io.StringWriter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +32,7 @@ class TestNullDefaultValue {
     IllegalArgumentException e =
         Assertions.assertThrowsExactly(
             IllegalArgumentException.class,
-            () -> PropertyConfig.getConfigResolver().dump(new Subj(), new StringWriter()));
+            () -> PropertyConfig.getConfigResolver().dumpToString(new Subj()));
     Assertions.assertEquals("No default value for field 'foo'", e.getMessage());
   }
 

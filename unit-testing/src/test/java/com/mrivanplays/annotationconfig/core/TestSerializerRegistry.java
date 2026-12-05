@@ -25,8 +25,6 @@ package com.mrivanplays.annotationconfig.core;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,14 +46,12 @@ class TestSerializerRegistry {
           (value, _, _) -> new DataObject(value.x + ":" + value.y));
 
   private static String dump() {
-    StringWriter writer = new StringWriter();
-    PropertyConfig.getConfigResolver().dump(new Subject(), writer);
-    return writer.toString();
+    return PropertyConfig.getConfigResolver().dumpToString(new Subject());
   }
 
   private static Point load(String properties) {
     Subject subject = new Subject();
-    PropertyConfig.getConfigResolver().load(subject, new StringReader(properties));
+    PropertyConfig.getConfigResolver().loadFromString(subject, properties);
     return subject.point;
   }
 

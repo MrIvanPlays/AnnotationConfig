@@ -28,7 +28,6 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
-import java.io.StringReader;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,8 +59,7 @@ class TestTomlMigration {
   void aQuotedKeyOf30IsMoved() {
     // TOML's key resolver reads a dotted key as one quoted key first
     MovedSection config = new MovedSection();
-    RESOLVER.load(
-        config, new StringReader("'server.host' = \"example.org\"\n'server.port' = 25565\n"));
+    RESOLVER.loadFromString(config, "'server.host' = \"example.org\"\n'server.port' = 25565\n");
     Assertions.assertEquals("example.org", config.host);
     Assertions.assertEquals(25565, config.port);
   }

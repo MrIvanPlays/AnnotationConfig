@@ -25,8 +25,6 @@ package com.mrivanplays.annotationconfig.json;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -42,13 +40,11 @@ class TestJson5ValueWriter {
   private static final ConfigResolver RESOLVER = JsonConfig.getJson5ConfigResolver();
 
   private static String dump(Object config) {
-    StringWriter writer = new StringWriter();
-    RESOLVER.dump(config, writer);
-    return writer.toString();
+    return RESOLVER.dumpToString(config);
   }
 
   private static <T> T load(T config, String json5) {
-    RESOLVER.load(config, new StringReader(json5));
+    RESOLVER.loadFromString(config, json5);
     return config;
   }
 

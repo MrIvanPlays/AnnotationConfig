@@ -628,7 +628,7 @@ final class AnnotatedConfigResolver {
                       path + keyName + ".");
             } catch (RuntimeException e) {
               // an unknown discriminator; the options of the section report themselves
-              LoadErrors.report(errors, path + keyName, e);
+              LoadErrors.report(errors, path + keyName, value, e);
             }
           }
           continue;
@@ -671,7 +671,7 @@ final class AnnotatedConfigResolver {
                             settings),
                         info.accessor());
           } catch (RuntimeException e) {
-            LoadErrors.report(errors, path + keyName, e);
+            LoadErrors.report(errors, path + keyName, value, e);
             continue;
           }
           if (!skipNull(deserialized, thisMissingOption, nullReadHandler)) {
@@ -700,7 +700,7 @@ final class AnnotatedConfigResolver {
       } catch (IllegalAccessException e) {
         throw new IllegalArgumentException(INACCESSIBLE, e);
       } catch (RuntimeException e) {
-        LoadErrors.report(errors, path + keyName, e);
+        LoadErrors.report(errors, path + keyName, value, e);
         continue;
       }
       if (skipNull(deserialized, thisMissingOption, nullReadHandler)
@@ -714,7 +714,7 @@ final class AnnotatedConfigResolver {
           continue;
         }
       } catch (RuntimeException e) {
-        LoadErrors.report(errors, path + keyName, e);
+        LoadErrors.report(errors, path + keyName, value, e);
         continue;
       }
       setField(field, annotatedConfig, deserialized);

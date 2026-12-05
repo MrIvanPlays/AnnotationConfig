@@ -25,8 +25,6 @@ package com.mrivanplays.annotationconfig.yaml;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.lang.reflect.Type;
 import java.util.ConcurrentModificationException;
 import java.util.List;
@@ -56,8 +54,7 @@ class TestSectionObjectList {
 
   @Test
   void testDump() {
-    StringWriter writer = new StringWriter();
-    resolver.dump(new Subject(), writer);
+    String written = resolver.dumpToString(new Subject());
     String expected =
         "list:\n"
             + "  foo:\n"
@@ -66,7 +63,7 @@ class TestSectionObjectList {
             + "  bar:\n"
             + "    foo: 2\n"
             + "    baz: \"ipsum\"\n";
-    Assertions.assertEquals(expected, writer.toString());
+    Assertions.assertEquals(expected, written);
   }
 
   @Test
@@ -80,7 +77,7 @@ class TestSectionObjectList {
             + "  foo:\n"
             + "    foo: 69\n"
             + "    baz: \"sit\"\n";
-    resolver.load(subject, new StringReader(input));
+    resolver.loadFromString(subject, input);
 
     Map<String, SerializedObject> serialized = subject.list.getAsMap();
     Assertions.assertEquals(3, serialized.get("baz").getFoo());

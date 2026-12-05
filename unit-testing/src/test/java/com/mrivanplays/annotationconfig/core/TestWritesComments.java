@@ -28,7 +28,6 @@ import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +46,7 @@ class TestWritesComments {
             .withValueReader((_, _) -> Collections.emptyMap())
             .withFileExtension(".test")
             .build();
-    resolver.dump(new Config(), new StringWriter());
+    resolver.dumpToString(new Config());
     return writer.comments;
   }
 

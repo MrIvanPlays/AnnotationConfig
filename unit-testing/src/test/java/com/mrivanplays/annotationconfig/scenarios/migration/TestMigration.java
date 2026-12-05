@@ -37,7 +37,6 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
-import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -238,8 +237,7 @@ class TestMigration extends Scenario {
     MissingStep config = new MissingStep();
     IllegalStateException error =
         Assertions.assertThrows(
-            IllegalStateException.class,
-            () -> this.resolver.load(config, new StringReader(text("v1"))));
+            IllegalStateException.class, () -> this.resolver.loadFromString(config, text("v1")));
     Assertions.assertTrue(
         error
             .getMessage()

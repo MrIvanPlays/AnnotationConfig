@@ -27,8 +27,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
-import java.io.StringReader;
-import java.io.StringWriter;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
@@ -61,9 +59,8 @@ class TestSectionListRecord {
 
   @Test
   void testDump() {
-    StringWriter w = new StringWriter();
     Subj s = new Subj();
-    YamlConfig.getConfigResolver().dump(s, w);
+    String written = YamlConfig.getConfigResolver().dumpToString(s);
     String expected =
         "list:\n"
             + "  foo:\n"
@@ -73,7 +70,7 @@ class TestSectionListRecord {
             + "    key: \"lorem\"\n"
             + "    value: \"ipsum\"\n";
 
-    Assertions.assertEquals(expected, w.toString());
+    Assertions.assertEquals(expected, written);
   }
 
   @Test
@@ -86,9 +83,8 @@ class TestSectionListRecord {
             + "  bar:\n"
             + "    key: \"dolor\"\n"
             + "    value: \"sit\"\n";
-    StringReader r = new StringReader(payload);
     Subj s = new Subj();
-    YamlConfig.getConfigResolver().load(s, r);
+    YamlConfig.getConfigResolver().loadFromString(s, payload);
 
     Map<String, TestObj> map = s.list.getAsMap();
 
@@ -109,9 +105,8 @@ class TestSectionListRecord {
             + "    key: \"ddd\"\n"
             + "    value: 6\n";
 
-    StringReader r = new StringReader(payload);
     Subj2 s = new Subj2();
-    YamlConfig.getConfigResolver().load(s, r);
+    YamlConfig.getConfigResolver().loadFromString(s, payload);
 
     Map<String, TestObj2> map = s.list.getAsMap();
 
@@ -123,9 +118,8 @@ class TestSectionListRecord {
 
   @Test
   void testEvenDifferentCtorDump() {
-    StringWriter w = new StringWriter();
     Subj3 s = new Subj3();
-    YamlConfig.getConfigResolver().dump(s, w);
+    String written = YamlConfig.getConfigResolver().dumpToString(s);
 
     String expected =
         "list:\n"
@@ -138,7 +132,7 @@ class TestSectionListRecord {
             + "    num: 34\n"
             + "    persist: false\n";
 
-    Assertions.assertEquals(expected, w.toString());
+    Assertions.assertEquals(expected, written);
   }
 
   @Test
@@ -151,9 +145,8 @@ class TestSectionListRecord {
             + "    persist: false\n"
             + "\n";
 
-    StringReader r = new StringReader(payload);
     Subj3 s = new Subj3();
-    YamlConfig.getConfigResolver().load(s, r);
+    YamlConfig.getConfigResolver().loadFromString(s, payload);
 
     Map<String, TestObj3> map = s.list.getAsMap();
 
@@ -166,9 +159,8 @@ class TestSectionListRecord {
   void testNullReadKey() {
     String payload = "list:\n" + "  foo:\n" + "    num: -5\n" + "    persist: false\n" + "\n";
 
-    StringReader r = new StringReader(payload);
     Subj3 s = new Subj3();
-    YamlConfig.getConfigResolver().load(s, r);
+    YamlConfig.getConfigResolver().loadFromString(s, payload);
 
     Map<String, TestObj3> map = s.list.getAsMap();
 
@@ -181,12 +173,11 @@ class TestSectionListRecord {
   void testNullReadPersistsValue() {
     String payload = "list:\n" + "  pump:\n" + "    num: -5\n" + "    persist: false\n" + "\n";
 
-    StringReader r = new StringReader(payload);
     Subj3 s = new Subj3();
     YamlConfig.getConfigResolver()
-        .load(
+        .loadFromString(
             s,
-            r,
+            payload,
             ACDefaultSettings.getDefault()
                 .copy()
                 .put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE));

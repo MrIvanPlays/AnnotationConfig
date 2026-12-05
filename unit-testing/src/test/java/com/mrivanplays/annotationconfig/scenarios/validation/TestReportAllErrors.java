@@ -32,9 +32,12 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,6 +83,21 @@ class TestReportAllErrors extends Scenario {
     for (String part : List.of("above the maximum", "'hardcore'", "'impossible'")) {
       Assertions.assertTrue(message.contains(part), message);
     }
+  }
+
+  @Test
+  void eachProblemHasTheValueOfTheFile() {
+    ConfigLoadException e =
+        Assertions.assertThrows(
+            ConfigLoadException.class, () -> load(new Server(), "errors-three", reportAll()));
+
+    Map<String, Object> values = new HashMap<>();
+    e.problems().forEach(problem -> values.put(problem.key(), problem.value()));
+    // as the format read it: .properties reads text, the others a number of their own type
+    Object port = this.format == Format.PROPERTIES ? "70000" : new BigDecimal("70000");
+    Assertions.assertEquals(port, numbersAsDecimals(values.get("port")));
+    Assertions.assertEquals("hardcore", values.get("mode"));
+    Assertions.assertEquals("impossible", values.get("level"));
   }
 
   @Test
