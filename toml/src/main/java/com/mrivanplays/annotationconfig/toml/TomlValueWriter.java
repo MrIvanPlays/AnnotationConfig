@@ -87,7 +87,7 @@ public final class TomlValueWriter implements ValueWriter {
   /// @param defaultMapper not used: values are written by this writer, the mapper is only used for
   ///   reading
   /// @deprecated use [#TomlValueWriter()]
-  @Deprecated(since = "3.1.0")
+  @Deprecated(since = "3.1.0", forRemoval = true)
   public TomlValueWriter(TomlMapper defaultMapper) {
     Objects.requireNonNull(defaultMapper, "defaultMapper");
   }

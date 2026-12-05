@@ -35,7 +35,7 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 /// @since 2.1.0
 /// @deprecated replaced by [YamlHandler]
-@Deprecated(since = "3.1.0")
+@Deprecated(since = "3.1.0", forRemoval = true)
 @NullMarked
 public final class YamlValueWriter implements ValueWriter {
 
