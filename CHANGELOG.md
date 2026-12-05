@@ -9,15 +9,16 @@ This file summarises the notable changes of each version.
 #### `@OneOf`
 
 `@OneOf` restricts a `String` option to a fixed set of values. Loading a value that is not one of
-them fails with an `IllegalArgumentException` naming the option and the allowed values:
+them fails with an `IllegalArgumentException` naming the option, the allowed values and the
+value:
 
 ```java
 @OneOf({"survival", "creative", "adventure"})
 private String gamemode = "survival";
 ```
 
-- Values are compared with case; `@OneOf(value = {...}, ignoreCase = true)` ignores it, and the
-  field keeps the value as written in the config.
+- Values are compared case-sensitively; `@OneOf(value = {...}, ignoreCase = true)` ignores case,
+  and the field keeps the value as written in the config.
 - Values are compared as the field receives them: a number or boolean in the file (`mode: 1`, or
   YAML's `mode: yes`) is compared as `"1"` or `"true"`.
 - Like `@Min` and `@Max`, it can be put on element types: `List<@OneOf({...}) String>`, the keys
@@ -51,10 +52,11 @@ java.lang.String color ; deserialized value does not match, expected a colour su
   expression.
 - Values are matched as the field receives them: a number in the file (`version: 12`) is matched
   as `"12"`.
-- Like `@OneOf`, it can be put on element types (`List<@Matches("[a-z_]+") String>`, the keys and
-  values of maps, nested types, the bound of a wildcard, record components) and arrays
-  (`@Matches(...) String[]` restricts the elements). It applies to the fields of a config, its
-  config objects, custom data types and records, in every format.
+- Like `@OneOf`, it can be put on element types: `List<@Matches("[a-z_]+") String>`, the keys and
+  values of maps, nested types, the bound of a wildcard, record components, and arrays
+  (`@Matches(...) String[]` restricts the elements).
+- It applies to the fields of a config, its config objects, custom data types and records, in
+  every format.
 - On a type other than `String`, or with an invalid expression, loading a value for the field
   fails.
 
@@ -149,8 +151,8 @@ resolver.loadOrDump(
 | `.properties` | nothing: no editor checks it against a schema       |
 
 - It isn't set by default, so dumps are unchanged.
-- Loading ignores the reference. In JSON, an option with the key `$schema` fails the dump as a
-  duplicate key, and a reference with a line break is rejected.
+- Loading ignores the reference. In JSON and JSON5, an option with the key `$schema` fails the
+  dump as a duplicate key, and a reference with a line break is rejected.
 - `ValueWriter` has two new default methods for this, `schemaComment(String)` and
   `writesSchemaKey()`, so a custom format can reference a schema too.
 
@@ -183,17 +185,85 @@ private EnumSet<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
 Sets failed before: writing one with `Can't serialize a java.util.LinkedHashSet: it has no
 fields`, reading one with `Can not set java.util.Set field ... to java.util.ArrayList`.
 
-#### `MapUtils#unmodifiableDeepCopy`
+#### Lists and sets in `.properties`
 
-`MapUtils.unmodifiableDeepCopy(map, values)` copies a map and every map and list in it, at any
-depth, into ones that can't be modified, replacing every other value by what `values` returns for
-it (which can throw to reject it). A key that is not a `String` is rejected. `ConfigSchema` uses it.
+`.properties` writes lists, sets and arrays of enums and other types written as text as it writes
+arrays of scalars, as one value with the elements separated by commas, and reads them back:
 
-#### `SectionObjectList#stream`
+```java
+private List<String> names = List.of("a", "b");
+private Set<Integer> ports = new LinkedHashSet<>(List.of(80, 443));
+private TimeUnit[] units = {TimeUnit.SECONDS, TimeUnit.MINUTES};
+private List<String> empty = List.of();
+```
 
-`SectionObjectList` (YAML) has a `stream()` of its keys and values, in the order they were added,
-and its `spliterator()` keeps that order and knows its size, so parallel streams keep it too. As
-with its iterator, the entries can't change the list.
+```properties
+empty=
+units=seconds, minutes
+ports=80, 443
+names=a, b
+```
+
+- Each element is written and read by its type's serializer, so an enum with a registered
+  serializer, `UUID` with `UuidToStringSerializer` and other types written as text work too.
+- An empty value is read into a list, set or array field as no elements, so empty ones are read
+  back. It was a list or array with one element, an empty string or `null` for numbers, and failed
+  for arrays of primitives and lists and arrays of enums. Into any other field it is still an empty
+  string, and the other formats are unchanged: `names: ''` in YAML is still a list with one empty
+  string.
+- A single value of any type is read as a list with that one element. It failed for elements that
+  are not scalars, such as enums (`units=days`), which an array already read.
+- As in arrays, an element with a comma is read as two, and a list of lists or maps fails to write
+  with `'<key>': .properties does not support nested arrays, maps or lists`.
+- A `List<Object>` or `Object[]` is written, but its elements are read back as strings: there is no
+  type to convert them to.
+
+Writing a list or set failed with `'<key>': .properties does not support lists`, as did an array of
+enums. Reading a value with a comma into a `List<String>` gave one element holding the array's
+text (`[Ljava.lang.Object;@...`), and into a list of numbers failed with an unrelated error.
+
+#### Dumping to and loading from a `String`
+
+`ConfigResolver#dumpToString(config)` returns the text a dump would write to a file, and
+`ConfigResolver#loadFromString(config, text)` loads a config from such a text, each also with
+`Settings`. Before, this took a `StringWriter` or `StringReader` around `dump` and `load`.
+
+```java
+String yaml = YamlConfig.getConfigResolver().dumpToString(config);
+YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
+```
+
+- The text is exactly what a file gets, comments and the final line break included.
+- Loading from a `String` works as loading from a `Reader`: a `@ConfigVersion` config is migrated
+  in memory, and nothing is written back.
+
+#### Migrating without backup files
+
+A file that a load migrates to the current `@ConfigVersion` is copied to `<name>.v<version>.bak`
+before it is rewritten. The new `ACDefaultSettings.BACKUP_MIGRATED_FILES` setting turns that copy
+off, for example for a directory of many small data files whose backups would pile up:
+
+```java
+resolver.load(data, path, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_FILES, false));
+```
+
+- It defaults to `true`: files are backed up as before unless the setting is turned off.
+- **Without a backup, the file as it was before the migration is lost.** A migration strategy with
+  a bug, one that drops or changes a value it shouldn't, or rolling back to an older version of
+  the config class can't be undone, and the old values can't be recovered. Turn it off only for
+  files that can be lost or rebuilt.
+- Loads from a reader, a string or a map never write a file, so the setting changes nothing for
+  them.
+
+#### What a `ConfigResolver` was built with
+
+`ConfigResolver` returns what its builder was given:
+
+- `valueReader()` and `valueWriter()`: the `ValueReader` and `ValueWriter` it reads and writes
+  values with.
+- `commentPrefix()`: the prefix of its comments, such as `"# "` for YAML, or `null` for a format
+  without comments, such as JSON.
+- `fileExtensions()`: the file extensions it reads, as a list that can't be modified.
 
 #### `UuidToStringSerializer`
 
@@ -205,10 +275,8 @@ register it before loading or dumping a config with `UUID` fields:
 SerializerRegistry.INSTANCE.registerSerializer(UUID.class, new UuidToStringSerializer());
 ```
 
-- It applies to fields, the elements of arrays and lists, record components and the fields of
-  custom data types. Like any registered serializer, it does not apply to the values of maps, and
-  `.properties` can't write arrays of `UUID`s, as it writes an array of a type with a serializer
-  as a list.
+- It applies to fields, the elements of arrays, lists and sets, record components and the fields
+  of custom data types. Like any registered serializer, it does not apply to the values of maps.
 - Reading ignores case and surrounding spaces. An empty value is no value, and text that is not a
   UUID in its usual 8-4-4-4-12 form fails loading with a message that says what is expected.
 
@@ -228,6 +296,8 @@ SerializerRegistry.INSTANCE.registerSerializer(
   `5m` and 90 seconds `90s`. A fraction of a second is written in ISO-8601 (`PT1.5S`). Nothing is
   rounded away.
 - The unit is `SECONDS`, `MINUTES`, `HOURS` or `DAYS`; the constructor rejects any other.
+- It applies where `UuidToStringSerializer` does: fields, the elements of arrays, lists and sets,
+  record components and the fields of custom data types, not the values of maps.
 - Reading accepts every unit, ignoring case, and ISO-8601 durations (`PT1H30M`). An empty value is
   no value, and anything else fails with a message that says what is expected.
 
@@ -248,8 +318,8 @@ SerializerRegistry.INSTANCE.registerSerializer(
     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains));
 ```
 
-- It applies where `UuidToStringSerializer` does: fields, the elements of arrays and lists, record
-  components and the fields of custom data types, not the values of maps.
+- It applies where `UuidToStringSerializer` does: fields, the elements of arrays, lists and sets,
+  record components and the fields of custom data types, not the values of maps.
 - Reading ignores surrounding spaces. An empty value is no value, and text that is not a URI
   fails loading with the reason, such as `Invalid URI 'http://exa mple.com': Illegal character in
   authority`.
@@ -284,92 +354,25 @@ public final class PointSerializer implements ContextFreeFieldTypeSerializer<Poi
   `ContextFreeFieldTypeSerializer`, `false` by default. AnnotationConfig doesn't use it.
 - `AdvancedEnumSerializer`, `UuidToStringSerializer`, `DurationSerializer`, `UriToStringSerializer`
   and the serializers that `SerializerRegistry#registerSimpleSerializer` registers are
-  context-free.
-  `AdvancedEnumSerializer`'s `deserializeSimple` and `serializeSimple` are the ones it had.
+  context-free. `AdvancedEnumSerializer`'s `deserializeSimple` and `serializeSimple` are the ones
+  it had.
 
-#### What a `ConfigResolver` was built with
+#### `MapUtils#unmodifiableDeepCopy`
 
-`ConfigResolver` returns what its builder was given:
+`MapUtils.unmodifiableDeepCopy(map, values)` copies a map and every map and list in it, at any
+depth, into ones that can't be modified, replacing every other value by what `values` returns for
+it (which can throw to reject it). A key that is not a `String` is rejected. `ConfigSchema` uses it.
 
-- `valueReader()` and `valueWriter()`: the `ValueReader` and `ValueWriter` it reads and writes
-  values with.
-- `commentPrefix()`: the prefix of its comments, such as `"# "` for YAML, or `null` for a format
-  without comments, such as JSON.
-- `fileExtensions()`: the file extensions it reads, as a list that can't be modified.
+#### `SectionObjectList#stream`
 
-#### Dumping to and loading from a `String`
-
-`ConfigResolver#dumpToString(config)` returns the text a dump would write to a file, and
-`ConfigResolver#loadFromString(config, text)` loads a config from such a text, each also with
-`Settings`. Before, this took a `StringWriter` or `StringReader` around `dump` and `load`.
-
-```java
-String yaml = YamlConfig.getConfigResolver().dumpToString(config);
-YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
-```
-
-- The text is exactly what a file gets, comments and the final line break included.
-- Loading from a `String` works as loading from a `Reader`: a `@ConfigVersion` config is migrated
-  in memory, and nothing is written back.
-
-#### Migrating without backup files
-
-A file that a load migrates to the current `@ConfigVersion` is copied to `<name>.v<version>.bak`
-before it is rewritten. The new `ACDefaultSettings.BACKUP_MIGRATED_FILES` setting turns that copy
-off, for example for a directory of many small data files whose backups would pile up:
-
-```java
-resolver.load(data, path, new Settings().put(ACDefaultSettings.BACKUP_MIGRATED_FILES, false));
-```
-
-- It defaults to `true`: files are backed up as before unless the setting is turned off.
-- **Without a backup, the file as it was before the migration is lost.** A migration strategy with
-  a bug, one that drops or changes a value it shouldn't, or rolling back to an older version of
-  the config class can't be undone, and the old values can't be recovered. Turn it off only for
-  files that can be lost or rebuilt.
-- Loads from a reader or a map never write a file, so the setting changes nothing for them.
+`SectionObjectList` (YAML) has a `stream()` of its keys and values, in the order they were added,
+and its `spliterator()` keeps that order and knows its size, so parallel streams keep it too. As
+with its iterator, the entries can't change the list.
 
 #### `LinesHelper#hasLineBreak`
 
 `LinesHelper.hasLineBreak(text)` (in `core.utils`) tells whether `text` has a line break, as
 `\R` finds one: the ones `LinesHelper#split` splits at.
-
-#### Lists and sets in `.properties`
-
-`.properties` writes lists, sets and arrays of enums and other types written as text as it writes
-arrays of scalars, as one value with the elements separated by commas, and reads them back:
-
-```java
-public List<String> names = List.of("a", "b");
-public Set<Integer> ports = new LinkedHashSet<>(List.of(80, 443));
-public TimeUnit[] units = {TimeUnit.SECONDS, TimeUnit.MINUTES};
-public List<String> empty = List.of();
-```
-
-```properties
-empty=
-units=seconds, minutes
-ports=80, 443
-names=a, b
-```
-
-- Each element is written and read by its type's serializer, so an enum with a registered
-  serializer, `UUID` with `UuidToStringSerializer` and other types written as text work too.
-- An empty value is read into a list, set or array field as no elements, so empty ones are read
-  back. It was a list or array with one element, an empty string or `null` for numbers, and failed
-  for arrays of primitives and lists and arrays of enums. Into any other field it is still an empty
-  string, and the other formats are unchanged: `names: ''` in YAML is still a list with one empty
-  string.
-- A single value of any type is read as a list with that one element. It failed for elements that
-  are not scalars, such as enums (`units=days`), which an array already read.
-- As in arrays, an element with a comma is read as two, and a list of lists or maps fails to write
-  with `'<key>': .properties does not support nested arrays, maps or lists`.
-- A `List<Object>` or `Object[]` is written, but its elements are read back as strings: there is no
-  type to convert them to.
-
-Writing a list or set failed with `'<key>': .properties does not support lists`, as did an array of
-enums. Reading a value with a comma into a `List<String>` gave one element holding the array's
-text (`[Ljava.lang.Object;@...`), and into a list of numbers failed with an unrelated error.
 
 ### Fixes
 
