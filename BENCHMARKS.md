@@ -7,15 +7,16 @@ Lower is better.
 
 - AMD Ryzen 7 7730U (8 cores, 16 threads), 15 GB RAM, Windows 11, OpenJDK 25.0.4.1, `-Xms1g -Xmx1g`
 - Libraries: SnakeYAML 2.7, Gson 2.15.0, Jackson TOML 2.23.0, the same in both versions
-- Hand-written harness, not JMH: every benchmark runs in its own JVM, is warmed up for 3 seconds,
-  then measured in 10 rounds of at least 100 ms each. The tables show the median time per
-  operation; allocation is measured per thread.
+- Hand-written harness in [`benchmarks/`](benchmarks/), not JMH: every benchmark runs in its own
+  JVM, is warmed up for 3 seconds, then measured in 10 rounds of at least 100 ms each. The tables
+  show the median time per operation; allocation is measured per thread.
 - **Dump** writes a config object to an in-memory `Writer`, **load** reads one from an in-memory
   `Reader` into a new object. **Parser** is the format's library alone reading the same text into
   a `Map` with one reused instance (`java.util.Properties`, SnakeYAML, Gson, Gson in lenient mode
   for JSON5, Jackson's `TomlMapper`): the part of a load that is not AnnotationConfig.
 - Every benchmark ran twice, in two passes. Benchmarks whose passes differed by more than 10% ran
-  twice more; the tables show the median of all runs.
+  twice more; the tables show the median of all runs. How far the runs were apart is the
+  comparison's spread (see [Compared with 3.1.0](#compared-with-310)).
 - 3.1.0 was built from its tag and measured in the same run as 3.1.1, with the two versions back
   to back in alternating order. Both write the same output for every config.
 - These are warmed-up numbers. An application usually loads its config once at startup, before the
@@ -75,42 +76,61 @@ Lower is better.
 
 ## Compared with 3.1.0
 
-| Benchmark | 3.1.0 | 3.1.1 | Change |
-|---|---|---|---|
-| Properties dump, flat | 1.74 µs | 1.78 µs | +2% |
-| Properties load, flat | 4.05 µs | 4.05 µs | ±0% |
-| YAML dump, flat | 14.24 µs | 14.44 µs | +1% |
-| YAML dump, nested | 51.69 µs | 52.69 µs | +2% |
-| YAML dump, large | 5.22 ms | 5.32 ms | +2% |
-| YAML dump, dotted | 18.37 µs | 18.76 µs | +2% |
-| YAML load, flat | 16.03 µs | 15.80 µs | −1% |
-| YAML load, nested | 61.73 µs | 62.73 µs | +2% |
-| YAML load, large | 7.62 ms | 7.71 ms | +1% |
-| YAML load, dotted | 21.77 µs | 21.70 µs | ±0% |
-| JSON dump, flat | 1.87 µs | 1.91 µs | +2% |
-| JSON dump, nested | 7.48 µs | 7.29 µs | −3% |
-| JSON dump, large | 0.84 ms | 0.84 ms | ±0% |
-| JSON dump, dotted | 3.29 µs | 3.23 µs | −2% |
-| JSON load, flat | 2.20 µs | 2.12 µs | −4% |
-| JSON load, nested | 7.63 µs | 7.52 µs | −1% |
-| JSON load, large | 0.84 ms | 0.83 ms | −1% |
-| JSON load, dotted | 3.07 µs | 3.01 µs | −2% |
-| JSON5 dump, flat | 1.92 µs | 1.96 µs | +2% |
-| JSON5 dump, nested | 7.37 µs | 7.39 µs | ±0% |
-| JSON5 dump, large | 0.61 ms | 0.64 ms | +5% |
-| JSON5 dump, dotted | 3.21 µs | 3.28 µs | +2% |
-| JSON5 load, flat | 2.35 µs | 2.23 µs | −5% |
-| JSON5 load, nested | 8.28 µs | 8.23 µs | −1% |
-| JSON5 load, large | 0.88 ms | 0.83 ms | −6% |
-| JSON5 load, dotted | 3.10 µs | 3.12 µs | +1% |
-| TOML dump, flat | 1.77 µs | 1.79 µs | +1% |
-| TOML dump, nested | 5.82 µs | 5.86 µs | +1% |
-| TOML dump, large | 0.43 ms | 0.43 ms | ±0% |
-| TOML dump, dotted | 3.00 µs | 3.00 µs | ±0% |
-| TOML load, flat | 3.33 µs | 3.16 µs | −5% |
-| TOML load, nested | 10.87 µs | 10.52 µs | −3% |
-| TOML load, large | 1.15 ms | 1.11 ms | −3% |
-| TOML load, dotted | 4.55 µs | 4.39 µs | −4% |
+**Change** is the 3.1.1 time relative to the 3.1.0 time (`3.1.1 / 3.1.0 - 1`), computed from the
+rounded numbers the table shows.
+
+**Spread** is how far the runs of one version were apart: every benchmark ran at least twice per
+version, each run in its own JVM and giving one median time, and the spread is the range of those
+times relative to their median:
+
+```
+spread = (slowest run - fastest run) / median of the runs
+```
+
+For example, TOML's large load ran four times on 3.1.0, as its first two passes were more than 10%
+apart. The runs took 1.12 to 1.24 ms, with a median of 1.15 ms: a spread of
+(1.24 - 1.12) / 1.15 = 10%. The column shows both versions' spreads, 3.1.0 first.
+
+Read a change against the spreads: a change larger than both is a real difference, while one about
+as large as a spread or smaller can turn out otherwise when measured again. With two to four runs
+per benchmark, a spread is a rough guide, not a confidence interval.
+
+| Benchmark | 3.1.0 | 3.1.1 | Change | Spread (3.1.0 / 3.1.1) |
+|---|---|---|---|---|
+| Properties dump, flat | 1.74 µs | 1.78 µs | +2% | 2% / 0% |
+| Properties load, flat | 4.05 µs | 4.05 µs | ±0% | 1% / 2% |
+| YAML dump, flat | 14.24 µs | 14.44 µs | +1% | 1% / 5% |
+| YAML dump, nested | 51.69 µs | 52.69 µs | +2% | 1% / 0% |
+| YAML dump, large | 5.22 ms | 5.32 ms | +2% | 1% / 0% |
+| YAML dump, dotted | 18.37 µs | 18.76 µs | +2% | 2% / 5% |
+| YAML load, flat | 16.03 µs | 15.80 µs | −1% | 1% / 0% |
+| YAML load, nested | 61.73 µs | 62.73 µs | +2% | 3% / 2% |
+| YAML load, large | 7.62 ms | 7.71 ms | +1% | 5% / 0% |
+| YAML load, dotted | 21.77 µs | 21.70 µs | ±0% | 5% / 1% |
+| JSON dump, flat | 1.87 µs | 1.91 µs | +2% | 1% / 2% |
+| JSON dump, nested | 7.48 µs | 7.29 µs | −3% | 1% / 1% |
+| JSON dump, large | 0.84 ms | 0.84 ms | ±0% | 1% / 3% |
+| JSON dump, dotted | 3.29 µs | 3.23 µs | −2% | 3% / 2% |
+| JSON load, flat | 2.20 µs | 2.12 µs | −4% | 6% / 0% |
+| JSON load, nested | 7.63 µs | 7.52 µs | −1% | 5% / 3% |
+| JSON load, large | 0.84 ms | 0.83 ms | −1% | 2% / 9% |
+| JSON load, dotted | 3.07 µs | 3.01 µs | −2% | 4% / 5% |
+| JSON5 dump, flat | 1.92 µs | 1.96 µs | +2% | 4% / 1% |
+| JSON5 dump, nested | 7.37 µs | 7.39 µs | ±0% | 6% / 2% |
+| JSON5 dump, large | 0.61 ms | 0.64 ms | +5% | 0% / 4% |
+| JSON5 dump, dotted | 3.21 µs | 3.28 µs | +2% | 0% / 8% |
+| JSON5 load, flat | 2.35 µs | 2.23 µs | −5% | 0% / 3% |
+| JSON5 load, nested | 8.28 µs | 8.23 µs | −1% | 1% / 4% |
+| JSON5 load, large | 0.88 ms | 0.83 ms | −6% | 8% / 3% |
+| JSON5 load, dotted | 3.10 µs | 3.12 µs | +1% | 10% / 5% |
+| TOML dump, flat | 1.77 µs | 1.79 µs | +1% | 1% / 4% |
+| TOML dump, nested | 5.82 µs | 5.86 µs | +1% | 2% / 3% |
+| TOML dump, large | 0.43 ms | 0.43 ms | ±0% | 3% / 3% |
+| TOML dump, dotted | 3.00 µs | 3.00 µs | ±0% | 4% / 2% |
+| TOML load, flat | 3.33 µs | 3.16 µs | −5% | 3% / 6% |
+| TOML load, nested | 10.87 µs | 10.52 µs | −3% | 5% / 4% |
+| TOML load, large | 1.15 ms | 1.11 ms | −3% | 10% / 5% |
+| TOML load, dotted | 4.55 µs | 4.39 µs | −4% | 2% / 8% |
 
 ## Notes
 

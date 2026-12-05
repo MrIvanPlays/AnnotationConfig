@@ -1,3 +1,11 @@
 target/
 *.iml
 .idea/
+
+# benchmark jars, builds and results (benchmarks/setup.sh, run.sh)
+benchmarks/cur/
+benchmarks/old/
+benchmarks/libs/
+benchmarks/build/
+benchmarks/out-*/
+benchmarks/results.txt

@@ -237,8 +237,10 @@ Java 25, Maven multi-module build.
 
 ## Benchmarks
 
-- `BENCHMARKS.md` holds measured dump and load times. The harness is not in the repository (JMH is
-  not available offline): a standalone class compiled against the module jars, one JVM per
+- `BENCHMARKS.md` holds measured dump and load times, measured with the harness in `benchmarks/`
+  (its `README.md` lists the steps; JMH is not available offline). It is outside the Maven build,
+  and its jars, builds and `results.txt` are gitignored. `Bench` is a standalone class compiled
+  against the module jars of each version, with only API the baseline has too; one JVM per
   benchmark, 3 s warm-up, 10 measured rounds, median per operation, allocation per thread. It
   dumps and loads four configs (flat, nested, large, dotted; `.properties` only flat) per format,
   plus the format's parser alone (one reused instance, as the handlers reuse theirs; a
@@ -251,7 +253,10 @@ Java 25, Maven multi-module build.
   result tables and notes. Don't add a note about the change on top of old numbers.
 - The comparison is with 3.1.0, built from its tag and measured in the same run as the current
   version, the two back to back in alternating order: numbers from another run or another copy of
-  the harness are not comparable (the 3.1.0 harness was lost, and its rebuilt configs differ).
+  the harness are not comparable (the first harness was lost, and its rebuilt configs differ).
+  `benchmarks/tables.sh` prints the result and comparison tables from `results.txt`; the
+  comparison shows each version's spread (the range of its runs), `summary.sh` also the widest
+  range of rounds within a run. `Bench` reads the clock once per ~1 ms batch of operations.
 - A change in percent is relative to the old value (`new / old - 1`, so 3.18 -> 3.56 is +12%),
   computed from the rounded numbers the tables show; from 2x on it is written as "4.4x slower".
 
