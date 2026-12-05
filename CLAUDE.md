@@ -226,9 +226,18 @@ Java 25, Maven multi-module build.
   it ignores `.editorconfig`, whose `ij_` settings apply only with the plugin off). It reflows
   `///` paragraphs and breaks lines at any space, also inside a link, and javadoc then shows a
   broken reference as raw text. So write references without spaces: `[#load(Object,Path)]`, not
-  `[#load(Object, Path)]` (it renders as `load(Object,Path)`). To format from the command line,
-  run `com.google.googlejavaformat.java.Main` from the plugin's `lib` folder (with
-  `--add-exports` for `jdk.compiler/com.sun.tools.javac.{api,code,file,parser,tree,util}`).
+  `[#load(Object, Path)]` (it renders as `load(Object,Path)`).
+- Spotless checks the format and the license header of every Java source during `verify`, and
+  `mvn -o spotless:apply` fixes both. It runs google-java-format 2.0.0, the version of the IntelliJ
+  plugin; keep the two in step. The header is `license-header.txt`, followed by a blank line before
+  `package`. Its years are written out: Spotless allows only one `$YEAR` token, and the header has
+  two copyright lines.
+- SpotBugs (`effort` Max, `threshold` Low) checks the main classes during `verify` and fails on any
+  finding. `spotbugs-exclude.xml` leaves out what the code does on purpose (each with the reason)
+  and deprecated API; add a deprecated method there when deprecating it. `examples` is skipped
+  (`spotbugs.skip`): its configs' fields are only dumped and loaded, so they look unread. CI runs
+  `mvn -B verify` so that both checks run there. The `deployment` profile skips both, like
+  Checkstyle.
 - A release is `mvn deploy -P deployment`. To check it without publishing, add `-DskipUpload=true`:
   it signs and builds the Central bundle (`target/central-publishing/central-bundle.zip`) but
   doesn't upload it. It must be run online; offline the publish goal skips itself and checks

@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -218,7 +219,8 @@ final class ConfigMigrator {
   ///
   /// @return the copy
   static Path backup(Path path, int version) {
-    String name = path.getFileName().toString() + ".v" + version + ".bak";
+    // a loaded file, so not a root, which has no name
+    String name = Objects.requireNonNull(path.getFileName(), "file name") + ".v" + version + ".bak";
     try {
       for (int n = 1; ; n++) {
         Path backup = path.resolveSibling(n == 1 ? name : name + "." + n);

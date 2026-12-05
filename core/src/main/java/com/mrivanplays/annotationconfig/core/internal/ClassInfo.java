@@ -32,9 +32,9 @@ import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -174,7 +174,7 @@ public final class ClassInfo {
 
   private Set<AnnotationHolder> computeHolders(
       boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
-    Set<AnnotationHolder> ret = new TreeSet<>();
+    List<AnnotationHolder> ret = new ArrayList<>();
     if (this.hasDeclaredAnnotations) {
       ret.add(new AnnotationHolder(this.type, 0));
     }
@@ -220,7 +220,9 @@ public final class ClassInfo {
       ret.add(new AnnotationHolder(field, order));
       order++;
     }
-    return Collections.unmodifiableSet(ret);
+    // sorted as a list: a sorted set would keep one of two holders that compare as equal
+    ret.sort(AnnotationHolder.ORDER);
+    return Collections.unmodifiableSet(new LinkedHashSet<>(ret));
   }
 
   /// How to create an instance of this record class. Only for records.

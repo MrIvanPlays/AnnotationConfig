@@ -114,6 +114,48 @@
         </dependencies>
       </plugin>
       <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>4.10.5.0</version>
+        <executions>
+          <execution>
+            <!-- check is bound to verify by default: install runs it, test doesn't -->
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <effort>Max</effort>
+          <threshold>Low</threshold>
+          <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>3.12.0</version>
+        <executions>
+          <execution>
+            <!-- check is bound to verify by default; mvn spotless:apply fixes what it reports -->
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <java>
+            <!-- the version of the google-java-format IntelliJ plugin -->
+            <googleJavaFormat>
+              <version>2.0.0</version>
+            </googleJavaFormat>
+            <licenseHeader>
+              <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>
+            </licenseHeader>
+          </java>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.6.1</version>
@@ -134,9 +176,11 @@
     <profile>
       <id>deployment</id>
       <properties>
-        <!-- Checkstyle runs in every other build, so a release skips it;
-             -Dcheckstyle.skip=false runs it -->
+        <!-- Checkstyle, SpotBugs and Spotless run in every other build, so a release skips them;
+             -Dcheckstyle.skip=false (spotbugs.skip, spotless.check.skip) runs them -->
         <checkstyle.skip>true</checkstyle.skip>
+        <spotbugs.skip>true</spotbugs.skip>
+        <spotless.check.skip>true</spotless.check.skip>
       </properties>
       <build>
         <defaultGoal>clean package</defaultGoal>

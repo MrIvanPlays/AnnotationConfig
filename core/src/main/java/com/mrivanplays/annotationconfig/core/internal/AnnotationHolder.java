@@ -23,16 +23,22 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import java.lang.reflect.Field;
+import java.util.Comparator;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// A commented class or a field of a config, in the order they are written: the classes first, the
 /// class a config extends before the config's class (see `FIND_PARENT_FIELDS`), then the fields by
-/// descending field order.
+/// descending field order ([#ORDER]).
 ///
 /// @hidden
 @NullMarked
-final class AnnotationHolder implements Comparable<AnnotationHolder> {
+final class AnnotationHolder {
+
+  /// The order holders are written in. Only for sorting: holders that compare as equal are still
+  /// different holders, so they must not go into a sorted set, which would keep one of them.
+  static final Comparator<AnnotationHolder> ORDER = AnnotationHolder::compare;
+
   @Nullable private final FieldInfo info;
   private final int fieldOrder;
   @Nullable private final Class<?> clazz;
@@ -87,20 +93,19 @@ final class AnnotationHolder implements Comparable<AnnotationHolder> {
         : "AnnotationHolder{field=" + getField() + ", fieldOrder=" + this.fieldOrder + '}';
   }
 
-  @Override
-  public int compareTo(AnnotationHolder o) {
-    boolean isClass = isClass();
-    if (isClass && o.isClass()) {
+  private static int compare(AnnotationHolder a, AnnotationHolder b) {
+    boolean isClass = a.isClass();
+    if (isClass && b.isClass()) {
       // the class a config extends before the config's class
-      return Integer.compare(this.classOrder, o.classOrder);
+      return Integer.compare(a.classOrder, b.classOrder);
     }
     if (isClass) {
       return -1;
     }
-    if (o.isClass()) {
+    if (b.isClass()) {
       return 1;
     }
     // descending: with SHOULD_REVERSE_FIELDS this gives declaration order, without it the reverse
-    return Integer.compare(o.fieldOrder, this.fieldOrder);
+    return Integer.compare(b.fieldOrder, a.fieldOrder);
   }
 }

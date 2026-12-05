@@ -376,16 +376,21 @@ public final class ConfigResolverImpl implements ConfigResolver {
         holders = AnnotatedConfigResolver.resolveAnnotationHolders(config, passed);
       }
       this.handlePathLoad(config, holders, path, passed);
-      ret.put(path.getFileName().toString(), config);
+      ret.put(fileName(path), config);
     }
     return ret;
+  }
+
+  /// The name of an entry of a directory, which always has one; only a root has none.
+  private static String fileName(Path entry) {
+    return Objects.requireNonNull(entry.getFileName(), "file name").toString();
   }
 
   /// Whether the name of `path` ends with one of the file extensions, ignoring case, so that
   /// `CONFIG.YML` is found too. An extension given without its dot (`"yml"`) gets one, so it
   /// doesn't match the end of any name (`"html"`).
   private boolean hasConfigExtension(Path path) {
-    String fileName = path.getFileName().toString().toLowerCase(Locale.ROOT);
+    String fileName = fileName(path).toLowerCase(Locale.ROOT);
     for (String extension : this.fileExtensions) {
       String suffix = extension.toLowerCase(Locale.ROOT);
       if (fileName.endsWith(suffix.startsWith(".") ? suffix : "." + suffix)) {

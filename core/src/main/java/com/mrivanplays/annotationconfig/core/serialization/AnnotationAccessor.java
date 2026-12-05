@@ -69,9 +69,7 @@ public sealed interface AnnotationAccessor permits AnnotationAccessorImpl {
   /// @param annotationType annotation type to check
   /// @return true if holds, false otherwise
   /// @since 3.1.0
-  default boolean hasAnnotation(AnnotationType annotationType) {
-    return this.hasAnnotation(annotationType.getRawType());
-  }
+  boolean hasAnnotation(AnnotationType annotationType);
 
   /// Returns an [Optional], which may be fulfilled with the needed [Annotation], nailed to the
   /// specified [Class] `annotationClass`.

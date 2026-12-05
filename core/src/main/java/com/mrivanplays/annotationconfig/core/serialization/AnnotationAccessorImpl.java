@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.util.Objects;
@@ -63,6 +64,11 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
   public boolean hasAnnotation(Class<? extends Annotation> annotationClass) {
     Objects.requireNonNull(annotationClass, "annotationClass");
     return this.getAnnotationFunc.apply(annotationClass) != null;
+  }
+
+  @Override
+  public boolean hasAnnotation(AnnotationType annotationType) {
+    return this.hasAnnotation(annotationType.getRawType());
   }
 
   @Override

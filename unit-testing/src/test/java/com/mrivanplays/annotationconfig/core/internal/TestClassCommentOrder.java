@@ -30,8 +30,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// With `FIND_PARENT_FIELDS`, the holders of the classes in the hierarchy come first, the class a
-/// config extends before the config's class, in a consistent [Comparable] order, not one that
-/// depends on how a `TreeSet` inserts. The written comments are checked by the `fields` scenarios.
+/// config extends before the config's class, in a consistent order ([AnnotationHolder#ORDER]), not
+/// one that depends on how the holders are sorted. The written comments are checked by the `fields`
+/// scenarios.
 class TestClassCommentOrder {
 
   private static Settings findParentFields() {
@@ -46,11 +47,13 @@ class TestClassCommentOrder {
     Assertions.assertEquals(9, holders.size()); // 3 classes, 6 fields
     for (AnnotationHolder a : holders) {
       // a class holder compared as smaller than itself before
-      Assertions.assertEquals(0, a.compareTo(a), a.toString());
+      Assertions.assertEquals(0, AnnotationHolder.ORDER.compare(a, a), a.toString());
       for (AnnotationHolder b : holders) {
         if (a != b) {
           Assertions.assertEquals(
-              -Integer.signum(b.compareTo(a)), Integer.signum(a.compareTo(b)), a + " " + b);
+              -Integer.signum(AnnotationHolder.ORDER.compare(b, a)),
+              Integer.signum(AnnotationHolder.ORDER.compare(a, b)),
+              a + " " + b);
         }
       }
     }

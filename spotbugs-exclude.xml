@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Findings left out of the SpotBugs check: what the code does on purpose, and deprecated API,
+     which is kept as it is until it is removed. -->
+<FindBugsFilter
+  xmlns="https://github.com/spotbugs/filter/3.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+  <!-- Unchecked exceptions are how the library reports invalid configs and arguments -->
+  <Match>
+    <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+  </Match>
+
+  <!-- Objects are shared, not copied: internal classes hand their state to each other, builders
+       and exceptions keep what they are given, and DataObject wraps a map lazily on purpose -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+  </Match>
+
+  <!-- A String of its own, recognized by identity (see its documentation) -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue"/>
+    <Bug pattern="DM_STRING_CTOR,ES_COMPARING_STRINGS_WITH_EQ"/>
+  </Match>
+
+  <!-- Fails fast when a subclass gives no type argument; documented with @throws -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.utils.TypeToken"/>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+
+  <!-- The problems are not serialized on purpose; problems() gives an empty list then -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException"/>
+    <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED"/>
+  </Match>
+
+  <!-- The set constructors throw it for a null element, which is reported as such -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.serialization.DefaultSerializer"/>
+    <Method name="toSet"/>
+    <Bug pattern="DCN_NULLPOINTER_EXCEPTION"/>
+  </Match>
+
+  <!-- A collector with state of its own, not a class of static methods -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
+    <Bug pattern="ISC_INSTANTIATE_STATIC_CLASS"/>
+  </Match>
+
+  <!-- A class with a version always has the class that declares it -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigMigrator"/>
+    <Method name="migrate"/>
+    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+  </Match>
+
+  <!-- A false positive: the comments are read twice from a record, after a null check -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.AnnotatedConfigResolver"/>
+    <Method name="values"/>
+    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+  </Match>
+
+  <!-- EMPTY must be an instance of the only implementation. Without default methods in the
+       interface, initializing the implementation doesn't initialize the interface, so there is no
+       cycle; TestAnnotationAccessorInit checks both orders -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor"/>
+    <Bug pattern="IC_SUPERCLASS_USES_SUBCLASS_DURING_INITIALIZATION"/>
+  </Match>
+
+  <!-- SnakeYAML calls a float constructor with scalar nodes only -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
+    <Bug pattern="BC_UNCONFIRMED_CAST"/>
+  </Match>
+
+  <!-- TomlMapper.Builder#build() returns a TomlMapper, declared as its ObjectMapper supertype -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.toml.TomlConfig"/>
+    <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
+  </Match>
+
+  <!-- Deprecated API -->
+  <Match>
+    <Class name="~com\.mrivanplays\.annotationconfig\.core\.utils\.ReflectionUtils(\$.*)?"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.yaml.YamlValueWriter"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.toml.TomlValueWriter"/>
+    <Method name="&lt;init&gt;" params="com.fasterxml.jackson.dataformat.toml.TomlMapper"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry"/>
+    <Method name="registerPlaceholder" params="java.lang.String,java.lang.String"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
+    <Or>
+      <Method name="withKeyResolver"/>
+      <Method name="shouldReverseFields"/>
+    </Or>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.utils.AnnotationUtils"/>
+    <Method name="getComments" params="java.lang.reflect.Field"/>
+  </Match>
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.utils.MapUtils"/>
+    <Method name="getLastCommonMap"/>
+  </Match>
+</FindBugsFilter>

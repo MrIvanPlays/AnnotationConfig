@@ -2,6 +2,14 @@
 
 This file summarises the notable changes of each version.
 
+## Version 3.1.2
+
+### Fixes
+
+- `AnnotationAccessor.EMPTY` could be `null` for the rest of the JVM's life if the library
+  initialized the accessor's implementation before the interface, and two threads doing these
+  first at once could deadlock.
+
 ## Version 3.1.1
 
 ### New features

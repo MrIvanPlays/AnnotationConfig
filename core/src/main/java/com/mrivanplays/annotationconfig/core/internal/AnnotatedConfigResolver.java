@@ -114,7 +114,9 @@ final class AnnotatedConfigResolver {
       }
 
       // the old file is replaced only once the new one is complete
-      tmp = Files.createTempFile(parent, target.getFileName().toString() + ".", ".tmp");
+      // only a root has no name, and the callers reject a directory or write a loaded file
+      Path name = Objects.requireNonNull(target.getFileName(), "file name");
+      tmp = Files.createTempFile(parent, name + ".", ".tmp");
       writeTo(tmp, annotatedConfig, holders, commentChar, valueWriter, settings);
       // the temporary file is only readable by its owner; the config keeps its permissions
       if (Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
