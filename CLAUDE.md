@@ -133,6 +133,18 @@ Java 25, Maven multi-module build.
 - YAML is read by SnakeYAML with `YamlHandler`'s default `Yaml`, whose constructor reads a decimal
   that a `double` can't hold exactly as a `BigDecimal` (`ExactDecimalConstructor`); other decimals
   stay `Double`. A `Yaml` passed through `YAML_INSTANCE` reads every decimal as a `double`.
+- With the default `Yaml`, `YamlHandler.EventReader` reads the values straight from SnakeYAML's
+  parser events, without its `Composer` and `Constructor` (12-26% faster loads). Scalars still get
+  their tag from SnakeYAML's `Resolver` and their value from the instance's constructor, and it
+  does what the two do with anchors, aliases (the same object, the alias limit), standard scalar
+  tags, duplicate keys (the last one wins and moves the key to its place) and merge keys of aliased
+  maps. What it doesn't handle (an invalid document, a non-map root, a list or map as a key, a tag
+  on a list or map, a custom tag, a recursive alias, an inline map as a merge value, the nesting
+  limit) it leaves to `Yaml#loadAs`, which reads the text again; the reader is read whole into a
+  `String` for that. This is decided from the events, not by searching the text for `&`, `*` or
+  `!`: those are common in messages (`"&aHello"`, `people & mobs`, `Welcome!`) and a text check
+  sent such files down the slow path. `TestYamlEventReader` compares it with `loadAs` (value
+  types, key order, shared objects, errors), also for what it leaves to SnakeYAML.
 - Reading goes through each format's library: `java.util.Properties`, SnakeYAML, Gson (numbers
   read as `BigDecimal`), Jackson's `TomlMapper` (floats read as `BigDecimal`, also in 2.15.2, the
   version 3.0.x used). `DataObject#getAsMap()` hands numbers on as read, so these `BigDecimal`s
@@ -267,9 +279,13 @@ Java 25, Maven multi-module build.
   noise.
 - Then update `BENCHMARKS.md` by re-measuring the current version and replacing the numbers in the
   result tables and notes. Don't add a note about the change on top of old numbers.
-- The comparison is with the last release (3.1.1), built from its tag and measured in the same run as the current
-  version, the two back to back in alternating order: numbers from another run or another copy of
-  the harness are not comparable (the first harness was lost, and its rebuilt configs differ).
+- The comparison is with the last release (3.1.1), built from its tag and measured with the same
+  copy of the harness on the same machine: numbers from another copy of the harness are not
+  comparable (the first harness was lost, and its rebuilt configs differ). 3.1.1's numbers are
+  already in `results.txt`; don't measure it again for each change. Re-measure only the current
+  version's affected benchmarks (replace their `cur` lines in `results.txt`, run each as `run.sh`
+  does, twice, and twice more if the passes differ by more than 10%) and note in `BENCHMARKS.md`
+  which ones were measured later.
   `benchmarks/tables.sh` prints the result and comparison tables from `results.txt`; the
   comparison shows each version's spread (the range of its runs), `summary.sh` also the widest
   range of rounds within a run. `Bench` reads the clock once per ~1 ms batch of operations.

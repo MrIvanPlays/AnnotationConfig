@@ -19,6 +19,13 @@ This file summarises the notable changes of each version.
   allocates 30-45% less (see `BENCHMARKS.md`): the values go straight to SnakeYAML's emitter
   instead of through its serializer.
   The output is the same. Such writes also no longer wait for each other on the shared instance.
+- Reading YAML without a configured `YamlConfig.YAML_INSTANCE` takes 12-26% less time and
+  allocates 11-17% less (see `BENCHMARKS.md`): the values are read straight from SnakeYAML's
+  parser events instead of through its composer and constructor. They are the same, anchors,
+  aliases, standard tags (`!!str`, `!!binary`, ...) and merge keys included, and so are the errors
+  of an invalid file. A few rare documents, such as one with a tag on a list or map, a list or map
+  as a key, or an inline map as a merge key's value (`<<: {a: 1}`), are still read through the
+  composer and constructor, and parsed twice.
 
 ### Fixes
 

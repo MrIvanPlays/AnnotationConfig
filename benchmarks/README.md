@@ -1,8 +1,9 @@
 # Benchmark harness
 
 Measures the numbers in [`BENCHMARKS.md`](../BENCHMARKS.md): the current modules against a
-baseline release, in the same run. See that file for the method and the configs. It is not part of
-the Maven build.
+baseline release. See that file for the method and the configs. It is not part of the Maven build.
+A full run measures both; after a change, only the current version's affected benchmarks are
+measured again, and the baseline's numbers in `results.txt` are kept.
 
 ```sh
 mvn -o install -DskipTests     # build the current modules
