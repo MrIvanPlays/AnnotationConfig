@@ -32,7 +32,6 @@ import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
@@ -61,8 +60,8 @@ public final class ClassInfo {
   private final boolean hasAnnotations;
   // the fields without the static ones
   private final List<FieldInfo> instanceFields;
-  // one set per combination of the three settings resolveAnnotationHolders depends on
-  private final AtomicReferenceArray<@Nullable Set<AnnotationHolder>> holders =
+  // one list per combination of the three settings resolveAnnotationHolders depends on
+  private final AtomicReferenceArray<@Nullable List<AnnotationHolder>> holders =
       new AtomicReferenceArray<>(8);
   // the @ConfigVersion of the class, also one it inherits, and the class that declares it
   @Nullable private final ConfigVersion version;
@@ -158,11 +157,11 @@ public final class ClassInfo {
   }
 
   /// The annotation holders `AnnotatedConfigResolver` iterates over: the commented classes, then
-  /// the fields. Computed once per combination of settings; the returned set can't be modified.
-  Set<AnnotationHolder> holders(
+  /// the fields. Computed once per combination of settings; the returned list can't be modified.
+  List<AnnotationHolder> holders(
       boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
     int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
-    Set<AnnotationHolder> cached = this.holders.get(index);
+    List<AnnotationHolder> cached = this.holders.get(index);
     if (cached == null) {
       // computed twice at worst, by threads that get here at the same time; both are equal
       cached = computeHolders(findParentFields, reverseFields, findStaticFields);
@@ -172,7 +171,7 @@ public final class ClassInfo {
     return cached;
   }
 
-  private Set<AnnotationHolder> computeHolders(
+  private List<AnnotationHolder> computeHolders(
       boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
     List<AnnotationHolder> ret = new ArrayList<>();
     if (this.hasDeclaredAnnotations) {
@@ -222,7 +221,7 @@ public final class ClassInfo {
     }
     // sorted as a list: a sorted set would keep one of two holders that compare as equal
     ret.sort(AnnotationHolder.ORDER);
-    return Collections.unmodifiableSet(new LinkedHashSet<>(ret));
+    return Collections.unmodifiableList(ret);
   }
 
   /// How to create an instance of this record class. Only for records.

@@ -45,7 +45,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.jspecify.annotations.NullMarked;
@@ -95,7 +94,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
   private static boolean setFields(
       Object annotatedConfig,
       Map<String, Object> values,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       Settings settings,
       String source) {
     LoadErrors errors = LoadErrors.of(settings);
@@ -311,7 +310,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     Objects.requireNonNull(settings, "settings");
     checkNotDirectory(path);
     Settings passed = this.passSettings(settings);
-    Set<AnnotationHolder> holders =
+    List<AnnotationHolder> holders =
         AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed);
     if (Files.notExists(path)) {
       AnnotatedConfigResolver.dump(
@@ -368,7 +367,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
       this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile.writer(), passed);
       return Collections.emptyMap();
     }
-    Set<AnnotationHolder> holders = null;
+    List<AnnotationHolder> holders = null;
     Map<String, T> ret = new LinkedHashMap<>();
     for (Path path : configFiles) {
       T config = configToResolveTo.get();
@@ -401,7 +400,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
   }
 
   private void handlePathLoad(
-      Object annotatedConfig, Set<AnnotationHolder> holders, Path path, Settings settings) {
+      Object annotatedConfig, List<AnnotationHolder> holders, Path path, Settings settings) {
     Map<String, Object> values;
     // not Files.newBufferedReader: it rejects malformed input, which this replaces
     try (Reader reader =

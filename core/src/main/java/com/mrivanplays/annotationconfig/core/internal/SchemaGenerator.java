@@ -89,7 +89,7 @@ final class SchemaGenerator {
 
   /// The schema of `config`, whose fields are `holders`.
   static Map<String, Object> generate(
-      Object config, Set<AnnotationHolder> holders, Settings settings) {
+      Object config, List<AnnotationHolder> holders, Settings settings) {
     Map<String, Object> schema = new LinkedHashMap<>();
     schema.put("$schema", DRAFT);
     describe(schema, classComments(holders));
@@ -121,7 +121,7 @@ final class SchemaGenerator {
   }
 
   /// The comments of the classes among `holders`, as a dump writes them.
-  private static List<String> classComments(Set<AnnotationHolder> holders) {
+  private static List<String> classComments(List<AnnotationHolder> holders) {
     List<String> comments = new ArrayList<>();
     for (AnnotationHolder holder : holders) {
       if (holder.isClass()) {
@@ -331,7 +331,7 @@ final class SchemaGenerator {
   /// @param values what a dump writes for it, for the defaults
   private void putFields(
       @Nullable Object instance,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       @Nullable Map<String, Object> values,
       Map<String, Object> properties) {
     for (AnnotationHolder holder : holders) {
@@ -362,7 +362,7 @@ final class SchemaGenerator {
         describe(node, comments);
         node.putAll(this.polymorphicSchema(polymorphic, sectionType, sectionValues, true));
       } else {
-        Set<AnnotationHolder> sectionHolders = this.holders(sectionType);
+        List<AnnotationHolder> sectionHolders = this.holders(sectionType);
         describe(node, comments.isEmpty() ? classComments(sectionHolders) : comments);
         node.putAll(this.sectionSchema(section, sectionHolders, sectionValues));
       }
@@ -370,7 +370,7 @@ final class SchemaGenerator {
     }
   }
 
-  private Set<AnnotationHolder> holders(Class<?> type) {
+  private List<AnnotationHolder> holders(Class<?> type) {
     return ClassInfo.of(type)
         .holders(
             this.settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow(),
@@ -385,7 +385,7 @@ final class SchemaGenerator {
   /// The schema of a section whose fields are `holders`, as a dump writes it.
   private Map<String, Object> sectionSchema(
       @Nullable Object instance,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       @Nullable Map<String, Object> values) {
     Map<String, Object> node = new LinkedHashMap<>();
     node.put("type", "object");
@@ -611,7 +611,7 @@ final class SchemaGenerator {
       name.put("const", entry.getKey());
       branchProperties.put(discriminator, name);
       if (section && !type.isRecord()) {
-        Set<AnnotationHolder> holders = this.holders(type);
+        List<AnnotationHolder> holders = this.holders(type);
         describe(branch, classComments(holders));
         this.putFields(null, holders, branchValues, branchProperties);
       } else if (this.describing.add(type)) {

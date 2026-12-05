@@ -43,7 +43,7 @@ class TestClassCommentOrder {
   void holdersHaveAConsistentOrder() {
     Settings settings = ACDefaultSettings.getDefault().copyWithOverrides(findParentFields());
     List<AnnotationHolder> holders =
-        List.copyOf(AnnotatedConfigResolver.resolveAnnotationHolders(new Child(), settings));
+        AnnotatedConfigResolver.resolveAnnotationHolders(new Child(), settings);
     Assertions.assertEquals(9, holders.size()); // 3 classes, 6 fields
     for (AnnotationHolder a : holders) {
       // a class holder compared as smaller than itself before

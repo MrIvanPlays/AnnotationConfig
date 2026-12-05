@@ -46,7 +46,7 @@ final class AnnotationHolder {
 
   /// @param classOrder how many classes up from the config's class `clazz` is, negated: 0 for the
   ///   config's class, -1 for the class it extends, and so on, so a class sorts before the classes
-  ///   that extend it. The class holders of one set have different orders.
+  ///   that extend it. The class holders of one list have different orders.
   public AnnotationHolder(Class<?> clazz, int classOrder) {
     this.info = null;
     this.fieldOrder = 0;

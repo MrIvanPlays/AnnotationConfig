@@ -58,7 +58,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -77,8 +76,8 @@ final class AnnotatedConfigResolver {
   }
 
   /// The commented classes and the fields of `annotatedClass`'s class, in the order they are
-  /// written. The set is cached per class and settings, and can't be modified.
-  public static Set<AnnotationHolder> resolveAnnotationHolders(
+  /// written. The list is cached per class and settings, and can't be modified.
+  public static List<AnnotationHolder> resolveAnnotationHolders(
       Object annotatedClass, Settings settings) {
     boolean findParentFields = settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
     boolean reverseFields = settings.get(ACDefaultSettings.SHOULD_REVERSE_FIELDS).orElseThrow();
@@ -89,7 +88,7 @@ final class AnnotatedConfigResolver {
 
   public static void dump(
       Object annotatedConfig,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       Path path,
       Settings settings,
       @Nullable String commentChar,
@@ -146,7 +145,7 @@ final class AnnotatedConfigResolver {
 
   public static void dump(
       Object annotatedConfig,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       Writer writerFeed,
       Settings settings,
       @Nullable String commentChar,
@@ -165,7 +164,7 @@ final class AnnotatedConfigResolver {
   private static void writeTo(
       Path file,
       Object annotatedConfig,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       @Nullable String commentChar,
       ValueWriter valueWriter,
       Settings settings)
@@ -195,7 +194,7 @@ final class AnnotatedConfigResolver {
   private static void toWriter(
       Object annotatedConfig,
       PrintWriter writer,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       @Nullable String commentChar,
       ValueWriter valueWriter,
       Settings settings)
@@ -261,7 +260,7 @@ final class AnnotatedConfigResolver {
   /// The values a dump of `annotatedConfig` with `settings` writes, as the map the [ValueWriter]
   /// gets. The `@RawConfig` field is left as it is.
   public static Map<String, Object> values(
-      Object annotatedConfig, Set<AnnotationHolder> holders, Settings settings) {
+      Object annotatedConfig, List<AnnotationHolder> holders, Settings settings) {
     KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
     return values(annotatedConfig, holders, new WriteContext(settings, keyResolver, null), false);
   }
@@ -271,7 +270,7 @@ final class AnnotatedConfigResolver {
   /// @param setRawConfig whether the `@RawConfig` field gets the values, as a dump does
   private static Map<String, Object> values(
       Object annotatedConfig,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       WriteContext context,
       boolean setRawConfig) {
     Map<String, Object> toWrite = new LinkedHashMap<>();
@@ -591,7 +590,7 @@ final class AnnotatedConfigResolver {
   public static boolean setFields(
       Object annotatedConfig,
       Map<String, Object> values,
-      Set<AnnotationHolder> holders,
+      List<AnnotationHolder> holders,
       Settings settings,
       @Nullable LoadErrors errors,
       String path) {
