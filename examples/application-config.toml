@@ -16,6 +16,9 @@ gamemode = 'survival'
 # @OneOf on an element type restricts every element of a list, map or array
 permissions = ['read', 'write']
 
+# @Matches checks the whole value against a regular expression
+color = '#ffaa00'
+
 # This cannot have a negative value
 barxtwo = 0.2
 

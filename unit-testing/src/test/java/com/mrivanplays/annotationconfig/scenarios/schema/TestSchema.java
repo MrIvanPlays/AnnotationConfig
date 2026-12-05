@@ -28,6 +28,7 @@ import com.google.gson.ToNumberPolicy;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
@@ -122,6 +123,21 @@ class TestSchema extends Scenario {
     Assertions.assertEquals(List.of("second", "first"), List.copyOf(properties.keySet()));
   }
 
+  @Test
+  void matchesBecomesAnAnchoredPattern() {
+    ConfigSchema schema = this.resolver.schema(new Patterned());
+    Map<String, Object> properties = properties(schema.asMap());
+
+    // JSON Schema's pattern matches anywhere in the value, @Matches the whole value
+    Assertions.assertEquals("^(?:[a-z]+)$", ((Map<?, ?>) properties.get("name")).get("pattern"));
+    Map<?, ?> ids = (Map<?, ?>) properties.get("ids");
+    Assertions.assertEquals("^(?:[0-9]+)$", ((Map<?, ?>) ids.get("items")).get("pattern"));
+    // JavaScript's expressions can't ignore case inside them; an invalid one fails loading
+    Assertions.assertFalse(((Map<?, ?>) properties.get("loose")).containsKey("pattern"));
+    Assertions.assertFalse(((Map<?, ?>) properties.get("invalid")).containsKey("pattern"));
+    assertReadsBack(schema);
+  }
+
   // </editor-fold>
 
   @Test
@@ -195,6 +211,20 @@ class TestSchema extends Scenario {
     int first = 1;
 
     int second = 2;
+  }
+
+  static class Patterned {
+
+    @Matches("[a-z]+")
+    String name = "a";
+
+    List<@Matches("[0-9]+") String> ids = List.of("1");
+
+    @Matches(value = "[a-z]+", ignoreCase = true)
+    String loose = "a";
+
+    @Matches("[")
+    String invalid = "a";
   }
 
   // </editor-fold>

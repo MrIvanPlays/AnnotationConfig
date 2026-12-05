@@ -81,17 +81,29 @@ final class OneOfValidator {
     return type.isAnnotationPresent(OneOf.class);
   }
 
+  /// Throws if `type`, which carries `@<annotation>`, is not `String`; `value` is its value and
+  /// `where` names it. Shared with [MatchesValidator].
+  static void requireString(String annotation, Type type, String where, Object value) {
+    if (type == String.class) {
+      return;
+    }
+    String hint =
+        value instanceof Collection<?> || value instanceof Map<?, ?>
+            ? " ; to restrict the elements, put it on the element type, e.g. List<@"
+                + annotation
+                + "(...) String>"
+            : "";
+    throw new IllegalArgumentException(
+        where
+            + " ; @"
+            + annotation
+            + " annotation placed on invalid field type, it needs a String"
+            + hint);
+  }
+
   /// Checks one value of the declared type `type`; `where` names it.
   private static void check(OneOf oneOf, Type type, String where, Object value) {
-    if (type != String.class) {
-      String hint =
-          value instanceof Collection<?> || value instanceof Map<?, ?>
-              ? " ; to restrict the elements, put it on the element type, e.g."
-                  + " List<@OneOf(...) String>"
-              : "";
-      throw new IllegalArgumentException(
-          where + " ; @OneOf annotation placed on invalid field type, it needs a String" + hint);
-    }
+    requireString("OneOf", type, where, value);
     String[] allowed = oneOf.value();
     if (allowed.length == 0) {
       throw new IllegalArgumentException(

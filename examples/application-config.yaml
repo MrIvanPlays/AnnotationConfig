@@ -27,6 +27,9 @@ permissions:
   - "read"
   - "write"
 
+# @Matches checks the whole value against a regular expression
+color: "#ffaa00"
+
 # All configurable messages
 messages:
   # The no permission message

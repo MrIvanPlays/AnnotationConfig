@@ -96,9 +96,10 @@ public final class ACDefaultSettings {
 
   /// Whether loading reads every option before it reports the options that could not be read. With
   /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `Max`, not one
-  /// of `@OneOf`, an unknown enum constant, a number that isn't one, ...) reads the other options
-  /// and then throws one [com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException] that
-  /// lists them all. With it off, loading stops at the first one. Defaults to `false`.
+  /// of `@OneOf`, not matching `@Matches`, an unknown enum constant, a number that isn't one, ...)
+  /// reads the other options and then throws one
+  /// [com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException] that lists them all. With
+  /// it off, loading stops at the first one. Defaults to `false`.
   ///
   /// With it on, every option that could be read gets its value and the ones that failed keep
   /// theirs; with it off, so do the options read before the failure, and the ones after it are not

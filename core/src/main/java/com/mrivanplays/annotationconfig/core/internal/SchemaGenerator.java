@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
@@ -54,6 +55,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -173,6 +175,22 @@ final class SchemaGenerator {
     }
     List<Object> values = new ArrayList<>(List.of(oneOf.value()));
     node.put(oneOf.ignoreCase() ? "examples" : "enum", values);
+  }
+
+  /// `@Matches` on a String: its expression, anchored, as JSON Schema's `pattern` matches anywhere
+  /// in the value. Left out with `ignoreCase`, which JavaScript's expressions can't say inside
+  /// them, and for an invalid expression, which fails loading whatever the schema says.
+  private static void matches(Map<String, Object> node, AnnotatedType annotated) {
+    Matches matches = annotated.getAnnotation(Matches.class);
+    if (matches == null || matches.ignoreCase()) {
+      return;
+    }
+    try {
+      MatchesValidator.pattern(matches);
+    } catch (PatternSyntaxException e) {
+      return;
+    }
+    node.put("pattern", "^(?:" + matches.value() + ")$");
   }
 
   /// `@Min` and `@Max`: the bounds of a number, or of a String's length.
@@ -425,6 +443,7 @@ final class SchemaGenerator {
       if (raw == String.class) {
         oneOf(node, annotated);
         bounds(node, annotated, true);
+        matches(node, annotated);
       }
       return withDefault(node, written);
     }
@@ -479,7 +498,7 @@ final class SchemaGenerator {
         AnnotatedType[] arguments = parameterized.getAnnotatedActualTypeArguments();
         Map<String, Object> keys = this.valueSchema(arguments[0], null, null);
         if (rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
-          // a String key with @OneOf or a length
+          // a String key with @OneOf, @Matches or a length
           node.put("propertyNames", keys);
         }
         node.put("additionalProperties", this.valueSchema(arguments[1], null, null));

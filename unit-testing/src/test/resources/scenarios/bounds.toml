@@ -14,6 +14,27 @@ values = {ab = 1}
 # --- key-out-of-bounds
 values = {abcdef = 1}
 
+# --- matches-grid-other
+grid = [['a'], ['a', 'B']]
+
+# --- matches-in
+servers = {eu = 'x1', us = 'x2'}
+grid = [['a'], ['a', 'b']]
+region = {zones = ['eu']}
+worlds = ['world', 'the_end']
+
+# --- matches-key-other
+servers = {EU = 'x1'}
+
+# --- matches-record-other
+region = {zones = ['eu', 'mars']}
+
+# --- matches-value-other
+servers = {eu = 'y1'}
+
+# --- matches-worlds-other
+worlds = ['world', 'The-End']
+
 # --- name-too-short
 names = {admin = 'Iv'}
 

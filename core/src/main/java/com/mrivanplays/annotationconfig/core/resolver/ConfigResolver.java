@@ -481,9 +481,10 @@ public interface ConfigResolver {
   /// Each option gets the type of its field, its comments as its description, and the value
   /// `annotatedConfig` holds as its default. `@Min` and `@Max` become `minimum` and `maximum` (on
   /// strings, `minLength` and `maxLength`), and `@OneOf` and enums become `enum` (with
-  /// `ignoreCase`, the values are only `examples`), also on element types. Sections, records,
-  /// custom data types, lists, arrays and maps are described down to their values, and a
-  /// `@Polymorphic` value as one of its implementations, chosen by the discriminator.
+  /// `ignoreCase`, the values are only `examples`), and `@Matches` becomes `pattern` (left out with
+  /// `ignoreCase`), also on element types. Sections, records, custom data types, lists, arrays and
+  /// maps are described down to their values, and a `@Polymorphic` value as one of its
+  /// implementations, chosen by the discriminator.
   ///
   /// The schema doesn't require any option, as a config loads without them, and allows keys it
   /// doesn't describe, as loading ignores them. A value of a type with a serializer in the

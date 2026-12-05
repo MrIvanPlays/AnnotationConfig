@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
@@ -58,7 +59,8 @@ public enum AnnotationType {
   MULTILINE(Multiline.class),
   POLYMORPHIC(Polymorphic.class),
   CONFIG_VERSION(ConfigVersion.class),
-  ONE_OF(OneOf.class);
+  ONE_OF(OneOf.class),
+  MATCHES(Matches.class);
 
   private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS =
       new HashMap<>();

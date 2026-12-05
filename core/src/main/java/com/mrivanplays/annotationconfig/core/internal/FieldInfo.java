@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
@@ -64,6 +65,9 @@ public final class FieldInfo {
   @Nullable private final OneOf oneOf;
   // @OneOf on an element type: List<@OneOf(...) String>, or @OneOf(...) String[]
   private final boolean elementOneOf;
+  @Nullable private final Matches matches;
+  // @Matches on an element type: List<@Matches(...) String>, or @Matches(...) String[]
+  private final boolean elementMatches;
   private final Annotation[] annotations;
   private final AnnotationAccessor accessor;
   // without placeholders: the placeholders that are registered can change between dumps
@@ -94,6 +98,9 @@ public final class FieldInfo {
     // checked by OneOfValidator when a value is validated, so an invalid one breaks nothing else
     this.oneOf = field.getDeclaredAnnotation(OneOf.class);
     this.elementOneOf = OneOfValidator.hasElementOneOf(field.getAnnotatedType());
+    // checked by MatchesValidator when a value is validated, as @OneOf is
+    this.matches = field.getDeclaredAnnotation(Matches.class);
+    this.elementMatches = MatchesValidator.hasElementMatches(field.getAnnotatedType());
     this.multiline = field.getDeclaredAnnotation(Multiline.class);
     this.annotations = field.getDeclaredAnnotations();
     this.accessor = AnnotationAccessor.createFromField(field);
@@ -231,5 +238,19 @@ public final class FieldInfo {
 
   public @Nullable OneOf oneOf() {
     return this.oneOf;
+  }
+
+  /// Whether the field has `@Matches`, on itself or on an element type.
+  public boolean hasMatches() {
+    return this.matches != null || this.elementMatches;
+  }
+
+  /// Whether `@Matches` is on an element type of the field's type.
+  public boolean elementMatches() {
+    return this.elementMatches;
+  }
+
+  public @Nullable Matches matches() {
+    return this.matches;
   }
 }

@@ -29,6 +29,35 @@ private String gamemode = "survival";
 - Prefer an enum when the values mean something to your code; use `@OneOf` when the option stays
   a `String`.
 
+#### `@Matches`
+
+`@Matches` restricts a `String` option to the values that match a regular expression. Loading a
+value that doesn't match fails with an `IllegalArgumentException` naming the option, the
+expression and the value:
+
+```java
+@Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
+private String color = "#ffaa00";
+```
+
+```
+java.lang.String color ; deserialized value does not match, expected a colour such as #ff00aa ; got: 'red'
+```
+
+- The whole value must match (`Matcher#matches()`): `[a-z]+` rejects `abc1`. The expression is a
+  `java.util.regex.Pattern`, compiled once.
+- `ignoreCase = true` ignores case, and the field keeps the value as written in the config.
+- `message` describes the values that match in words; the error names it instead of the
+  expression.
+- Values are matched as the field receives them: a number in the file (`version: 12`) is matched
+  as `"12"`.
+- Like `@OneOf`, it can be put on element types (`List<@Matches("[a-z_]+") String>`, the keys and
+  values of maps, nested types, the bound of a wildcard, record components) and arrays
+  (`@Matches(...) String[]` restricts the elements). It applies to the fields of a config, its
+  config objects, custom data types and records, in every format.
+- On a type other than `String`, or with an invalid expression, loading a value for the field
+  fails.
+
 #### Report every option that can't be read
 
 By default, loading stops at the first option it can't read. With the new
@@ -52,8 +81,8 @@ try {
 - 'level': Unknown value 'impossible' for enum com.example.Level; expected one of [easy, hard]
 ```
 
-- Every reason loading fails on a value is collected: `@Min`, `@Max` and `@OneOf`, custom
-  annotation validators, unknown enum constants, values that aren't numbers, unknown
+- Every reason loading fails on a value is collected: `@Min`, `@Max`, `@OneOf` and `@Matches`,
+  custom annotation validators, unknown enum constants, values that aren't numbers, unknown
   `@Polymorphic` types, ...
 - A problem's key is the option's path: `server.port` for an option of the section `server`. The
   options of a section, also of a `@Polymorphic` one, are reported one by one. A list, map,
@@ -81,8 +110,10 @@ schema.write(Path.of("config.schema.json"));
   config holds as its `default`.
 - `@Min` and `@Max` become `minimum` and `maximum`, on a `String` `minLength` and `maxLength`.
   `@OneOf` and enums become `enum` (enum constants lower case, as they are written; they are read
-  ignoring case). With `@OneOf(ignoreCase = true)` the values are only `examples`. Annotations on
-  element types (`List<@Max(...) Integer>`, map keys and values, arrays) apply to the elements.
+  ignoring case). With `@OneOf(ignoreCase = true)` the values are only `examples`. `@Matches`
+  becomes `pattern` (anchored, as `@Matches` matches the whole value), except with `ignoreCase`,
+  which JavaScript's regular expressions can't say inside the expression. Annotations on element
+  types (`List<@Max(...) Integer>`, map keys and values, arrays) apply to the elements.
 - Sections, records, custom data types (a type with one field as its field's value), lists,
   arrays and maps are described down to their values. A `@Polymorphic` value is `anyOf` its
   implementations, each chosen by its discriminator.
@@ -135,9 +166,9 @@ private EnumSet<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
 - An element written twice is read once. A single value is read as a set with that one element,
   as it is for lists.
 - Elements are read like the elements of lists: each with its type's serializer, scalars converted
-  to the element type, enums ignoring case. `@Min`, `@Max`, `@OneOf` and `@Polymorphic` apply to
-  the elements as they do in lists (`Set<@Max(maxInt = 10) Integer>`), and so do sets as values of
-  maps (`Map<String, Set<Long>>`).
+  to the element type, enums ignoring case. `@Min`, `@Max`, `@OneOf`, `@Matches` and
+  `@Polymorphic` apply to the elements as they do in lists (`Set<@Max(maxInt = 10) Integer>`), and
+  so do sets as values of maps (`Map<String, Set<Long>>`).
 - A `null` element fails to load into an `EnumSet` or `TreeSet`, which can't hold it, and so do
   elements of a `TreeSet` that are not comparable.
 - `ConfigResolver#schema` describes a set as an array with `"uniqueItems": true`.

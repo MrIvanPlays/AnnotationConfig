@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.examples;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
@@ -64,6 +65,10 @@ public class ExampleConfig {
 
   @Comment("@OneOf on an element type restricts every element of a list, map or array")
   private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
+
+  @Comment("@Matches checks the whole value against a regular expression")
+  @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
+  private String color = "#ffaa00";
 
   @ConfigObject private MessagesSection messages = new MessagesSection();
   @Ignore private String importantClass = "com.mrivanplays.something.Important"; // this is ignored

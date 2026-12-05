@@ -47,6 +47,12 @@
         "write"
       ]
     },
+    "color": {
+      "description": "@Matches checks the whole value against a regular expression",
+      "type": "string",
+      "pattern": "^(?:#[0-9a-f]{6})$",
+      "default": "#ffaa00"
+    },
     "messages": {
       "description": "All configurable messages",
       "type": "object",

@@ -32,9 +32,9 @@ import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Checks a read value against the `@Min`, `@Max` and `@OneOf` annotations and the validators of
-/// the custom annotations of its field. Used for the fields of a config and its config objects, the
-/// fields of custom data types and the components of records alike.
+/// Checks a read value against the `@Min`, `@Max`, `@OneOf` and `@Matches` annotations and the
+/// validators of the custom annotations of its field. Used for the fields of a config and its
+/// config objects, the fields of custom data types and the components of records alike.
 ///
 /// @hidden
 @NullMarked
@@ -49,7 +49,7 @@ public final class FieldValidation {
   /// @return `false` if a custom validator failed silently: the value is not set, and the field
   ///   keeps its value
   /// @throws IllegalArgumentException if the value is out of the bounds of `@Min` or `Max`, or not
-  ///   one of the values of `@OneOf`
+  ///   one of the values of `@OneOf`, or doesn't match `@Matches`
   /// @throws RuntimeException wrapping the error a custom validator reported
   @SuppressWarnings({"unchecked", "rawtypes"})
   public static boolean validate(
@@ -59,6 +59,9 @@ public final class FieldValidation {
     }
     if (field.hasOneOf()) {
       OneOfValidator.validate(field, key, value);
+    }
+    if (field.hasMatches()) {
+      MatchesValidator.validate(field, key, value);
     }
     CustomAnnotationRegistry registry = CustomAnnotationRegistry.INSTANCE;
     if (registry.isEmpty()) {
