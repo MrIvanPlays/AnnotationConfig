@@ -75,7 +75,9 @@ public final class DataObject {
   ///
   /// If `immutable` is `true`, the created data object and the data objects it holds can't be
   /// modified. An immutable data object reads a map it holds when it is first accessed, without
-  /// copying it first, so the map should not be changed afterwards.
+  /// copying it first, so the map should not be changed afterwards. The lists and arrays it holds,
+  /// and the values in them, are not copied either: [#getAsList()] and [#getAsObject()] return them
+  /// as they are, and they must not be changed.
   ///
   /// @param data the data which is stored
   /// @param immutable whether immutable
@@ -114,7 +116,9 @@ public final class DataObject {
   ///
   /// If `immutable` is `true`, the created data object and the data objects it holds can't be
   /// modified. An immutable data object reads the map when it is first accessed, without copying it
-  /// first, so the map should not be changed afterwards.
+  /// first, so the map should not be changed afterwards. The lists and arrays in it, and the values
+  /// in them, are not copied either: [#getAsList()] and [#getAsObject()] return them as they are,
+  /// and they must not be changed.
   ///
   /// @param data the data which is stored
   /// @param immutable whether immutable
@@ -645,6 +649,12 @@ public final class DataObject {
 
   /// Returns the held value by this data object as a [List] of [Object]. If the held value isn't a
   /// list, this method will return null.
+  ///
+  /// The list is the one this data object holds, not a copy. In an immutable data object, such as
+  /// the ones a [FieldTypeSerializer] reads from and a `@RawConfig` field gets, it is the list as
+  /// it was read: the one in a map passed to `load`, or one that a YAML alias shares with another
+  /// key. It must not be changed there; copy it first, or use [#getList(Class)], which returns a
+  /// copy.
   ///
   /// @return list or null
   @SuppressWarnings("unchecked")
