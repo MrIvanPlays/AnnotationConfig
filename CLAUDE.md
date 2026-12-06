@@ -316,6 +316,11 @@ Java 25, Maven multi-module build.
 - Public API: `annotations`, `resolver`, `serialization`, `settings` and `utils` in `core`, plus the
   format entry points (`YamlConfig`, `JsonConfig`, ...). The `core.internal` package and classes
   marked `@hidden` (for example `DefaultSerializer`) are not API and may change freely.
+  `resolver` includes `WritableObject` and `MultilineString`, which `ValueWriter`s use.
+- `utils` is in between: helpers the library uses, exposed on purpose for users who find them
+  useful. Keep them while the library uses them; deprecate one only once it no longer does
+  (as was done with `ReflectionUtils` and `MapUtils#getLastCommonMap`). `TypeToken` is the
+  exception: it is API proper that lives in `utils`.
 
 ## Tests
 
