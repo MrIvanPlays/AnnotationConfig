@@ -232,6 +232,8 @@
             <configuration>
               <quiet>true</quiet>
               <failOnWarnings>true</failOnWarnings>
+              <!-- Not API; javadoc doesn't allow @hidden on a package, only on its classes -->
+              <excludePackageNames>com.mrivanplays.annotationconfig.core.internal</excludePackageNames>
             </configuration>
           </plugin>
           <plugin>

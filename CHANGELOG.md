@@ -42,6 +42,8 @@ This file summarises the notable changes of each version.
     a function that returns `null`.
 - A custom annotation's `AnnotationValidator#writeValue` is no longer called with `null`, which
   its signature doesn't allow, when a field's serializer writes `null` as its value.
+- Every package has a description in the javadoc. The `core.internal` package, which is not API,
+  is left out of it.
 
 ### Fixes
 

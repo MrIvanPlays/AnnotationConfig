@@ -1,0 +1,6 @@
+/// Helpers AnnotationConfig uses, exposed for users who find them useful: [MapUtils] for maps,
+/// [LinesHelper] to split comments into lines, [AnnotationUtils] for AnnotationConfig's
+/// annotations, and [TriFunction]. They are kept while AnnotationConfig uses them.
+///
+/// [TypeToken] is an exception: it is API, which captures a generic type such as `List<String>`.
+package com.mrivanplays.annotationconfig.core.utils;
