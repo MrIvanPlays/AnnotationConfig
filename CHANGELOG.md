@@ -70,6 +70,10 @@ This file summarises the notable changes of each version.
   `load(Object, Map)`, which a migration is meant to leave as it is, and in YAML another key
   that is an alias of the same list. Strategies now get copies of the lists, arrays and the maps in
   them, as they already did of the other maps.
+- A `null` element of a list, set or array fails to write to `.properties` with an error that
+  names its key, as TOML rejects it. It was written as the text `null`, which read back as the
+  string `"null"` or failed to load into a list of numbers, enums and the like. A `null` value is
+  still written as an empty value.
 
 ## Version 3.1.1
 

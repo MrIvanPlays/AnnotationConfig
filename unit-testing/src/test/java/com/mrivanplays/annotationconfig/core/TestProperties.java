@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +86,23 @@ class TestProperties {
   }
 
   @Test
+  void aNullElementFailsToDump() {
+    // it was written as the text "null", which read back as the string "null"
+    Assertions.assertEquals(
+        "'allowed-users': .properties does not support null elements",
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> resolver.dumpToString(new WithList(Arrays.asList("a", null))))
+            .getMessage());
+    Assertions.assertEquals(
+        "'names': .properties does not support null elements",
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> resolver.dumpToString(new WithNullArrayElement()))
+            .getMessage());
+  }
+
+  @Test
   void anEmptyMapIsLeftOut() {
     // .properties has no maps: an empty one is left out as before, other formats write it
     Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
@@ -125,6 +143,11 @@ class TestProperties {
   static class WithNestedList {
 
     List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
+  }
+
+  static class WithNullArrayElement {
+
+    String[] names = {"a", null};
   }
 
   static class WithEmptyMap {

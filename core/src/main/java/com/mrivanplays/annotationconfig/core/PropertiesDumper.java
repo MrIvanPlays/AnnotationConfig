@@ -150,6 +150,10 @@ final class PropertiesDumper {
       throw new IllegalArgumentException(
           "'" + key + "': .properties does not support nested arrays, maps or lists");
     }
+    if (element == null) {
+      throw new IllegalArgumentException(
+          "'" + key + "': .properties does not support null elements");
+    }
     if (!first) {
       joined.append(", ");
     }
