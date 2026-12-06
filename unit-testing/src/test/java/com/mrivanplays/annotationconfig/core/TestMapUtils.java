@@ -33,14 +33,14 @@ import org.junit.jupiter.api.Test;
 
 class TestMapUtils {
 
-  /// `{outer: {inner: {key: value}}}`, built from mutable maps.
-  private static Map<String, Object> nested(String outer, String inner, String key, Object value) {
+  /// `{foo: {baz: {key: value}}}`, built from mutable maps.
+  private static Map<String, Object> nested(String key, Object value) {
     Map<String, Object> leaf = new HashMap<>();
     leaf.put(key, value);
     Map<String, Object> middle = new HashMap<>();
-    middle.put(inner, leaf);
+    middle.put("baz", leaf);
     Map<String, Object> root = new HashMap<>();
-    root.put(outer, middle);
+    root.put("foo", middle);
     return root;
   }
 
@@ -59,8 +59,8 @@ class TestMapUtils {
 
   @Test
   void populateFirstMergesTheSecondMapIntoTheFirst() {
-    Map<String, Object> first = nested("foo", "baz", "bar", "aa");
-    Map<String, Object> second = nested("foo", "baz", "eee", "rrr");
+    Map<String, Object> first = nested("bar", "aa");
+    Map<String, Object> second = nested("eee", "rrr");
 
     MapUtils.populateFirst(first, second);
 

@@ -62,8 +62,14 @@ class TestYamlEventReader {
         "# comment\na: 1 # trailing\n",
         "a: \"\\u00e9 \\t escaped\"\nb: 'it''s'\n",
         // &, * and ! in text are not anchors, aliases or tags
-        "msg: '&aHello & bye!'\nplain: people & mobs\nstar: 5 * 3\nbang: Welcome!\n"
-            + "# a comment with & and *\nlist: ['*bold*', \"&c!\"]\n",
+        """
+        msg: '&aHello & bye!'
+        plain: people & mobs
+        star: 5 * 3
+        bang: Welcome!
+        # a comment with & and *
+        list: ['*bold*', "&c!"]
+        """,
         // anchors and aliases
         "a: &x 1\nb: *x\n",
         "a: &x [1, 2]\nb: *x\nc: &x 3\nd: *x\n",
@@ -78,8 +84,16 @@ class TestYamlEventReader {
         "a: &a {x: 1}\nb: &b\n  <<: *a\n  y: 2\nc:\n  <<: *b\n  z: 3\n",
         "'<<': 1\n",
         // standard tags
-        "a: !!str 1\nb: !!int '7'\nc: !!binary aGk=\nd: !!float 1\ne: ! 12\nf: !!null ''\n"
-            + "g: !!bool yes\nh: !!timestamp 2002-12-14\n",
+        """
+        a: !!str 1
+        b: !!int '7'
+        c: !!binary aGk=
+        d: !!float 1
+        e: ! 12
+        f: !!null ''
+        g: !!bool yes
+        h: !!timestamp 2002-12-14
+        """,
         "a: ! [1]\nb: ! {c: 1}\n",
       })
   void readsAsSnakeYaml(String text) {
@@ -181,30 +195,30 @@ class TestYamlEventReader {
     if ((value instanceof Map || value instanceof List) && !enclosing.add(value)) {
       return "<itself>";
     }
-    if (value instanceof Map<?, ?> map) {
-      String described =
-          map.getClass().getSimpleName()
-              + map.entrySet().stream()
-                  .map(entry ->
-                      describe(entry.getKey(), enclosing)
-                          + "="
-                          + describe(entry.getValue(), enclosing))
-                  .collect(Collectors.joining(", ", "{", "}"));
-      enclosing.remove(value);
-      return described;
-    }
-    if (value instanceof List<?> list) {
-      String described =
-          list.getClass().getSimpleName()
-              + list.stream()
-                  .map(element -> describe(element, enclosing))
-                  .collect(Collectors.joining(", ", "[", "]"));
-      enclosing.remove(value);
-      return described;
-    }
-    if (value instanceof byte[] bytes) {
-      return "byte[]" + Arrays.toString(bytes);
-    }
-    return value.getClass().getSimpleName() + ":" + value;
+    return switch (value) {
+      case Map<?, ?> map -> {
+        String described =
+            map.getClass().getSimpleName()
+                + map.entrySet().stream()
+                    .map(entry ->
+                        describe(entry.getKey(), enclosing)
+                            + "="
+                            + describe(entry.getValue(), enclosing))
+                    .collect(Collectors.joining(", ", "{", "}"));
+        enclosing.remove(value);
+        yield described;
+      }
+      case List<?> list -> {
+        String described =
+            list.getClass().getSimpleName()
+                + list.stream()
+                    .map(element -> describe(element, enclosing))
+                    .collect(Collectors.joining(", ", "[", "]"));
+        enclosing.remove(value);
+        yield described;
+      }
+      case byte[] bytes -> "byte[]" + Arrays.toString(bytes);
+      default -> value.getClass().getSimpleName() + ":" + value;
+    };
   }
 }

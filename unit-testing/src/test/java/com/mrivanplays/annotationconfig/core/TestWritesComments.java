@@ -94,7 +94,7 @@ class TestWritesComments {
 
     @Override
     public void write(
-        Map<String, Object> values,
+        Map<String, @Nullable Object> values,
         Map<String, List<String>> fieldComments,
         PrintWriter writer,
         Settings settings) {

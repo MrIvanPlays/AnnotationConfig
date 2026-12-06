@@ -50,12 +50,13 @@ class TestPrimitiveNullRead {
           .copy()
           .put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
 
-  /// The map a format reads for an option written without a value, e.g. `a: ~` in YAML.
-  private static Map<String, Object> nulls(String... keys) {
+  /// The map a format reads for the options `a`, `b` and `c` written without a value, e.g. `a: ~`
+  /// in YAML.
+  private static Map<String, Object> nulls() {
     Map<String, Object> map = new HashMap<>();
-    for (String key : keys) {
-      map.put(key, null);
-    }
+    map.put("a", null);
+    map.put("b", null);
+    map.put("c", null);
     return map;
   }
 
@@ -71,7 +72,7 @@ class TestPrimitiveNullRead {
   @Test
   void aDataTypeFieldReadAsNullKeepsItsValue() {
     Data data = new Data();
-    Object read = deserialize(data, nulls("a", "b", "c"), SET_NULL);
+    Object read = deserialize(data, nulls(), SET_NULL);
     Assertions.assertSame(data, read);
     Assertions.assertEquals(1, data.a);
     Assertions.assertTrue(data.b);
@@ -102,7 +103,7 @@ class TestPrimitiveNullRead {
   @Test
   void aDataTypeFieldReadAsNullKeepsItsValueWithUseDefaultValue() {
     Data data = new Data();
-    deserialize(data, nulls("a", "b", "c"), USE_DEFAULT);
+    deserialize(data, nulls(), USE_DEFAULT);
     Assertions.assertEquals(1, data.a);
     Assertions.assertTrue(data.b);
     Assertions.assertEquals(2, data.c);
@@ -120,7 +121,7 @@ class TestPrimitiveNullRead {
 
   @Test
   void aPrimitiveRecordComponentReadAsNullTakesTheDefaultRecordsValue() {
-    Object read = deserialize(new Rec(3, true, 4), nulls("a", "b", "c"), SET_NULL);
+    Object read = deserialize(new Rec(3, true, 4), nulls(), SET_NULL);
     // the record's constructor failed with an IllegalArgumentException before
     Assertions.assertEquals(new Rec(3, true, null), read);
   }
@@ -131,7 +132,7 @@ class TestPrimitiveNullRead {
         SerializerRegistry.INSTANCE
             .getDefaultSerializer()
             .deserialize(
-                new DataObject(nulls("a", "b", "c"), true),
+                new DataObject(nulls(), true),
                 SerializationContext.of(Rec.class, Rec.class, (Object) null, SET_NULL),
                 AnnotationAccessor.EMPTY);
     Assertions.assertEquals(new Rec(0, false, null), read);

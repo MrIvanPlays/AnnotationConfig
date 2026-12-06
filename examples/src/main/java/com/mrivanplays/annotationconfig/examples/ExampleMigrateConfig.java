@@ -35,7 +35,7 @@ import java.io.File;
 /// `versioned-config.yaml.v<version>.bak` next to it, then rewritten in the current version.
 public class ExampleMigrateConfig {
 
-  static void main(String[] args) {
+  static void main() {
     // register the migrations before the first load: a file loaded without them is read as it
     // is, and a later dump would replace it in the current version without migrating it
     registerMigrations();
@@ -64,7 +64,7 @@ public class ExampleMigrateConfig {
     migrations.registerStrategyFor(
         ExampleVersionedConfig.class,
         MigrationVersionRange.of(2, 3),
-        (values, keyResolver) -> {
+        (values, _) -> {
           DataObject timeout = values.get("timeout");
           if (timeout != null) {
             values.put("timeout", timeout.getAsLong() + "s");

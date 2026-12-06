@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public class DummyAnnotation2Handler implements AnnotationValidator<DummyAnnotation2> {
@@ -37,7 +38,7 @@ public class DummyAnnotation2Handler implements AnnotationValidator<DummyAnnotat
 
   @Override
   public ValidationResponse validate(
-      DummyAnnotation2 annotation, Object value, Settings settings, Field field) {
+      DummyAnnotation2 annotation, @Nullable Object value, Settings settings, Field field) {
     return ValidationResponse.success(SUCCESS_CALLBACKS::incrementAndGet);
   }
 

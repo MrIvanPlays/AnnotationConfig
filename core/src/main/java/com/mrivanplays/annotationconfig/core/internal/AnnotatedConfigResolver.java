@@ -342,6 +342,27 @@ final class AnnotatedConfigResolver {
     return serialized;
   }
 
+  /// The value of the `@ConfigObject` field `field`, which must be initialized.
+  private static Object section(Field field, Object annotatedConfig) {
+    Object section;
+    try {
+      section = field.get(annotatedConfig);
+    } catch (IllegalAccessException e) {
+      throw new IllegalArgumentException(
+          "Could not get config object from annotated config '"
+              + annotatedConfig.getClass().getSimpleName()
+              + "'",
+          e);
+    }
+    if (section == null) {
+      throw new IllegalArgumentException(
+          "Non initialized config object found in annotated config '"
+              + annotatedConfig.getClass().getSimpleName()
+              + "'");
+    }
+    return section;
+  }
+
   /// Puts the read or written values into a `@RawConfig` field.
   private static void setRawConfig(
       FieldInfo info, Object annotatedConfig, Map<String, @Nullable Object> values) {
@@ -649,22 +670,7 @@ final class AnnotatedConfigResolver {
           }
           continue;
         }
-        Object section;
-        try {
-          section = field.get(annotatedConfig);
-        } catch (IllegalAccessException e) {
-          throw new IllegalArgumentException(
-              "Could not get config object from annotated config '"
-                  + annotatedConfig.getClass().getSimpleName()
-                  + "'",
-              e);
-        }
-        if (section == null) {
-          throw new IllegalArgumentException(
-              "Non initialized config object found in annotated config '"
-                  + annotatedConfig.getClass().getSimpleName()
-                  + "'");
-        }
+        Object section = section(field, annotatedConfig);
         if (!(value instanceof Map)) {
           // sections not supported, continue on
           continue;

@@ -308,22 +308,14 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
   // getActualTypeArguments() is not always a Class: List<List<String>>, List<? extends Foo>, ...
   private static Class<?> rawClass(Type type) {
-    if (type instanceof Class<?> clazz) {
-      return clazz;
-    }
-    if (type instanceof ParameterizedType parameterized) {
-      return rawClass(parameterized.getRawType());
-    }
-    if (type instanceof WildcardType wildcard) {
-      return rawClass(wildcard.getUpperBounds()[0]);
-    }
-    if (type instanceof TypeVariable<?> variable) {
-      return rawClass(variable.getBounds()[0]);
-    }
-    if (type instanceof GenericArrayType array) {
-      return rawClass(array.getGenericComponentType()).arrayType();
-    }
-    return Object.class;
+    return switch (type) {
+      case Class<?> clazz -> clazz;
+      case ParameterizedType parameterized -> rawClass(parameterized.getRawType());
+      case WildcardType wildcard -> rawClass(wildcard.getUpperBounds()[0]);
+      case TypeVariable<?> variable -> rawClass(variable.getBounds()[0]);
+      case GenericArrayType array -> rawClass(array.getGenericComponentType()).arrayType();
+      default -> Object.class;
+    };
   }
 
   /// A list or array read from a config as a list; any other single value as a 1 element list.

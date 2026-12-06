@@ -122,7 +122,7 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
 
   /// Returns `true`: this serializer doesn't use the context or the annotations.
   ///
-  /// @return `true`
+  /// @return always `true`
   @Override
   default boolean isContextFree() {
     return true;

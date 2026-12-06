@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 /// The registry of migration strategies and the ranges they are registered for.
 class TestMigrationStrategies {
 
-  private static final MigrationStrategy IDENTITY = (values, keyResolver) -> values;
+  private static final MigrationStrategy IDENTITY = (values, _) -> values;
 
   // the registry is global, other test classes must not see these strategies
   @AfterEach

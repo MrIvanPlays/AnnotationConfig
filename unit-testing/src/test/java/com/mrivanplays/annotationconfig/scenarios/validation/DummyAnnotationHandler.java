@@ -27,16 +27,17 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationRespon
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.lang.reflect.Field;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public class DummyAnnotationHandler implements AnnotationValidator<DummyAnnotation> {
 
   @Override
   public ValidationResponse validate(
-      DummyAnnotation annotation, Object value, Settings settings, Field field) {
+      DummyAnnotation annotation, @Nullable Object value, Settings settings, Field field) {
     if (annotation.value()) {
       if (settings.has(OptsConstant.DUMMY_DEFAULT)) {
-        boolean optVal = settings.get(OptsConstant.DUMMY_DEFAULT).get();
+        boolean optVal = settings.get(OptsConstant.DUMMY_DEFAULT).orElseThrow();
         settings.put(OptsConstant.DUMMY_DEFAULT, !optVal);
       }
     }

@@ -29,6 +29,7 @@ import java.lang.reflect.Type;
 import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Spliterator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -56,13 +57,15 @@ class TestSectionObjectList {
   void testDump() {
     String written = resolver.dumpToString(new Subject());
     String expected =
-        "list:\n"
-            + "  foo:\n"
-            + "    foo: 1\n"
-            + "    baz: \"lorem\"\n"
-            + "  bar:\n"
-            + "    foo: 2\n"
-            + "    baz: \"ipsum\"\n";
+        """
+        list:
+          foo:
+            foo: 1
+            baz: "lorem"
+          bar:
+            foo: 2
+            baz: "ipsum"
+        """;
     Assertions.assertEquals(expected, written);
   }
 
@@ -70,13 +73,15 @@ class TestSectionObjectList {
   void testLoad() {
     Subject subject = new Subject();
     String input =
-        "list:\n"
-            + "  baz:\n"
-            + "    foo: 3\n"
-            + "    baz: \"dolor\"\n"
-            + "  foo:\n"
-            + "    foo: 69\n"
-            + "    baz: \"sit\"\n";
+        """
+        list:
+          baz:
+            foo: 3
+            baz: "dolor"
+          foo:
+            foo: 69
+            baz: "sit"
+        """;
     resolver.loadFromString(subject, input);
 
     Map<String, SerializedObject> serialized = subject.list.getAsMap();
@@ -110,7 +115,7 @@ class TestSectionObjectList {
     Assertions.assertThrows(
         UnsupportedOperationException.class,
         () -> entry.setValue(new SerializedObject(3, "dolor")));
-    Assertions.assertEquals(1, list.get("foo").getFoo());
+    Assertions.assertEquals(1, Objects.requireNonNull(list.get("foo")).getFoo());
   }
 
   @Test

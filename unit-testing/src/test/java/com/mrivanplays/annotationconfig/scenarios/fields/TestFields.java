@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -154,7 +155,7 @@ class TestFields extends Scenario {
     WithRawConfig config = load(new WithRawConfig(), "raw-config-read");
     Assertions.assertTrue(config.raw.has("foo"));
     Assertions.assertTrue(config.raw.has("baz"));
-    Assertions.assertEquals("bar", config.raw.get("foo").getAsString());
+    Assertions.assertEquals("bar", Objects.requireNonNull(config.raw.get("foo")).getAsString());
     Assertions.assertEquals("bar", config.foo);
     Assertions.assertEquals(2.5, config.baz);
   }
@@ -164,8 +165,8 @@ class TestFields extends Scenario {
     WithRawConfig config = new WithRawConfig();
     dump(config);
     Assertions.assertNotNull(config.raw);
-    Assertions.assertEquals("asd", config.raw.get("foo").getAsString());
-    Assertions.assertEquals(2.3, config.raw.get("baz").getAsDouble());
+    Assertions.assertEquals("asd", Objects.requireNonNull(config.raw.get("foo")).getAsString());
+    Assertions.assertEquals(2.3, Objects.requireNonNull(config.raw.get("baz")).getAsDouble());
   }
 
   // </editor-fold>

@@ -72,9 +72,9 @@ class TestObjects extends Scenario {
   void dataObjectsAreWrittenAndRead() {
     assertDump("data-object", new DataObjectField());
     DataObject read = load(new DataObjectField(), "data-object-read").data;
-    Assertions.assertEquals(3, read.get("foo").getAsInt());
-    Assertions.assertEquals("foo", read.get("bar").getAsString());
-    Assertions.assertEquals(42069, read.get("baz").getAsInt());
+    Assertions.assertEquals(3, java.util.Objects.requireNonNull(read.get("foo")).getAsInt());
+    Assertions.assertEquals("foo", java.util.Objects.requireNonNull(read.get("bar")).getAsString());
+    Assertions.assertEquals(42069, java.util.Objects.requireNonNull(read.get("baz")).getAsInt());
   }
 
   @Test

@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
@@ -45,6 +46,7 @@ class TestBuilderCopies {
     DataObjectBuilder copy = original.copy();
     copy.with("c", 3);
     DataObject section = copy.build().get("section");
+    assertNotNull(section);
     section.put("d", 4);
 
     assertEquals(Map.of("a", 1, "section", Map.of("b", 2)), original.build().getAsMap());
@@ -54,8 +56,8 @@ class TestBuilderCopies {
   void configResolverBuilderCopyIsIndependent() {
     ConfigResolver.Builder original =
         ConfigResolver.newBuilder()
-            .withValueReader((reader, settings) -> Map.of())
-            .withValueWriter((values, comments, writer, settings) -> {})
+            .withValueReader((_, _) -> Map.of())
+            .withValueWriter((_, _, _, _) -> {})
             .withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, false)
             .withFileExtension(".a");
     original.copy().withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, true);

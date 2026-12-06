@@ -54,7 +54,7 @@ class TestJson5Config {
   @Test
   void returnsOneResolverSeparateFromJson() {
     Assertions.assertSame(JSON5, JsonConfig.getJson5ConfigResolver());
-    Assertions.assertNotSame(JsonConfig.getConfigResolver(), JSON5);
+    Assertions.assertNotSame(JSON5, JsonConfig.getConfigResolver());
   }
 
   @Test

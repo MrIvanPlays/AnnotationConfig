@@ -278,7 +278,7 @@ public final class AdvancedEnumSerializer<E extends Enum<E>>
   /// underscores with spaces, and lowercase.
   ///
   /// @param value value to serialize
-  /// @return [`data object`][DataObject]
+  /// @return the [`data object`][DataObject] holding the converted name
   /// @since 3.1.0
   @Override
   public DataObject serializeSimple(E value) {

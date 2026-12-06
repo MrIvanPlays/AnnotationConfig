@@ -137,7 +137,7 @@ class TestCollections extends Scenario {
     TypedElements config = load(new TypedElements(), "typed-elements");
     // parsers read small numbers as Integer; they used to end up in the List<Long> unconverted
     Assertions.assertEquals(List.of(1L, 2L), config.longs);
-    Assertions.assertEquals(Long.class, ((Object) config.longs.get(0)).getClass());
+    Assertions.assertEquals(Long.class, ((Object) config.longs.getFirst()).getClass());
     Assertions.assertEquals(List.of(List.of("a", "b"), List.of("c")), config.nested);
     Assertions.assertEquals(2, config.wildcard.size());
     // an empty string is a value, also in a list
@@ -146,7 +146,8 @@ class TestCollections extends Scenario {
     Assertions.assertEquals(Map.of("a", 1L, "b", 2L), config.counts);
     Assertions.assertEquals(Long.class, ((Object) config.counts.get("a")).getClass());
     Assertions.assertEquals(Map.of("odd", List.of(1, 3), "even", List.of(2)), config.groups);
-    Assertions.assertEquals(Integer.class, ((Object) config.groups.get("odd").get(0)).getClass());
+    Assertions.assertEquals(
+        Integer.class, ((Object) config.groups.get("odd").getFirst()).getClass());
     // a value that can't be converted is kept as read, as it was before 3.1.0
     Assertions.assertEquals("many", ((Map<?, ?>) config.amounts).get("x"));
   }

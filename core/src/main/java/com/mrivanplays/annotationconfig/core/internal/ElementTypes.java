@@ -57,16 +57,14 @@ final class ElementTypes {
 
   /// The element types of an array, a parameterized type or a wildcard's bounds.
   private static AnnotatedType[] elementTypes(AnnotatedType type) {
-    if (type instanceof AnnotatedArrayType array) {
-      return new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
-    }
-    if (type instanceof AnnotatedParameterizedType parameterized) {
-      return parameterized.getAnnotatedActualTypeArguments();
-    }
-    if (type instanceof AnnotatedWildcardType wildcard) {
-      return wildcard.getAnnotatedUpperBounds();
-    }
-    return new AnnotatedType[0];
+    return switch (type) {
+      case AnnotatedArrayType array ->
+          new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
+      case AnnotatedParameterizedType parameterized ->
+          parameterized.getAnnotatedActualTypeArguments();
+      case AnnotatedWildcardType wildcard -> wildcard.getAnnotatedUpperBounds();
+      default -> new AnnotatedType[0];
+    };
   }
 
   /// Passes every element of `value`, whose type is `type`, at any depth, whose type is `annotated`

@@ -43,7 +43,7 @@ import java.io.File;
 /// there isn't a default for.
 public class ExampleLoadConfig {
 
-  static void main(String[] args) {
+  static void main() {
     SerializerRegistry serializers = SerializerRegistry.INSTANCE;
     CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
 

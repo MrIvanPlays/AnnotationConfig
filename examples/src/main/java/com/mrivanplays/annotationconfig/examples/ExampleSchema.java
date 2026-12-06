@@ -36,7 +36,7 @@ import java.nio.file.Path;
 /// (with the YAML extension), or a `#:schema ...` comment in a TOML file (with Even Better TOML).
 public class ExampleSchema {
 
-  static void main(String[] args) {
+  static void main() {
     // the same serializers and placeholders as when the config is written: a type with a
     // serializer of its own can be anything in the schema, as only the serializer knows what it
     // writes, and the comments are the descriptions

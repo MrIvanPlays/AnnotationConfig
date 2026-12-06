@@ -28,6 +28,7 @@ import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -60,9 +61,11 @@ class TestDataObjectMaps {
   @Test
   void keysAreReadAsText() {
     DataObject data = new DataObject(source(), true);
-    Assertions.assertEquals("one", data.get("1").getAsObject());
+    Assertions.assertEquals("one", Objects.requireNonNull(data.get("1")).getAsObject());
     Assertions.assertTrue(data.has("1"));
-    Assertions.assertEquals("number key", data.get("a").get("3").getAsObject());
+    Assertions.assertEquals(
+        "number key",
+        Objects.requireNonNull(Objects.requireNonNull(data.get("a")).get("3")).getAsObject());
     Map<String, Object> map = data.getAsMap();
     Assertions.assertEquals(Map.of("b", 2, "3", "number key"), map.get("a"));
     Assertions.assertEquals("one", map.get("1"));
@@ -104,7 +107,9 @@ class TestDataObjectMaps {
     DataObject data = new DataObject(source(), true);
     Assertions.assertThrows(UnsupportedOperationException.class, () -> data.put("x", "y"));
     Assertions.assertThrows(UnsupportedOperationException.class, () -> data.remove("a"));
-    Assertions.assertThrows(UnsupportedOperationException.class, () -> data.get("a").put("x", 1));
+    Assertions.assertThrows(
+        UnsupportedOperationException.class,
+        () -> Objects.requireNonNull(data.get("a")).put("x", 1));
   }
 
   @Test

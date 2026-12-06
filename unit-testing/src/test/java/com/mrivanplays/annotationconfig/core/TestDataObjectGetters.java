@@ -23,7 +23,9 @@
 package com.mrivanplays.annotationconfig.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.math.BigDecimal;
@@ -76,23 +78,23 @@ class TestDataObjectGetters {
 
   @Test
   void getAsBooleanReadsYesAndOn() {
-    assertEquals(true, new DataObject(true).getAsBoolean());
-    assertEquals(true, new DataObject("TRUE").getAsBoolean());
+    assertTrue(new DataObject(true).getAsBoolean());
+    assertTrue(new DataObject("TRUE").getAsBoolean());
     // yes and on were read as false before
-    assertEquals(true, new DataObject("yes").getAsBoolean());
-    assertEquals(true, new DataObject("On").getAsBoolean());
-    assertEquals(false, new DataObject("no").getAsBoolean());
-    assertEquals(false, new DataObject("off").getAsBoolean());
+    assertTrue(new DataObject("yes").getAsBoolean());
+    assertTrue(new DataObject("On").getAsBoolean());
+    assertFalse(new DataObject("no").getAsBoolean());
+    assertFalse(new DataObject("off").getAsBoolean());
     // anything else is false, as it was
-    assertEquals(false, new DataObject("ture").getAsBoolean());
+    assertFalse(new DataObject("ture").getAsBoolean());
   }
 
   @Test
   void anEmptyDataObjectIsAnEmptyMap() {
     DataObject empty = new DataObject();
     // it was a single value, null, and not empty before
-    assertEquals(false, empty.isSingleValue());
-    assertEquals(true, empty.isEmpty());
+    assertFalse(empty.isSingleValue());
+    assertTrue(empty.isEmpty());
     assertEquals(Map.of(), empty.getAsMap());
     assertEquals(new DataObject(Map.of()), empty);
   }

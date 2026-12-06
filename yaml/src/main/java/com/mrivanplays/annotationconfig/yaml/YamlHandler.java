@@ -327,20 +327,14 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     }
 
     private @Nullable Object node(Parser parser, Event event) {
-      if (event instanceof ScalarEvent scalar) {
-        return scalar(scalar, tag(scalar));
-      }
-      if (event instanceof MappingStartEvent start) {
-        return mapping(parser, start);
-      }
-      if (event instanceof SequenceStartEvent start) {
-        return sequence(parser, start);
-      }
-      if (event instanceof AliasEvent alias) {
-        return alias(alias, true);
-      }
-      // a comment event, which the default LoaderOptions don't create
-      throw UNSUPPORTED;
+      return switch (event) {
+        case ScalarEvent scalar -> scalar(scalar, tag(scalar));
+        case MappingStartEvent start -> mapping(parser, start);
+        case SequenceStartEvent start -> sequence(parser, start);
+        case AliasEvent alias -> alias(alias, true);
+        // a comment event, which the default LoaderOptions don't create
+        default -> throw UNSUPPORTED;
+      };
     }
 
     private Map<@Nullable Object, @Nullable Object> mapping(

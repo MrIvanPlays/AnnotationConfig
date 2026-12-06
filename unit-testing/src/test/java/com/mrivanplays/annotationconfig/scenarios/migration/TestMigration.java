@@ -80,7 +80,7 @@ class TestMigration extends Scenario {
     strategies.registerStrategyFor(
         Server.class,
         MigrationVersionRange.of(1, 2),
-        (values, keyResolver) -> {
+        (values, _) -> {
           values.renameKey("port", "server-port");
           return values;
         });
@@ -88,7 +88,7 @@ class TestMigration extends Scenario {
     strategies.registerStrategyFor(
         Server.class,
         MigrationVersionRange.of(2, 3),
-        (values, keyResolver) -> {
+        (values, _) -> {
           DataObject timeout = values.get("timeout");
           if (timeout != null) {
             values.put("timeout", timeout.getAsLong() + "s");
@@ -105,7 +105,7 @@ class TestMigration extends Scenario {
         });
     // a chain with a gap: nothing migrates from version 1
     strategies.registerStrategyFor(
-        MissingStep.class, MigrationVersionRange.of(2, 3), (values, keyResolver) -> values);
+        MissingStep.class, MigrationVersionRange.of(2, 3), (values, _) -> values);
     // records which key resolver it got
     strategies.registerStrategyFor(
         SeesKeyResolver.class,
@@ -117,7 +117,7 @@ class TestMigration extends Scenario {
     strategies.registerStrategyFor(
         FailingMigration.class,
         MigrationVersionRange.of(1, 2),
-        (values, keyResolver) -> {
+        (_, _) -> {
           throw new IllegalArgumentException("the strategy failed");
         });
   }
@@ -162,16 +162,16 @@ class TestMigration extends Scenario {
     return comments;
   }
 
-  /// A file name with the format's extension.
-  private String file(String name) {
-    return name + "." + this.format.extension();
+  /// The name of the config file: `config` with the format's extension.
+  private String configFile() {
+    return "config." + this.format.extension();
   }
 
   // <editor-fold desc="Reading">
 
-  /// Writes the input `name` to the file `fileName` in `dir`.
-  private Path write(Path dir, String fileName, String name) throws IOException {
-    return Files.writeString(dir.resolve(file(fileName)), text(name));
+  /// Writes the input `name` to the file `config` in `dir`.
+  private Path write(Path dir, String name) throws IOException {
+    return Files.writeString(dir.resolve(configFile()), text(name));
   }
 
   @Test
@@ -249,7 +249,7 @@ class TestMigration extends Scenario {
 
   @Test
   void withoutStrategiesAnOlderFileIsReadAsItIs(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
     List<LogRecord> logged = new CopyOnWriteArrayList<>();
     Handler handler =
         new Handler() {
@@ -276,7 +276,7 @@ class TestMigration extends Scenario {
 
     // neither copied nor rewritten
     Assertions.assertEquals(text("v1"), Files.readString(file));
-    Assertions.assertEquals(List.of(file("config")), filesIn(dir));
+    Assertions.assertEquals(List.of(configFile()), filesIn(dir));
     // the formats run in parallel and log too: this one's record names its file
     List<String> warnings =
         logged.stream()
@@ -315,36 +315,35 @@ class TestMigration extends Scenario {
 
   @Test
   void aMigratedFileIsRewrittenAfterItIsCopied(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
 
     Server config = new Server();
     this.resolver.load(config, file);
 
     Assertions.assertEquals(25565, config.port);
     assertOutput("migrated", Files.readString(file));
-    Assertions.assertEquals(text("v1"), Files.readString(dir.resolve(file("config") + ".v1.bak")));
+    Assertions.assertEquals(text("v1"), Files.readString(dir.resolve(configFile() + ".v1.bak")));
 
     // the file is current now: loading it again neither changes it nor copies it
     this.resolver.load(new Server(), file);
     assertOutput("migrated", Files.readString(file));
-    Assertions.assertEquals(List.of(file("config"), file("config") + ".v1.bak"), filesIn(dir));
+    Assertions.assertEquals(List.of(configFile(), configFile() + ".v1.bak"), filesIn(dir));
   }
 
   @Test
   void anOlderCopyIsKept(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v2");
-    Path older = Files.writeString(dir.resolve(file("config") + ".v2.bak"), "older copy");
+    Path file = write(dir, "v2");
+    Path older = Files.writeString(dir.resolve(configFile() + ".v2.bak"), "older copy");
 
     this.resolver.load(new Server(), file);
 
     Assertions.assertEquals("older copy", Files.readString(older));
-    Assertions.assertEquals(
-        text("v2"), Files.readString(dir.resolve(file("config") + ".v2.bak.2")));
+    Assertions.assertEquals(text("v2"), Files.readString(dir.resolve(configFile() + ".v2.bak.2")));
   }
 
   @Test
   void aMigratedFileIsNotCopiedWithoutBackups(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
 
     Server config = new Server();
     this.resolver.load(
@@ -352,19 +351,19 @@ class TestMigration extends Scenario {
 
     Assertions.assertEquals(25565, config.port);
     assertOutput("migrated", Files.readString(file));
-    Assertions.assertEquals(List.of(file("config")), filesIn(dir));
+    Assertions.assertEquals(List.of(configFile()), filesIn(dir));
   }
 
   @Test
   void loadOrDumpMigratesAnExistingFile(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
     this.resolver.loadOrDump(new Server(), file);
     assertOutput("migrated", Files.readString(file));
   }
 
   @Test
   void aFailingStepLeavesTheFileAsItWas(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
 
     IllegalStateException error =
         Assertions.assertThrows(
@@ -373,7 +372,7 @@ class TestMigration extends Scenario {
     Assertions.assertTrue(error.getMessage().contains("The migration 1 -> 2"), error.getMessage());
     Assertions.assertInstanceOf(IllegalArgumentException.class, error.getCause());
     Assertions.assertEquals(text("v1"), Files.readString(file));
-    Assertions.assertEquals(List.of(file("config")), filesIn(dir));
+    Assertions.assertEquals(List.of(configFile()), filesIn(dir));
   }
 
   // </editor-fold>
@@ -382,7 +381,7 @@ class TestMigration extends Scenario {
 
   @Test
   void aCurrentFileWithoutTheVersionGetsItAsANewOption(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "v1");
+    Path file = write(dir, "v1");
 
     FirstVersion config = new FirstVersion();
     this.resolver.load(config, file, generateNewOptions());
@@ -390,7 +389,7 @@ class TestMigration extends Scenario {
     Assertions.assertEquals("Hello", config.motd);
     assertOutput("version-added", Files.readString(file));
     // nothing was migrated, so nothing was copied
-    Assertions.assertEquals(List.of(file("config")), filesIn(dir));
+    Assertions.assertEquals(List.of(configFile()), filesIn(dir));
   }
 
   @Test
@@ -417,7 +416,7 @@ class TestMigration extends Scenario {
 
   @Test
   void aFileWithAMovedOptionIsRewritten(@TempDir Path dir) throws IOException {
-    Path file = write(dir, "config", "nested-v1");
+    Path file = write(dir, "nested-v1");
 
     MovedSection config = new MovedSection();
     this.resolver.load(config, file);
@@ -425,7 +424,7 @@ class TestMigration extends Scenario {
     Assertions.assertEquals(25565, config.port);
     assertOutput("nested-migrated", Files.readString(file));
     Assertions.assertEquals(
-        text("nested-v1"), Files.readString(dir.resolve(file("config") + ".v1.bak")));
+        text("nested-v1"), Files.readString(dir.resolve(configFile() + ".v1.bak")));
     // read back as it was written, without a migration
     MovedSection read = new MovedSection();
     this.resolver.load(read, file);
@@ -497,12 +496,12 @@ class TestMigration extends Scenario {
   record MarkedKeyResolver(KeyResolver delegate) implements KeyResolver {
 
     @Override
-    public @Nullable Object unbox(String key, Map<String, Object> values) {
+    public @Nullable Object unbox(String key, Map<String, @Nullable Object> values) {
       return this.delegate.unbox(key, values);
     }
 
     @Override
-    public void boxTo(String key, Object value, Map<String, Object> values) {
+    public void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values) {
       this.delegate.boxTo(key, value, values);
     }
   }

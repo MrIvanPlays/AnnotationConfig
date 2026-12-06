@@ -132,29 +132,30 @@ class TestSerializerRegistry {
   @Test
   void concurrentRegistrationsOfOneTypeLetExactlyOneWin() throws Exception {
     int threads = 16;
-    ExecutorService executor = Executors.newFixedThreadPool(threads);
     CountDownLatch start = new CountDownLatch(1);
     AtomicInteger rejected = new AtomicInteger();
     List<Future<?>> futures = new ArrayList<>();
-    try {
-      for (int i = 0; i < threads; i++) {
-        futures.add(
-            executor.submit(() -> {
-              start.await();
-              try {
-                REGISTRY.registerSerializer(Point.class, SERIALIZER);
-              } catch (IllegalArgumentException e) {
-                rejected.incrementAndGet();
-              }
-              return null;
-            }));
+    try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+      try {
+        for (int i = 0; i < threads; i++) {
+          futures.add(
+              executor.submit(() -> {
+                start.await();
+                try {
+                  REGISTRY.registerSerializer(Point.class, SERIALIZER);
+                } catch (IllegalArgumentException e) {
+                  rejected.incrementAndGet();
+                }
+                return null;
+              }));
+        }
+      } finally {
+        // lets the tasks run, so that closing the executor doesn't wait for them forever
+        start.countDown();
       }
-      start.countDown();
       for (Future<?> future : futures) {
         future.get();
       }
-    } finally {
-      executor.shutdownNow();
     }
     Assertions.assertEquals(threads - 1, rejected.get());
     Assertions.assertTrue(REGISTRY.hasSerializer(Point.class));

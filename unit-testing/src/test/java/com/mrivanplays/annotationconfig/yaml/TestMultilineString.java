@@ -62,7 +62,14 @@ class TestMultilineString {
         """;
     YamlConfig.getConfigResolver().loadFromString(config, yaml);
 
-    String expected = " Hello! \n" + " My name is Ivan! \n" + " I like to code! \n ";
+    // every line starts and ends with a space, and the last one is only a space
+    String expected =
+        """
+         Hello!\s
+         My name is Ivan!\s
+         I like to code!\s
+         \
+        """;
 
     Assertions.assertEquals(expected, config.multiline);
     Assertions.assertEquals(-2, config.controlField);

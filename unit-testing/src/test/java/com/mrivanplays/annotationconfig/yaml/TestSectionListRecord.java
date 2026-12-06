@@ -62,13 +62,15 @@ class TestSectionListRecord {
     Subj s = new Subj();
     String written = YamlConfig.getConfigResolver().dumpToString(s);
     String expected =
-        "list:\n"
-            + "  foo:\n"
-            + "    key: \"bar\"\n"
-            + "    value: \"baz\"\n"
-            + "  bar:\n"
-            + "    key: \"lorem\"\n"
-            + "    value: \"ipsum\"\n";
+        """
+        list:
+          foo:
+            key: "bar"
+            value: "baz"
+          bar:
+            key: "lorem"
+            value: "ipsum"
+        """;
 
     Assertions.assertEquals(expected, written);
   }
@@ -76,13 +78,15 @@ class TestSectionListRecord {
   @Test
   void testLoad() {
     String payload =
-        "list:\n"
-            + "  foo:\n"
-            + "    key: \"foo\"\n"
-            + "    value: \"bar\"\n"
-            + "  bar:\n"
-            + "    key: \"dolor\"\n"
-            + "    value: \"sit\"\n";
+        """
+        list:
+          foo:
+            key: "foo"
+            value: "bar"
+          bar:
+            key: "dolor"
+            value: "sit"
+        """;
     Subj s = new Subj();
     YamlConfig.getConfigResolver().loadFromString(s, payload);
 
@@ -97,13 +101,15 @@ class TestSectionListRecord {
   @Test
   void testLoadDifferentCtor() {
     String payload =
-        "list:\n"
-            + "  aaa:\n"
-            + "    key: \"bbb\"\n"
-            + "    value: 5\n"
-            + "  ccc:\n"
-            + "    key: \"ddd\"\n"
-            + "    value: 6\n";
+        """
+        list:
+          aaa:
+            key: "bbb"
+            value: 5
+          ccc:
+            key: "ddd"
+            value: 6
+        """;
 
     Subj2 s = new Subj2();
     YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -122,15 +128,17 @@ class TestSectionListRecord {
     String written = YamlConfig.getConfigResolver().dumpToString(s);
 
     String expected =
-        "list:\n"
-            + "  pump:\n"
-            + "    super-cool-key: \"JAVA\"\n"
-            + "    num: 25\n"
-            + "    persist: true\n"
-            + "  llll:\n"
-            + "    super-cool-key: \"wh\"\n"
-            + "    num: 34\n"
-            + "    persist: false\n";
+        """
+        list:
+          pump:
+            super-cool-key: "JAVA"
+            num: 25
+            persist: true
+          llll:
+            super-cool-key: "wh"
+            num: 34
+            persist: false
+        """;
 
     Assertions.assertEquals(expected, written);
   }
@@ -138,12 +146,14 @@ class TestSectionListRecord {
   @Test
   void testEvenDifferentCtorLoad() {
     String payload =
-        "list:\n"
-            + "  foo:\n"
-            + "    super-cool-key: \"Lepa\"\n"
-            + "    num: -5\n"
-            + "    persist: false\n"
-            + "\n";
+        """
+        list:
+          foo:
+            super-cool-key: "Lepa"
+            num: -5
+            persist: false
+
+        """;
 
     Subj3 s = new Subj3();
     YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -157,7 +167,14 @@ class TestSectionListRecord {
 
   @Test
   void testNullReadKey() {
-    String payload = "list:\n" + "  foo:\n" + "    num: -5\n" + "    persist: false\n" + "\n";
+    String payload =
+        """
+        list:
+          foo:
+            num: -5
+            persist: false
+
+        """;
 
     Subj3 s = new Subj3();
     YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -171,7 +188,14 @@ class TestSectionListRecord {
 
   @Test
   void testNullReadPersistsValue() {
-    String payload = "list:\n" + "  pump:\n" + "    num: -5\n" + "    persist: false\n" + "\n";
+    String payload =
+        """
+        list:
+          pump:
+            num: -5
+            persist: false
+
+        """;
 
     Subj3 s = new Subj3();
     YamlConfig.getConfigResolver()
@@ -182,9 +206,11 @@ class TestSectionListRecord {
                 .copy()
                 .put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE));
 
-    Assertions.assertNotNull(s.list.get("pump").key());
-    Assertions.assertEquals(-5, s.list.get("pump").num());
-    Assertions.assertFalse(s.list.get("pump").persist());
+    TestObj3 pump = s.list.get("pump");
+    Assertions.assertNotNull(pump);
+    Assertions.assertNotNull(pump.key());
+    Assertions.assertEquals(-5, pump.num());
+    Assertions.assertFalse(pump.persist());
   }
 
   record TestObj(String key, String value) {}
