@@ -129,6 +129,9 @@
           <effort>Max</effort>
           <threshold>Low</threshold>
           <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
+          <!-- SpotBugs forks a JVM per module: C1 alone made it ~2x faster; running it in Maven's
+               JVM (fork false), a CDS archive or the serial GC gave nothing more -->
+          <jvmArgs>-XX:TieredStopAtLevel=1</jvmArgs>
         </configuration>
       </plugin>
       <plugin>

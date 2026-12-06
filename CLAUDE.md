@@ -211,6 +211,9 @@ Java 25, Maven multi-module build.
   interleaves), and `.mvn/jvm.config` plus the `argLine` property in `pom.xml` run Maven and the
   test JVMs with C1 only (`-XX:TieredStopAtLevel=1`). Together they made `install` ~35% faster and
   `clean install` ~40% faster. `-T 2C` and `-XX:+UseSerialGC` were measured and gave nothing more.
+- SpotBugs' forked JVM runs with C1 only too (`jvmArgs` in `pom.xml`): it took SpotBugs from
+  ~17.5 s to ~9 s of `verify`. `fork` false (Maven's JVM), a CDS archive and `-XX:+UseSerialGC`
+  were measured and gave nothing more.
 - Every test is in the `unit-testing` module. One test:
   `mvn -o test -pl unit-testing -am -Dtest=TestPolymorphic -Dsurefire.failIfNoSpecifiedTests=false`
   (`-am` builds the changed sources of the other modules; the flag stops it from failing in them,
