@@ -63,7 +63,6 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// @hidden
-@SuppressWarnings({"unchecked", "rawtypes", "ConstantValue"})
 @NullMarked
 final class AnnotatedConfigResolver {
 
@@ -116,9 +115,11 @@ final class AnnotatedConfigResolver {
       // the old file is replaced only once the new one is complete
       // only a root has no name, and the callers reject a directory or write a loaded file
       Path name = Objects.requireNonNull(target.getFileName(), "file name");
-      tmp = Files.createTempFile(parent, name + ".", ".tmp");
+      // a path with a file name has a parent, as it is absolute; null would be the temp directory
+      tmp = Files.createTempFile(Objects.requireNonNull(parent, "parent"), name + ".", ".tmp");
       writeTo(tmp, annotatedConfig, holders, commentChar, valueWriter, settings);
       // the temporary file is only readable by its owner; the config keeps its permissions
+      //noinspection ConstantValue: null where the file system has no POSIX permissions
       if (Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
         Files.setPosixFilePermissions(tmp, Files.getPosixFilePermissions(target));
       }
@@ -132,7 +133,7 @@ final class AnnotatedConfigResolver {
       throw new UncheckedIOException("Failed to dump configuration to " + path, e);
     } finally {
       // best effort clean-up of a temporary file, or of a new file that couldn't be written
-      for (Path leftOver : new Path[] {tmp, created}) {
+      for (Path leftOver : new @Nullable Path[] {tmp, created}) {
         if (leftOver != null) {
           try {
             Files.deleteIfExists(leftOver);
@@ -206,7 +207,7 @@ final class AnnotatedConfigResolver {
             settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow(),
             // a writer without comments gets none, so they aren't collected
             valueWriter.writesComments() ? new LinkedHashMap<>() : null);
-    Map<String, Object> toWrite = values(annotatedConfig, holders, context, true);
+    Map<String, @Nullable Object> toWrite = values(annotatedConfig, holders, context, true);
     // first, as editors look for it at the start of the file
     String schema = settings.get(ACDefaultSettings.SCHEMA_REFERENCE).orElse(null);
     if (schema != null) {
@@ -246,13 +247,14 @@ final class AnnotatedConfigResolver {
   }
 
   /// `values` after a `"$schema"` key holding `schema`.
-  private static Map<String, Object> withSchemaKey(Map<String, Object> values, String schema) {
+  private static Map<String, @Nullable Object> withSchemaKey(
+      Map<String, @Nullable Object> values, String schema) {
     if (values.containsKey(SCHEMA_KEY)) {
       // as for any duplicate key; a config field may not take the key the reference needs
       throw new IllegalArgumentException(
           "Duplicate key '" + SCHEMA_KEY + "': it holds the schema reference");
     }
-    Map<String, Object> withKey = LinkedHashMap.newLinkedHashMap(values.size() + 1);
+    Map<String, @Nullable Object> withKey = LinkedHashMap.newLinkedHashMap(values.size() + 1);
     withKey.put(SCHEMA_KEY, schema);
     withKey.putAll(values);
     return withKey;
@@ -260,7 +262,7 @@ final class AnnotatedConfigResolver {
 
   /// The values a dump of `annotatedConfig` with `settings` writes, as the map the [ValueWriter]
   /// gets. The `@RawConfig` field is left as it is.
-  public static Map<String, Object> values(
+  public static Map<String, @Nullable Object> values(
       Object annotatedConfig, List<AnnotationHolder> holders, Settings settings) {
     KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
     return values(annotatedConfig, holders, new WriteContext(settings, keyResolver, null), false);
@@ -269,12 +271,12 @@ final class AnnotatedConfigResolver {
   /// The values to write, and their comments into the context.
   ///
   /// @param setRawConfig whether the `@RawConfig` field gets the values, as a dump does
-  private static Map<String, Object> values(
+  private static Map<String, @Nullable Object> values(
       Object annotatedConfig,
       List<AnnotationHolder> holders,
       WriteContext context,
       boolean setRawConfig) {
-    Map<String, Object> toWrite = new LinkedHashMap<>();
+    Map<String, @Nullable Object> toWrite = new LinkedHashMap<>();
     // the version first, so that a reader sees it before the options; a field with the same key
     // fails as a duplicate key
     ConfigVersion version = ConfigMigrator.versionOf(annotatedConfig.getClass());
@@ -314,9 +316,18 @@ final class AnnotatedConfigResolver {
   }
 
   /// The registered serializer of `type`, or the default serializer.
-  private static FieldTypeSerializer serializerFor(Type type) {
+  @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+  private static FieldTypeSerializer<Object> serializerFor(Type type) {
     SerializerRegistry registry = SerializerRegistry.INSTANCE;
-    return registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+    return (FieldTypeSerializer<Object>)
+        registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+  }
+
+  /// `value`, a section: a map whose keys are strings, as the readers and the key resolver make
+  /// them.
+  @SuppressWarnings("unchecked")
+  private static Map<String, @Nullable Object> asSection(Object value) {
+    return (Map<String, @Nullable Object>) value;
   }
 
   private static DataObject requireSerialized(
@@ -333,7 +344,7 @@ final class AnnotatedConfigResolver {
 
   /// Puts the read or written values into a `@RawConfig` field.
   private static void setRawConfig(
-      FieldInfo info, Object annotatedConfig, Map<String, Object> values) {
+      FieldInfo info, Object annotatedConfig, Map<String, @Nullable Object> values) {
     Field field = info.ensureAccessible();
     if (!field.getType().isAssignableFrom(DataObject.class)) {
       throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
@@ -363,7 +374,7 @@ final class AnnotatedConfigResolver {
       FieldInfo info,
       PolymorphicInfo polymorphic,
       Object annotatedConfig,
-      Map<String, Object> section,
+      Map<String, @Nullable Object> section,
       Settings settings,
       @Nullable LoadErrors errors,
       String path) {
@@ -411,7 +422,7 @@ final class AnnotatedConfigResolver {
       Object annotatedConfig,
       FieldInfo info,
       WriteContext context,
-      Map<String, Object> toWrite,
+      Map<String, @Nullable Object> toWrite,
       String commentPath)
       throws IllegalAccessException {
     Field field = info.ensureAccessible();
@@ -427,7 +438,7 @@ final class AnnotatedConfigResolver {
                 + annotatedConfig.getClass().getSimpleName()
                 + "'");
       }
-      Map<String, Object> sectionValues = new LinkedHashMap<>();
+      Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
       PolymorphicInfo polymorphic = info.polymorphic();
       if (polymorphic != null) {
         // first, so that it is the first key of the section
@@ -510,8 +521,10 @@ final class AnnotatedConfigResolver {
         Optional<AnnotationValidator<? extends Annotation>> validatorOpt =
             caRegistry.getValidator(type);
         if (validatorOpt.isPresent()) {
-          AnnotationValidator validator = validatorOpt.get();
-          Object val = validator.writeValue(defaultsToValueObject);
+          AnnotationValidator<? extends Annotation> validator = validatorOpt.get();
+          // writeValue takes a value; there is none when a serializer wrote null
+          Object val =
+              defaultsToValueObject != null ? validator.writeValue(defaultsToValueObject) : null;
           if (val == null || Objects.equals(val, defaultsToValueObject)) {
             continue;
           }
@@ -550,13 +563,13 @@ final class AnnotatedConfigResolver {
       }
     }
     // manipulate the defaultsToValueObject once again before sending it to the writer
-    Map<String, Object> boxed = context.boxed();
+    Map<String, @Nullable Object> boxed = context.boxed();
     boxed.clear();
     context.keyResolver().boxTo(keyName, defaultsToValueObject, boxed);
     if (boxed.size() != 1) {
       throw new IllegalArgumentException("Invalid key resolver.");
     }
-    Map.Entry<String, Object> entry = boxed.entrySet().iterator().next();
+    Map.Entry<String, @Nullable Object> entry = boxed.entrySet().iterator().next();
     combineMapToData(toWrite, entry.getKey(), entry.getValue());
 
     if (allComments != null) {
@@ -564,7 +577,8 @@ final class AnnotatedConfigResolver {
     }
   }
 
-  private static void combineMapToData(Map<String, Object> toWrite, String key, Object value) {
+  private static void combineMapToData(
+      Map<String, @Nullable Object> toWrite, String key, @Nullable Object value) {
     Object stored = toWrite.get(key);
     if (stored == null && !toWrite.containsKey(key)) {
       toWrite.put(key, value);
@@ -578,7 +592,7 @@ final class AnnotatedConfigResolver {
           "Key '" + key + "' is both a value and a section ; check your annotated config.");
     }
     // populateFirst merges into the stored map in place
-    MapUtils.populateFirst((Map<String, Object>) stored, (Map<String, Object>) value);
+    MapUtils.populateFirst(asSection(stored), asSection(value));
   }
 
   /// Reads `values` into the fields of `annotatedConfig`.
@@ -590,7 +604,7 @@ final class AnnotatedConfigResolver {
   /// @return whether options are missing
   public static boolean setFields(
       Object annotatedConfig,
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       List<AnnotationHolder> holders,
       Settings settings,
       @Nullable LoadErrors errors,
@@ -624,7 +638,7 @@ final class AnnotatedConfigResolver {
                       info,
                       polymorphic,
                       annotatedConfig,
-                      (Map<String, Object>) value,
+                      asSection(value),
                       settings,
                       errors,
                       path + keyName + ".");
@@ -676,7 +690,8 @@ final class AnnotatedConfigResolver {
             LoadErrors.report(errors, path + keyName, value, e);
             continue;
           }
-          if (!skipNull(deserialized, thisMissingOption, nullReadHandler)) {
+          // never a missing option: the value is a map
+          if (!skipNull(deserialized, false, nullReadHandler)) {
             setField(field, annotatedConfig, deserialized);
           }
           continue;
@@ -684,7 +699,7 @@ final class AnnotatedConfigResolver {
         missingOptions |=
             setFields(
                 section,
-                (Map<String, Object>) value,
+                asSection(value),
                 resolveAnnotationHolders(section, settings),
                 settings,
                 errors,
@@ -749,7 +764,7 @@ final class AnnotatedConfigResolver {
       Settings settings,
       KeyResolver keyResolver,
       @Nullable Map<String, List<String>> comments,
-      Map<String, Object> boxed) {
+      Map<String, @Nullable Object> boxed) {
 
     WriteContext(
         Settings settings, KeyResolver keyResolver, @Nullable Map<String, List<String>> comments) {

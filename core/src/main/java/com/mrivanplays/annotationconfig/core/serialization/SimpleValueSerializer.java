@@ -31,7 +31,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @author Ivan Pekov
 /// @since 3.0.0
-@SuppressWarnings("unchecked")
 @NullMarked
 public final class SimpleValueSerializer {
 
@@ -62,6 +61,7 @@ public final class SimpleValueSerializer {
   /// @return the deserialized value, or `null`
   /// @see FieldTypeSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)
   /// @since 3.1.0
+  @SuppressWarnings("unchecked") // a primitive class can't cast its boxed value
   public static <T> @Nullable T deserialize(
       DataObject value,
       Class<? extends T> neededValueType,

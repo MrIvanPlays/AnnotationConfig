@@ -52,7 +52,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @author Ivan Pekov
 /// @since 2.1.0
-@SuppressWarnings("unchecked")
 @NullMarked
 public final class MapUtils {
 
@@ -62,14 +61,15 @@ public final class MapUtils {
 
   /// @deprecated not used by AnnotationConfig anymore
   @Deprecated(since = "3.1.0", forRemoval = true)
-  public static Map<String, Object> getLastCommonMap(
-      Map<String, Object> map1, Map<String, Object> map2) {
-    Map<String, Object> ret = map2;
-    for (Map.Entry<String, Object> entry : map1.entrySet()) {
+  @SuppressWarnings("unchecked")
+  public static Map<String, @Nullable Object> getLastCommonMap(
+      Map<String, @Nullable Object> map1, Map<String, @Nullable Object> map2) {
+    Map<String, @Nullable Object> ret = map2;
+    for (Map.Entry<String, @Nullable Object> entry : map1.entrySet()) {
       if (map2.containsKey(entry.getKey())) {
         Object val = map2.get(entry.getKey());
         if (val instanceof Map) {
-          ret = (Map<String, Object>) val;
+          ret = (Map<String, @Nullable Object>) val;
         }
       }
     }
@@ -92,13 +92,16 @@ public final class MapUtils {
   ///
   /// @param map1 the map that is merged into
   /// @param map2 the map whose entries are merged into `map1`
-  public static void populateFirst(Map<String, Object> map1, Map<String, Object> map2) {
-    for (Map.Entry<String, Object> entry : map2.entrySet()) {
+  @SuppressWarnings("unchecked")
+  public static void populateFirst(
+      Map<String, @Nullable Object> map1, Map<String, ? extends @Nullable Object> map2) {
+    for (Map.Entry<String, ? extends @Nullable Object> entry : map2.entrySet()) {
       String key = entry.getKey();
       Object value = entry.getValue();
       Object existing = map1.get(key);
       if (existing instanceof Map && value instanceof Map) {
-        populateFirst((Map<String, Object>) existing, (Map<String, Object>) value);
+        populateFirst(
+            (Map<String, @Nullable Object>) existing, (Map<String, @Nullable Object>) value);
       } else if (existing == null && !map1.containsKey(key)) {
         map1.put(key, value);
       }
@@ -113,7 +116,7 @@ public final class MapUtils {
   /// @param <V> value type of the copy
   /// @return a new, mutable map
   /// @since 3.1.0
-  public static <V> Map<String, V> copyWithStringKeys(
+  public static <V extends @Nullable Object> Map<String, V> copyWithStringKeys(
       Map<?, ?> map, Function<@Nullable Object, V> values) {
     Map<String, V> copy = LinkedHashMap.newLinkedHashMap(map.size());
     for (Map.Entry<?, ?> entry : map.entrySet()) {
@@ -128,7 +131,7 @@ public final class MapUtils {
   /// @param map the map to copy
   /// @return a new, mutable map
   /// @since 3.1.0
-  public static Map<String, Object> deepCopyWithStringKeys(Map<?, ?> map) {
+  public static Map<String, @Nullable Object> deepCopyWithStringKeys(Map<?, ?> map) {
     return copyWithStringKeys(
         map, value -> value instanceof Map<?, ?> inner ? deepCopyWithStringKeys(inner) : value);
   }
@@ -145,7 +148,7 @@ public final class MapUtils {
   /// @return a new map that can't be modified, nor can the maps and lists in it
   /// @throws IllegalArgumentException if a map has a key that is not a `String`
   /// @since 3.1.1
-  public static Map<String, Object> unmodifiableDeepCopy(
+  public static Map<String, @Nullable Object> unmodifiableDeepCopy(
       Map<?, ?> map, Function<@Nullable Object, @Nullable Object> values) {
     Map<String, @Nullable Object> copy = LinkedHashMap.newLinkedHashMap(map.size());
     for (Map.Entry<?, ?> entry : map.entrySet()) {
@@ -178,13 +181,14 @@ public final class MapUtils {
   /// @param map the map
   /// @return `map` or a new map
   /// @since 3.1.0
-  public static Map<String, Object> withStringKeys(Map<?, ?> map) {
+  @SuppressWarnings("unchecked")
+  public static Map<String, @Nullable Object> withStringKeys(Map<?, ?> map) {
     for (Object key : map.keySet()) {
       if (!(key instanceof String)) {
         return copyWithStringKeys(map, value -> value);
       }
     }
-    return (Map<String, Object>) map;
+    return (Map<String, @Nullable Object>) map;
   }
 
   /// Returns the dotted paths of the parents of the keys whose value is not empty: `a` and `a.b`

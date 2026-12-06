@@ -37,12 +37,13 @@ public interface KeyResolver {
   KeyResolver DEFAULT =
       new KeyResolver() {
         @Override
-        public @Nullable Object unbox(String key, Map<String, Object> values) {
+        public @Nullable Object unbox(String key, Map<String, @Nullable Object> values) {
           return values.get(key);
         }
 
         @Override
-        public void boxTo(String key, Object value, Map<String, Object> values) {
+        public void boxTo(
+            String key, @Nullable Object value, Map<String, @Nullable Object> values) {
           values.put(key, value);
         }
       };
@@ -54,7 +55,7 @@ public interface KeyResolver {
   /// @param key the key of the value
   /// @param values the values to unbox it from
   /// @return value or null
-  @Nullable Object unbox(String key, Map<String, Object> values);
+  @Nullable Object unbox(String key, Map<String, @Nullable Object> values);
 
   /// AnnotationConfig calls this method whenever it needs to populate the specified [Map] `values`
   /// with the specified `value` and specified `key`.
@@ -62,5 +63,5 @@ public interface KeyResolver {
   /// @param key the key of the value
   /// @param value the value to box
   /// @param values the place where the value shall be put
-  void boxTo(String key, Object value, Map<String, Object> values);
+  void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values);
 }

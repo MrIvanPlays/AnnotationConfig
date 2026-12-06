@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// Represents a reader of values from a [Reader] to a [Map] of primitive options (using [String] as
 /// a key).
@@ -44,5 +45,5 @@ public interface ValueReader {
   /// @param settings the settings
   /// @return the values read, represented as a map, or empty map if no values have been read
   /// @throws IOException if an I/O error occurs
-  Map<String, Object> read(Reader reader, Settings settings) throws IOException;
+  Map<String, @Nullable Object> read(Reader reader, Settings settings) throws IOException;
 }

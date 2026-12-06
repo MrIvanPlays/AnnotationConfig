@@ -53,7 +53,6 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 /// @since 2.0.1
 @NullMarked
-@SuppressWarnings("unchecked")
 public final class DottedResolver implements KeyResolver {
 
   private DottedResolver() {}
@@ -67,15 +66,16 @@ public final class DottedResolver implements KeyResolver {
 
   /// {@inheritDoc}
   @Override
+  @SuppressWarnings("unchecked")
   @Nullable
-  public Object unbox(String key, Map<String, Object> values) {
+  public Object unbox(String key, Map<String, @Nullable Object> values) {
     int end = key.indexOf('.');
 
     if (end == -1) {
       return values.get(key);
     }
 
-    Map<String, Object> currentMap = values;
+    Map<String, @Nullable Object> currentMap = values;
     int start = 0;
 
     do {
@@ -96,7 +96,7 @@ public final class DottedResolver implements KeyResolver {
                 + values);
       }
 
-      currentMap = (Map<String, Object>) next;
+      currentMap = (Map<String, @Nullable Object>) next;
       start = end + 1;
       end = key.indexOf('.', start);
     } while (end != -1);
@@ -106,7 +106,8 @@ public final class DottedResolver implements KeyResolver {
 
   /// {@inheritDoc}
   @Override
-  public void boxTo(String key, Object value, Map<String, Object> values) {
+  @SuppressWarnings("unchecked")
+  public void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values) {
     int end = key.indexOf('.');
 
     if (end == -1) {
@@ -114,7 +115,7 @@ public final class DottedResolver implements KeyResolver {
       return;
     }
 
-    Map<String, Object> currentMap = values;
+    Map<String, @Nullable Object> currentMap = values;
     int start = 0;
 
     do {
@@ -122,11 +123,11 @@ public final class DottedResolver implements KeyResolver {
       Object next = currentMap.get(part);
 
       if (next == null) {
-        Map<String, Object> newMap = new LinkedHashMap<>();
+        Map<String, @Nullable Object> newMap = new LinkedHashMap<>();
         currentMap.put(part, newMap);
         currentMap = newMap;
       } else if (next instanceof Map) {
-        currentMap = (Map<String, Object>) next;
+        currentMap = (Map<String, @Nullable Object>) next;
       } else {
         throw new IllegalArgumentException(
             "Can't write the key '" + key + "': '" + part + "' is a value, not a section");

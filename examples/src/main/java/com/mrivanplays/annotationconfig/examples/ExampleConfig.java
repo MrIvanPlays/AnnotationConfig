@@ -201,7 +201,7 @@ public class ExampleConfig {
   /// an empty constructor.
   public static final class DefaultSerializationExample {
 
-    private String foo;
+    private String foo = "";
     private int bar;
     private double baz;
 

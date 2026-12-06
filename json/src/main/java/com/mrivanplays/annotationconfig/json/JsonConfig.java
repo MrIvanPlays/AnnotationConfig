@@ -47,7 +47,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @since 3.1.0
 /// @author Ivan Pekov
-@SuppressWarnings("unchecked")
 @NullMarked
 public final class JsonConfig {
 
@@ -100,6 +99,7 @@ public final class JsonConfig {
 
   // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
 
+  @SuppressWarnings("unchecked")
   private static ConfigResolver createConfigResolver(boolean json5) {
     ConfigResolver.Builder builder =
         ConfigResolver.newBuilder()
@@ -123,7 +123,7 @@ public final class JsonConfig {
     return new ValueWriter() {
       @Override
       public void write(
-          Map<String, Object> values,
+          Map<String, @Nullable Object> values,
           Map<String, List<String>> fieldComments,
           PrintWriter writer,
           Settings settings) {
@@ -154,7 +154,7 @@ public final class JsonConfig {
     // a map or list is only copied once a value in it changes, so values without @Multiline
     // strings, which is most of them, are written as they are
     if (value instanceof Map<?, ?> map) {
-      Map<Object, Object> copy = null;
+      Map<Object, @Nullable Object> copy = null;
       for (Map.Entry<?, ?> entry : map.entrySet()) {
         Object original = entry.getValue();
         Object unwrapped = unwrapMultiline(original);
@@ -169,7 +169,7 @@ public final class JsonConfig {
       return copy != null ? copy : map;
     }
     if (value instanceof List<?> list) {
-      List<Object> copy = null;
+      List<@Nullable Object> copy = null;
       int index = 0;
       for (Object original : list) {
         Object unwrapped = unwrapMultiline(original);

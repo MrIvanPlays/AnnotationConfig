@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// Represents configuration, utilising the .properties configuration type.
 ///
@@ -56,7 +57,7 @@ public final class PropertyConfig {
         .withValueReader((reader, _) -> {
           Properties properties = new Properties();
           properties.load(reader);
-          Map<String, Object> ret = new HashMap<>();
+          Map<String, @Nullable Object> ret = new HashMap<>();
           for (String key : properties.stringPropertyNames()) {
             ret.put(key, parseValue(properties.getProperty(key)));
           }

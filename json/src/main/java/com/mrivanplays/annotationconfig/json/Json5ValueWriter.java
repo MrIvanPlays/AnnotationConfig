@@ -95,6 +95,7 @@ public final class Json5ValueWriter implements ValueWriter {
         }
       }
       indent(out, depth + 1);
+      //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
       appendKey(out, key);
       out.append(": ");
       appendValue(out, value, depth + 1, childPath, comments);
@@ -265,7 +266,7 @@ public final class Json5ValueWriter implements ValueWriter {
 
   @Override
   public void write(
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
       Settings settings) {

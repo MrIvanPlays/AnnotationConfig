@@ -28,6 +28,7 @@ import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// The YAML value writer of 3.0.x. It now writes through [YamlHandler], as
 /// [YamlConfig#getConfigResolver()] does.
@@ -41,7 +42,7 @@ public final class YamlValueWriter implements ValueWriter {
 
   @Override
   public void write(
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
       Settings settings) {

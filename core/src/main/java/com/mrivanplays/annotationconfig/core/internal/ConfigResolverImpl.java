@@ -68,12 +68,9 @@ public final class ConfigResolverImpl implements ConfigResolver {
       @Nullable Settings settings,
       List<String> fileExtensions) {
     this.commentPrefix = commentPrefix;
-    this.valueWriter = Objects.requireNonNull(valueWriter, "valueWriter");
-    this.valueReader = Objects.requireNonNull(valueReader, "valueReader");
-    this.fileExtensions = Objects.requireNonNull(fileExtensions, "fileExtensions");
-    if (this.fileExtensions.isEmpty()) {
-      throw new IllegalArgumentException("No file extensions specified.");
-    }
+    this.valueWriter = valueWriter;
+    this.valueReader = valueReader;
+    this.fileExtensions = List.copyOf(fileExtensions);
     if (settings == null) {
       this.settings = ACDefaultSettings.getDefault().copy();
     } else {
@@ -94,7 +91,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
   /// @return whether options are missing
   private static boolean setFields(
       Object annotatedConfig,
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       List<AnnotationHolder> holders,
       Settings settings,
       String source) {
@@ -122,7 +119,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
   @Override
   public List<String> fileExtensions() {
-    return Collections.unmodifiableList(this.fileExtensions);
+    return this.fileExtensions;
   }
 
   @Override
@@ -232,12 +229,13 @@ public final class ConfigResolverImpl implements ConfigResolver {
   }
 
   @Override
-  public void load(Object annotatedConfig, Map<String, Object> values) {
+  public void load(Object annotatedConfig, Map<String, @Nullable Object> values) {
     this.load(annotatedConfig, values, this.settings);
   }
 
   @Override
-  public void load(Object annotatedConfig, Map<String, Object> values, Settings settings) {
+  public void load(
+      Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings) {
     Objects.requireNonNull(annotatedConfig, "annotatedConfig");
     Objects.requireNonNull(values, "values");
     Objects.requireNonNull(settings, "settings");
@@ -262,7 +260,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     Objects.requireNonNull(reader, "reader");
     Objects.requireNonNull(settings, "settings");
     Settings passed = this.passSettings(settings);
-    Map<String, Object> values;
+    Map<String, @Nullable Object> values;
     try (reader) {
       values = this.valueReader.read(reader, passed);
     } catch (IOException e) {
@@ -402,7 +400,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
   private void handlePathLoad(
       Object annotatedConfig, List<AnnotationHolder> holders, Path path, Settings settings) {
-    Map<String, Object> values;
+    Map<String, @Nullable Object> values;
     // not Files.newBufferedReader: it rejects malformed input, which this replaces
     try (Reader reader =
         new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {

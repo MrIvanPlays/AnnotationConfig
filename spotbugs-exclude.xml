@@ -43,6 +43,11 @@
     <Bug pattern="EI_EXPOSE_REP"/>
   </Match>
   <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
     <Class name="com.mrivanplays.annotationconfig.core.internal.FieldInfo"/>
     <Or>
       <Method name="ensureAccessible"/>

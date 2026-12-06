@@ -39,6 +39,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -302,7 +303,7 @@ public interface ConfigResolver {
   ///
   /// @param annotatedConfig the annotated config you want to load to
   /// @param values the values you want to load
-  void load(Object annotatedConfig, Map<String, Object> values);
+  void load(Object annotatedConfig, Map<String, @Nullable Object> values);
 
   /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the [Settings]
   /// `settings` specified.
@@ -314,7 +315,7 @@ public interface ConfigResolver {
   /// @param values the values you want to load
   /// @param settings the load settings
   /// @throws IllegalArgumentException if the provided settings are immutable
-  void load(Object annotatedConfig, Map<String, Object> values, Settings settings);
+  void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings);
 
   /// Loads the specified `annotatedConfig` from the specified [InputStream] `in`, read as UTF-8,
   /// using the default [Settings] from the builder of this config resolver, or
@@ -601,7 +602,7 @@ public interface ConfigResolver {
     /// @param val the comment prefix you want to set
     /// @return this instance for chaining
     public Builder withCommentPrefix(@Nullable String val) {
-      commentPrefix = val;
+      this.commentPrefix = val;
       return this;
     }
 
@@ -610,7 +611,7 @@ public interface ConfigResolver {
     /// @param val the value writer you want to set
     /// @return this instance for chaining
     public Builder withValueWriter(ValueWriter val) {
-      valueWriter = val;
+      this.valueWriter = val;
       return this;
     }
 
@@ -619,7 +620,7 @@ public interface ConfigResolver {
     /// @param val the value reader you want to set
     /// @return this instance for chaining
     public Builder withValueReader(ValueReader val) {
-      valueReader = val;
+      this.valueReader = val;
       return this;
     }
 
@@ -630,10 +631,10 @@ public interface ConfigResolver {
     /// @param <T> value type
     /// @return this instance for chaining
     public <T> Builder withSetting(Setting<T> setting, T value) {
-      if (settings == null) {
-        settings = ACDefaultSettings.getDefault().copy();
+      if (this.settings == null) {
+        this.settings = ACDefaultSettings.getDefault().copy();
       }
-      settings.put(setting, value);
+      this.settings.put(setting, value);
       return this;
     }
 
@@ -685,12 +686,15 @@ public interface ConfigResolver {
     ///
     /// @return new config resolver instance
     public ConfigResolver build() {
-      if (fileExtensions == null || fileExtensions.isEmpty()) {
+      if (this.fileExtensions == null || this.fileExtensions.isEmpty()) {
         throw new IllegalArgumentException("No file extensions specified");
       }
-      //noinspection DataFlowIssue
       return new ConfigResolverImpl(
-          commentPrefix, valueWriter, valueReader, settings, fileExtensions);
+          this.commentPrefix,
+          Objects.requireNonNull(this.valueWriter, "No value writer specified"),
+          Objects.requireNonNull(this.valueReader, "No value reader specified"),
+          this.settings,
+          List.copyOf(this.fileExtensions));
     }
   }
 }

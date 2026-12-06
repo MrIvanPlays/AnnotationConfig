@@ -101,7 +101,6 @@ public final class ReflectionUtils {
 
   /// @deprecated redundant as of 3.1.0
   @Deprecated(since = "3.1.0", forRemoval = true)
-  @SuppressWarnings("UnnecessaryUnboxing")
   public enum PrimitiveNameTypes {
     @Deprecated
     BYTE(byte.class, Byte.class, "[B", "byte", "java.lang.Byte") {
@@ -128,7 +127,7 @@ public final class ReflectionUtils {
       @Override
       @Deprecated
       public Object resolveToPrimitiveType(Object obj) {
-        return Byte.valueOf(String.valueOf(obj)).byteValue();
+        return Byte.parseByte(String.valueOf(obj));
       }
     },
     @Deprecated
@@ -156,7 +155,7 @@ public final class ReflectionUtils {
       @Override
       @Deprecated
       public Object resolveToPrimitiveType(Object obj) {
-        return Double.valueOf(String.valueOf(obj)).doubleValue();
+        return Double.parseDouble(String.valueOf(obj));
       }
     },
     @Deprecated
@@ -184,7 +183,7 @@ public final class ReflectionUtils {
       @Override
       @Deprecated
       public Object resolveToPrimitiveType(Object obj) {
-        return Float.valueOf(String.valueOf(obj)).floatValue();
+        return Float.parseFloat(String.valueOf(obj));
       }
     },
     @Deprecated
@@ -212,7 +211,7 @@ public final class ReflectionUtils {
       @Override
       @Deprecated
       public Object resolveToPrimitiveType(Object obj) {
-        return Integer.valueOf(String.valueOf(obj)).intValue();
+        return Integer.parseInt(String.valueOf(obj));
       }
     },
     @Deprecated
@@ -238,7 +237,7 @@ public final class ReflectionUtils {
 
       @Override
       public Object resolveToPrimitiveType(Object obj) {
-        return Short.valueOf(String.valueOf(obj)).shortValue();
+        return Short.parseShort(String.valueOf(obj));
       }
     },
     @Deprecated
@@ -264,7 +263,7 @@ public final class ReflectionUtils {
 
       @Override
       public Object resolveToPrimitiveType(Object obj) {
-        return Long.valueOf(String.valueOf(obj)).longValue();
+        return Long.parseLong(String.valueOf(obj));
       }
     },
     @Deprecated

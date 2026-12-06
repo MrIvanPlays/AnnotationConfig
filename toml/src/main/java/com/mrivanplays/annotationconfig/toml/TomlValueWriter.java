@@ -130,8 +130,8 @@ public final class TomlValueWriter implements ValueWriter {
         continue;
       }
       if (!header) {
-        //noinspection DataFlowIssue: only the top level has no key, and it has no header
-        writeHeader(out, tomlKey, comments, written);
+        // only the top level has no key, and it has no header
+        writeHeader(out, Objects.requireNonNull(tomlKey), comments, written);
         header = true;
       } else if (top && written) {
         // top-level options are separated by an empty line, the values of a table are not
@@ -150,8 +150,8 @@ public final class TomlValueWriter implements ValueWriter {
       out.append('\n');
     }
     if (!header && comments != null) {
-      //noinspection DataFlowIssue: only the top level has no key, and it has no comments
-      writeHeader(out, tomlKey, comments, written);
+      // only the top level has no key, and it has no comments
+      writeHeader(out, Objects.requireNonNull(tomlKey), comments, written);
       written = true;
     }
     if (tables == null) {
@@ -493,7 +493,7 @@ public final class TomlValueWriter implements ValueWriter {
 
   @Override
   public void write(
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
       Settings settings) {

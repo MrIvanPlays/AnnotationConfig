@@ -47,7 +47,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @since 1.0.0
 /// @author Ivan Pekov
-@SuppressWarnings("unchecked")
 @NullMarked
 public final class TomlConfig {
 
@@ -65,7 +64,7 @@ public final class TomlConfig {
   private static final KeyResolver TOML_KEY_RESOLVER =
       new KeyResolver() {
         @Override
-        public @Nullable Object unbox(String key, Map<String, Object> values) {
+        public @Nullable Object unbox(String key, Map<String, @Nullable Object> values) {
           Object value = values.get(key);
           if (value != null || !key.contains(".")) {
             return value;
@@ -74,7 +73,8 @@ public final class TomlConfig {
         }
 
         @Override
-        public void boxTo(String key, Object value, Map<String, Object> values) {
+        public void boxTo(
+            String key, @Nullable Object value, Map<String, @Nullable Object> values) {
           DottedResolver.getInstance().boxTo(key, value, values);
         }
       };
@@ -91,6 +91,7 @@ public final class TomlConfig {
   }
 
   // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
+  @SuppressWarnings("unchecked")
   private static ConfigResolver createConfigResolver() {
     registerDateTimeSerializer(OffsetDateTime.class, OffsetDateTime::parse);
     registerDateTimeSerializer(LocalDateTime.class, LocalDateTime::parse);
@@ -105,7 +106,7 @@ public final class TomlConfig {
         .withCommentPrefix("# ")
         .withFileExtension(".toml")
         .withValueReader((reader, settings) ->
-            (Map<String, Object>)
+            (Map<String, @Nullable Object>)
                 settings
                     .get(MAPPER_KEY)
                     .orElse(DEFAULT_TOML_MAPPER)

@@ -90,6 +90,16 @@ class TestPrimitiveNullRead {
   }
 
   @Test
+  void aDecimalFieldReadAsAnEmptyValueIsNoValue() {
+    Decimals decimals = new Decimals();
+    // as for whole numbers: a primitive keeps its value, SET_NULL sets the others to null
+    deserialize(decimals, Map.of("a", "", "b", "", "c", ""), SET_NULL);
+    Assertions.assertEquals(1.5, decimals.a);
+    Assertions.assertNull(decimals.b);
+    Assertions.assertNull(decimals.c);
+  }
+
+  @Test
   void aDataTypeFieldReadAsNullKeepsItsValueWithUseDefaultValue() {
     Data data = new Data();
     deserialize(data, nulls("a", "b", "c"), USE_DEFAULT);
@@ -134,6 +144,15 @@ class TestPrimitiveNullRead {
     Integer c = 2;
 
     public Data() {}
+  }
+
+  static class Decimals {
+
+    double a = 1.5;
+    Double b = 2.5;
+    Float c = 3.5f;
+
+    public Decimals() {}
   }
 
   record Rec(int a, boolean b, Integer c) {}

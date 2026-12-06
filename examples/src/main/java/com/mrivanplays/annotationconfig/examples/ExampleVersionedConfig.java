@@ -40,7 +40,7 @@ import org.jspecify.annotations.NullMarked;
 ///
 /// Version 2 moved the host and the port into the section `network`, and version 3 made the timeout
 /// a duration (`"30s"`).
-@SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
+@SuppressWarnings({"FieldMayBeFinal", "unused"})
 @ConfigVersion(
     value = 3,
     comments = "The version of this file, used to update it. Don't change it.")

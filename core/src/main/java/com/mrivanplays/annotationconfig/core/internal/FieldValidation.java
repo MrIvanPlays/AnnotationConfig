@@ -51,7 +51,6 @@ public final class FieldValidation {
   /// @throws IllegalArgumentException if the value is out of the bounds of `@Min` or `Max`, or not
   ///   one of the values of `@OneOf`, or doesn't match `@Matches`
   /// @throws RuntimeException wrapping the error a custom validator reported
-  @SuppressWarnings({"unchecked", "rawtypes"})
   public static boolean validate(
       FieldInfo field, String key, @Nullable Object value, Settings settings) {
     if (field.minOrMax()) {
@@ -79,8 +78,7 @@ public final class FieldValidation {
         continue;
       }
       ValidationResponse response =
-          ((AnnotationValidator) validator.get())
-              .validate(annotation, value, settings, field.field());
+          forAnnotation(validator.get()).validate(annotation, value, settings, field.field());
       if (response.throwError() != null) {
         throw new RuntimeException(response.throwError());
       }
@@ -93,5 +91,12 @@ public final class FieldValidation {
       }
     }
     return true;
+  }
+
+  /// `validator`, which the registry holds under the type of the annotation it is called with.
+  @SuppressWarnings("unchecked")
+  private static AnnotationValidator<Annotation> forAnnotation(
+      AnnotationValidator<? extends Annotation> validator) {
+    return (AnnotationValidator<Annotation>) validator;
   }
 }

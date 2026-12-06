@@ -26,12 +26,31 @@ This file summarises the notable changes of each version.
   of an invalid file. A few rare documents, such as one with a tag on a list or map, a list or map
   as a key, or an inline map as a merge key's value (`<<: {a: 1}`), are still read through the
   composer and constructor, and parsed twice.
+- The JSpecify nullness of the maps of values that loads and dumps pass around now says that they
+  can hold `null` (a YAML `~` or JSON `null` value): they are `Map<String, @Nullable Object>`.
+  Java code is unaffected. Kotlin code, which enforces these annotations, may need `Any?` where it
+  used `Any` for their values, also in the signatures of its implementations of these interfaces:
+  - `ValueReader#read` returns such a map, `ValueWriter#write` takes one, and `KeyResolver#unbox`
+    and `KeyResolver#boxTo` take one, `boxTo` also a `@Nullable` value (`DottedResolver` and the
+    `KeyResolver.DEFAULT` and the TOML key resolver do the same);
+  - `ConfigResolver#load(Object,Map)` and `load(Object,Map,Settings)` take such a map;
+  - `DataObject#getAsMap()`, `MapUtils#deepCopyWithStringKeys`, `MapUtils#withStringKeys`,
+    `MapUtils#unmodifiableDeepCopy`, the deprecated `MapUtils#getLastCommonMap` and
+    `ConfigSchema#asMap()` return such a map;
+  - the `DataObject` constructors that take a map, `MapUtils#populateFirst` and the
+    `ConfigSchema` constructor accept maps with `null` values, and `MapUtils#copyWithStringKeys`
+    a function that returns `null`.
+- A custom annotation's `AnnotationValidator#writeValue` is no longer called with `null`, which
+  its signature doesn't allow, when a field's serializer writes `null` as its value.
 
 ### Fixes
 
 - `AnnotationAccessor.EMPTY` could be `null` for the rest of the JVM's life if the library
   initialized the accessor's implementation before the interface, and two threads doing these
   first at once could deadlock.
+- A `ConfigResolver` kept its builder's list of file extensions, so `withFileExtension` called on
+  the builder after `build()` also added the extension to the resolvers it had already built.
+  `build()` now gives each resolver its own copy.
 
 ## Version 3.1.1
 

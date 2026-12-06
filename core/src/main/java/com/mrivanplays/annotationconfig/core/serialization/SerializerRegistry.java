@@ -37,7 +37,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @since 2.0.0
 /// @author Ivan Pekov
-@SuppressWarnings("unchecked")
 @NullMarked
 public enum SerializerRegistry {
   INSTANCE;
@@ -45,6 +44,7 @@ public enum SerializerRegistry {
   // a Class is a Type, so the Class and Type overloads share their entries
   private final Map<Type, FieldTypeSerializer<?>> serializers = new ConcurrentHashMap<>();
 
+  @SuppressWarnings("unchecked")
   private static <T> @Nullable T defaultDeserialize(
       DataObject data, SerializationContext<T> context, AnnotationAccessor annotations) {
     return (T)
@@ -52,6 +52,7 @@ public enum SerializerRegistry {
             data, (SerializationContext<Object>) context, annotations);
   }
 
+  @SuppressWarnings("unchecked")
   private static <T> DataObject defaultSerialize(
       T value, SerializationContext<T> context, AnnotationAccessor annotations) {
     return DefaultSerializer.INSTANCE.serialize(
@@ -132,6 +133,7 @@ public enum SerializerRegistry {
   /// @param serializedType the field type that should be serialized
   /// @param serialize serialization method of the serializedType
   /// @param <T> the serialized type
+  @SuppressWarnings("unchecked")
   public <T> void registerSimpleValueSerializer(
       Class<T> serializedType, Function<T, DataObject> serialize) {
     Objects.requireNonNull(serializedType, "serializedType");
@@ -162,6 +164,7 @@ public enum SerializerRegistry {
   /// @param serializedType the field type that should be deserialized
   /// @param deserialize deserialization method of the serialized type
   /// @param <T> the serialized type
+  @SuppressWarnings("unchecked")
   public <T> void registerSimpleValueDeserializer(
       Class<T> serializedType, Function<DataObject, T> deserialize) {
     Objects.requireNonNull(serializedType, "serializedType");

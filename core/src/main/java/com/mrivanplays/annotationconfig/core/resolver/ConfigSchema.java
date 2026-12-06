@@ -53,14 +53,14 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class ConfigSchema {
 
-  private final Map<String, Object> schema;
+  private final Map<String, @Nullable Object> schema;
 
   /// Wraps `schema`, which is copied.
   ///
   /// @param schema a JSON Schema: maps with `String` keys, lists, strings, numbers, booleans and
   ///   `null`
   /// @throws IllegalArgumentException if it holds anything else
-  public ConfigSchema(Map<String, Object> schema) {
+  public ConfigSchema(Map<String, ? extends @Nullable Object> schema) {
     this.schema =
         MapUtils.unmodifiableDeepCopy(
             Objects.requireNonNull(schema, "schema"), ConfigSchema::requireJsonValue);
@@ -155,7 +155,7 @@ public final class ConfigSchema {
   /// The schema as maps, lists, strings, numbers and booleans, in the order it is written.
   ///
   /// @return the schema; it can't be modified
-  public Map<String, Object> asMap() {
+  public Map<String, @Nullable Object> asMap() {
     return this.schema;
   }
 

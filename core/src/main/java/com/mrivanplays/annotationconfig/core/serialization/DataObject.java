@@ -39,7 +39,6 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @since 2.0.0
 /// @author Ivan Pekov
-@SuppressWarnings("unchecked")
 @NullMarked
 public final class DataObject {
 
@@ -107,7 +106,7 @@ public final class DataObject {
   /// Constructs a data object, which holds the specified map data.
   ///
   /// @param data the data which is stored
-  public DataObject(@Nullable Map<String, Object> data) {
+  public DataObject(@Nullable Map<String, ? extends @Nullable Object> data) {
     this(data, false);
   }
 
@@ -119,14 +118,15 @@ public final class DataObject {
   ///
   /// @param data the data which is stored
   /// @param immutable whether immutable
-  public DataObject(@Nullable Map<String, Object> data, boolean immutable) {
+  public DataObject(@Nullable Map<String, ? extends @Nullable Object> data, boolean immutable) {
     this.data = null;
     this.immutable = immutable;
     if (data != null && immutable) {
       this.serialize = null;
       this.source = data;
     } else {
-      this.serialize = data == null ? new LinkedHashMap<>() : wrap(data, immutable);
+      // a mutable data object (or no map): an immutable one keeps the map, above
+      this.serialize = data == null ? new LinkedHashMap<>() : wrap(data, false);
       this.source = null;
     }
   }
@@ -151,15 +151,15 @@ public final class DataObject {
   ///   stores values another way
   @SuppressWarnings("unchecked")
   private static void removeRead(
-      String key, Object value, Map<String, Object> values, KeyResolver keyResolver) {
+      String key, Object value, Map<String, @Nullable Object> values, KeyResolver keyResolver) {
     if (values.get(key) == value && readsWholeKey(key, keyResolver)) {
       values.remove(key);
       return;
     }
     // the maps from the top down to the one that holds the last part, and the parts of the key
-    List<Map<String, Object>> maps = new ArrayList<>();
+    List<Map<String, @Nullable Object>> maps = new ArrayList<>();
     List<String> parts = new ArrayList<>();
-    Map<String, Object> current = values;
+    Map<String, @Nullable Object> current = values;
     int start = 0;
     int end = key.indexOf('.');
     while (end != -1) {
@@ -169,7 +169,7 @@ public final class DataObject {
       }
       maps.add(current);
       parts.add(part);
-      current = (Map<String, Object>) next;
+      current = (Map<String, @Nullable Object>) next;
       start = end + 1;
       end = key.indexOf('.', start);
     }
@@ -191,7 +191,7 @@ public final class DataObject {
       return true;
     }
     Object probe = new Object();
-    Map<String, Object> probed = new HashMap<>();
+    Map<String, @Nullable Object> probed = new HashMap<>();
     probed.put(key, probe);
     try {
       return keyResolver.unbox(key, probed) == probe;
@@ -405,7 +405,7 @@ public final class DataObject {
     // first, so that an immutable data object fails before anything is read
     final Map<String, DataObject> entries = mutableEntries("renameDottedKey");
     // a copy: if writing the new key fails, this data object is left as it was
-    Map<String, Object> values = getAsMap();
+    Map<String, @Nullable Object> values = getAsMap();
     Object value;
     try {
       value = keyResolver.unbox(from, values);
@@ -436,7 +436,7 @@ public final class DataObject {
   /// [BigInteger] is not turned into a `double` or `int`.
   ///
   /// @return data as base serialization map
-  public Map<String, Object> getAsMap() {
+  public Map<String, @Nullable Object> getAsMap() {
     Map<String, DataObject> entries = this.serialize;
     if (entries == null) {
       Map<?, ?> source = this.source;
@@ -446,7 +446,7 @@ public final class DataObject {
       // copied straight from the source, without wrapping it first
       return MapUtils.deepCopyWithStringKeys(source);
     }
-    Map<String, Object> ret = LinkedHashMap.newLinkedHashMap(entries.size());
+    Map<String, @Nullable Object> ret = LinkedHashMap.newLinkedHashMap(entries.size());
     for (Map.Entry<String, DataObject> entry : entries.entrySet()) {
       String key = entry.getKey();
       DataObject value = entry.getValue();
@@ -463,7 +463,7 @@ public final class DataObject {
   /// The entries of this data object for reading only, without the deep copy of [#getAsMap()]: the
   /// values that are maps are the maps themselves, not copies. An empty map for a single value.
   /// Callers must not modify the returned map or the maps in it.
-  Map<String, Object> mapView() {
+  Map<String, @Nullable Object> mapView() {
     Map<?, ?> source = this.source;
     if (this.serialize == null && source != null) {
       // a key that isn't a string (e.g. a YAML key read as a number) is looked up by its text, as
@@ -647,6 +647,7 @@ public final class DataObject {
   /// list, this method will return null.
   ///
   /// @return list or null
+  @SuppressWarnings("unchecked")
   public @Nullable List<@Nullable Object> getAsList() {
     return data instanceof List<?> list ? (List<@Nullable Object>) list : null;
   }

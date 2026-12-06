@@ -37,7 +37,7 @@ import org.jspecify.annotations.NullMarked;
 /// [ExampleConfig] that `.properties` supports: the format is flat, so there are no sections, maps,
 /// records or other objects, and a list is one line of values separated by commas. `.properties`
 /// writes the options in reverse declaration order.
-@SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
+@SuppressWarnings({"FieldMayBeFinal", "unused"})
 @Comment("Generated using AnnotationConfig v%version%")
 @NullMarked
 public class ExampleConfigProperties {

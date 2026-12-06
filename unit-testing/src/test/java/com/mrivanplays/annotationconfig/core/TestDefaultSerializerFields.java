@@ -37,10 +37,9 @@ import org.junit.jupiter.api.Test;
 /// Which fields of a custom data type the default serializer reads and writes: static fields only
 /// with `FIND_STATIC_FIELDS`, as for the fields of a config, and fields that a config class
 /// inherits are found when an instance to reuse is looked up.
-@SuppressWarnings({"unchecked", "rawtypes"})
 class TestDefaultSerializerFields {
 
-  private static FieldTypeSerializer serializer() {
+  private static FieldTypeSerializer<Object> serializer() {
     return SerializerRegistry.INSTANCE.getDefaultSerializer();
   }
 

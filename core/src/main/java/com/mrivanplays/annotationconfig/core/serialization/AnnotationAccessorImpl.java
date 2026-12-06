@@ -32,7 +32,6 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// @hidden
-@SuppressWarnings("unchecked")
 @NullMarked
 final class AnnotationAccessorImpl implements AnnotationAccessor {
 
@@ -74,6 +73,7 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
   @Override
   public <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass) {
     Objects.requireNonNull(annotationClass, "annotationClass");
-    return Optional.ofNullable((T) this.getAnnotationFunc.apply(annotationClass));
+    return Optional.ofNullable(this.getAnnotationFunc.apply(annotationClass))
+        .map(annotationClass::cast);
   }
 }

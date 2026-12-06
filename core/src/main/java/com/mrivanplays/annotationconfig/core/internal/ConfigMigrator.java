@@ -94,7 +94,7 @@ final class ConfigMigrator {
   ///   class's
   /// @throws IllegalStateException if a strategy is missing on the way or fails
   static Result migrate(
-      Object config, Map<String, Object> values, Settings settings, String source) {
+      Object config, Map<String, @Nullable Object> values, Settings settings, String source) {
     Class<?> type = config.getClass();
     ConfigVersion version = versionOf(type);
     // an empty file has no options to migrate: it misses all of them, the version included
@@ -121,8 +121,9 @@ final class ConfigMigrator {
     }
 
     // the whole chain is found first, so a missing step fails before any strategy runs
-    Class<?> versionClass = ClassInfo.of(type).versionClass();
-    //noinspection DataFlowIssue: a class with a version has the class that declares it
+    // a class with a version has the class that declares it
+    Class<?> versionClass =
+        Objects.requireNonNull(ClassInfo.of(type).versionClass(), "version class");
     Map<MigrationVersionRange, MigrationStrategy> registered =
         MigrationStrategies.INSTANCE.getStrategiesFor(versionClass);
     if (registered.isEmpty()) {
@@ -187,6 +188,7 @@ final class ConfigMigrator {
         throw new IllegalStateException(
             "The migration " + range + " of " + source + " failed: " + e.getMessage(), e);
       }
+      //noinspection ConstantValue: a strategy written in Java can still return null
       if (migrated == null || migrated.isSingleValue()) {
         throw new IllegalStateException(
             "The migration " + range + " of " + source + " returned no values");
@@ -217,9 +219,7 @@ final class ConfigMigrator {
   /// Copies `path` to `<name>.v<version>.bak` next to it, or to `<name>.v<version>.bak.<n>` if that
   /// exists, keeping its attributes. The name doesn't end with the config's extension, so
   /// `resolveMultiple` doesn't read the copy.
-  ///
-  /// @return the copy
-  static Path backup(Path path, int version) {
+  static void backup(Path path, int version) {
     // a loaded file, so not a root, which has no name
     String name = Objects.requireNonNull(path.getFileName(), "file name") + ".v" + version + ".bak";
     try {
@@ -227,7 +227,8 @@ final class ConfigMigrator {
         Path backup = path.resolveSibling(n == 1 ? name : name + "." + n);
         try {
           // follows a symbolic link: the copy holds the content of the file it points to
-          return Files.copy(path, backup, StandardCopyOption.COPY_ATTRIBUTES);
+          Files.copy(path, backup, StandardCopyOption.COPY_ATTRIBUTES);
+          return;
         } catch (FileAlreadyExistsException e) {
           // an older copy is kept, the next name is tried
         }
@@ -242,7 +243,7 @@ final class ConfigMigrator {
   /// @param fromVersion the version the values were migrated from; 0 if they were not migrated
   /// @param versionMissing whether the values are current but lack the version, so it is a missing
   ///   option
-  record Result(Map<String, Object> values, int fromVersion, boolean versionMissing) {
+  record Result(Map<String, @Nullable Object> values, int fromVersion, boolean versionMissing) {
 
     boolean migrated() {
       return this.fromVersion != 0;

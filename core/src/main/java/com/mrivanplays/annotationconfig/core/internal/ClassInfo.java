@@ -163,13 +163,15 @@ public final class ClassInfo {
       boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
     int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
     List<AnnotationHolder> cached = this.holders.get(index);
-    if (cached == null) {
-      // computed twice at worst, by threads that get here at the same time; both are equal
-      cached = computeHolders(findParentFields, reverseFields, findStaticFields);
-      this.holders.compareAndSet(index, null, cached);
-      cached = this.holders.get(index);
+    if (cached != null) {
+      return cached;
     }
-    return cached;
+    // computed twice at worst, by threads that get here at the same time; both are equal
+    List<AnnotationHolder> computed =
+        computeHolders(findParentFields, reverseFields, findStaticFields);
+    List<AnnotationHolder> stored = this.holders.compareAndExchange(index, null, computed);
+    // the list another thread stored first, so that every caller gets the same one
+    return stored != null ? stored : computed;
   }
 
   private List<AnnotationHolder> computeHolders(

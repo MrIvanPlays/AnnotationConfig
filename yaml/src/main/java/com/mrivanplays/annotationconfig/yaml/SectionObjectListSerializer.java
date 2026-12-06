@@ -31,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// Represents a section object list serializer.
 ///
@@ -38,7 +39,6 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 /// @since 2.1.1
 /// @see SectionObjectList
-@SuppressWarnings({"unchecked", "rawtypes"})
 @NullMarked
 public final class SectionObjectListSerializer<T>
     implements FieldTypeSerializer<SectionObjectList<T>> {
@@ -56,14 +56,10 @@ public final class SectionObjectListSerializer<T>
                 new IllegalArgumentException(
                     "Illegal field to deserialize: null default SectionObjectList"));
     // a copy of the read maps, so they can be read without being copied again
-    Map<String, Object> map = data.getAsMap();
+    Map<String, @Nullable Object> map = data.getAsMap();
     Map<String, T> deserialized = new LinkedHashMap<>();
-    SerializerRegistry serializerRegistry = SerializerRegistry.INSTANCE;
-    FieldTypeSerializer serializer =
-        serializerRegistry
-            .getSerializer(def.getObjectsType())
-            .orElse(serializerRegistry.getDefaultSerializer());
-    for (Map.Entry<String, Object> entry : map.entrySet()) {
+    FieldTypeSerializer<Object> serializer = serializerFor(def.getObjectsType());
+    for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
       if (!(entry.getValue() instanceof Map)) {
         throw new IllegalArgumentException("Invalid SectionObjectList: " + data);
       }
@@ -79,7 +75,7 @@ public final class SectionObjectListSerializer<T>
                   context.getSettings()),
               AnnotationAccessor.EMPTY);
       if (obj != null) {
-        deserialized.put(entry.getKey(), (T) obj);
+        deserialized.put(entry.getKey(), def.getObjectsType().cast(obj));
       }
     }
     return new SectionObjectList<>(def.getObjectsType(), deserialized);
@@ -95,11 +91,7 @@ public final class SectionObjectListSerializer<T>
     if (value.isEmpty()) {
       return ret;
     }
-    SerializerRegistry serializerRegistry = SerializerRegistry.INSTANCE;
-    FieldTypeSerializer serializer =
-        serializerRegistry
-            .getSerializer(value.getObjectsType())
-            .orElse(serializerRegistry.getDefaultSerializer());
+    FieldTypeSerializer<Object> serializer = serializerFor(value.getObjectsType());
     for (Map.Entry<String, T> entry : value) {
       T object = value.getObjectsType().cast(entry.getValue());
       DataObject serialized =
@@ -117,5 +109,13 @@ public final class SectionObjectListSerializer<T>
       ret.putAll(entry.getKey(), serialized);
     }
     return ret;
+  }
+
+  /// The serializer registered for `type`, else the default serializer.
+  @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+  private static FieldTypeSerializer<Object> serializerFor(Class<?> type) {
+    SerializerRegistry registry = SerializerRegistry.INSTANCE;
+    return (FieldTypeSerializer<Object>)
+        registry.getSerializer(type).orElse(registry.getDefaultSerializer());
   }
 }

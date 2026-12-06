@@ -48,7 +48,7 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
   /// @return new context free field type serializer
   static <T> ContextFreeFieldTypeSerializer<T> functional(
       Function<DataObject, @Nullable T> deserialize, Function<T, DataObject> serialize) {
-    return new ContextFreeFieldTypeSerializer<T>() {
+    return new ContextFreeFieldTypeSerializer<>() {
       @Override
       public @Nullable T deserializeSimple(DataObject data) {
         return deserialize.apply(data);

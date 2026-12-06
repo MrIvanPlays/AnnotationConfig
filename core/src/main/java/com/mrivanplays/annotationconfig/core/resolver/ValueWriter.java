@@ -51,7 +51,7 @@ public interface ValueWriter {
   /// @param settings settings
   /// @throws IOException if an I/O error occurs
   void write(
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
       Settings settings)

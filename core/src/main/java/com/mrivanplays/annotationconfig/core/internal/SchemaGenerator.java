@@ -103,7 +103,8 @@ final class SchemaGenerator {
       node.put("default", version.value());
       properties.put(version.key(), node);
     }
-    Map<String, Object> values = AnnotatedConfigResolver.values(config, holders, settings);
+    Map<String, @Nullable Object> values =
+        AnnotatedConfigResolver.values(config, holders, settings);
     new SchemaGenerator(settings).putFields(config, holders, values, properties);
     schema.put("properties", properties);
     return schema;
@@ -140,7 +141,7 @@ final class SchemaGenerator {
         Map<String, Object> section = new LinkedHashMap<>();
         section.put("type", "object");
         section.put("properties", new LinkedHashMap<String, Object>());
-        section = (Map<String, Object>) merge(properties, entry.getKey(), section);
+        section = merge(properties, entry.getKey(), section);
         place((Map<String, Object>) section.get("properties"), (Map<String, Object>) nested, node);
       } else {
         merge(properties, entry.getKey(), node);
@@ -259,19 +260,19 @@ final class SchemaGenerator {
       case Float f when !Float.isFinite(f) -> null;
       case Number number -> number;
       case Map<?, ?> map -> {
-        Map<String, Object> converted = new LinkedHashMap<>();
+        Map<String, @Nullable Object> converted = new LinkedHashMap<>();
         map.forEach((key, value) -> converted.put(String.valueOf(key), json(value)));
         yield converted;
       }
       case Collection<?> collection -> {
-        List<Object> converted = new ArrayList<>(collection.size());
+        List<@Nullable Object> converted = new ArrayList<>(collection.size());
         collection.forEach(element -> converted.add(json(element)));
         yield converted;
       }
       default -> {
         if (written.getClass().isArray()) {
           int length = Array.getLength(written);
-          List<Object> converted = new ArrayList<>(length);
+          List<@Nullable Object> converted = new ArrayList<>(length);
           for (int i = 0; i < length; i++) {
             converted.add(json(Array.get(written, i)));
           }
@@ -284,8 +285,8 @@ final class SchemaGenerator {
   }
 
   @SuppressWarnings("unchecked")
-  private static @Nullable Map<String, Object> asMap(@Nullable Object value) {
-    return value instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
+  private static @Nullable Map<String, @Nullable Object> asMap(@Nullable Object value) {
+    return value instanceof Map<?, ?> map ? (Map<String, @Nullable Object>) map : null;
   }
 
   private static boolean isInteger(Class<?> type) {
@@ -332,7 +333,7 @@ final class SchemaGenerator {
   private void putFields(
       @Nullable Object instance,
       List<AnnotationHolder> holders,
-      @Nullable Map<String, Object> values,
+      @Nullable Map<String, @Nullable Object> values,
       Map<String, Object> properties) {
     for (AnnotationHolder holder : holders) {
       if (holder.isClass()) {
@@ -353,7 +354,7 @@ final class SchemaGenerator {
       }
       // a section is put under its key as it is, as a dump does
       Object section = instance == null ? null : fieldValue(info, instance);
-      Map<String, Object> sectionValues = asMap(values == null ? null : values.get(key));
+      Map<String, @Nullable Object> sectionValues = asMap(values == null ? null : values.get(key));
       PolymorphicInfo polymorphic = info.polymorphic();
       Map<String, Object> node = new LinkedHashMap<>();
       List<String> comments = info.comments();
@@ -386,7 +387,7 @@ final class SchemaGenerator {
   private Map<String, Object> sectionSchema(
       @Nullable Object instance,
       List<AnnotationHolder> holders,
-      @Nullable Map<String, Object> values) {
+      @Nullable Map<String, @Nullable Object> values) {
     Map<String, Object> node = new LinkedHashMap<>();
     node.put("type", "object");
     Map<String, Object> properties = new LinkedHashMap<>();
@@ -560,7 +561,7 @@ final class SchemaGenerator {
 
   /// The schemas of `fields` of a record or custom data type, by their keys.
   private Map<String, Object> dataProperties(
-      List<FieldInfo> fields, @Nullable Map<String, Object> values) {
+      List<FieldInfo> fields, @Nullable Map<String, @Nullable Object> values) {
     Map<String, Object> properties = new LinkedHashMap<>();
     for (FieldInfo info : fields) {
       if (info.ignored() || info.rawConfig()) {
@@ -583,7 +584,7 @@ final class SchemaGenerator {
   private Map<String, Object> polymorphicSchema(
       PolymorphicInfo polymorphic,
       @Nullable Class<?> current,
-      @Nullable Map<String, Object> values,
+      @Nullable Map<String, @Nullable Object> values,
       boolean section) {
     String discriminator = polymorphic.discriminator();
     Map<String, Class<?>> types = polymorphic.types();
@@ -604,7 +605,7 @@ final class SchemaGenerator {
     List<Object> anyOf = new ArrayList<>();
     for (Map.Entry<String, Class<?>> entry : types.entrySet()) {
       Class<?> type = entry.getValue();
-      Map<String, Object> branchValues = type == chosen ? values : null;
+      Map<String, @Nullable Object> branchValues = type == chosen ? values : null;
       Map<String, Object> branch = new LinkedHashMap<>();
       Map<String, Object> branchProperties = new LinkedHashMap<>();
       Map<String, Object> name = new LinkedHashMap<>();

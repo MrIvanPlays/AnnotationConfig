@@ -29,11 +29,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// Writes an ordered map as a .properties file. Per-key comments are kept, and keys and values are
 /// escaped so that [java.util.Properties#load] reads back exactly what was written.
 ///
 /// @hidden
+@NullMarked
 final class PropertiesDumper {
 
   // the same on every OS, as the other formats and the class comment are written
@@ -49,12 +52,14 @@ final class PropertiesDumper {
   /// @param fieldComments comment lines per key. Comments that contain line breaks are split so
   ///   that every line gets its own "#" prefix
   static void dump(
-      PrintWriter writer, Map<String, Object> values, Map<String, List<String>> fieldComments) {
+      PrintWriter writer,
+      Map<String, ? extends @Nullable Object> values,
+      Map<String, List<String>> fieldComments) {
     // The file is built first and written once, instead of several writes per entry through the
     // PrintWriter. An unsupported value therefore fails before anything is written.
     StringBuilder out = new StringBuilder(64 * values.size() + 16);
     boolean first = true;
-    for (Map.Entry<String, Object> entry : values.entrySet()) {
+    for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
       if (!first) {
         out.append(EOL);
       }
@@ -91,12 +96,12 @@ final class PropertiesDumper {
     out.append(line.isEmpty() ? "#" : "# ").append(line).append(EOL);
   }
 
-  private static void appendValue(StringBuilder out, String key, Object value) {
+  private static void appendValue(StringBuilder out, String key, @Nullable Object value) {
     switch (value) {
       case null -> {
         // .properties has no null; an empty value is the closest thing
       }
-      case Map<?, ?> map ->
+      case Map<?, ?> _ ->
           throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
       // a list, set or array of a type that isn't scalar, written as an array is
       case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
@@ -132,7 +137,7 @@ final class PropertiesDumper {
   }
 
   private static void appendElement(
-      StringBuilder joined, String key, Object element, boolean first) {
+      StringBuilder joined, String key, @Nullable Object element, boolean first) {
     if (element != null
         && (element.getClass().isArray()
             || element instanceof Map<?, ?>

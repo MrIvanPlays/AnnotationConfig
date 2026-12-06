@@ -111,7 +111,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
   @Nullable private DefaultInstance defaultInstance;
 
   @Override
-  public Map<String, Object> read(Reader reader, Settings settings) {
+  public Map<String, @Nullable Object> read(Reader reader, Settings settings) {
     Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
     if (configured != null) {
       synchronized (configured) {
@@ -127,14 +127,14 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       // "&aHello", "Welcome!") are common, and only the parser tells them from anchors, aliases
       // and tags. What EventReader leaves to SnakeYAML is read twice, which only rare documents
       // need.
-      Map<String, Object> values = new EventReader(instance).read(text);
+      Map<String, @Nullable Object> values = new EventReader(instance).read(text);
       return values != null ? values : load(instance.yaml(), new StringReader(text));
     }
   }
 
   /// What `EventReader` reads from the text with the default instance, or `null` if it leaves the
   /// text to SnakeYAML; for tests.
-  @Nullable Map<String, Object> readEvents(String text) {
+  @Nullable Map<String, @Nullable Object> readEvents(String text) {
     DefaultInstance instance = defaultInstance();
     synchronized (instance.yaml()) {
       return new EventReader(instance).read(text);
@@ -142,15 +142,15 @@ public final class YamlHandler implements ValueReader, ValueWriter {
   }
 
   /// What the default instance's [Yaml#loadAs(Reader,Class)] reads from the text; for tests.
-  Map<String, Object> readWithSnakeYaml(String text) {
+  Map<String, @Nullable Object> readWithSnakeYaml(String text) {
     DefaultInstance instance = defaultInstance();
     synchronized (instance.yaml()) {
       return load(instance.yaml(), new StringReader(text));
     }
   }
 
-  private static Map<String, Object> load(Yaml yaml, Reader reader) {
-    //noinspection unchecked
+  private static Map<String, @Nullable Object> load(Yaml yaml, Reader reader) {
+    //noinspection unchecked: SnakeYAML returns a raw map
     return Objects.requireNonNullElse(
         yaml.loadAs(reader, LinkedHashMap.class), Collections.emptyMap());
   }
@@ -179,7 +179,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
 
   @Override
   public void write(
-      Map<String, Object> values,
+      Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
       Settings settings) {
@@ -298,7 +298,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     }
 
     /// @return the values, or `null` if the document is left to SnakeYAML
-    @Nullable Map<String, Object> read(String text) {
+    @Nullable Map<String, @Nullable Object> read(String text) {
       // as Yaml#loadAs(Reader, Class) creates it
       Parser parser = new ParserImpl(new StreamReader(new StringReader(text)), options);
       try {
@@ -308,11 +308,11 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         if (!(parser.getEvent() instanceof MappingStartEvent start)) {
           return null;
         }
-        Map<Object, Object> root = mapping(parser, start);
+        Map<@Nullable Object, @Nullable Object> root = mapping(parser, start);
         expect(parser.getEvent(), Event.ID.DocumentEnd);
         // another document fails in SnakeYAML
         expect(parser.getEvent(), Event.ID.StreamEnd);
-        //noinspection unchecked,rawtypes
+        //noinspection unchecked,rawtypes: a key can be a number, which DataObject reads as text
         return (Map) root;
       } catch (RuntimeException e) {
         // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
@@ -343,11 +343,12 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       throw UNSUPPORTED;
     }
 
-    private Map<Object, Object> mapping(Parser parser, MappingStartEvent start) {
+    private Map<@Nullable Object, @Nullable Object> mapping(
+        Parser parser, MappingStartEvent start) {
       Anchor pending = enter(start);
-      Map<Object, Object> map = new LinkedHashMap<>();
+      Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
       // the keys and values in order once a merge key is read, MERGE followed by the merged maps
-      List<Object> tuples = null;
+      List<@Nullable Object> tuples = null;
       for (Event event = parser.getEvent();
           !(event instanceof MappingEndEvent);
           event = parser.getEvent()) {
@@ -355,7 +356,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         if (key == MERGE) {
           if (tuples == null) {
             tuples = new ArrayList<>();
-            for (Entry<Object, Object> entry : map.entrySet()) {
+            for (Entry<@Nullable Object, @Nullable Object> entry : map.entrySet()) {
               tuples.add(entry.getKey());
               tuples.add(entry.getValue());
             }
@@ -386,9 +387,9 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       return map;
     }
 
-    private List<Object> sequence(Parser parser, SequenceStartEvent start) {
+    private List<@Nullable Object> sequence(Parser parser, SequenceStartEvent start) {
       Anchor pending = enter(start);
-      List<Object> list = new ArrayList<>();
+      List<@Nullable Object> list = new ArrayList<>();
       for (Event event = parser.getEvent();
           !(event instanceof SequenceEndEvent);
           event = parser.getEvent()) {
@@ -544,14 +545,14 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     /// a merged one, where that is.
     ///
     /// @param tuples the keys and values in order, `MERGE` followed by the merged maps
-    private static Map<Object, Object> merge(List<Object> tuples) {
-      Map<Object, Integer> last = new HashMap<>();
+    private static Map<@Nullable Object, @Nullable Object> merge(List<@Nullable Object> tuples) {
+      Map<@Nullable Object, Integer> last = new HashMap<>();
       for (int i = 0; i < tuples.size(); i += 2) {
         if (tuples.get(i) != MERGE) {
           last.put(tuples.get(i), i);
         }
       }
-      Map<Object, Object> map = new LinkedHashMap<>();
+      Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
       for (int i = 0; i < tuples.size(); i += 2) {
         Object key = tuples.get(i);
         Object value = tuples.get(i + 1);
@@ -561,7 +562,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
           }
           continue;
         }
-        for (Object merged : (List<?>) value) {
+        // the merged maps, a list that merged() made
+        for (Object merged : (List<?>) Objects.requireNonNull(value)) {
           for (Entry<?, ?> entry : ((Map<?, ?>) merged).entrySet()) {
             if (!map.containsKey(entry.getKey())) {
               map.put(entry.getKey(), entry.getValue());
@@ -905,6 +907,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
           }
           lines.addAll(found);
         }
+        //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
         ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
         if (lines != null) {
           keyNode.setBlockComments(lines);
