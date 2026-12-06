@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.PushbackReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -54,6 +55,8 @@ import org.jspecify.annotations.Nullable;
 /// @hidden
 @NullMarked
 public final class ConfigResolverImpl implements ConfigResolver {
+
+  private static final int BYTE_ORDER_MARK = 0xFEFF;
 
   @Nullable private final String commentPrefix;
   private final ValueWriter valueWriter;
@@ -262,7 +265,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     Settings passed = this.passSettings(settings);
     Map<String, @Nullable Object> values;
     try (reader) {
-      values = this.valueReader.read(reader, passed);
+      values = this.valueReader.read(withoutByteOrderMark(reader), passed);
     } catch (IOException e) {
       throw new UncheckedIOException("Could not read the configuration", e);
     }
@@ -404,7 +407,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     // not Files.newBufferedReader: it rejects malformed input, which this replaces
     try (Reader reader =
         new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
-      values = this.valueReader.read(reader, settings);
+      values = this.valueReader.read(withoutByteOrderMark(reader), settings);
     } catch (IOException e) {
       throw new UncheckedIOException("Could not read the configuration " + path, e);
     }
@@ -430,6 +433,25 @@ public final class ConfigResolverImpl implements ConfigResolver {
       AnnotatedConfigResolver.dump(
           annotatedConfig, holders, path, settings, this.commentPrefix, this.valueWriter);
     }
+  }
+
+  /// `reader` past a leading byte order mark (U+FEFF), which editors such as Windows Notepad can
+  /// write in UTF-8. Read as text, `.properties` made it part of the first key, so that option was
+  /// missing and the file rewritten with its default, and TOML failed.
+  private static Reader withoutByteOrderMark(Reader reader) throws IOException {
+    if (reader.markSupported()) {
+      reader.mark(1);
+      if (reader.read() != BYTE_ORDER_MARK) {
+        reader.reset();
+      }
+      return reader;
+    }
+    PushbackReader pushback = new PushbackReader(reader, 1);
+    int first = pushback.read();
+    if (first != -1 && first != BYTE_ORDER_MARK) {
+      pushback.unread(first);
+    }
+    return pushback;
   }
 
   @Override

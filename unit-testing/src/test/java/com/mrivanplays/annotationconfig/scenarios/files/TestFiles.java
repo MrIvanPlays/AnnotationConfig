@@ -105,6 +105,20 @@ class TestFiles extends Scenario {
     assertOutput("defaults", Files.readString(file));
   }
 
+  @Test
+  void aByteOrderMarkIsSkipped(@TempDir Path dir) throws IOException {
+    // UTF-8 with a byte order mark, as Windows Notepad can save it: .properties read it as part of
+    // the first key, which was then missing and rewritten with its default, and TOML failed
+    String text = (char) 0xFEFF + foo(7);
+    Path file = Files.writeString(dir.resolve(file("byte-order-mark")), text);
+    Subject config = new Subject();
+    this.resolver.load(config, file, generateNewOptions());
+    Assertions.assertEquals(7, config.foo);
+    Assertions.assertEquals(text, Files.readString(file), "the file was rewritten");
+
+    Assertions.assertEquals(7, loadText(new Subject(), text).foo);
+  }
+
   // </editor-fold>
 
   // <editor-fold desc="resolveMultiple">

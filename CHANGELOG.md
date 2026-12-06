@@ -51,6 +51,15 @@ This file summarises the notable changes of each version.
 - A `ConfigResolver` kept its builder's list of file extensions, so `withFileExtension` called on
   the builder after `build()` also added the extension to the resolvers it had already built.
   `build()` now gives each resolver its own copy.
+- A file saved as UTF-8 with a byte order mark, as Windows Notepad can save it, is read without
+  it. In `.properties` it became part of the first key, so that option counted as missing and,
+  with `GENERATE_NEW_OPTIONS`, the file was rewritten with its default instead of the value it
+  held; TOML failed to load such a file. This applies to every load: from a file, a reader, a
+  stream or a string.
+- An empty map field (`Map<String, Integer> limits = new HashMap<>()`) is written as an empty map
+  in YAML, JSON, JSON5 and TOML. It was left out of the output, so loading the file kept the
+  field's default, and an empty map in a file (`limits: {}`) failed to load into a `Map` field.
+  `.properties`, which has no maps, still leaves an empty one out.
 
 ## Version 3.1.1
 

@@ -69,3 +69,8 @@ bare_key-1 = 1
 [table.'dotted.key']
 x = 1
 
+# --- empty-map
+map = {}
+
+after = 1
+

@@ -518,7 +518,10 @@ final class AnnotatedConfigResolver {
                     info.accessor()),
             field,
             field.getType());
-    if (serialized.isEmpty()) {
+    // a serializer that writes nothing leaves the option out, but an empty map is a value: left
+    // out,
+    // loading the output kept the field's default instead of the empty map
+    if (serialized.isEmpty() && !(defaultsToValueObject instanceof Map)) {
       return;
     }
     defaultsToValueObject = unwrap(serialized);

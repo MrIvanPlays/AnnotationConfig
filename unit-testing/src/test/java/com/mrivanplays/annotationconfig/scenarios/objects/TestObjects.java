@@ -64,6 +64,15 @@ class TestObjects extends Scenario {
   }
 
   @Test
+  void anEmptyMapIsWrittenAndReadBack() {
+    // it was left out of the output, so loading it kept the field's default
+    final String written = assertDump("empty-map", new EmptyMap());
+    EmptyMap read = new EmptyMap();
+    read.map = Map.of("default", 1);
+    Assertions.assertEquals(Map.of(), loadText(read, written).map);
+  }
+
+  @Test
   void mapsLoad() {
     Assertions.assertEquals(Map.of("key", "other"), load(new Maps(), "maps-read").map);
   }
@@ -175,6 +184,12 @@ class TestObjects extends Scenario {
       map.put("list", List.of(Map.of(), Map.of("x", 1)));
       return map;
     }
+  }
+
+  static class EmptyMap {
+
+    public Map<String, Integer> map = new LinkedHashMap<>();
+    public int after = 1;
   }
 
   static class DataObjectField {

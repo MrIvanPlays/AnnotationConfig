@@ -37,6 +37,9 @@ Java 25, Maven multi-module build.
     error (`DataObject#parseBoolean`, used by `getAsBoolean` and the default serializer). Making
     unknown values fail would be a breaking change.
   - YAML is read as YAML 1.1, SnakeYAML's default: `yes`, `no`, `on` and `off` are booleans there.
+  - `-0.0` reads back as `0.0` in JSON, JSON5 and TOML (their parsers read decimals as
+    `BigDecimal`): zero has no sign, so it isn't fixed. Neither is SnakeYAML reading NEL (U+0085)
+    in a map key back as a space: no workarounds for SnakeYAML in the writer.
   - `TomlConfig` registers the `java.time` serializers in the shared `SerializerRegistry` on first
     use; they write native TOML date-times when the settings hold `MAPPER_KEY`, strings otherwise.
   - Kept as they are: the name `SHOULD_REVERSE_FIELDS` (`true` means declaration order),
@@ -330,7 +333,7 @@ Java 25, Maven multi-module build.
 - What the formats share is tested once, by the scenarios in `scenarios`: one package per topic
   (`sections`, `collections`, `values`, `objects`, `comments`, `bounds`, `validation`, `fields`,
   `files`, `fullconfig`, `polymorphic`, `resolver`, `lineendings`, `commentpaths`,
-  `threadsafety`, `migration`, `schema`). Every test that loads or dumps a config goes there, also when it tests `core`
+  `threadsafety`, `migration`, `schema`, `roundtrip`). Every test that loads or dumps a config goes there, also when it tests `core`
   logic: each parser hands values on as types of its own, which a test through `.properties` alone
   doesn't see. A scenario class is a
   `@ParameterizedClass` that extends `Scenario` and runs once per format that has the features it
@@ -352,6 +355,14 @@ Java 25, Maven multi-module build.
   file there before copying it to the resources.
 - Scenarios compare values whose number type depends on the parser with
   `Scenario#numbersAsDecimals`. Where they work around a limit of a format, a comment says so.
+- `scenarios.roundtrip.TestRoundTrip` is the exception to `@ParameterizedClass`: jqwik properties
+  (`@Property`, run by jqwik's own JUnit engine) that dump generated values in every format, load
+  them back and dump again. The format is a generated parameter (`@ForAll`, a `@Provide` method
+  for a narrower set). What a format can't hold by design is skipped with `Assume` in the
+  "Format limits" fold, each with the reason. Seeds are random per run; a failure prints the seed and the
+  shrunk sample, and jqwik retries it first next run (database in `target/jqwik-database`, set in
+  `src/test/resources/junit-platform.properties`). jqwik depends on JUnit Platform 1.x, so
+  `unit-testing` imports `junit-bom` to keep every JUnit artifact at `junit.version`.
 - Tests of one format's own syntax stay in its package (`TestYamlScalars`, `TestTomlStructure`,
   `TestJson5ValueWriter`, `TestProperties`, ...). The `core` tests are of logic no file reaches:
   registries, `DataObject`, the default serializer called with Java maps, annotation checks, the

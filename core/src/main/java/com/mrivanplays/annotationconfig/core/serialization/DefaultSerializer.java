@@ -477,18 +477,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return this.deserializePolymorphic(polymorphic, data, context);
       }
     }
+    if (!singleValue && fieldType.isAssignableFrom(Map.class)) {
+      // also an empty map, which used to be read as the bare value of a type with one field and
+      // failed; the field gets its own copy
+      Map<String, @Nullable Object> map = data.getAsMap();
+      this.convertMapValues(map, context);
+      return map;
+    }
     // read only: the maps in it are the read maps themselves, not copies
     Map<String, @Nullable Object> dataMap = data.mapView();
     if (dataMap.isEmpty()) {
       return fieldType.isEnum()
           ? deserializeEnum(fieldType, data.getAsString())
           : this.readOneFieldType(data, context);
-    }
-    if (fieldType.isAssignableFrom(Map.class)) {
-      // the field gets its own copy, as it did before dataMap was a view
-      Map<String, @Nullable Object> map = data.getAsMap();
-      this.convertMapValues(map, context);
-      return map;
     }
     Class<?> neededInstanceAllocation =
         fieldType.isAssignableFrom(List.class) ? listElementType(context) : fieldType;

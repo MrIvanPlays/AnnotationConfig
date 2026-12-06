@@ -15,11 +15,25 @@
     <maven.deploy.skip>true</maven.deploy.skip>
     <maven.install.skip>true</maven.install.skip>
     <maven.javadoc.skip>true</maven.javadoc.skip>
+    <jqwik.version>1.10.2</jqwik.version>
   </properties>
 
   <description>The tests of every AnnotationConfig module. Scenarios that every format supports are
     written once and run for each format
   </description>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- jqwik depends on JUnit Platform 1.x: every JUnit artifact in the version Jupiter uses -->
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -44,6 +58,13 @@
       <groupId>com.mrivanplays</groupId>
       <artifactId>annotationconfig-toml</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- property-based tests: the round-trip scenarios generate their values with it -->
+    <dependency>
+      <groupId>net.jqwik</groupId>
+      <artifactId>jqwik</artifactId>
+      <version>${jqwik.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

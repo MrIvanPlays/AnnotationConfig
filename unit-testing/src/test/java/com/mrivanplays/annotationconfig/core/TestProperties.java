@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assertions;
@@ -83,6 +84,12 @@ class TestProperties {
         "'groups': .properties does not support nested arrays, maps or lists", e.getMessage());
   }
 
+  @Test
+  void anEmptyMapIsLeftOut() {
+    // .properties has no maps: an empty one is left out as before, other formats write it
+    Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
+  }
+
   // </editor-fold>
 
   // <editor-fold desc="Lists: subjects">
@@ -118,6 +125,12 @@ class TestProperties {
   static class WithNestedList {
 
     List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
+  }
+
+  static class WithEmptyMap {
+
+    Map<String, Integer> map = Map.of();
+    int count = 1;
   }
 
   // </editor-fold>

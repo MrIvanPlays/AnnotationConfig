@@ -60,6 +60,11 @@ final class PropertiesDumper {
     StringBuilder out = new StringBuilder(64 * values.size() + 16);
     boolean first = true;
     for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
+      if (entry.getValue() instanceof Map<?, ?> map && map.isEmpty()) {
+        // .properties has no maps; an empty one was always left out, and still is, instead of
+        // failing as other maps do
+        continue;
+      }
       if (!first) {
         out.append(EOL);
       }
