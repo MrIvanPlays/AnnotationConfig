@@ -30,8 +30,10 @@ import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrate
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -175,8 +177,10 @@ final class ConfigMigrator {
       at = step.getKey().to();
     }
 
-    // a mutable copy: the strategies can't change the values that were read
-    DataObject tree = new DataObject(values, false);
+    // a mutable copy: the strategies can't change the values that were read, which can be the map
+    // passed to load, or YAML values an alias shares. DataObject copies only the maps, and hands
+    // out lists and arrays as they are
+    DataObject tree = new DataObject(MapUtils.copyWithStringKeys(values, ConfigMigrator::copy));
     tree.remove(key);
     KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
     for (Map.Entry<MigrationVersionRange, MigrationStrategy> step : steps) {
@@ -196,6 +200,36 @@ final class ConfigMigrator {
       tree = migrated;
     }
     return new Result(tree.getAsMap(), fileVersion, false);
+  }
+
+  /// A copy of `value` and of every map, list and array in it, at any depth; other values, which
+  /// the parsers read as immutable ones, as they are.
+  private static @Nullable Object copy(@Nullable Object value) {
+    if (value instanceof Map<?, ?> map) {
+      return MapUtils.copyWithStringKeys(map, ConfigMigrator::copy);
+    }
+    if (value instanceof List<?> list) {
+      List<@Nullable Object> copy = new ArrayList<>(list.size());
+      for (Object element : list) {
+        copy.add(copy(element));
+      }
+      return copy;
+    }
+    if (value instanceof Object[] array) {
+      Object[] copy = array.clone();
+      for (int i = 0; i < copy.length; i++) {
+        copy[i] = copy(copy[i]);
+      }
+      return copy;
+    }
+    if (value != null && value.getClass().isArray()) {
+      // an array of primitives
+      int length = Array.getLength(value);
+      Object copy = Array.newInstance(value.getClass().getComponentType(), length);
+      System.arraycopy(value, 0, copy, 0, length);
+      return copy;
+    }
+    return value;
   }
 
   /// The version `stored` under `key`: a whole number, also as text.

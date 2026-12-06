@@ -65,6 +65,11 @@ This file summarises the notable changes of each version.
   file no longer named the implementation, and loading set the field to the discriminator's value.
   Dumping, loading and generating a schema now reject it as they reject an instance field with that
   key. Without the setting, such a field is a constant and still allowed.
+- A migration strategy that changed a list in place (`values.get("names").getAsList().add(...)`),
+  or a map inside a list, also changed the list it was read from: in a map passed to
+  `load(Object, Map)`, which a migration is meant to leave as it is, and in YAML another key
+  that is an alias of the same list. Strategies now get copies of the lists, arrays and the maps in
+  them, as they already did of the other maps.
 
 ## Version 3.1.1
 

@@ -114,6 +114,19 @@ class TestMigration extends Scenario {
           values.put("seen", keyResolver instanceof MarkedKeyResolver ? "passed" : "default");
           return values;
         });
+    // changes the lists it was given, and a map in one, in place
+    strategies.registerStrategyFor(
+        ChangesLists.class,
+        MigrationVersionRange.of(1, 2),
+        (values, _) -> {
+          List<@Nullable Object> names = values.get("names").getAsList();
+          names.add("added");
+          @SuppressWarnings("unchecked")
+          Map<String, Object> first =
+              (Map<String, Object>) values.get("entries").getAsList().getFirst();
+          first.put("n", 2);
+          return values;
+        });
     strategies.registerStrategyFor(
         FailingMigration.class,
         MigrationVersionRange.of(1, 2),
@@ -129,6 +142,7 @@ class TestMigration extends Scenario {
     MigrationStrategies.INSTANCE.unregisterStrategiesFor(MovedSection.class);
     MigrationStrategies.INSTANCE.unregisterStrategiesFor(SeesKeyResolver.class);
     MigrationStrategies.INSTANCE.unregisterStrategiesFor(MissingStep.class);
+    MigrationStrategies.INSTANCE.unregisterStrategiesFor(ChangesLists.class);
   }
 
   /// The names of the files in `dir`, sorted.
@@ -214,6 +228,26 @@ class TestMigration extends Scenario {
     Assertions.assertEquals(1234, config.port);
     // the map passed in is not changed
     Assertions.assertEquals(Map.of("port", 1234), values);
+  }
+
+  @Test
+  void aStrategyChangesCopiesOfTheListsItIsGiven() {
+    List<Object> names = new ArrayList<>(List.of("a"));
+    Map<String, Object> entry = new LinkedHashMap<>(Map.of("n", 1));
+    List<Object> entries = new ArrayList<>(List.of(entry));
+    Map<String, Object> values = new LinkedHashMap<>();
+    values.put("names", names);
+    values.put("entries", entries);
+
+    ChangesLists config = new ChangesLists();
+    this.resolver.load(config, values);
+    Assertions.assertEquals(List.of("a", "added"), config.names);
+    Assertions.assertEquals(List.of(Map.of("n", 2)), config.entries);
+    // the lists passed in, and the map in one, are not changed
+    Assertions.assertEquals(List.of("a"), names);
+    Assertions.assertEquals(Map.of("n", 1), entry);
+    Assertions.assertSame(names, values.get("names"));
+    Assertions.assertSame(entries, values.get("entries"));
   }
 
   @Test
@@ -504,6 +538,14 @@ class TestMigration extends Scenario {
     public void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values) {
       this.delegate.boxTo(key, value, values);
     }
+  }
+
+  @ConfigVersion(2)
+  static class ChangesLists {
+
+    List<String> names = List.of();
+
+    List<Map<String, Object>> entries = List.of();
   }
 
   @ConfigVersion(2)
