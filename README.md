@@ -45,6 +45,8 @@ with [Jackson data formats](https://github.com/FasterXML/jackson-dataformats-tex
 AnnotationConfig itself; and last but not least [YAML](https://yaml.org/), read and written
 with [snakeyaml](https://github.com/snakeyaml/snakeyaml).
 
+Javadocs are available at the following locations: for [core](https://mrivanplays.com/annotationconfig/javadocs/core/) ; for [json](https://mrivanplays.com/annotationconfig/javadocs/json/) ; for [toml](https://mrivanplays.com/annotationconfig/javadocs/toml/) ; and last but not least: for [yaml](https://mrivanplays.com/annotationconfig/javadocs/yaml/)
+
 # Prerequisites
 
 Versions >=3.0.3 require Java 25.
