@@ -71,6 +71,8 @@ public final class PolymorphicInfo {
   // in the order they are declared, for error messages
   private final Map<String, Class<?>> types;
   private final Map<Class<?>, String> names;
+  // why a static field clashes with the discriminator, see checkStaticFields
+  private final @Nullable String staticClash;
 
   private PolymorphicInfo(Polymorphic annotation, Class<?> baseType) {
     this.baseType = baseType;
@@ -100,6 +102,7 @@ public final class PolymorphicInfo {
     }
     this.types = types;
     this.names = names;
+    this.staticClash = findStaticClash(types.values());
   }
 
   /// The info of the [Polymorphic] on the declaration of `type`, `null` if it has none.
@@ -195,9 +198,31 @@ public final class PolymorphicInfo {
 
   // a field with the discriminator's key would be written twice and never read
   private void checkDiscriminatorIsFree(Class<?> type) {
+    for (FieldInfo field : optionFields(type)) {
+      // static fields are only options with FIND_STATIC_FIELDS, see checkStaticFields
+      if (!field.isStatic() && field.key().equals(this.discriminator)) {
+        throw invalid(clash(field));
+      }
+    }
+  }
+
+  // why a static field of one of `types` clashes with the discriminator, null if none does
+  private @Nullable String findStaticClash(Iterable<Class<?>> types) {
+    for (Class<?> type : types) {
+      for (FieldInfo field : optionFields(type)) {
+        if (field.isStatic() && field.key().equals(this.discriminator)) {
+          return clash(field);
+        }
+      }
+    }
+    return null;
+  }
+
+  // the fields of `type` that can be options, static ones included
+  private static List<FieldInfo> optionFields(Class<?> type) {
     List<FieldInfo> fields;
     if (type.isRecord()) {
-      fields = ClassInfo.of(type).record().components();
+      fields = new ArrayList<>(ClassInfo.of(type).record().components());
     } else {
       fields = new ArrayList<>();
       // also the fields of parent classes, which FIND_PARENT_FIELDS reads
@@ -205,21 +230,29 @@ public final class PolymorphicInfo {
         fields.addAll(ClassInfo.of(c).fields());
       }
     }
-    for (FieldInfo field : fields) {
-      // static fields are only options with FIND_STATIC_FIELDS: a constant named so is no clash
-      if (field.ignored() || field.rawConfig() || field.isStatic()) {
-        continue;
-      }
-      if (field.key().equals(this.discriminator)) {
-        throw invalid(
-            "the field '"
-                + field.name()
-                + "' of "
-                + field.field().getDeclaringClass().getName()
-                + " has the key '"
-                + this.discriminator
-                + "', which is the discriminator");
-      }
+    fields.removeIf(field -> field.ignored() || field.rawConfig());
+    return fields;
+  }
+
+  private String clash(FieldInfo field) {
+    return "the field '"
+        + field.name()
+        + "' of "
+        + field.field().getDeclaringClass().getName()
+        + " has the key '"
+        + this.discriminator
+        + "', which is the discriminator";
+  }
+
+  /// Checks that no static field of an implementation has the discriminator's key when static
+  /// fields are options: it would be written over the discriminator. A constant named so is no
+  /// clash without `FIND_STATIC_FIELDS`, so this is checked on use, with the settings.
+  ///
+  /// @param findStaticFields the value of `FIND_STATIC_FIELDS`
+  /// @throws IllegalArgumentException if `findStaticFields` is set and such a field exists
+  public void checkStaticFields(boolean findStaticFields) {
+    if (findStaticFields && this.staticClash != null) {
+      throw invalid(this.staticClash + " (static fields are options with FIND_STATIC_FIELDS)");
     }
   }
 

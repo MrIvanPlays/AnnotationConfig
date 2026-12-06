@@ -100,7 +100,8 @@ import java.lang.annotation.Target;
 ///
 /// The implementations must be assignable to the base type, concrete classes with an empty
 /// constructor (a non-static inner class has none) or records, and none may have a field whose key
-/// is the discriminator. The annotation is checked the first time it is used.
+/// is the discriminator (a static one only with `FIND_STATIC_FIELDS`, without which it is a
+/// constant, not an option). The annotation is checked the first time it is used.
 ///
 /// Not supported: the values of maps, which are read and written as they are for every custom data
 /// type, and `.properties` files, which have no sections.

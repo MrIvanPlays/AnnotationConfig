@@ -462,6 +462,8 @@ final class AnnotatedConfigResolver {
       Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
       PolymorphicInfo polymorphic = info.polymorphic();
       if (polymorphic != null) {
+        polymorphic.checkStaticFields(
+            context.settings().get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
         // first, so that it is the first key of the section
         sectionValues.put(
             polymorphic.discriminator(),
@@ -654,6 +656,9 @@ final class AnnotatedConfigResolver {
       if (info.configObject()) {
         PolymorphicInfo polymorphic = info.polymorphic();
         if (polymorphic != null) {
+          // an invalid annotation, so not collected with REPORT_ALL_ERRORS
+          polymorphic.checkStaticFields(
+              settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
           // as for @ConfigObject: a value that is no section keeps the field's value
           if (value instanceof Map) {
             try {

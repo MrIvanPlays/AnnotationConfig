@@ -760,6 +760,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
   /// holds is filled when it is of that implementation; otherwise a new one is created.
   private @Nullable Object deserializePolymorphic(
       PolymorphicInfo polymorphic, DataObject data, SerializationContext<Object> context) {
+    polymorphic.checkStaticFields(findStaticFields(context));
     if (data.isSingleValue()) {
       throw new IllegalArgumentException(
           "Can't read "
@@ -832,6 +833,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     List<FieldInfo> fields = ClassInfo.of(value.getClass()).dataFields(findStaticFields(context));
     PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
     if (polymorphic != null) {
+      polymorphic.checkStaticFields(findStaticFields(context));
       // always a section, also for a class with one field or none: the discriminator, first, and
       // the fields
       DataObject object = new DataObject();

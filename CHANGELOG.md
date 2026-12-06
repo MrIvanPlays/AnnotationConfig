@@ -60,6 +60,11 @@ This file summarises the notable changes of each version.
   in YAML, JSON, JSON5 and TOML. It was left out of the output, so loading the file kept the
   field's default, and an empty map in a file (`limits: {}`) failed to load into a `Map` field.
   `.properties`, which has no maps, still leaves an empty one out.
+- With `FIND_STATIC_FIELDS`, a static field of a `@Polymorphic` implementation whose key is the
+  discriminator (`@Key("type") static String TYPE`) was written over the discriminator, so the
+  file no longer named the implementation, and loading set the field to the discriminator's value.
+  Dumping, loading and generating a schema now reject it as they reject an instance field with that
+  key. Without the setting, such a field is a constant and still allowed.
 
 ## Version 3.1.1
 

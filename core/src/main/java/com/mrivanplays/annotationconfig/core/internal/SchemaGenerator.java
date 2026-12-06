@@ -586,6 +586,7 @@ final class SchemaGenerator {
       @Nullable Class<?> current,
       @Nullable Map<String, @Nullable Object> values,
       boolean section) {
+    polymorphic.checkStaticFields(this.findStaticFields);
     String discriminator = polymorphic.discriminator();
     Map<String, Class<?>> types = polymorphic.types();
     Class<?> chosen = current;

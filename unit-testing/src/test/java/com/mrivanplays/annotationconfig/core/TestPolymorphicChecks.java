@@ -22,13 +22,18 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 /// The checks of `@Polymorphic` annotations, and where their errors are reported.
 class TestPolymorphicChecks {
@@ -94,6 +99,32 @@ class TestPolymorphicChecks {
         new KeyClash(), "the field 'type'", "has the key 'kind', which is the discriminator");
     // also a field inherited from a parent class
     assertRejected(new InheritedKeyClash(), "has the key 'kind'");
+  }
+
+  @Test
+  void aStaticFieldWithTheDiscriminatorsKeyClashesWhenStaticFieldsAreOptions() {
+    Map<String, Object> values = Map.of("value", Map.of("type", "a", "name", "read"));
+    // a value read by the default serializer, and a section
+    for (Object config : List.of(new StaticKeyClash(), new StaticKeyClashSection())) {
+      // a constant, not an option, without FIND_STATIC_FIELDS
+      RESOLVER.load(config, values);
+      Assertions.assertDoesNotThrow(() -> RESOLVER.schema(config));
+
+      // with it, it would be written over the discriminator
+      Settings settings = new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
+      for (Executable use :
+          List.<Executable>of(
+              () -> RESOLVER.dumpToString(config, settings),
+              () -> RESOLVER.load(config, values, settings),
+              () -> RESOLVER.schema(config, settings))) {
+        String message = Assertions.assertThrows(IllegalArgumentException.class, use).getMessage();
+        for (String part :
+            List.of("the field 'TYPE'", "has the key 'type', which is the discriminator")) {
+          Assertions.assertTrue(message.contains(part), message);
+        }
+      }
+    }
+    Assertions.assertEquals("a", WithStaticType.TYPE);
   }
 
   @Test
@@ -217,6 +248,19 @@ class TestPolymorphicChecks {
     Base value = new ChildOfWithKind();
   }
 
+  static class StaticKeyClash {
+
+    @Polymorphic({@Polymorphic.Subtype(name = "a", type = WithStaticType.class)})
+    Base value = new WithStaticType();
+  }
+
+  static class StaticKeyClashSection {
+
+    @ConfigObject
+    @Polymorphic({@Polymorphic.Subtype(name = "a", type = WithStaticType.class)})
+    Base value = new WithStaticType();
+  }
+
   static class NoSubtypes {
 
     @Polymorphic Base value = new A();
@@ -268,6 +312,14 @@ class TestPolymorphicChecks {
   }
 
   static class ChildOfWithKind extends WithKind {}
+
+  static class WithStaticType implements Base {
+
+    @Key("type")
+    static String TYPE = "a";
+
+    String name = "default";
+  }
 
   // </editor-fold>
 }
