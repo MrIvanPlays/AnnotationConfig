@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
-import java.lang.reflect.Field;
 import java.util.Comparator;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -66,11 +65,6 @@ final class AnnotationHolder {
   }
 
   /// The field of a field holder.
-  public Field getField() {
-    return getInfo().field();
-  }
-
-  /// The field of a field holder.
   public FieldInfo getInfo() {
     if (this.info == null) {
       throw new IllegalStateException("Not a field holder: " + this);
@@ -88,9 +82,22 @@ final class AnnotationHolder {
 
   @Override
   public String toString() {
-    return this.clazz != null
-        ? "AnnotationHolder{class=" + this.clazz.getName() + ", classOrder=" + this.classOrder + '}'
-        : "AnnotationHolder{field=" + getField() + ", fieldOrder=" + this.fieldOrder + '}';
+    if (this.clazz != null) {
+      return "AnnotationHolder{class="
+          + this.clazz.getName()
+          + ", classOrder="
+          + this.classOrder
+          + '}';
+    }
+    if (this.info != null) {
+      return "AnnotationHolder{field="
+          + this.info.field()
+          + ", fieldOrder="
+          + this.fieldOrder
+          + '}';
+    }
+    throw new IllegalStateException(
+        "Holder does not hold neither class nor field: " + super.toString());
   }
 
   private static int compare(AnnotationHolder a, AnnotationHolder b) {
