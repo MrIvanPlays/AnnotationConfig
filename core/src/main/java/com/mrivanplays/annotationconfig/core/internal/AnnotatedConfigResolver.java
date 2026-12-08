@@ -726,10 +726,8 @@ final class AnnotatedConfigResolver {
             serializerFor(info.genericType())
                 .deserialize(
                     new DataObject(value, true),
-                    SerializationContext.fromField(field, annotatedConfig, settings),
+                    SerializationContext.ofField(field, annotatedConfig, settings),
                     info.accessor());
-      } catch (IllegalAccessException e) {
-        throw new IllegalArgumentException(INACCESSIBLE, e);
       } catch (RuntimeException e) {
         LoadErrors.report(errors, path + keyName, value, e);
         continue;

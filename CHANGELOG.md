@@ -4,6 +4,23 @@ This file summarises the notable changes of each version.
 
 ## Version 3.1.2
 
+### New features
+
+#### `SerializationContext#ofField`
+
+`SerializationContext.ofField(field, annotatedConfig)` (and its overload with `Settings`) creates a
+context for a field, as `fromField` does, but reads the field's value only the first time
+`getDefaultValue()` is called, and keeps it. It doesn't throw `IllegalAccessException`: the field
+must be accessible, or `getDefaultValue()` throws an `IllegalStateException`. `fromField` still
+reads the value right away.
+
+`SerializationContext#originatesFromField()` tells whether a context was created for a field, by
+`fromField` or `ofField`; its default value is then the field's value.
+
+Loading passes serializers such contexts, so the value a field holds is read only by those that
+ask for it, such as the default serializer when it fills an object, a record or a `@Polymorphic`
+value the field holds.
+
 ### Changes
 
 - Failures that were thrown as a plain `RuntimeException` now have a more specific type, still a

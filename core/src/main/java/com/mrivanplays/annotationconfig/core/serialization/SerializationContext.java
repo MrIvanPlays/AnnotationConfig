@@ -41,60 +41,118 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class SerializationContext<T> {
 
+  // the value of def until ofField's field is read
+  private static final Object NOT_READ = new Object();
+
   @Nullable private final String name;
-  @Nullable private final T def;
+  // the default value (a T), null for none, or NOT_READ
+  @Nullable private Object def;
   private final Class<?> classType;
   private final Type genericType;
   @Nullable private final Object annotatedConfig;
   private final Settings settings;
+  // the field the context was created for, null for none; no other fields, so that a context takes
+  // as little memory as before ofField: loading creates one per value it reads
+  @Nullable private final Field field;
 
   private SerializationContext(
       @Nullable String name,
-      @Nullable T def,
+      @Nullable Object def,
       Class<?> classType,
       Type genericType,
       @Nullable Object annotatedConfig,
-      @Nullable Settings settings) {
+      @Nullable Settings settings,
+      @Nullable Field field) {
     this.name = name;
     this.def = def;
     this.classType = Objects.requireNonNull(classType, "classType");
     this.genericType = Objects.requireNonNull(genericType, "genericType");
     this.annotatedConfig = annotatedConfig;
     this.settings = Objects.requireNonNullElse(settings, ACDefaultSettings.getDefault());
+    this.field = field;
   }
 
-  /// Creates a new [SerializationContext] from a [Field].
+  private static <T> SerializationContext<T> forField(
+      Field field,
+      @Nullable Object def,
+      @Nullable Object annotatedConfig,
+      @Nullable Settings settings) {
+    return new SerializationContext<>(
+        field.getName(),
+        def,
+        field.getType(),
+        field.getGenericType(),
+        annotatedConfig,
+        settings,
+        field);
+  }
+
+  /// Creates a new [SerializationContext] from a [Field], reading the field's value in
+  /// `annotatedConfig` right away: it is the context's default value. [#ofField(Field,Object)]
+  /// reads it only when [#getDefaultValue()] is called.
   ///
   /// @param field field to create context from
-  /// @param annotatedConfig annotated config
+  /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
+  ///   context has no default value
   /// @param <T> type
-  /// @return new serialization context
-  /// @throws IllegalAccessException see [Field#get(Object)]
+  /// @return new serialization context, which [#originatesFromField()]
+  /// @throws IllegalAccessException if the field is not accessible, see [Field#get(Object)]
   public static <T> SerializationContext<T> fromField(Field field, @Nullable Object annotatedConfig)
       throws IllegalAccessException {
     return fromField(field, annotatedConfig, null);
   }
 
-  /// Creates a new [SerializationContext] from a [Field].
+  /// Creates a new [SerializationContext] from a [Field], reading the field's value in
+  /// `annotatedConfig` right away: it is the context's default value.
+  /// [#ofField(Field,Object,Settings)] reads it only when [#getDefaultValue()] is called.
   ///
   /// @param field field to create context from
-  /// @param annotatedConfig annotated config
+  /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
+  ///   context has no default value
   /// @param settings used settings
   /// @param <T> type
-  /// @return new serialization context
+  /// @return new serialization context, which [#originatesFromField()]
   /// @since 3.1.0
-  /// @throws IllegalAccessException see [Field#get(Object)]
+  /// @throws IllegalAccessException if the field is not accessible, see [Field#get(Object)]
   public static <T> SerializationContext<T> fromField(
       Field field, @Nullable Object annotatedConfig, @Nullable Settings settings)
       throws IllegalAccessException {
     Objects.requireNonNull(field, "field");
-    T def = null;
-    if (annotatedConfig != null) {
-      //noinspection unchecked
-      def = (T) field.get(annotatedConfig);
-    }
-    return new SerializationContext<>(
-        field.getName(), def, field.getType(), field.getGenericType(), annotatedConfig, settings);
+    Object def = annotatedConfig != null ? field.get(annotatedConfig) : null;
+    return forField(field, def, annotatedConfig, settings);
+  }
+
+  /// Creates a new [SerializationContext] from a [Field], whose default value is the field's value
+  /// in `annotatedConfig`, read the first time [#getDefaultValue()] is called (and kept), not right
+  /// away as [#fromField(Field,Object)] reads it. The field must be accessible (see
+  /// [Field#setAccessible(boolean)]): if it isn't, [#getDefaultValue()] throws.
+  ///
+  /// @param field field to create context from
+  /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
+  ///   context has no default value
+  /// @param <T> type
+  /// @return new serialization context, which [#originatesFromField()]
+  /// @since 3.1.2
+  public static <T> SerializationContext<T> ofField(Field field, @Nullable Object annotatedConfig) {
+    return ofField(field, annotatedConfig, null);
+  }
+
+  /// Creates a new [SerializationContext] from a [Field], whose default value is the field's value
+  /// in `annotatedConfig`, read the first time [#getDefaultValue()] is called (and kept), not right
+  /// away as [#fromField(Field,Object,Settings)] reads it. The field must be accessible (see
+  /// [Field#setAccessible(boolean)]): if it isn't, [#getDefaultValue()] throws.
+  ///
+  /// @param field field to create context from
+  /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
+  ///   context has no default value
+  /// @param settings used settings
+  /// @param <T> type
+  /// @return new serialization context
+  /// @since 3.1.2
+  public static <T> SerializationContext<T> ofField(
+      Field field, @Nullable Object annotatedConfig, @Nullable Settings settings) {
+    Objects.requireNonNull(field, "field");
+    return forField(field, annotatedConfig != null ? NOT_READ : null, annotatedConfig, settings);
   }
 
   /// Creates a new [SerializationContext].
@@ -194,7 +252,8 @@ public final class SerializationContext<T> {
       Type genericType,
       @Nullable Object annotatedConfig,
       @Nullable Settings settings) {
-    return new SerializationContext<>(name, def, classType, genericType, annotatedConfig, settings);
+    return new SerializationContext<>(
+        name, def, classType, genericType, annotatedConfig, settings, null);
   }
 
   /// Returns an [Optional] which may or may not be fulfilled with a name. In most of the cases,
@@ -209,8 +268,29 @@ public final class SerializationContext<T> {
   /// current value of the field.
   ///
   /// @return default value or empty optional
+  /// @throws IllegalStateException if the context was created by [#ofField(Field,Object,Settings)]
+  ///   and its field is not accessible
+  @SuppressWarnings("unchecked") // def is a T once it is read
   public Optional<T> getDefaultValue() {
-    return Optional.ofNullable(def);
+    Object value = this.def;
+    if (value == NOT_READ) {
+      // NOT_READ only with a field and an annotated config, see ofField
+      Field field = Objects.requireNonNull(this.field, "field");
+      try {
+        value = field.get(this.annotatedConfig);
+      } catch (IllegalAccessException e) {
+        throw new IllegalStateException(
+            "Field '"
+                + field.getName()
+                + "' of "
+                + field.getDeclaringClass().getName()
+                + " is not accessible",
+            e);
+      }
+      // two threads sharing the context may both read it; they read the same value
+      this.def = value;
+    }
+    return Optional.ofNullable((T) value);
   }
 
   /// Returns the [Class] type of the (de)serialized object.
@@ -242,5 +322,15 @@ public final class SerializationContext<T> {
   /// @since 3.1.0
   public Settings getSettings() {
     return this.settings;
+  }
+
+  /// Whether this context was created for a [Field], by [#fromField(Field,Object,Settings)] or
+  /// [#ofField(Field,Object,Settings)]. Its default value is then the field's value: when
+  /// [#getDefaultValue()] is empty, the field holds `null` (or there was no object to read it of).
+  ///
+  /// @return whether the context was created for a field
+  /// @since 3.1.2
+  public boolean originatesFromField() {
+    return this.field != null;
   }
 }

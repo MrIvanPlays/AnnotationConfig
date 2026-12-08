@@ -200,9 +200,18 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
   /// The value the context's field holds: its default value, or the field of the annotated config
   /// the context names; `null` if there is none.
   private static @Nullable Object currentValue(SerializationContext<Object> context) {
-    Optional<Object> defaultValue = context.getDefaultValue();
+    Optional<Object> defaultValue;
+    try {
+      defaultValue = context.getDefaultValue();
+    } catch (IllegalStateException e) {
+      LOGGER.log(System.Logger.Level.ERROR, "Field became inaccessible, will be set to null", e);
+      return null;
+    }
     if (defaultValue.isPresent()) {
       return defaultValue.get();
+    }
+    if (context.originatesFromField()) {
+      return null;
     }
     Object annotatedConfig = context.getAnnotatedConfig();
     Optional<String> name = context.getName();
@@ -566,7 +575,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       Object read =
           serializer.deserialize(
               data,
-              SerializationContext.fromField(desField, fieldTypeInstance, context.getSettings()),
+              SerializationContext.ofField(desField, fieldTypeInstance, context.getSettings()),
               info.accessor());
       // a validator that fails silently keeps the field's value
       if (FieldValidation.validate(info, info.key(), read, context.getSettings())) {
@@ -622,16 +631,11 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         continue;
       }
       FieldTypeSerializer<Object> serializer = this.serializerFor(component.genericType());
-      Object read;
-      try {
-        read =
-            serializer.deserialize(
-                new DataObject(val, true),
-                SerializationContext.fromField(f, null, context.getSettings()),
-                component.accessor());
-      } catch (IllegalAccessException e) {
-        throw new IllegalArgumentException(INACCESSIBLE, e);
-      }
+      Object read =
+          serializer.deserialize(
+              new DataObject(val, true),
+              SerializationContext.ofField(f, null, context.getSettings()),
+              component.accessor());
       // @Min, @Max and custom annotations, as for the fields of a config; a validator that
       // fails silently keeps the component's value, as a missing component does
       if (FieldValidation.validate(component, component.key(), read, context.getSettings())) {
@@ -700,7 +704,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object deserialized =
             serializer.deserialize(
                 new DataObject(val, true),
-                SerializationContext.fromField(desField, fieldTypeInstance, context.getSettings()),
+                SerializationContext.ofField(desField, fieldTypeInstance, context.getSettings()),
                 info.accessor());
         if (deserialized == null
             && (nullReadHandle == NullReadHandleOption.USE_DEFAULT_VALUE
