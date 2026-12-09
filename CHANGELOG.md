@@ -12,7 +12,7 @@ This file summarises the notable changes of each version.
 context for a field, as `fromField` does, but reads the field's value only the first time
 `getDefaultValue()` is called, and keeps it. It doesn't throw `IllegalAccessException`: the field
 must be accessible, or `getDefaultValue()` throws an `IllegalStateException`. `fromField` still
-reads the value right away.
+reads the value right away; prefer `ofField` for an accessible field.
 
 `SerializationContext#originatesFromField()` tells whether a context was created for a field, by
 `fromField` or `ofField`; its default value is then the field's value.

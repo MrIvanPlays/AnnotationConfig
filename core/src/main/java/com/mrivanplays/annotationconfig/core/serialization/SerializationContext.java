@@ -88,8 +88,9 @@ public final class SerializationContext<T> {
   }
 
   /// Creates a new [SerializationContext] from a [Field], reading the field's value in
-  /// `annotatedConfig` right away: it is the context's default value. [#ofField(Field,Object)]
-  /// reads it only when [#getDefaultValue()] is called.
+  /// `annotatedConfig` right away: it is the context's default value. Prefer
+  /// [#ofField(Field,Object)] for an accessible field: it reads the value only when
+  /// [#getDefaultValue()] is called, so a (de)serializer that doesn't use it never reads the field.
   ///
   /// @param field field to create context from
   /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
@@ -103,8 +104,9 @@ public final class SerializationContext<T> {
   }
 
   /// Creates a new [SerializationContext] from a [Field], reading the field's value in
-  /// `annotatedConfig` right away: it is the context's default value.
-  /// [#ofField(Field,Object,Settings)] reads it only when [#getDefaultValue()] is called.
+  /// `annotatedConfig` right away: it is the context's default value. Prefer
+  /// [#ofField(Field,Object,Settings)] for an accessible field: it reads the value only when
+  /// [#getDefaultValue()] is called, so a (de)serializer that doesn't use it never reads the field.
   ///
   /// @param field field to create context from
   /// @param annotatedConfig the object whose field's value is read; `null` for none, then the
@@ -147,7 +149,7 @@ public final class SerializationContext<T> {
   ///   context has no default value
   /// @param settings used settings
   /// @param <T> type
-  /// @return new serialization context
+  /// @return new serialization context, which [#originatesFromField()]
   /// @since 3.1.2
   public static <T> SerializationContext<T> ofField(
       Field field, @Nullable Object annotatedConfig, @Nullable Settings settings) {
