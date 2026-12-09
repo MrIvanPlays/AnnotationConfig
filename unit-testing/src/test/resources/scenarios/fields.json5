@@ -58,3 +58,14 @@
   own: "own"
 }
 
+// --- to-dotted
+{
+  server: {
+    // The server's name
+    name: "lobby",
+    max: {
+      players: 20
+    }
+  }
+}
+

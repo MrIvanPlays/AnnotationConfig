@@ -67,6 +67,11 @@ class TestSchemaSections extends Scenario {
   }
 
   @Test
+  void toDottedKeysAreNestedLikeDottedKeys() {
+    assertSchema("to-dotted", new ToDottedKeys());
+  }
+
+  @Test
   void collectionsAreDescribedDownToTheirElements() {
     assertSchema("collections", new Containers());
   }
@@ -101,6 +106,17 @@ class TestSchemaSections extends Scenario {
 
     @Key("a.b.c")
     String deep = "deep";
+  }
+
+  static class ToDottedKeys {
+
+    @Key.ToDotted
+    @Max(maxInt = 100)
+    int serverMaxPlayers = 20;
+
+    @Key.ToDotted @ConfigObject Limits chatLimits = new Limits();
+
+    @Key.ToDotted Point spawnPoint = new Point(1, 2);
   }
 
   @Comment("The network's settings")

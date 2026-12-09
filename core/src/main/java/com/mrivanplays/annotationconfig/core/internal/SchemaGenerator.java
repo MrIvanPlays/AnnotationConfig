@@ -352,9 +352,10 @@ final class SchemaGenerator {
         this.box(properties, key, node);
         continue;
       }
-      // a section is put under its key as it is, as a dump does
+      // a section is boxed by the key resolver, as a dump does
       Object section = instance == null ? null : fieldValue(info, instance);
-      Map<String, @Nullable Object> sectionValues = asMap(values == null ? null : values.get(key));
+      Map<String, @Nullable Object> sectionValues =
+          asMap(values == null ? null : this.keyResolver.unbox(key, values));
       PolymorphicInfo polymorphic = info.polymorphic();
       Map<String, Object> node = new LinkedHashMap<>();
       List<String> comments = info.comments();
@@ -367,7 +368,7 @@ final class SchemaGenerator {
         describe(node, comments.isEmpty() ? classComments(sectionHolders) : comments);
         node.putAll(this.sectionSchema(section, sectionHolders, sectionValues));
       }
-      merge(properties, key, node);
+      this.box(properties, key, node);
     }
   }
 

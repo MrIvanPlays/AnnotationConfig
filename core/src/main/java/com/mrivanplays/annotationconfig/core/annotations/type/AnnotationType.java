@@ -60,7 +60,8 @@ public enum AnnotationType {
   POLYMORPHIC(Polymorphic.class),
   CONFIG_VERSION(ConfigVersion.class),
   ONE_OF(OneOf.class),
-  MATCHES(Matches.class);
+  MATCHES(Matches.class),
+  TO_DOTTED(Key.ToDotted.class);
 
   private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS =
       new HashMap<>();

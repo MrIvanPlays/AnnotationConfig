@@ -147,3 +147,36 @@ bar = 'bar'
 childValue = 2
 parentValue = 1
 
+# --- to-dotted-read
+[chat.limits.max]
+length = 100
+
+[spawn.point]
+'pos.x' = -5
+posZ = 7
+
+# --- to-dotted
+[chat.limits.max]
+length = 256
+
+[spawn.point]
+'pos.x' = 1
+posZ = 2
+
+# --- dotted-section-read
+[server]
+name = 'hub'
+
+[server.limits.max]
+length = 64
+
+# --- dotted-section
+[server]
+name = 'lobby'
+
+# Limits comment
+[server.limits]
+
+[server.limits.max]
+length = 256
+

@@ -63,3 +63,16 @@
   "own": "own"
 }
 
+// --- to-dotted-read
+{"server": {"name": "hub", "max": {"players": 50}}}
+
+// --- to-dotted
+{
+  "server": {
+    "name": "lobby",
+    "max": {
+      "players": 20
+    }
+  }
+}
+

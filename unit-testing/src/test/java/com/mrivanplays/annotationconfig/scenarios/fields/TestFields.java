@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.scenarios.fields;
 
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
+import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
@@ -171,6 +172,25 @@ class TestFields extends Scenario {
 
   // </editor-fold>
 
+  // <editor-fold desc="Dotted field names">
+
+  @Test
+  void toDottedTurnsTheFieldNameIntoADottedKey() {
+    // nested in every format but .properties, which writes server.name=lobby
+    String written = assertDump("to-dotted", new ToDotted());
+    ToDotted read = new ToDotted();
+    read.serverName = null;
+    read.serverMaxPlayers = 0;
+    loadText(read, written);
+    Assertions.assertEquals("lobby", read.serverName);
+    Assertions.assertEquals(20, read.serverMaxPlayers);
+    ToDotted config = load(new ToDotted(), "to-dotted-read");
+    Assertions.assertEquals("hub", config.serverName);
+    Assertions.assertEquals(50, config.serverMaxPlayers);
+  }
+
+  // </editor-fold>
+
   // <editor-fold desc="Parent classes: subjects">
 
   @Comment("Test comment foo")
@@ -208,6 +228,19 @@ class TestFields extends Scenario {
 
     int c1 = 5;
     int c2 = 6;
+  }
+
+  // </editor-fold>
+
+  // <editor-fold desc="Dotted field names: subjects">
+
+  static class ToDotted {
+
+    @Comment("The server's name")
+    @Key.ToDotted
+    String serverName = "lobby";
+
+    @Key.ToDotted int serverMaxPlayers = 20;
   }
 
   // </editor-fold>

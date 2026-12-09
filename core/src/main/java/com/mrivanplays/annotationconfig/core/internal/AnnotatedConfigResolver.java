@@ -489,7 +489,8 @@ final class AnnotatedConfigResolver {
         }
         writeField(cfgObject, child.getInfo(), context, sectionValues, sectionPath);
       }
-      combineMapToData(toWrite, keyName, sectionValues);
+      // boxed as an option is, so that a dotted key is nested as loading reads it
+      boxInto(context, toWrite, keyName, sectionValues);
 
       if (allComments != null) {
         List<String> comments = info.comments();
@@ -589,18 +590,27 @@ final class AnnotatedConfigResolver {
       }
     }
     // manipulate the defaultsToValueObject once again before sending it to the writer
+    boxInto(context, toWrite, keyName, defaultsToValueObject);
+
+    if (allComments != null) {
+      allComments.put(commentPath + keyName, info.comments());
+    }
+  }
+
+  /// Puts `value` into `toWrite` under `key`, boxed by the context's key resolver.
+  private static void boxInto(
+      WriteContext context,
+      Map<String, @Nullable Object> toWrite,
+      String key,
+      @Nullable Object value) {
     Map<String, @Nullable Object> boxed = context.boxed();
     boxed.clear();
-    context.keyResolver().boxTo(keyName, defaultsToValueObject, boxed);
+    context.keyResolver().boxTo(key, value, boxed);
     if (boxed.size() != 1) {
       throw new IllegalArgumentException("Invalid key resolver.");
     }
     Map.Entry<String, @Nullable Object> entry = boxed.entrySet().iterator().next();
     combineMapToData(toWrite, entry.getKey(), entry.getValue());
-
-    if (allComments != null) {
-      allComments.put(commentPath + keyName, info.comments());
-    }
   }
 
   private static void combineMapToData(

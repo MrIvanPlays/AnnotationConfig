@@ -152,3 +152,33 @@
   }
 }
 
+// --- to-dotted
+{
+  chat: {
+    limits: {
+      max: {
+        length: 256
+      }
+    }
+  },
+  spawn: {
+    point: {
+      "pos.x": 1,
+      posZ: 2
+    }
+  }
+}
+
+// --- dotted-section
+{
+  server: {
+    // Limits comment
+    limits: {
+      max: {
+        length: 256
+      }
+    },
+    name: "lobby"
+  }
+}
+

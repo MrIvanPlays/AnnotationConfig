@@ -6,6 +6,15 @@ This file summarises the notable changes of each version.
 
 ### New features
 
+#### `@Key.ToDotted`
+
+`@Key.ToDotted` on a field uses the field's name turned from camel case into a dotted key as its
+key: `maxPlayers` becomes `max.players`, so the option is `players` in the section `max`, as with
+`@Key("max.players")`. A new part starts where a lower case letter or a digit is followed by an
+upper case one, and before the last letter of an upper case run that a lower case letter follows;
+every letter is written in lower case (`maxHTTPConnections` becomes `max.http.connections`, `URL`
+becomes `url`). A `@Key` on the same field wins.
+
 #### `SerializationContext#ofField`
 
 `SerializationContext.ofField(field, annotatedConfig)` (and its overload with `Settings`) creates a
@@ -98,6 +107,12 @@ value the field holds.
   break. YAML now writes a character double-quoted, like a string (`initial: "x"`, `"\N"` for
   NEL), also in lists and arrays (`letters: ["a", "b"]`). Files written by earlier versions still
   load.
+- A `@ConfigObject` section with a dotted key (`@Key("server.limits")`) is nested as a dotted key
+  of an option is (`server:` holding `limits:`), in YAML, JSON, JSON5 and TOML, and in the schema.
+  It was written as one key (`server.limits:`), which loading looked for nested: in YAML, JSON and
+  JSON5 the section counted as missing on every load, so its values in the file were never read
+  and, with `GENERATE_NEW_OPTIONS`, were replaced by the ones the object held. Files written that
+  way still load, the section with the values the object holds; TOML still reads its values.
 
 ## Version 3.1.1
 

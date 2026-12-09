@@ -410,3 +410,59 @@ port: 25565
 
 motd: "hi"
 
+# --- to-dotted
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "server": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "object",
+          "properties": {
+            "players": {
+              "type": "integer",
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        }
+      }
+    },
+    "chat": {
+      "type": "object",
+      "properties": {
+        "limits": {
+          "type": "object",
+          "properties": {
+            "rate": {
+              "type": "integer",
+              "default": 5
+            }
+          }
+        }
+      }
+    },
+    "spawn": {
+      "type": "object",
+      "properties": {
+        "point": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "integer",
+              "default": 1
+            },
+            "y": {
+              "type": "integer",
+              "maximum": 255,
+              "default": 2
+            }
+          }
+        }
+      }
+    }
+  }
+}
+

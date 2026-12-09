@@ -47,7 +47,8 @@ public final class AnnotationUtils {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /// Returns the key of the specified [Field].
+  /// Returns the key of the specified [Field]: the value of its [Key], or else its name, turned
+  /// into a dotted key if it has [Key.ToDotted].
   ///
   /// @param field the field you want the key of
   /// @return the key, always a non-null value
@@ -57,7 +58,27 @@ public final class AnnotationUtils {
     if (anno != null) {
       return anno.value();
     }
-    return field.getName();
+    String fieldName = field.getName();
+    Key.ToDotted toDotted = field.getDeclaredAnnotation(Key.ToDotted.class);
+    if (toDotted != null) {
+      StringBuilder key = new StringBuilder(fieldName.length() + 4);
+      for (int i = 0; i < fieldName.length(); i++) {
+        char c = fieldName.charAt(i);
+        if (i > 0 && Character.isUpperCase(c)) {
+          char prev = fieldName.charAt(i - 1);
+          boolean nextLower =
+              i + 1 < fieldName.length() && Character.isLowerCase(fieldName.charAt(i + 1));
+          if (Character.isLowerCase(prev)
+              || Character.isDigit(prev)
+              || (Character.isUpperCase(prev) && nextLower)) {
+            key.append('.');
+          }
+        }
+        key.append(Character.toLowerCase(c));
+      }
+      return key.toString();
+    }
+    return fieldName;
   }
 
   /// Returns whether the specified [Field] is ignored upon generation.

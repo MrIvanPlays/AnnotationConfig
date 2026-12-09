@@ -167,6 +167,36 @@ class TestSections extends Scenario {
     Assertions.assertEquals(20, read.server.players);
   }
 
+  @Test
+  void toDottedKeysInSectionsAreNestedAndInRecordsNot() {
+    // a record component's dotted key is written as one key, as with a dotted @Key
+    final String written = assertDump("to-dotted", new ToDottedSections());
+    ToDottedSections read = new ToDottedSections();
+    read.chatLimits.maxLength = 0;
+    read.spawnPoint = new Spawn(0, 0);
+    loadText(read, written);
+    Assertions.assertEquals(256, read.chatLimits.maxLength);
+    Assertions.assertEquals(new Spawn(1, 2), read.spawnPoint);
+    ToDottedSections config = load(new ToDottedSections(), "to-dotted-read");
+    Assertions.assertEquals(100, config.chatLimits.maxLength);
+    Assertions.assertEquals(new Spawn(-5, 7), config.spawnPoint);
+  }
+
+  @Test
+  void aSectionWithADottedKeyIsNested() {
+    // written as one key "server.limits" before, which only TOML read back
+    final String written = assertDump("dotted-section", new DottedSection());
+    DottedSection read = new DottedSection();
+    read.limits.maxLength = 0;
+    read.name = null;
+    loadText(read, written);
+    Assertions.assertEquals(256, read.limits.maxLength);
+    Assertions.assertEquals("lobby", read.name);
+    DottedSection config = load(new DottedSection(), "dotted-section-read");
+    Assertions.assertEquals(64, config.limits.maxLength);
+    Assertions.assertEquals("hub", config.name);
+  }
+
   // </editor-fold>
 
   // <editor-fold desc="Parent classes">
@@ -393,6 +423,32 @@ class TestSections extends Scenario {
 
     @Key("limits.players.max")
     public int max = 100;
+  }
+
+  /// A record component, whose field gets the annotation.
+  record Spawn(@Key.ToDotted int posX, int posZ) {}
+
+  static class ToDottedSections {
+
+    @Key.ToDotted @ConfigObject public ChatLimits chatLimits = new ChatLimits();
+
+    @Key.ToDotted public Spawn spawnPoint = new Spawn(1, 2);
+  }
+
+  static class ChatLimits {
+
+    @Key.ToDotted public int maxLength = 256;
+  }
+
+  static class DottedSection {
+
+    @Comment("Limits comment")
+    @Key("server.limits")
+    @ConfigObject
+    public ChatLimits limits = new ChatLimits();
+
+    @Key("server.name")
+    public String name = "lobby";
   }
 
   // </editor-fold>

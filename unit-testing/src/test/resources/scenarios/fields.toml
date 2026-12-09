@@ -70,3 +70,16 @@ counter = 5
 
 own = 'own'
 
+# --- to-dotted-read
+[server]
+name = 'hub'
+max.players = 50
+
+# --- to-dotted
+[server]
+# The server's name
+name = 'lobby'
+
+[server.max]
+players = 20
+
