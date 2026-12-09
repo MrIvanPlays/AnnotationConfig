@@ -75,5 +75,8 @@
       "item": "diamond",
       "count": 3
     }
-  ]
+  ],
+  "to": {
+    "dotted": "This is 'dotted'"
+  }
 }

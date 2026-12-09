@@ -44,7 +44,7 @@ public @interface Key {
   /// @return key
   String value();
 
-  /// Annotation, which if put on a field, uses the field's name turned from camel case into a
+  /// Annotation, which, if put on a field, uses the field's name turned from camel case into a
   /// dotted key as the field's key: `maxPlayers` becomes `max.players`.
   ///
   /// A new part starts at every upper case letter that follows a lower case letter or a digit, and

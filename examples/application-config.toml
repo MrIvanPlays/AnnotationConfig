@@ -80,3 +80,7 @@ foo = 3.3
 type = 'sqlite'
 # The database file
 file = 'data.db'
+
+[to]
+# This will be converted to.dotted
+dotted = "This is 'dotted'"

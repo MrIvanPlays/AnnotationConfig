@@ -122,6 +122,10 @@ public class ExampleConfig {
   @Comment("@Polymorphic on a sealed type applies wherever the type is used, lists included")
   private List<Reward> rewards = List.of(new MoneyReward(100), new ItemReward("diamond", 3));
 
+  @Comment("This will be converted to.dotted")
+  @Key.ToDotted
+  private String toDotted = "This is 'dotted'";
+
   private static Map<String, Object> defaultFooMap() {
     // a LinkedHashMap keeps the order of the entries in the file
     Map<String, Object> map = new LinkedHashMap<>();

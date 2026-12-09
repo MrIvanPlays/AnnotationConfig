@@ -108,3 +108,7 @@ rewards:
   - kind: "item"
     item: "diamond"
     count: 3
+
+to:
+  # This will be converted to.dotted
+  dotted: "This is 'dotted'"
