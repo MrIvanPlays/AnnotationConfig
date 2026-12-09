@@ -46,7 +46,8 @@
   control: "bell\u0007",
   unicode: "café ☃",
   empty: "",
-  character: "x"
+  character: "x",
+  nextLine: ""
 }
 
 // --- untyped-numbers

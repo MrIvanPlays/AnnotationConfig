@@ -123,6 +123,8 @@ empty = ''
 
 character = 'x'
 
+nextLine = ''
+
 # --- unknown-enum
 mode = 'nope'
 

@@ -127,6 +127,7 @@ class TestValues extends Scenario {
     read.unicode = null;
     read.empty = null;
     read.character = ' ';
+    read.nextLine = ' ';
     loadText(read, written);
     Text expected = new Text();
     Assertions.assertEquals(expected.plain, read.plain);
@@ -141,6 +142,7 @@ class TestValues extends Scenario {
     // an empty string is a value, not a missing one
     Assertions.assertEquals("", read.empty);
     Assertions.assertEquals('x', read.character);
+    Assertions.assertEquals('\u0085', read.nextLine);
   }
 
   @Test
@@ -307,6 +309,8 @@ class TestValues extends Scenario {
     public String unicode = "caf\u00e9 \u2603";
     public String empty = "";
     public char character = 'x';
+    // NEL, a YAML 1.1 line break: written as a plain YAML scalar, it was read back as a space
+    public char nextLine = '\u0085';
   }
 
   static class MultilineText {

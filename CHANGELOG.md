@@ -93,6 +93,11 @@ value the field holds.
   names its key, as TOML rejects it. It was written as the text `null`, which read back as the
   string `"null"` or failed to load into a list of numbers, enums and the like. A `null` value is
   still written as an empty value.
+- A `char` field holding NEL (U+0085, a line break in YAML 1.1) was read back from YAML as a space:
+  a character was written as a plain scalar, which SnakeYAML wrote single-quoted with a raw line
+  break. YAML now writes a character double-quoted, like a string (`initial: "x"`, `"\N"` for
+  NEL), also in lists and arrays (`letters: ["a", "b"]`). Files written by earlier versions still
+  load.
 
 ## Version 3.1.1
 

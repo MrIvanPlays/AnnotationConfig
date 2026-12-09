@@ -935,8 +935,10 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       if (value instanceof MultilineString multiline) {
         return multiline(multiline);
       }
-      if (value instanceof String string) {
-        return new ScalarNode(Tag.STR, string, null, null, ScalarStyle.DOUBLE_QUOTED);
+      // a character is written as text: in plain style SnakeYAML's emitter would write NEL
+      // (U+0085) single-quoted as a raw line break, which reads back as a space
+      if (value instanceof String || value instanceof Character) {
+        return new ScalarNode(Tag.STR, value.toString(), null, null, ScalarStyle.DOUBLE_QUOTED);
       }
       if (value instanceof Number || value instanceof Boolean) {
         // correct tag and formatting (.nan, .inf, ...)

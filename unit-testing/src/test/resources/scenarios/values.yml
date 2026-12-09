@@ -116,7 +116,9 @@ unicode: "café ☃"
 
 empty: ""
 
-character: x
+character: "x"
+
+nextLine: "\N"
 
 # --- unknown-enum
 mode: nope
