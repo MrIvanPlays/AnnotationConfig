@@ -26,7 +26,6 @@ import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
-import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -119,11 +118,16 @@ class TestSectionObjectList {
   }
 
   @Test
-  void updatingWhileStreamingFails() {
+  void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
+    // threw a ConcurrentModificationException before 3.1.2
     SectionObjectList<SerializedObject> list = new Subject().list;
-    Assertions.assertThrows(
-        ConcurrentModificationException.class,
-        () -> list.stream().forEach(_ -> list.update("baz", new SerializedObject(3, "dolor"))));
+    List<String> streamed =
+        list.stream()
+            .peek(_ -> list.update("baz", new SerializedObject(3, "dolor")))
+            .map(Map.Entry::getKey)
+            .toList();
+    Assertions.assertEquals(List.of("foo", "bar"), streamed);
+    Assertions.assertTrue(list.contains("baz"));
   }
 
   static class SerializedObject {

@@ -32,6 +32,16 @@ value the field holds.
 
 ### Changes
 
+- `SectionObjectList` (YAML) is thread safe: it can be read and updated by several threads at once.
+  Before, an `update` while another thread read the list could make that thread see a wrong entry
+  or fail, and two concurrent updates could lose one of them or corrupt the list. An update now
+  replaces the list's entries with a changed copy, so:
+  - its `iterator()`, `spliterator()` and `stream()` go over the entries the list held when they
+    were created, also when the list is updated meanwhile; updating it while they were in use made
+    them throw a `ConcurrentModificationException`;
+  - `getAsMap()` returns the entries the list holds when it is called; it was a view that later
+    updates changed;
+  - an update takes time in proportion to the list's size, as it copies every entry.
 - Failures that were thrown as a plain `RuntimeException` now have a more specific type, still a
   `RuntimeException`, so code that catches `RuntimeException` keeps working:
   - reading or writing a file, a reader or a writer fails with an `UncheckedIOException` (in

@@ -54,18 +54,28 @@ import org.jspecify.annotations.Nullable;
 /// [com.mrivanplays.annotationconfig.core.utils.TypeToken] in order for this list to properly
 /// (de)serialize.
 ///
+/// A list is thread safe (since 3.1.2): it can be read and [`updated`][#update(String,Object)] by
+/// several threads at once. Every read sees the list as it was after some update, never in between:
+/// an update replaces the list's map with a changed copy, and the [`iterators`][#iterator()],
+/// [`streams`][#stream()] and [`maps`][#getAsMap()] the list hands out keep showing the entries it
+/// held when they were created. Updates copy every entry, which suits a config's lists, updated
+/// rarely. The objects in it are not made thread safe.
+///
 /// @param <T> object type
 /// @author Ivan Pekov
 /// @since 2.1.1
 @NullMarked
 public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
 
-  private final Map<String, T> values;
+  // An unmodifiable view of a LinkedHashMap nothing else holds, replaced as a whole by update
+  // (copy on write): readers read it once and use that map, which never changes.
+  private volatile Map<String, T> values;
   private final Class<? extends T> clazz;
 
+  /// @param values a map in insertion order that only this list holds; it is not copied
   SectionObjectList(Class<? extends T> clazz, Map<String, T> values) {
     this.clazz = Objects.requireNonNull(clazz, "class");
-    this.values = values;
+    this.values = Collections.unmodifiableMap(values);
   }
 
   /// Creates a new [SectionObjectListBuilder] with pre-defined [Class] type.
@@ -84,40 +94,44 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
     return clazz;
   }
 
-  /// Returns an unmodifiable representation of this `SectionObjectList` as a [Map].
+  /// Returns an unmodifiable representation of this `SectionObjectList` as a [Map], in the order
+  /// the keys were added. Since 3.1.2 it holds the entries the list held when it was returned: a
+  /// later [`update`][#update(String,Object)] doesn't change it.
   ///
   /// @return as map
   public Map<String, T> getAsMap() {
-    return Collections.unmodifiableMap(values);
+    return this.values;
   }
 
   /// Returns an immutable [Iterator] representation of the keys and values held in this
-  /// `SectionObjectList`: neither the iterator nor its entries can change the list.
+  /// `SectionObjectList`: neither the iterator nor its entries can change the list. It goes over
+  /// the entries the list held when it was created, also if the list is
+  /// [`updated`][#update(String,Object)] meanwhile.
   ///
   /// @return iterator
   @Override
   public Iterator<Entry<String, T>> iterator() {
     // immutable since 3.1.0
-    return Collections.unmodifiableMap(this.values).entrySet().iterator();
+    return this.values.entrySet().iterator();
   }
 
   /// Returns a [Spliterator] over the keys and values held in this `SectionObjectList`, in the
-  /// order they were added. Like the [`iterator`][#iterator()], its entries can't change the list.
-  /// It is [`ordered`][Spliterator#ORDERED] and knows its size;
-  /// [`updating`][#update(String,Object)] the list while it is used makes it throw a
-  /// [java.util.ConcurrentModificationException].
+  /// order they were added. Like the [`iterator`][#iterator()], its entries can't change the list,
+  /// and it goes over the entries the list held when it was created, also if the list is
+  /// [`updated`][#update(String,Object)] meanwhile. It is [`ordered`][Spliterator#ORDERED] and
+  /// knows its size.
   ///
   /// @return spliterator
   /// @since 3.1.1
   @Override
   public Spliterator<Entry<String, T>> spliterator() {
-    return Collections.unmodifiableMap(this.values).entrySet().spliterator();
+    return this.values.entrySet().spliterator();
   }
 
   /// Returns a sequential [Stream] of the keys and values held in this `SectionObjectList`, in the
-  /// order they were added. Its entries can't change the list, and
-  /// [`updating`][#update(String,Object)] the list while the stream runs makes it throw a
-  /// [java.util.ConcurrentModificationException].
+  /// order they were added. Its entries can't change the list, and it goes over the entries the
+  /// list held when it was created, also if the list is [`updated`][#update(String,Object)]
+  /// meanwhile.
   ///
   /// @return stream
   /// @since 3.1.1
@@ -145,17 +159,29 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
     return this.values.containsKey(key);
   }
 
-  /// Update the specified `key` with a new value. Setting the value to `null` removes the key.
+  /// Update the specified `key` with a new value. Setting the value to `null` removes the key. A
+  /// key that is already in the list keeps its place; a new one is added at the end.
+  ///
+  /// Updates of one list from several threads happen one after another, and each replaces the
+  /// list's entries with a changed copy, so they take time in proportion to the list's size.
   ///
   /// @param key key to update, cannot be null
   /// @param newValue new value to update with
   /// @since 3.1.0
   public void update(String key, @Nullable T newValue) {
     Objects.requireNonNull(key, "key");
-    if (newValue == null) {
-      this.values.remove(key);
-    } else {
-      this.values.put(key, newValue);
+    synchronized (this) {
+      Map<String, T> current = this.values;
+      if (newValue == null && !current.containsKey(key)) {
+        return;
+      }
+      Map<String, T> changed = new LinkedHashMap<>(current);
+      if (newValue == null) {
+        changed.remove(key);
+      } else {
+        changed.put(key, newValue);
+      }
+      this.values = Collections.unmodifiableMap(changed);
     }
   }
 
