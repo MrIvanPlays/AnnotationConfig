@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue;
 import com.mrivanplays.annotationconfig.core.internal.FieldInfo;
 import com.mrivanplays.annotationconfig.core.internal.FieldValidation;
 import com.mrivanplays.annotationconfig.core.internal.PolymorphicInfo;
+import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
@@ -60,8 +61,6 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.LongFunction;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -271,16 +270,45 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return by == INSTANCE ? serialized.writtenForm() : serialized.getAsMap();
   }
 
+  /// What [#deserialize(DataObject,SerializationContext,AnnotationAccessor)] reads from `raw` for a
+  /// field of `type`, if it reads it as a scalar: `raw` is `null` or not a map, and `type` is a
+  /// scalar type or a supertype of one. [SerializationAccess#NOT_SCALAR] otherwise. Fields are read
+  /// this way first, which skips the data object and the context that `deserialize` takes; it must
+  /// stay in step with the start of `deserialize`.
+  static @Nullable Object readScalarField(@Nullable Object raw, Class<?> type) {
+    if (raw == null) {
+      return null;
+    }
+    // an enum's kind is NONE: it is no supertype of a scalar type
+    Kind kind = Scalars.kind(type);
+    return kind.scalar() && !(raw instanceof Map)
+        ? readScalar(raw, kind)
+        : SerializationAccess.NOT_SCALAR;
+  }
+
   /// `value`, read for a field of `type`, converted to `type` by its [`scalar`][Scalars] reader;
   /// kept as it is for a type without one (`Object`, `Number`, ...).
   static @Nullable Object readScalar(Object value, Class<?> type) {
     return readScalar(value, Scalars.kind(type));
   }
 
-  /// `value` converted by the reader of `kind`, the kind of the type it is read for.
-  private static @Nullable Object readScalar(Object value, Kind kind) {
-    Function<@Nullable Object, ?> reader = kind.reader();
-    return reader != null ? reader.apply(value) : value;
+  /// `value` converted by the reader of `kind`, the kind of the type it is read for; kept as it is
+  /// for [Kind#AS_READ] (and [Kind#NONE]). `null` is no value.
+  private static @Nullable Object readScalar(@Nullable Object value, Kind kind) {
+    return switch (kind) {
+      case NONE, AS_READ -> value;
+      case STRING -> Scalars.readString(value);
+      case BOOLEAN -> Scalars.readBoolean(value);
+      case CHAR -> Scalars.readChar(value);
+      case BYTE -> Scalars.readByte(value);
+      case SHORT -> Scalars.readShort(value);
+      case INT -> Scalars.readInt(value);
+      case LONG -> Scalars.readLong(value);
+      case FLOAT -> Scalars.readFloat(value);
+      case DOUBLE -> Scalars.readDouble(value);
+      case BIG_DECIMAL -> Scalars.readBigDecimal(value);
+      case BIG_INTEGER -> Scalars.readBigInteger(value);
+    };
   }
 
   /// Whether `raw`, read for an element or value of a type of `kind`, is a scalar to convert.
@@ -367,24 +395,21 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
   /// Whether `type` is an array of a scalar type, which is read and written as a whole.
   private static boolean isScalarArray(Class<?> type) {
-    return type.isArray() && Scalars.reader(type.getComponentType()) != null;
+    return type.isArray() && Scalars.kind(type.getComponentType()).converts();
   }
 
   /// `source`, an array, as an array of `arrayType`, whose components are scalars.
   private static Object castArray(Class<?> arrayType, Object source) {
     Class<?> component = arrayType.getComponentType();
     // looked up once per array
-    Function<@Nullable Object, ?> mapper = Scalars.reader(component);
-    if (mapper == null) {
-      mapper = Function.identity();
-    }
+    Kind kind = Scalars.kind(component);
     int length = Array.getLength(source);
     Object result = Array.newInstance(component, length);
     // an Object[] is read without reflection
     Object[] objects = source instanceof Object[] array ? array : null;
     if (component.isPrimitive()) {
       for (int i = 0; i < length; i++) {
-        Object converted = mapper.apply(objects != null ? objects[i] : Array.get(source, i));
+        Object converted = readScalar(objects != null ? objects[i] : Array.get(source, i), kind);
         if (converted == null) {
           throw new IllegalArgumentException(
               "No value for element " + i + " of " + component.getName() + " array");
@@ -394,7 +419,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     } else {
       Object[] out = (Object[]) result;
       for (int i = 0; i < length; i++) {
-        out[i] = mapper.apply(objects != null ? objects[i] : Array.get(source, i));
+        out[i] = readScalar(objects != null ? objects[i] : Array.get(source, i), kind);
       }
     }
     return result;
@@ -734,10 +759,16 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       FieldTypeSerializer<Object> serializer = this.serializerFor(info.genericType());
       try {
         Object deserialized =
-            serializer.deserialize(
-                new DataObject(val, true),
-                SerializationContext.ofField(desField, fieldTypeInstance, context.getSettings()),
-                info.accessor());
+            serializer == this
+                ? readScalarField(val, desField.getType())
+                : SerializationAccess.NOT_SCALAR;
+        if (deserialized == SerializationAccess.NOT_SCALAR) {
+          deserialized =
+              serializer.deserialize(
+                  new DataObject(val, true),
+                  SerializationContext.ofField(desField, fieldTypeInstance, context.getSettings()),
+                  info.accessor());
+        }
         if (deserialized == null
             && (nullReadHandle == NullReadHandleOption.USE_DEFAULT_VALUE
                 || desField.getType().isPrimitive())) {
@@ -997,130 +1028,66 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
   /// The scalar types: text, booleans, characters and numbers. Their values are handed to the
   /// writers as they are, as every writer writes them itself (BigDecimal and BigInteger exactly),
-  /// and a value read for one of them is converted by its reader. Any other type, such as `UUID` or
-  /// `Duration`, needs a serializer in [SerializerRegistry].
+  /// and a value read for one of them is converted by `readScalar`. Any other type, such as `UUID`
+  /// or `Duration`, needs a serializer in [SerializerRegistry].
   ///
   /// A field of a supertype of a scalar type (`Object`, `Number`, `CharSequence`, `Comparable`,
-  /// ...) counts as scalar too, see [#isType]: it has no reader, so it gets the value as read.
+  /// ...) counts as scalar too, see [#isType]: it is of [Kind#AS_READ], so it gets the value as
+  /// read.
+  ///
+  /// The readers are static methods that `readScalar` picks with a `switch`: they were lambdas
+  /// called through one `Function#apply`, which has too many implementations for the JIT to inline,
+  /// so every value read paid for a virtual call.
   private static final class Scalars {
 
-    // only written during class initialisation, which the JVM makes thread safe
-    private static final Map<Class<?>, Function<@Nullable Object, ?>> READERS = new HashMap<>();
+    // the kind of each scalar type, boxed and primitive
+    private static final Map<Class<?>, Kind> KINDS_BY_CLASS = new HashMap<>();
 
     // the boxed classes, which are the classes of the values
     private static final Set<Class<?>> VALUE_CLASSES = new HashSet<>();
 
-    // whether a class is a scalar type and its reader, computed once per class: one lookup gives
-    // both, where a value read for a field took a ClassValue lookup and a HashMap lookup
+    // the kind of every class, computed once per class
     private static final ClassValue<Kind> KINDS =
         new ClassValue<>() {
           @Override
           protected Kind computeValue(Class<?> type) {
-            Function<@Nullable Object, ?> reader = READERS.get(type);
-            if (reader != null || type.isPrimitive()) {
-              return new Kind(true, reader);
+            Kind kind = KINDS_BY_CLASS.get(type);
+            if (kind != null) {
+              return kind;
+            }
+            if (type.isPrimitive()) {
+              return Kind.AS_READ;
             }
             for (Class<?> valueClass : VALUE_CLASSES) {
               if (type.isAssignableFrom(valueClass)) {
-                return new Kind(true, null);
+                return Kind.AS_READ;
               }
             }
             return Kind.NONE;
           }
         };
 
-    // what stripDot's wholePart returns for a value it can't convert directly
+    // what wholePart returns for a value it can't convert directly
     private static final long NOT_WHOLE = Long.MIN_VALUE;
 
     static {
-      // not parseNonEmpty: that reads "" as no value, which suits numbers but makes an empty
-      // string impossible to configure
-      register(String.class, null, o -> o == null ? null : String.valueOf(o));
-
-      register(
-          Byte.class,
-          byte.class,
-          stripDot(
-              Byte.class, Byte::parseByte, v -> v == (byte) v ? Byte.valueOf((byte) v) : null));
-
-      // Gson and Jackson's TOML parser read decimals as BigDecimal. Its doubleValue() and
-      // floatValue() are correctly rounded (since Java 21), so they give what parsing its text
-      // gives, without building the text. Other numbers, e.g. a Float, still go through their
-      // text, so that 3.11f is read as 3.11 and not as 3.109999895095825.
-      Function<@Nullable Object, @Nullable Double> parseDouble =
-          parseNonEmpty(Double.class, Double::parseDouble);
-      register(
-          Double.class,
-          double.class,
-          // boxed, so that the ternary can never unbox the null an empty value is read as
-          o ->
-              o instanceof BigDecimal decimal
-                  ? Double.valueOf(decimal.doubleValue())
-                  : parseDouble.apply(o));
-
-      Function<@Nullable Object, @Nullable Float> parseFloat =
-          parseNonEmpty(Float.class, Float::parseFloat);
-      register(
-          Float.class,
-          float.class,
-          o ->
-              o instanceof BigDecimal decimal
-                  ? Float.valueOf(decimal.floatValue())
-                  : parseFloat.apply(o));
-
-      register(
-          Integer.class,
-          int.class,
-          stripDot(
-              Integer.class,
-              Integer::parseInt,
-              v -> v == (int) v ? Integer.valueOf((int) v) : null));
-      register(
-          Short.class,
-          short.class,
-          stripDot(
-              Short.class,
-              Short::parseShort,
-              v -> v == (short) v ? Short.valueOf((short) v) : null));
-      register(Long.class, long.class, stripDot(Long.class, Long::parseLong, Long::valueOf));
-
-      // text formats store chars as one character strings
-      register(
-          Character.class,
-          char.class,
-          o -> {
-            if (o == null) {
-              return null;
-            }
-            if (o instanceof Character c) {
-              return c;
-            }
-            String text = String.valueOf(o);
-            if (text.length() != 1) {
-              throw new IllegalArgumentException(
-                  "Invalid input: expected a character, got the string: " + text);
-            }
-            return text.charAt(0);
-          });
-
-      // true, yes and on are true, as YAML 1.1 reads them; anything else is false
-      register(
-          Boolean.class, boolean.class, parseNonEmpty(Boolean.class, DataObject::parseBoolean));
-
-      // parsed directly, going through double / long lost precision and overflowed past 2^63
-      register(BigDecimal.class, null, parseNonEmpty(BigDecimal.class, BigDecimal::new));
-      register(
-          BigInteger.class, null, stripDot(BigInteger.class, BigInteger::new, BigInteger::valueOf));
+      register(String.class, null, Kind.STRING);
+      register(Byte.class, byte.class, Kind.BYTE);
+      register(Short.class, short.class, Kind.SHORT);
+      register(Integer.class, int.class, Kind.INT);
+      register(Long.class, long.class, Kind.LONG);
+      register(Float.class, float.class, Kind.FLOAT);
+      register(Double.class, double.class, Kind.DOUBLE);
+      register(Character.class, char.class, Kind.CHAR);
+      register(Boolean.class, boolean.class, Kind.BOOLEAN);
+      register(BigDecimal.class, null, Kind.BIG_DECIMAL);
+      register(BigInteger.class, null, Kind.BIG_INTEGER);
     }
 
-    /// Whether `type` is a scalar type and its reader; [Kind#NONE] if it is neither.
+    /// The kind of `type`: its reader if it is a scalar type, [Kind#AS_READ] for a supertype of
+    /// one, [Kind#NONE] for any other type.
     static Kind kind(Class<?> type) {
       return KINDS.get(type);
-    }
-
-    /// The reader of the scalar type `type`; `null` if it is none.
-    static @Nullable Function<@Nullable Object, ?> reader(Class<?> type) {
-      return KINDS.get(type).reader();
     }
 
     /// Whether `type` is a scalar type, primitive or boxed, or a supertype of one. Values of other
@@ -1130,78 +1097,179 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       return KINDS.get(type).scalar();
     }
 
-    /// Registers `reader` for `type` and for its primitive type, if it has one.
-    private static <T> void register(
-        Class<T> type,
-        @Nullable Class<?> primitive,
-        Function<@Nullable Object, @Nullable T> reader) {
+    /// Registers `kind` for `type` and for its primitive type, if it has one.
+    private static void register(Class<?> type, @Nullable Class<?> primitive, Kind kind) {
       VALUE_CLASSES.add(type);
-      READERS.put(type, reader);
+      KINDS_BY_CLASS.put(type, kind);
       if (primitive != null) {
-        READERS.put(primitive, reader);
+        KINDS_BY_CLASS.put(primitive, kind);
       }
     }
 
-    /// Parses the text of a value; `null` and an empty text are no value.
-    private static <T> Function<@Nullable Object, @Nullable T> parseNonEmpty(
-        Function<String, T> parse) {
-      return o -> {
-        if (o == null) {
-          // String.valueOf(null) is "null", which would then be parsed
-          return null;
-        }
-        String text = String.valueOf(o);
-        return text.isEmpty() ? null : parse.apply(text);
-      };
+    /// The text of a value; `null` for `null` and an empty text, which are no value.
+    private static @Nullable String nonEmptyText(@Nullable Object value) {
+      if (value == null) {
+        // String.valueOf(null) is "null", which would then be parsed
+        return null;
+      }
+      String text = String.valueOf(value);
+      return text.isEmpty() ? null : text;
     }
 
-    /// As [#parseNonEmpty(Function)], but a value of `type` is kept as it is.
-    private static <T> Function<@Nullable Object, @Nullable T> parseNonEmpty(
-        Class<T> type, Function<String, T> parse) {
-      Function<@Nullable Object, @Nullable T> parseText = parseNonEmpty(parse);
-      return o -> type.isInstance(o) ? type.cast(o) : parseText.apply(o);
+    // not nonEmptyText: that reads "" as no value, which suits numbers but makes an empty string
+    // impossible to configure
+    static @Nullable String readString(@Nullable Object value) {
+      return value == null ? null : String.valueOf(value);
     }
 
-    /// The reader of a whole-number type: a value of `type` is kept, a whole number or a
-    /// `BigDecimal` whose whole part fits a `long` is converted by `fromWhole` (`null` when it is
-    /// out of `type`'s range), and anything else is cut at its decimal point as text and parsed by
-    /// `finish`. Gson and Jackson's TOML parser read every number as a `BigDecimal`, which went
-    /// through its text before; a value out of range still does, so it fails as it did.
-    private static <T> Function<@Nullable Object, @Nullable T> stripDot(
-        Class<T> type, Function<String, T> finish, LongFunction<@Nullable T> fromWhole) {
-      Function<@Nullable Object, @Nullable T> parse =
-          parseNonEmpty(
-              type,
-              s -> {
-                // a whole number can arrive in decimal form, e.g. "5.0" from a double, or with an
-                // exponent ("2.0E9"), which double uses from 10^7 on; cutting that at the '.' gave
-                // 2
-                if (s.indexOf('e') != -1 || s.indexOf('E') != -1) {
-                  return finish.apply(new BigDecimal(s).toBigInteger().toString());
-                }
-                int dot = s.indexOf('.');
-                return finish.apply(dot == -1 ? s : s.substring(0, dot));
-              });
-      return o -> {
-        if (o != null && !type.isInstance(o)) {
-          long whole = wholePart(o);
-          if (whole != NOT_WHOLE) {
-            T converted = fromWhole.apply(whole);
-            if (converted != null) {
-              return converted;
-            }
-          }
-        }
-        return parse.apply(o);
-      };
+    // true, yes and on are true, as YAML 1.1 reads them; anything else is false
+    static @Nullable Boolean readBoolean(@Nullable Object value) {
+      if (value instanceof Boolean bool) {
+        return bool;
+      }
+      String text = nonEmptyText(value);
+      return text == null ? null : DataObject.parseBoolean(text);
+    }
+
+    // text formats store chars as one character strings
+    static @Nullable Character readChar(@Nullable Object value) {
+      if (value == null) {
+        return null;
+      }
+      if (value instanceof Character c) {
+        return c;
+      }
+      String text = String.valueOf(value);
+      if (text.length() != 1) {
+        throw new IllegalArgumentException(
+            "Invalid input: expected a character, got the string: " + text);
+      }
+      return text.charAt(0);
+    }
+
+    // Gson and Jackson's TOML parser read decimals as BigDecimal. Its doubleValue() and
+    // floatValue() are correctly rounded (since Java 21), so they give what parsing its text
+    // gives, without building the text. Other numbers, e.g. a Float, still go through their text,
+    // so that 3.11f is read as 3.11 and not as 3.109999895095825.
+    static @Nullable Double readDouble(@Nullable Object value) {
+      if (value instanceof Double d) {
+        return d;
+      }
+      if (value instanceof BigDecimal decimal) {
+        return decimal.doubleValue();
+      }
+      String text = nonEmptyText(value);
+      return text == null ? null : Double.parseDouble(text);
+    }
+
+    static @Nullable Float readFloat(@Nullable Object value) {
+      if (value instanceof Float f) {
+        return f;
+      }
+      if (value instanceof BigDecimal decimal) {
+        return decimal.floatValue();
+      }
+      String text = nonEmptyText(value);
+      return text == null ? null : Float.parseFloat(text);
+    }
+
+    // parsed directly, going through double / long lost precision and overflowed past 2^63
+    static @Nullable BigDecimal readBigDecimal(@Nullable Object value) {
+      if (value instanceof BigDecimal decimal) {
+        return decimal;
+      }
+      String text = nonEmptyText(value);
+      return text == null ? null : new BigDecimal(text);
+    }
+
+    // The whole-number types: a value of the type is kept, a whole number or a BigDecimal whose
+    // whole part fits a long is converted directly when it is in the type's range, and anything
+    // else is cut at its decimal point as text and parsed. Gson and Jackson's TOML parser read
+    // every number as a BigDecimal, which went through its text before; a value out of range still
+    // does, so it fails as it did.
+
+    static @Nullable Byte readByte(@Nullable Object value) {
+      if (value instanceof Byte b) {
+        return b;
+      }
+      long whole = wholePart(value);
+      if (whole != NOT_WHOLE && whole == (byte) whole) {
+        return (byte) whole;
+      }
+      String digits = wholeDigits(value);
+      return digits == null ? null : Byte.parseByte(digits);
+    }
+
+    static @Nullable Short readShort(@Nullable Object value) {
+      if (value instanceof Short s) {
+        return s;
+      }
+      long whole = wholePart(value);
+      if (whole != NOT_WHOLE && whole == (short) whole) {
+        return (short) whole;
+      }
+      String digits = wholeDigits(value);
+      return digits == null ? null : Short.parseShort(digits);
+    }
+
+    static @Nullable Integer readInt(@Nullable Object value) {
+      if (value instanceof Integer i) {
+        return i;
+      }
+      long whole = wholePart(value);
+      if (whole != NOT_WHOLE && whole == (int) whole) {
+        return (int) whole;
+      }
+      String digits = wholeDigits(value);
+      return digits == null ? null : Integer.parseInt(digits);
+    }
+
+    static @Nullable Long readLong(@Nullable Object value) {
+      if (value instanceof Long l) {
+        return l;
+      }
+      long whole = wholePart(value);
+      if (whole != NOT_WHOLE) {
+        return whole;
+      }
+      String digits = wholeDigits(value);
+      return digits == null ? null : Long.parseLong(digits);
+    }
+
+    static @Nullable BigInteger readBigInteger(@Nullable Object value) {
+      if (value instanceof BigInteger integer) {
+        return integer;
+      }
+      long whole = wholePart(value);
+      if (whole != NOT_WHOLE) {
+        return BigInteger.valueOf(whole);
+      }
+      String digits = wholeDigits(value);
+      return digits == null ? null : new BigInteger(digits);
+    }
+
+    /// The text of `value` cut at its decimal point, for a whole-number type to parse; `null` for
+    /// no value.
+    private static @Nullable String wholeDigits(@Nullable Object value) {
+      String text = nonEmptyText(value);
+      if (text == null) {
+        return null;
+      }
+      // a whole number can arrive in decimal form, e.g. "5.0" from a double, or with an exponent
+      // ("2.0E9"), which double uses from 10^7 on; cutting that at the '.' gave 2
+      if (text.indexOf('e') != -1 || text.indexOf('E') != -1) {
+        return new BigDecimal(text).toBigInteger().toString();
+      }
+      int dot = text.indexOf('.');
+      return dot == -1 ? text : text.substring(0, dot);
     }
 
     /// `value` cut at its decimal point, as its text is cut, if it is a whole number (`Integer`,
     /// `Long`, `Short`, `Byte`, `BigInteger`) or a `BigDecimal` whose whole part fits a `long`;
-    /// [#NOT_WHOLE] otherwise, also for `Long.MIN_VALUE` itself, which then goes through its text.
-    /// Doubles and floats are left to their text: the shortest text of a large double is not its
-    /// exact value (`1.2345678901234567E18` is read as `1234567890123456700`).
-    private static long wholePart(Object value) {
+    /// [#NOT_WHOLE] otherwise, also for `null` and for `Long.MIN_VALUE` itself, which then goes
+    /// through its text. Doubles and floats are left to their text: the shortest text of a large
+    /// double is not its exact value (`1.2345678901234567E18` is read as `1234567890123456700`).
+    private static long wholePart(@Nullable Object value) {
       if (value instanceof Integer
           || value instanceof Long
           || value instanceof Short
@@ -1221,10 +1289,31 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
   }
 
-  /// Whether a class is a [`scalar`][Scalars] type, and the reader of its values, `null` for a
-  /// supertype of a scalar type (`Object`, `Number`, ...), which gets the value as read.
-  private record Kind(boolean scalar, @Nullable Function<@Nullable Object, ?> reader) {
+  /// What a class is for reading scalars: a [`scalar`][Scalars] type with its reader, a supertype
+  /// of one ([#AS_READ]), which gets the value as read, or neither ([#NONE]).
+  private enum Kind {
+    NONE,
+    AS_READ,
+    STRING,
+    BOOLEAN,
+    CHAR,
+    BYTE,
+    SHORT,
+    INT,
+    LONG,
+    FLOAT,
+    DOUBLE,
+    BIG_DECIMAL,
+    BIG_INTEGER;
 
-    static final Kind NONE = new Kind(false, null);
+    /// Whether a class of this kind is a scalar type, or a supertype of one.
+    boolean scalar() {
+      return this != NONE;
+    }
+
+    /// Whether a value read for a class of this kind is converted, not kept as read.
+    boolean converts() {
+      return this != NONE && this != AS_READ;
+    }
   }
 }

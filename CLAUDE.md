@@ -124,10 +124,16 @@ Java 25, Maven multi-module build.
   (package-private) gives `DefaultSerializer` the map without `getAsMap()`'s deep copy. Loading
   used to wrap and copy each value once per level of nesting.
 - Scalars (text, booleans, characters, numbers) are one table, `DefaultSerializer.Scalars`: each
-  boxed type with its primitive and its reader. Their values go to the writers as they are
+  boxed type with its primitive and its `Kind`, an enum. Their values go to the writers as they are
   (`writesAsIs`), and every place that reads one (fields, array and list elements, map values,
-  `DataObject`'s number getters) converts it with `readScalar`. A field of a supertype of a scalar
-  (`Object`, `Number`, ...) counts as scalar and gets the value as read. Only add a type there
+  `DataObject`'s number getters) converts it with `readScalar`, which picks the reader, a static
+  method, with a `switch` on the kind: readers as lambdas behind one `Function#apply` were a
+  virtual call per value that the JIT couldn't inline. A field of a supertype of a scalar
+  (`Object`, `Number`, ...) counts as scalar (`Kind.AS_READ`) and gets the value as read. Fields
+  without a registered serializer (`setFields`, `DefaultSerializer#readObject`) are first read
+  with `readScalarField`, which skips the `DataObject` and `SerializationContext` of
+  `deserialize`; it must give what `deserialize` gives (`TestScalarFields` compares them), and
+  `core.internal` reaches it through `SerializationAccess`. Only add a type there
   that every writer writes itself; others, such as `UUID` and `Duration`, get a serializer in
   `serialization.helpers` (`UuidToStringSerializer`, `DurationSerializer`) that users register.
 - `DefaultSerializer`'s private `deserialize(DataObject, SerializationContext, AnnotationAccessor,

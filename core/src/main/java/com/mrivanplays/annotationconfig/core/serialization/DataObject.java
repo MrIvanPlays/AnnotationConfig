@@ -22,7 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
-import com.mrivanplays.annotationconfig.core.internal.DataObjectAccess;
+import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.math.BigDecimal;
@@ -45,7 +45,18 @@ public final class DataObject {
 
   static {
     // before any data object exists, so before AnnotatedConfigResolver can have one
-    DataObjectAccess.init(DataObject::writtenForm);
+    SerializationAccess.init(
+        new SerializationAccess.Access() {
+          @Override
+          public @Nullable Object writtenForm(DataObject data) {
+            return data.writtenForm();
+          }
+
+          @Override
+          public @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
+            return DefaultSerializer.readScalarField(raw, type);
+          }
+        });
   }
 
   // the map an immutable data object was created from, or the map a mutable one owns (see

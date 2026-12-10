@@ -45,18 +45,21 @@ value the field holds.
   allocates 30-48% less (see `BENCHMARKS.md`): the values go straight to SnakeYAML's emitter
   instead of through its serializer.
   The output is the same. Such writes also no longer wait for each other on the shared instance.
-- Reading YAML without a configured `YamlConfig.YAML_INSTANCE` takes 14-29% less time and
-  allocates 11-17% less (see `BENCHMARKS.md`): the values are read straight from SnakeYAML's
+- Reading YAML without a configured `YamlConfig.YAML_INSTANCE` takes 16-31% less time and
+  allocates 11-20% less (see `BENCHMARKS.md`): the values are read straight from SnakeYAML's
   parser events instead of through its composer and constructor. They are the same, anchors,
   aliases, standard tags (`!!str`, `!!binary`, ...) and merge keys included, and so are the errors
   of an invalid file. A few rare documents, such as one with a tag on a list or map, a list or map
   as a key, or an inline map as a merge key's value (`<<: {a: 1}`), are still read through the
   composer and constructor, and parsed twice.
-- Reading JSON takes 7-21% less time and reading JSON5 10-14% less, and both allocate 4-7% less
-  (see `BENCHMARKS.md`). A number read into a whole-number field (`int`, `long`, `BigInteger`,
-  ...) is converted directly instead of through its text, which matters most for Gson, as it
-  reads every number as a `BigDecimal`. A decimal is still cut at its decimal point, and a number
-  out of the field's range fails with the same error as before.
+- Reading JSON takes 8-24% less time and reading JSON5 10-22% less, and both allocate 3-24% less;
+  reading TOML takes 3-11% less time and allocates 1-15% less (see `BENCHMARKS.md`). A number
+  read into a whole-number field (`int`, `long`, `BigInteger`, ...) is converted directly instead
+  of through its text, which matters most for Gson, as it reads every number as a `BigDecimal`. A
+  decimal is still cut at its decimal point, and a number out of the field's range fails with the
+  same error as before. Text, booleans, characters and numbers read into a field without a
+  registered serializer, also a field of a custom data type, are converted with less overhead and
+  fewer temporary objects, which the nested and large configs show most.
 - Writing a config with objects in it (custom data types, records, `@Polymorphic` values, maps)
   allocates less: 11-21% less for the nested and large configs of `BENCHMARKS.md` in JSON, JSON5
   and TOML, whose large config is also written in 11% (JSON5) and 14% (TOML) less time. The

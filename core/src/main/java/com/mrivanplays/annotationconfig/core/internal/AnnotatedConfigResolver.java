@@ -531,7 +531,7 @@ final class AnnotatedConfigResolver {
     // serializer may keep the data object it returned, so its map is copied
     defaultsToValueObject =
         serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
-            ? DataObjectAccess.writtenForm(serialized)
+            ? SerializationAccess.writtenForm(serialized)
             : unwrap(serialized);
     // check for multiline string
     Multiline multiline = info.multiline();
@@ -737,12 +737,19 @@ final class AnnotatedConfigResolver {
       }
       Object deserialized;
       try {
+        FieldTypeSerializer<Object> serializer = serializerFor(info.genericType());
+        // a scalar read by the default serializer is read without the data object and context
         deserialized =
-            serializerFor(info.genericType())
-                .deserialize(
-                    new DataObject(value, true),
-                    SerializationContext.ofField(field, annotatedConfig, settings),
-                    info.accessor());
+            serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
+                ? SerializationAccess.readScalar(value, field.getType())
+                : SerializationAccess.NOT_SCALAR;
+        if (deserialized == SerializationAccess.NOT_SCALAR) {
+          deserialized =
+              serializer.deserialize(
+                  new DataObject(value, true),
+                  SerializationContext.ofField(field, annotatedConfig, settings),
+                  info.accessor());
+        }
       } catch (RuntimeException e) {
         LoadErrors.report(errors, path + keyName, value, e);
         continue;
