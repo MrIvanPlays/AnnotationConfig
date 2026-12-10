@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.Objects;
@@ -44,6 +45,13 @@ public enum SerializerRegistry {
   // a Class is a Type, so the Class and Type overloads share their entries
   private final Map<Type, FieldTypeSerializer<?>> serializers = new ConcurrentHashMap<>();
 
+  // how many of the types in serializers have each raw class (see rawClass): a lookup first checks
+  // its type's raw class here. A Class is hashed by identity, which is cheap, while the hash of a
+  // generic type such as List<String> is computed from its type arguments on every call. A count
+  // is raised before its type is registered and lowered after it is unregistered, so a lookup
+  // never misses a registered serializer.
+  private final Map<Class<?>, Integer> rawClassCounts = new ConcurrentHashMap<>();
+
   @SuppressWarnings("unchecked")
   private static <T> @Nullable T defaultDeserialize(
       DataObject data, SerializationContext<T> context, AnnotationAccessor annotations) {
@@ -57,6 +65,42 @@ public enum SerializerRegistry {
       T value, SerializationContext<T> context, AnnotationAccessor annotations) {
     return DefaultSerializer.INSTANCE.serialize(
         value, (SerializationContext<Object>) context, annotations);
+  }
+
+  /// The class `type` is or is a parameterization of (`List` for `List<String>`); `null` for other
+  /// types (arrays of generic types, wildcards, type variables), which are equal only to types of
+  /// their own kind and are looked up without the count of [#rawClassCounts].
+  private static @Nullable Class<?> rawClass(Type type) {
+    if (type instanceof Class<?> clazz) {
+      return clazz;
+    }
+    if (type instanceof ParameterizedType parameterized
+        && parameterized.getRawType() instanceof Class<?> raw) {
+      return raw;
+    }
+    return null;
+  }
+
+  /// Raises the count of `type`'s raw class, before `type` is registered.
+  private void countRegistered(Type type) {
+    Class<?> raw = rawClass(type);
+    if (raw != null) {
+      this.rawClassCounts.merge(raw, 1, Integer::sum);
+    }
+  }
+
+  /// Lowers the count of `type`'s raw class, after `type` is unregistered (or failed to register).
+  private void countUnregistered(Type type) {
+    Class<?> raw = rawClass(type);
+    if (raw != null) {
+      this.rawClassCounts.computeIfPresent(raw, (_, count) -> count == 1 ? null : count - 1);
+    }
+  }
+
+  /// Whether a serializer may be registered for `type`: `false` only if none is.
+  private boolean mayBeRegistered(Type type) {
+    Class<?> raw = rawClass(type);
+    return raw == null ? !this.serializers.isEmpty() : this.rawClassCounts.containsKey(raw);
   }
 
   /// Registers a new serializer.
@@ -78,8 +122,11 @@ public enum SerializerRegistry {
   public void registerSerializer(Type serializedType, FieldTypeSerializer<?> typeSerializer) {
     Objects.requireNonNull(serializedType, "serializedType");
     Objects.requireNonNull(typeSerializer, "typeSerializer");
+    // counted first, so that a lookup finds the serializer as soon as it is registered
+    countRegistered(serializedType);
     // putIfAbsent: checking and registering in one step, so two threads can't both register
     if (this.serializers.putIfAbsent(serializedType, typeSerializer) != null) {
+      countUnregistered(serializedType);
       throw new IllegalArgumentException(
           "Serializer for " + serializedType.getTypeName() + " already registered");
     }
@@ -139,15 +186,20 @@ public enum SerializerRegistry {
     Objects.requireNonNull(serializedType, "serializedType");
     Objects.requireNonNull(serialize, "serialize");
     // compute replaces the entry in one step: there is no moment without a serializer, and
-    // concurrent calls for the same type are applied one after the other
+    // concurrent calls for the same type are applied one after the other. A new entry is counted
+    // in it, before it is added
     this.serializers.compute(
         serializedType,
-        (_, existing) ->
-            FieldTypeSerializer.<T>functional(
-                existing != null
-                    ? ((FieldTypeSerializer<T>) existing).deserializeAsFunction()
-                    : SerializerRegistry::defaultDeserialize,
-                (value, _, _) -> serialize.apply(value)));
+        (_, existing) -> {
+          if (existing == null) {
+            countRegistered(serializedType);
+          }
+          return FieldTypeSerializer.<T>functional(
+              existing != null
+                  ? ((FieldTypeSerializer<T>) existing).deserializeAsFunction()
+                  : SerializerRegistry::defaultDeserialize,
+              (value, _, _) -> serialize.apply(value));
+        });
   }
 
   /// Registers a new [FieldTypeSerializer] with only a deserialize method which can resolve without
@@ -171,12 +223,16 @@ public enum SerializerRegistry {
     Objects.requireNonNull(deserialize, "deserialize");
     this.serializers.compute(
         serializedType,
-        (_, existing) ->
-            FieldTypeSerializer.<T>functional(
-                (data, _, _) -> deserialize.apply(data),
-                existing != null
-                    ? ((FieldTypeSerializer<T>) existing).serializeAsFunction()
-                    : SerializerRegistry::defaultSerialize));
+        (_, existing) -> {
+          if (existing == null) {
+            countRegistered(serializedType);
+          }
+          return FieldTypeSerializer.<T>functional(
+              (data, _, _) -> deserialize.apply(data),
+              existing != null
+                  ? ((FieldTypeSerializer<T>) existing).serializeAsFunction()
+                  : SerializerRegistry::defaultSerialize);
+        });
   }
 
   /// Unregisters the serializer of the specified serialized type.
@@ -199,6 +255,7 @@ public enum SerializerRegistry {
               + serializedType.getTypeName()
               + " because a serializer hasn't been registered.");
     }
+    countUnregistered(serializedType);
   }
 
   /// Returns whether the specified type has a serializer registered.
@@ -215,7 +272,7 @@ public enum SerializerRegistry {
   /// @return a boolean value
   public boolean hasSerializer(Type serializedType) {
     Objects.requireNonNull(serializedType, "serializedType");
-    return this.serializers.containsKey(serializedType);
+    return mayBeRegistered(serializedType) && this.serializers.containsKey(serializedType);
   }
 
   /// Returns an [Optional] value, which may or may not be filled with a [FieldTypeSerializer],
@@ -234,6 +291,10 @@ public enum SerializerRegistry {
   /// @return an optional with value or an empty optional
   public Optional<FieldTypeSerializer<?>> getSerializer(Type serializedType) {
     Objects.requireNonNull(serializedType, "serializedType");
+    // the type itself is hashed only if a serializer is registered for its raw class
+    if (!mayBeRegistered(serializedType)) {
+      return Optional.empty();
+    }
     return Optional.ofNullable(this.serializers.get(serializedType));
   }
 

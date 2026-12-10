@@ -130,6 +130,13 @@ Java 25, Maven multi-module build.
   (`Object`, `Number`, ...) counts as scalar and gets the value as read. Only add a type there
   that every writer writes itself; others, such as `UUID` and `Duration`, get a serializer in
   `serialization.helpers` (`UuidToStringSerializer`, `DurationSerializer`) that users register.
+- `DefaultSerializer`'s private `deserialize(DataObject, SerializationContext, AnnotationAccessor,
+  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`; it is 247). Only
+  then does the JIT inline it into `setFields` and the loops over fields and elements, and leave out
+  the `DataObject` and `SerializationContext` they create for every value: at 330 bytes every load
+  allocated 72 bytes more per field. Nothing checks it: after changing the method, read its size
+  with `javap -c -p` on `core/target/classes` (the offset of its last instruction), and put new
+  branches in methods of their own, as `readValue` is.
 
 ## Formats
 

@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.core;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,11 +56,16 @@ class TestSerializerRegistry {
     return subject.point;
   }
 
-  // the registry is global, so no test may leave a serializer for Point behind
+  private static final Type BOX_OF_POINT = new TypeToken<Box<Point>>() {}.getType();
+  private static final Type BOX_OF_STRING = new TypeToken<Box<String>>() {}.getType();
+
+  // the registry is global, so no test may leave a serializer for Point or Box behind
   @AfterEach
   void unregister() {
-    if (REGISTRY.hasSerializer(Point.class)) {
-      REGISTRY.unregisterSerializer(Point.class);
+    for (Type type : List.of(Point.class, BOX_OF_POINT, BOX_OF_STRING)) {
+      if (REGISTRY.hasSerializer(type)) {
+        REGISTRY.unregisterSerializer(type);
+      }
     }
   }
 
@@ -108,6 +114,52 @@ class TestSerializerRegistry {
     Assertions.assertThrows(
         IllegalArgumentException.class, () -> REGISTRY.unregisterSerializer(Point.class));
   }
+
+  // <editor-fold desc="Lookups by raw class">
+
+  @Test
+  void parameterizationsOfOneClassAreToldApart() {
+    REGISTRY.registerSerializer(BOX_OF_POINT, SERIALIZER);
+
+    // a lookup first checks the raw class Box, which has a serializer, then the whole type
+    Assertions.assertSame(SERIALIZER, REGISTRY.getSerializer(BOX_OF_POINT).orElseThrow());
+    Assertions.assertTrue(REGISTRY.getSerializer(BOX_OF_STRING).isEmpty());
+    Assertions.assertTrue(REGISTRY.getSerializer(Box.class).isEmpty());
+    Assertions.assertFalse(REGISTRY.hasSerializer(BOX_OF_STRING));
+
+    REGISTRY.registerSerializer(BOX_OF_STRING, SERIALIZER);
+    REGISTRY.unregisterSerializer(BOX_OF_POINT);
+    // the other parameterization of Box is still found
+    Assertions.assertTrue(REGISTRY.hasSerializer(BOX_OF_STRING));
+    Assertions.assertFalse(REGISTRY.hasSerializer(BOX_OF_POINT));
+  }
+
+  @Test
+  void aRejectedRegistrationLeavesTheTypeRegisteredOnce() {
+    REGISTRY.registerSerializer(Point.class, SERIALIZER);
+    Assertions.assertThrows(
+        IllegalArgumentException.class, () -> REGISTRY.registerSerializer(Point.class, SERIALIZER));
+
+    // the rejected registration counted the type and uncounted it again, so one unregistration
+    // leaves nothing to find
+    REGISTRY.unregisterSerializer(Point.class);
+    Assertions.assertFalse(REGISTRY.hasSerializer(Point.class));
+    Assertions.assertTrue(REGISTRY.getSerializer(Point.class).isEmpty());
+  }
+
+  @Test
+  void aSimpleValueSerializerIsFoundAndUnregistered() {
+    REGISTRY.registerSimpleValueSerializer(Point.class, value -> new DataObject(value.x));
+    // replacing it with its other half counts the type once
+    REGISTRY.registerSimpleValueDeserializer(Point.class, data -> new Point(data.getAsInt(), 0));
+    Assertions.assertTrue(REGISTRY.hasSerializer(Point.class));
+
+    REGISTRY.unregisterSerializer(Point.class);
+    Assertions.assertFalse(REGISTRY.hasSerializer(Point.class));
+    Assertions.assertTrue(REGISTRY.getSerializer(Point.class).isEmpty());
+  }
+
+  // </editor-fold>
 
   @Test
   void simpleValueSerializerAndDeserializerAreCombined() {
@@ -182,4 +234,12 @@ class TestSerializerRegistry {
 
     Point point = new Point(1, 2);
   }
+
+  // <editor-fold desc="Lookups by raw class: subjects">
+
+  /// A generic type only this test registers serializers for.
+  @SuppressWarnings("unused") // only its type is used
+  static final class Box<T> {}
+
+  // </editor-fold>
 }

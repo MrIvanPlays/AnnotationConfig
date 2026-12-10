@@ -506,19 +506,19 @@ final class AnnotatedConfigResolver {
     if (defaultsToValueObject == null) {
       throw new IllegalArgumentException("No default value for field '" + field.getName() + "'");
     }
+    FieldTypeSerializer<Object> serializer = serializerFor(info.genericType());
     DataObject serialized =
         requireSerialized(
-            serializerFor(info.genericType())
-                .serialize(
+            serializer.serialize(
+                defaultsToValueObject,
+                SerializationContext.of(
+                    field.getName(),
                     defaultsToValueObject,
-                    SerializationContext.of(
-                        field.getName(),
-                        defaultsToValueObject,
-                        field.getType(),
-                        info.genericType(),
-                        annotatedConfig,
-                        context.settings()),
-                    info.accessor()),
+                    field.getType(),
+                    info.genericType(),
+                    annotatedConfig,
+                    context.settings()),
+                info.accessor()),
             field,
             field.getType());
     // a serializer that writes nothing leaves the option out, but an empty map is a value: left
@@ -527,7 +527,12 @@ final class AnnotatedConfigResolver {
     if (serialized.isEmpty() && !(defaultsToValueObject instanceof Map)) {
       return;
     }
-    defaultsToValueObject = unwrap(serialized);
+    // the default serializer's map is taken over without a copy: nothing else holds it. Another
+    // serializer may keep the data object it returned, so its map is copied
+    defaultsToValueObject =
+        serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
+            ? DataObjectAccess.writtenForm(serialized)
+            : unwrap(serialized);
     // check for multiline string
     Multiline multiline = info.multiline();
     if (multiline != null) {

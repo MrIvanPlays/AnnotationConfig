@@ -77,6 +77,51 @@ class TestDataObjectGetters {
   }
 
   @Test
+  void wholeNumbersAreConvertedAsTheirTextIs() {
+    // Gson and Jackson's TOML parser read numbers as BigDecimal, which is converted without its
+    // text: cut at the decimal point, towards zero, as the text is
+    assertEquals(8080, new DataObject(new BigDecimal("8080")).getAsInt());
+    assertEquals(8080, new DataObject(new BigDecimal("8080.9")).getAsInt());
+    assertEquals(-8080, new DataObject(new BigDecimal("-8080.9")).getAsInt());
+    assertEquals(0, new DataObject(new BigDecimal("-0.5")).getAsInt());
+    assertEquals(1000, new DataObject(new BigDecimal("1E+3")).getAsInt());
+    assertEquals(0L, new DataObject(new BigDecimal("0E-10")).getAsLong());
+    // other whole numbers too: YAML reads small integers as Integer, also for a long
+    assertEquals(7L, new DataObject(7).getAsLong());
+    assertEquals((byte) -128, new DataObject(-128).getAsByte());
+    assertEquals((short) 32767, new DataObject(32767L).getAsShort());
+    assertEquals(BigInteger.valueOf(12), new DataObject(new BigDecimal("12.7")).getAsBigInteger());
+    // the ends of long's range, which go through the text
+    assertEquals(Long.MIN_VALUE, new DataObject(Long.MIN_VALUE).getAsLong());
+    assertEquals(Long.MAX_VALUE, new DataObject(new BigDecimal("9223372036854775807")).getAsLong());
+    assertEquals(
+        new BigInteger("123456789012345678901234567890"),
+        new DataObject(new BigDecimal("123456789012345678901234567890.5")).getAsBigInteger());
+  }
+
+  @Test
+  void wholeNumbersOutOfRangeFailAsTheirTextDoes() {
+    assertSameFailure(
+        () -> Integer.parseInt("2147483648"),
+        () -> new DataObject(new BigDecimal("2147483648")).getAsInt());
+    assertSameFailure(
+        () -> Integer.parseInt("5000000000"), () -> new DataObject(5_000_000_000L).getAsInt());
+    assertSameFailure(() -> Byte.parseByte("300"), () -> new DataObject(300).getAsByte());
+    assertSameFailure(() -> Short.parseShort("-40000"), () -> new DataObject(-40000).getAsShort());
+    assertSameFailure(
+        () -> Long.parseLong("9223372036854775808"),
+        () -> new DataObject(BigInteger.ONE.shiftLeft(63)).getAsLong());
+  }
+
+  /// `actual` fails as `expected` does, with the same message.
+  private static void assertSameFailure(Runnable expected, Runnable actual) {
+    NumberFormatException expectedFailure =
+        assertThrows(NumberFormatException.class, expected::run);
+    NumberFormatException actualFailure = assertThrows(NumberFormatException.class, actual::run);
+    assertEquals(expectedFailure.getMessage(), actualFailure.getMessage());
+  }
+
+  @Test
   void getAsBooleanReadsYesAndOn() {
     assertTrue(new DataObject(true).getAsBoolean());
     assertTrue(new DataObject("TRUE").getAsBoolean());

@@ -41,17 +41,31 @@ value the field holds.
     made accessible, a record without its canonical constructor) fails with an
     `IllegalStateException`;
   - a record whose constructor rejects the values read fails with an `IllegalArgumentException`.
-- Writing YAML without a configured `YamlConfig.YAML_INSTANCE` takes 40-58% less time and
-  allocates 30-45% less (see `BENCHMARKS.md`): the values go straight to SnakeYAML's emitter
+- Writing YAML without a configured `YamlConfig.YAML_INSTANCE` takes 39-59% less time and
+  allocates 30-48% less (see `BENCHMARKS.md`): the values go straight to SnakeYAML's emitter
   instead of through its serializer.
   The output is the same. Such writes also no longer wait for each other on the shared instance.
-- Reading YAML without a configured `YamlConfig.YAML_INSTANCE` takes 12-26% less time and
+- Reading YAML without a configured `YamlConfig.YAML_INSTANCE` takes 14-29% less time and
   allocates 11-17% less (see `BENCHMARKS.md`): the values are read straight from SnakeYAML's
   parser events instead of through its composer and constructor. They are the same, anchors,
   aliases, standard tags (`!!str`, `!!binary`, ...) and merge keys included, and so are the errors
   of an invalid file. A few rare documents, such as one with a tag on a list or map, a list or map
   as a key, or an inline map as a merge key's value (`<<: {a: 1}`), are still read through the
   composer and constructor, and parsed twice.
+- Reading JSON takes 7-21% less time and reading JSON5 10-14% less, and both allocate 4-7% less
+  (see `BENCHMARKS.md`). A number read into a whole-number field (`int`, `long`, `BigInteger`,
+  ...) is converted directly instead of through its text, which matters most for Gson, as it
+  reads every number as a `BigDecimal`. A decimal is still cut at its decimal point, and a number
+  out of the field's range fails with the same error as before.
+- Writing a config with objects in it (custom data types, records, `@Polymorphic` values, maps)
+  allocates less: 11-21% less for the nested and large configs of `BENCHMARKS.md` in JSON, JSON5
+  and TOML, whose large config is also written in 11% (JSON5) and 14% (TOML) less time. The
+  default serializer builds the map of each object it writes once; it was wrapped in a
+  `DataObject` and copied out of it again at every level of nesting. A `DataObject` that the
+  default serializer returns, e.g. to a serializer that calls it, is read and changed as before.
+- Looking up the serializer of a value computes the hash of a generic type such as
+  `List<String>` only if a serializer is registered for its class (`List`). Every lookup computed
+  it as soon as any serializer was registered, as in most applications and always in TOML.
 - The JSpecify nullness of the maps of values that loads and dumps pass around now says that they
   can hold `null` (a YAML `~` or JSON `null` value): they are `Map<String, @Nullable Object>`.
   Java code is unaffected. Kotlin code, which enforces these annotations, may need `Any?` where it

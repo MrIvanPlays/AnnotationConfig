@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import com.mrivanplays.annotationconfig.core.internal.DataObjectAccess;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.math.BigDecimal;
@@ -42,14 +43,20 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class DataObject {
 
-  // the map an immutable data object was created from. Only read: wrapping every value of a big
-  // map, then every value of its maps, was the main cost of loading a config, and most of it is
-  // only read once through getAsMap().
+  static {
+    // before any data object exists, so before AnnotatedConfigResolver can have one
+    DataObjectAccess.init(DataObject::writtenForm);
+  }
+
+  // the map an immutable data object was created from, or the map a mutable one owns (see
+  // owning). Only read: wrapping every value of a big map, then every value of its maps, was the
+  // main cost of loading a config, and most of it is only read once through getAsMap(). Likewise
+  // the default serializer's maps, which were wrapped and then copied out again at every level.
   private final @Nullable Map<?, ?> source;
   private final @Nullable Object data;
   private final boolean immutable;
-  // the entries of a map; for an immutable data object created from a map, made from source on
-  // first use (see entries()). Volatile, as that can happen on any thread.
+  // the entries of a map; for a data object created from a map that it doesn't copy, made from
+  // source on first use (see entries()). Volatile, as that can happen on any thread.
   private volatile @Nullable Map<String, DataObject> serialize;
 
   /// Constructs an empty data object: a map without entries, to [`put`][#put(String,String)] values
@@ -133,6 +140,26 @@ public final class DataObject {
       this.serialize = data == null ? new LinkedHashMap<>() : wrap(data, false);
       this.source = null;
     }
+  }
+
+  // not overloading the public constructors, so that a call of one never picks this
+  private DataObject(
+      @Nullable Object data,
+      @Nullable Map<?, ?> source,
+      @Nullable Map<String, DataObject> serialize,
+      boolean immutable) {
+    this.data = data;
+    this.source = source;
+    this.serialize = serialize;
+    this.immutable = immutable;
+  }
+
+  /// A mutable data object that holds `map` without copying it: `map`, and every map in it, must be
+  /// held by nothing else, and have keys that are strings. It is read as it is, and wrapped only
+  /// when it is changed or its entries are read ([#entries()]); until then [#writtenForm()] hands
+  /// it on without a copy.
+  static DataObject owning(Map<String, @Nullable Object> map) {
+    return new DataObject(null, map, null, false);
   }
 
   /// Creates a new [DataObjectBuilder].
@@ -224,11 +251,26 @@ public final class DataObject {
   /// The entries of the map this data object holds, or `null` for a single value. An immutable data
   /// object wraps its map here, on first use: the values are wrapped lazily too, so this costs one
   /// map of this level, not a copy of everything below it.
+  ///
+  /// A mutable data object that [owns][#owning(Map)] its map wraps it the same way, into mutable
+  /// data objects that own the maps in it: from then on, its entries are what it holds, and the map
+  /// is no longer used.
+  @SuppressWarnings("unchecked") // an owned map, and the maps in it, have keys that are strings
   private @Nullable Map<String, DataObject> entries() {
     Map<String, DataObject> entries = this.serialize;
-    if (entries == null && this.source != null) {
-      // two threads may both wrap the map; the results are equal, and either is kept
-      entries = wrap(this.source, true);
+    Map<?, ?> source = this.source;
+    if (entries == null && source != null) {
+      // two threads may both wrap the map of an immutable data object; the results are equal, and
+      // either is kept. A mutable one is not used by two threads at once
+      entries =
+          this.immutable
+              ? wrap(source, true)
+              : MapUtils.copyWithStringKeys(
+                  source,
+                  value ->
+                      value instanceof Map<?, ?> map
+                          ? owning((Map<String, @Nullable Object>) map)
+                          : new DataObject(value, false));
       this.serialize = entries;
     }
     return entries;
@@ -473,6 +515,20 @@ public final class DataObject {
       // a key that isn't a string (e.g. a YAML key read as a number) is looked up by its text, as
       // getAsMap() does
       return MapUtils.withStringKeys(source);
+    }
+    return getAsMap();
+  }
+
+  /// What a writer gets of this data object: its value, or its map. The map of a data object that
+  /// [owns][#owning(Map)] it and was not changed is handed on as it is, without the copy of
+  /// [#getAsMap()]; the caller takes it over, so the data object must not be used afterwards.
+  @Nullable Object writtenForm() {
+    if (isSingleValue()) {
+      return this.data;
+    }
+    Map<?, ?> source = this.source;
+    if (!this.immutable && this.serialize == null && source != null) {
+      return source;
     }
     return getAsMap();
   }
@@ -726,7 +782,8 @@ public final class DataObject {
       throw new IllegalArgumentException(
           "Cannot " + action + " in a DataObject which is single value");
     }
-    Map<String, DataObject> entries = this.serialize;
+    // an owned map is wrapped first, as a change is made to the entries
+    Map<String, DataObject> entries = entries();
     if (entries == null) {
       entries = new LinkedHashMap<>();
       this.serialize = entries;
