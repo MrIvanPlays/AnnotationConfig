@@ -64,7 +64,6 @@ import org.jspecify.annotations.Nullable;
 public final class Json5ValueWriter implements ValueWriter {
 
   private static final char[] HEX = "0123456789ABCDEF".toCharArray();
-  private static final String INDENT = "  ";
 
   private static void appendObject(
       StringBuilder out,
@@ -255,7 +254,7 @@ public final class Json5ValueWriter implements ValueWriter {
   }
 
   private static void indent(StringBuilder out, int depth) {
-    out.repeat(INDENT, depth);
+    out.repeat(' ', depth * 2);
   }
 
   /// As in JSON: a `"$schema"` key.

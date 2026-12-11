@@ -91,6 +91,9 @@ one call. It is not thread safe.
   change above. Gson writes into one buffer sized to the previous output, in chunks, where it
   copied the text into a growing buffer one character at a time, and the final line break no
   longer copies the whole text once more. The output is the same.
+- Writing JSON5 takes 11-20% less time for the nested, large and validated configs of
+  `BENCHMARKS.md`, which have many indented lines: a line is indented by filling in its spaces,
+  where repeating a two-space string set up a copy for every line. The output is the same.
 - Reading values checked by `@Min`, `@Max`, `@OneOf` or `@Matches`, enums and records takes 37-46%
   less time in JSON, JSON5 and TOML and 28% less in YAML, and allocates 22-42% less (the validated
   config of `BENCHMARKS.md`). The annotations on a field's element types are read once per field,
