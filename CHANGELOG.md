@@ -30,6 +30,14 @@ Loading passes serializers such contexts, so the value a field holds is read onl
 ask for it, such as the default serializer when it fills an object, a record or a `@Polymorphic`
 value the field holds.
 
+#### `StringBuilderWriter`
+
+`utils.StringBuilderWriter` is a `Writer` into a `StringBuilder` without the locking of a
+`StringWriter`, for a `ValueWriter` that builds its whole output before writing it once, as the
+YAML and JSON writers do. `new StringBuilderWriter(capacity)` sizes the builder up front,
+`length()` tells how much was written, and `writeTo(writer)` writes the text to another writer in
+one call. It is not thread safe.
+
 ### Changes
 
 - `SectionObjectList` (YAML) is thread safe: it can be read and updated by several threads at once.
@@ -79,6 +87,10 @@ value the field holds.
 - Looking up the serializer of a value computes the hash of a generic type such as
   `List<String>` only if a serializer is registered for its class (`List`). Every lookup computed
   it as soon as any serializer was registered, as in most applications and always in TOML.
+- Writing JSON allocates less: 12-30% less than 3.1.1 for the configs of `BENCHMARKS.md`, with the
+  change above. Gson writes into one buffer sized to the previous output, in chunks, where it
+  copied the text into a growing buffer one character at a time, and the final line break no
+  longer copies the whole text once more. The output is the same.
 - Reading values checked by `@Min`, `@Max`, `@OneOf` or `@Matches`, enums and records takes 37-46%
   less time in JSON, JSON5 and TOML and 28% less in YAML, and allocates 22-42% less (the validated
   config of `BENCHMARKS.md`). The annotations on a field's element types are read once per field,

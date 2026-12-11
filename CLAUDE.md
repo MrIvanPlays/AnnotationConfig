@@ -202,8 +202,13 @@ Java 25, Maven multi-module build.
 - `PropertiesDumper` and `Json5ValueWriter` build the whole output in a `StringBuilder` and write
   it to the `PrintWriter` once, and JSON is written by one `Gson#toJson` call: many small writes
   through the `PrintWriter` (each takes its lock) measured ~35% slower. `YamlHandler` gives
-  SnakeYAML's emitter an unlocked `Writer` over a `StringBuilder` for the same reason, and
-  `TomlValueWriter` builds the whole file in one `StringBuilder` too. Buffering centrally in
+  SnakeYAML's emitter, and the JSON writer gives Gson, a `utils.StringBuilderWriter` (an unlocked
+  `Writer` over a `StringBuilder`; public API) for the same reason. Gson must get a `Writer`:
+  `toJson(Object)` and other `Appendable`s go through its `AppendableWriter`, which made the
+  builder copy the text one character at a time. The JSON writer sizes the builder to its previous
+  output (a plain `int` field; a race only gives a worse guess), and its line break goes into the
+  builder, not to the `PrintWriter` as a second write. `TomlValueWriter` builds the whole file in
+  one `StringBuilder` too. Buffering centrally in
   `AnnotatedConfigResolver` instead was benchmarked and was slower (an extra copy of the output,
   and SnakeYAML's writes still go through a `PrintWriter`), so each writer buffers on its own.
 - TOML, JSON5 and YAML split comments with `core.utils.LinesHelper` (public API; a regex only when a

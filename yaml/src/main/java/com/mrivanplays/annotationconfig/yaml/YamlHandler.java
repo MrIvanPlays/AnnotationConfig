@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
+import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Reader;
@@ -218,7 +219,11 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         configured.serialize(root, output);
       }
     }
-    writer.append(output.builder);
+    try {
+      output.writeTo(writer);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   private synchronized DefaultInstance defaultInstance() {
@@ -978,43 +983,5 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       }
       return lines;
     }
-  }
-
-  /// A [Writer] into a [StringBuilder], without the locking of a StringWriter.
-  private static final class StringBuilderWriter extends Writer {
-
-    private final StringBuilder builder = new StringBuilder(1024);
-
-    @Override
-    public void write(int c) {
-      builder.append((char) c);
-    }
-
-    @Override
-    public void write(char[] buffer, int offset, int length) {
-      builder.append(buffer, offset, length);
-    }
-
-    @Override
-    public void write(String string) {
-      builder.append(string);
-    }
-
-    @Override
-    public void write(String string, int offset, int length) {
-      builder.append(string, offset, offset + length);
-    }
-
-    @Override
-    public Writer append(@Nullable CharSequence sequence) {
-      builder.append(sequence);
-      return this;
-    }
-
-    @Override
-    public void flush() {}
-
-    @Override
-    public void close() {}
   }
 }

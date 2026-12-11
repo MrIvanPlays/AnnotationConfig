@@ -33,7 +33,10 @@ import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -121,6 +124,12 @@ public final class JsonConfig {
 
   private static ValueWriter standardValueWriter() {
     return new ValueWriter() {
+
+      // The length of the last output, as the capacity of the next one: a config is usually
+      // dumped again through the same resolver. Shared by the threads that dump through it; a
+      // race only gives a worse guess, as an int is written whole.
+      private int lastLength = 1024;
+
       @Override
       public void write(
           Map<String, @Nullable Object> values,
@@ -128,8 +137,18 @@ public final class JsonConfig {
           PrintWriter writer,
           Settings settings) {
         // one write, as the other writers do; a text file ends with a line break
-        writer.print(
-            settings.get(GSON_INSTANCE).orElse(GSON).toJson(unwrapMultiline(values)) + '\n');
+        StringBuilderWriter stringBuilderWriter = new StringBuilderWriter(this.lastLength);
+        settings
+            .get(GSON_INSTANCE)
+            .orElse(GSON)
+            .toJson(unwrapMultiline(values), stringBuilderWriter);
+        stringBuilderWriter.append('\n');
+        this.lastLength = stringBuilderWriter.length();
+        try {
+          stringBuilderWriter.writeTo(writer);
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
       }
 
       // JSON has no comments, so they aren't collected
