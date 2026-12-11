@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Matches;
-import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Type;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,31 +58,31 @@ final class MatchesValidator {
     if (value == null) {
       return;
     }
-    String where = field.genericType().getTypeName() + " " + key;
+    Object where = field.genericType().getTypeName() + " " + key;
     Matches matches = field.matches();
     // On an array field the annotation is the elements' too, and checked with them.
     boolean forElements = field.elementMatches() && field.type().isArray();
     if (matches != null && !forElements) {
-      check(matches, field.type(), where, value);
+      check(field.validationType(), matches, field.type(), where, value);
     }
     if (field.elementMatches()) {
       ElementTypes.forEachAnnotated(
-          field.field().getAnnotatedType(),
+          field.validationType(),
           value,
           where,
           MatchesValidator::hasMatches,
           (type, element, elementWhere) ->
-              check(type.getAnnotation(Matches.class), type.getType(), elementWhere, element));
+              check(type, type.matches, type.type.getType(), elementWhere, element));
     }
   }
 
   /// Whether `type` has `@Matches` on an element type, at any depth.
-  static boolean hasElementMatches(AnnotatedType type) {
+  static boolean hasElementMatches(ElementTypes.Node type) {
     return ElementTypes.hasAnnotatedElement(type, MatchesValidator::hasMatches);
   }
 
-  private static boolean hasMatches(AnnotatedType type) {
-    return type.isAnnotationPresent(Matches.class);
+  private static boolean hasMatches(ElementTypes.Node type) {
+    return type.matches != null;
   }
 
   /// The compiled expression of `matches`.
@@ -101,11 +100,16 @@ final class MatchesValidator {
   }
 
   /// Checks one value of the declared type `type`; `where` names it.
-  private static void check(Matches matches, Type type, String where, Object value) {
+  private static void check(
+      ElementTypes.Node node, Matches matches, Type type, Object where, Object value) {
     OneOfValidator.requireString("Matches", type, where, value);
     Pattern pattern;
     try {
-      pattern = pattern(matches);
+      pattern = node.pattern;
+      if (pattern == null) {
+        pattern = pattern(matches);
+        node.pattern = pattern;
+      }
     } catch (PatternSyntaxException e) {
       throw new IllegalArgumentException(
           where + " ; invalid @Matches regular expression: " + e.getMessage(), e);

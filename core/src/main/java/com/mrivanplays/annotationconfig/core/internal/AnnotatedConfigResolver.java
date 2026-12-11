@@ -276,7 +276,7 @@ final class AnnotatedConfigResolver {
       List<AnnotationHolder> holders,
       WriteContext context,
       boolean setRawConfig) {
-    Map<String, @Nullable Object> toWrite = new LinkedHashMap<>();
+    Map<String, @Nullable Object> toWrite = LinkedHashMap.newLinkedHashMap(holders.size());
     // the version first, so that a reader sees it before the options; a field with the same key
     // fails as a duplicate key
     ConfigVersion version = ConfigMigrator.versionOf(annotatedConfig.getClass());

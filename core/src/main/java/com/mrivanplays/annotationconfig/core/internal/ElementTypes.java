@@ -22,6 +22,10 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
+import com.mrivanplays.annotationconfig.core.annotations.Max;
+import com.mrivanplays.annotationconfig.core.annotations.Min;
+import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
@@ -30,6 +34,7 @@ import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -45,75 +50,127 @@ final class ElementTypes {
     throw new IllegalStateException("Instantiation of utility-type class");
   }
 
-  /// Whether an element type of `type`, at any depth, is `annotated`.
-  static boolean hasAnnotatedElement(AnnotatedType type, Predicate<AnnotatedType> annotated) {
-    for (AnnotatedType element : elementTypes(type)) {
-      if (annotated.test(element) || hasAnnotatedElement(element, annotated)) {
+  /// A type and its element types, at any depth, with the annotations a validator checks on them.
+  /// [FieldInfo] builds the tree once per field; the validators cache what they compute from an
+  /// annotation (bounds, allowed values, the compiled expression) in its node on first use, so an
+  /// invalid annotation still fails only when a value is validated.
+  static final class Node {
+    final AnnotatedType type;
+
+    /// The element types of an array, a parameterized type or a wildcard's bounds.
+    final Node[] children;
+
+    final @Nullable Min min;
+    final @Nullable Max max;
+    final @Nullable OneOf oneOf;
+    final @Nullable Matches matches;
+    volatile @Nullable Number minBound;
+    volatile @Nullable Number maxBound;
+    volatile String @Nullable [] allowed;
+    volatile @Nullable Pattern pattern;
+
+    Node(AnnotatedType type) {
+      this.type = type;
+      this.min = type.getAnnotation(Min.class);
+      this.max = type.getAnnotation(Max.class);
+      this.oneOf = type.getAnnotation(OneOf.class);
+      this.matches = type.getAnnotation(Matches.class);
+      AnnotatedType[] elements =
+          switch (type) {
+            case AnnotatedArrayType array ->
+                new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
+            case AnnotatedParameterizedType parameterized ->
+                parameterized.getAnnotatedActualTypeArguments();
+            case AnnotatedWildcardType wildcard -> wildcard.getAnnotatedUpperBounds();
+            default -> new AnnotatedType[0];
+          };
+      this.children = new Node[elements.length];
+      for (int index = 0; index < elements.length; index++) {
+        this.children[index] = new Node(elements[index]);
+      }
+    }
+  }
+
+  /// Whether an element type of `node`, at any depth, is `annotated`.
+  static boolean hasAnnotatedElement(Node node, Predicate<Node> annotated) {
+    for (Node child : node.children) {
+      if (annotated.test(child) || hasAnnotatedElement(child, annotated)) {
         return true;
       }
     }
     return false;
   }
 
-  /// The element types of an array, a parameterized type or a wildcard's bounds.
-  private static AnnotatedType[] elementTypes(AnnotatedType type) {
-    return switch (type) {
-      case AnnotatedArrayType array ->
-          new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
-      case AnnotatedParameterizedType parameterized ->
-          parameterized.getAnnotatedActualTypeArguments();
-      case AnnotatedWildcardType wildcard -> wildcard.getAnnotatedUpperBounds();
-      default -> new AnnotatedType[0];
-    };
+  /// The name of an element in an error message (`where[3]`, `where key 'a'`, `where.a`), turned
+  /// into text only when a check fails. One per container being walked, changed for each of its
+  /// elements, so a check must not keep it: it is only valid while the check runs.
+  private static final class Path {
+    private final Object parent;
+    private int index;
+    private @Nullable Object key;
+    private int kind;
+
+    Path(Object parent) {
+      this.parent = parent;
+    }
+
+    @Override
+    public String toString() {
+      return switch (this.kind) {
+        case 1 -> this.parent + " key '" + this.key + "'";
+        case 2 -> this.parent + "." + this.key;
+        default -> this.parent + "[" + this.index + "]";
+      };
+    }
   }
 
-  /// Passes every element of `value`, whose type is `type`, at any depth, whose type is `annotated`
-  /// to `check`. Null elements are skipped.
+  /// Passes every element of `value`, whose type is `node`'s, at any depth, whose type is
+  /// `annotated` to `check`. Null elements are skipped.
   static void forEachAnnotated(
-      AnnotatedType type,
-      Object value,
-      String where,
-      Predicate<AnnotatedType> annotated,
-      ElementCheck check) {
-    if (type instanceof AnnotatedArrayType array && value.getClass().isArray()) {
-      AnnotatedType component = array.getAnnotatedGenericComponentType();
+      Node node, Object value, Object where, Predicate<Node> annotated, ElementCheck check) {
+    if (node.type instanceof AnnotatedArrayType && value.getClass().isArray()) {
+      Path path = new Path(where);
       int length = Array.getLength(value);
-      for (int i = 0; i < length; i++) {
-        element(component, Array.get(value, i), where + "[" + i + "]", annotated, check);
+      for (int index = 0; index < length; index++) {
+        path.index = index;
+        element(node.children[0], Array.get(value, index), path, annotated, check);
       }
-    } else if (type instanceof AnnotatedParameterizedType parameterized) {
-      AnnotatedType[] arguments = parameterized.getAnnotatedActualTypeArguments();
+    } else if (node.type instanceof AnnotatedParameterizedType) {
+      Node[] arguments = node.children;
       if (value instanceof Collection<?> collection && arguments.length == 1) {
-        int index = 0;
+        Path path = new Path(where);
         for (Object element : collection) {
-          element(arguments[0], element, where + "[" + index + "]", annotated, check);
-          index++;
+          element(arguments[0], element, path, annotated, check);
+          path.index++;
         }
       } else if (value instanceof Map<?, ?> map && arguments.length == 2) {
+        Path path = new Path(where);
         for (Map.Entry<?, ?> entry : map.entrySet()) {
-          String keyWhere = where + " key '" + entry.getKey() + "'";
-          element(arguments[0], entry.getKey(), keyWhere, annotated, check);
-          element(arguments[1], entry.getValue(), where + "." + entry.getKey(), annotated, check);
+          path.key = entry.getKey();
+          path.kind = 1;
+          element(arguments[0], entry.getKey(), path, annotated, check);
+          path.kind = 2;
+          element(arguments[1], entry.getValue(), path, annotated, check);
         }
       }
     }
   }
 
   private static void element(
-      AnnotatedType type,
+      Node node,
       @Nullable Object element,
-      String where,
-      Predicate<AnnotatedType> annotated,
+      Object where,
+      Predicate<Node> annotated,
       ElementCheck check) {
     if (element == null) {
       return;
     }
     // List<? extends @Max(...) Integer>: the annotation is on the wildcard's bound
-    AnnotatedType checked = type;
-    if (!annotated.test(type)
-        && type instanceof AnnotatedWildcardType wildcard
-        && wildcard.getAnnotatedUpperBounds().length > 0) {
-      checked = wildcard.getAnnotatedUpperBounds()[0];
+    Node checked = node;
+    if (!annotated.test(node)
+        && node.type instanceof AnnotatedWildcardType
+        && node.children.length > 0) {
+      checked = node.children[0];
     }
     if (annotated.test(checked)) {
       check.check(checked, element, where);
@@ -121,10 +178,11 @@ final class ElementTypes {
     forEachAnnotated(checked, element, where, annotated, check);
   }
 
-  /// Checks one element whose type carries an annotation; `where` names it.
+  /// Checks one element whose type carries an annotation; `where` names it, as text when it is
+  /// turned into a string.
   @FunctionalInterface
   interface ElementCheck {
 
-    void check(AnnotatedType type, Object element, String where);
+    void check(Node node, Object element, Object where);
   }
 }

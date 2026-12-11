@@ -79,6 +79,12 @@ value the field holds.
 - Looking up the serializer of a value computes the hash of a generic type such as
   `List<String>` only if a serializer is registered for its class (`List`). Every lookup computed
   it as soon as any serializer was registered, as in most applications and always in TOML.
+- Reading values checked by `@Min`, `@Max`, `@OneOf` or `@Matches`, enums and records takes 37-46%
+  less time in JSON, JSON5 and TOML and 28% less in YAML, and allocates 22-42% less (the validated
+  config of `BENCHMARKS.md`). The annotations on a field's element types are read once per field,
+  and an element is named for an error message only when its check fails; an enum's constants
+  are looked up once per enum, and a record is created from its values without a map of them by
+  name. The checks and their errors are the same.
 - The JSpecify nullness of the maps of values that loads and dumps pass around now says that they
   can hold `null` (a YAML `~` or JSON `null` value): they are `Map<String, @Nullable Object>`.
   Java code is unaffected. Kotlin code, which enforces these annotations, may need `Any?` where it

@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.core.internal;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
+import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -247,6 +248,8 @@ public final class ClassInfo {
     private final Constructor<?> constructor;
     private final boolean accessible;
     private final List<String> parameterNames;
+    private final int[] parameterIndices;
+    private final @Nullable Object[] primitiveDefaults;
 
     private RecordInfo(ClassInfo info) {
       Class<?> type = info.type;
@@ -263,6 +266,16 @@ public final class ClassInfo {
         parameterNames[i] = recordComponents[i].getName();
       }
       this.parameterNames = List.of(parameterNames);
+      this.parameterIndices = new int[this.components.size()];
+      for (int i = 0; i < this.components.size(); i++) {
+        this.parameterIndices[i] = this.parameterNames.indexOf(this.components.get(i).name());
+      }
+      this.primitiveDefaults = new @Nullable Object[types.length];
+      for (int i = 0; i < types.length; i++) {
+        if (types[i].isPrimitive()) {
+          this.primitiveDefaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
+        }
+      }
       Constructor<?> constructor;
       try {
         constructor = type.getDeclaredConstructor(types);
@@ -277,6 +290,16 @@ public final class ClassInfo {
     /// The record's components: its fields that are neither static nor synthetic.
     public List<FieldInfo> components() {
       return this.components;
+    }
+
+    /// The constructor parameter index of the field at `componentIndex` in [#components()].
+    public int parameterIndex(int componentIndex) {
+      return this.parameterIndices[componentIndex];
+    }
+
+    /// The boxed zero value of a primitive parameter, or `null` for a reference parameter.
+    public @Nullable Object primitiveDefault(int parameterIndex) {
+      return this.primitiveDefaults[parameterIndex];
     }
 
     public Constructor<?> constructor() {

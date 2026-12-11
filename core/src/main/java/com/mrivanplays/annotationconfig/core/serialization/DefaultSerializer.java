@@ -78,6 +78,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
   // records whose unsupported annotations have been reported, so it happens once per record
   private static final Set<Class<?>> NAGGED_RECORDS = ConcurrentHashMap.newKeySet();
 
+  private static final Object KEEP_RECORD_VALUE = new Object();
+
   private DefaultSerializer() {}
 
   /// The field `fieldName` of `annotatedConfig`'s class or of a class it extends, as
@@ -321,8 +323,16 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     return value instanceof Map || Scalars.isType(value.getClass());
   }
 
+  private static final ClassValue<Object[]> ENUM_CONSTANTS =
+      new ClassValue<>() {
+        @Override
+        protected Object[] computeValue(Class<?> type) {
+          return type.getEnumConstants();
+        }
+      };
+
   private static Object deserializeEnum(Class<?> enumType, String value) {
-    Object[] constants = enumType.getEnumConstants();
+    Object[] constants = ENUM_CONSTANTS.get(enumType);
     for (Object constant : constants) {
       // serialized lower case; case-insensitive so that non upper-case constants work as well
       if (((Enum<?>) constant).name().equalsIgnoreCase(value)) {
@@ -659,11 +669,12 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
     NullReadHandleOption nullReadHandle =
         context.getSettings().get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow();
-    Map<String, @Nullable Object> deserialized = new HashMap<>();
-    // the components that keep their value in the record the field held; holds no array until
-    // one is added
-    List<Field> keepValue = new ArrayList<>(0);
-    for (FieldInfo component : record.components()) {
+    List<FieldInfo> components = record.components();
+    @Nullable Object[] ctorValues = new @Nullable Object[record.parameterNames().size()];
+    boolean keepValue = false;
+    for (int i = 0; i < components.size(); i++) {
+      FieldInfo component = components.get(i);
+      int parameterIndex = record.parameterIndex(i);
       Field f = component.ensureAccessible();
       Object val = dataMap.get(component.key());
       if ((component.ignored() || component.rawConfig())
@@ -679,11 +690,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       if (val == null) {
         // a primitive component can't be null: it takes its value from the default record,
         // like with USE_DEFAULT_VALUE, and is zero when there is none
-        if (nullReadHandle == NullReadHandleOption.SET_NULL && !f.getType().isPrimitive()) {
-          // actually put a null value otherwise the record won't be constructed properly
-          deserialized.put(f.getName(), null);
-        } else {
-          keepValue.add(f);
+        if (nullReadHandle != NullReadHandleOption.SET_NULL || f.getType().isPrimitive()) {
+          ctorValues[parameterIndex] = KEEP_RECORD_VALUE;
+          keepValue = true;
         }
         continue;
       }
@@ -696,32 +705,28 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       // @Min, @Max and custom annotations, as for the fields of a config; a validator that
       // fails silently keeps the component's value, as a missing component does
       if (FieldValidation.validate(component, component.key(), read, context.getSettings())) {
-        deserialized.put(f.getName(), read);
+        ctorValues[parameterIndex] = read;
       } else {
-        keepValue.add(f);
+        ctorValues[parameterIndex] = KEEP_RECORD_VALUE;
+        keepValue = true;
       }
     }
-    if (!keepValue.isEmpty()) {
-      // looked up once per record
+    if (keepValue) {
+      // looked up once per record, after all components have been deserialized and validated
       Object current = currentValue(context);
-      for (Field f : keepValue) {
-        deserialized.put(f.getName(), componentDefault(f, current));
+      for (int i = 0; i < components.size(); i++) {
+        int parameterIndex = record.parameterIndex(i);
+        if (ctorValues[parameterIndex] == KEEP_RECORD_VALUE) {
+          ctorValues[parameterIndex] = componentDefault(components.get(i).field(), current);
+        }
       }
     }
     try {
-      // try to not set with fields and directly use a ctor
       Constructor<?> ctor = record.constructor();
-      // sort values by the order they occur
-      List<String> parameterNames = record.parameterNames();
-      @Nullable Object[] ctorValues = new @Nullable Object[parameterNames.size()];
-      Class<?>[] parameterTypes = ctor.getParameterTypes();
       for (int i = 0; i < ctorValues.length; i++) {
-        Object value = deserialized.get(parameterNames.get(i));
-        if (value == null && parameterTypes[i].isPrimitive()) {
-          // the zero value of the primitive type (0, false, '\0')
-          value = Array.get(Array.newInstance(parameterTypes[i], 1), 0);
+        if (ctorValues[i] == null) {
+          ctorValues[i] = record.primitiveDefault(i);
         }
-        ctorValues[i] = value;
       }
 
       return ctor.newInstance(ctorValues);
@@ -910,7 +915,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
       polymorphic.checkStaticFields(findStaticFields);
       // always a section, also for a class with one field or none: the discriminator, first, and
       // the fields
-      Map<String, @Nullable Object> section = new LinkedHashMap<>();
+      Map<String, @Nullable Object> section = LinkedHashMap.newLinkedHashMap(fields.size() + 1);
       section.put(
           polymorphic.discriminator(),
           polymorphic.nameOf(value.getClass(), () -> describe(context)));
@@ -939,7 +944,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         throw new IllegalArgumentException(INACCESSIBLE, e);
       }
     }
-    Map<String, @Nullable Object> section = new LinkedHashMap<>();
+    Map<String, @Nullable Object> section = LinkedHashMap.newLinkedHashMap(fields.size());
     this.serializeFields(value, fields, context, section);
     return DataObject.owning(section);
   }

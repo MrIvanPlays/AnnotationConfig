@@ -7,6 +7,10 @@ import com.google.gson.stream.JsonReader;
 import com.mrivanplays.annotationconfig.core.PropertyConfig;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Matches;
+import com.mrivanplays.annotationconfig.core.annotations.Max;
+import com.mrivanplays.annotationconfig.core.annotations.Min;
+import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.json.JsonConfig;
@@ -155,6 +159,28 @@ public class Bench {
     public boolean pvp = true;
   }
 
+  public enum Mode {
+    SURVIVAL,
+    CREATIVE,
+    ADVENTURE,
+    SPECTATOR
+  }
+
+  public record Spawn(String world, double x, double z, int radius) {}
+
+  /// Validated values, enums and records, which the other configs don't have.
+  public static class Validated {
+    @Max(maxInt = 1000)
+    public int maxPlayers = 100;
+
+    public Mode mode = Mode.SURVIVAL;
+    public List<Mode> modes = modes(20);
+    public List<@Min(minInt = 0) @Max(maxInt = 1000) Integer> scores = scores(100);
+    public Map<String, @OneOf({"low", "medium", "high"}) String> levels = levels(20);
+    public List<@Matches("[a-z][a-z0-9_]*") String> names = names(20);
+    public List<Spawn> spawns = spawns(20);
+  }
+
   static List<Item> items(int n) {
     List<Item> list = new ArrayList<>(n);
     for (int i = 0; i < n; i++) {
@@ -169,6 +195,47 @@ public class Bench {
       map.put("key-" + i, i * 7);
     }
     return map;
+  }
+
+  static List<Mode> modes(int n) {
+    List<Mode> list = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      list.add(Mode.values()[i % 4]);
+    }
+    return list;
+  }
+
+  static List<Integer> scores(int n) {
+    List<Integer> list = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      list.add(i * 37 % 1000);
+    }
+    return list;
+  }
+
+  static Map<String, String> levels(int n) {
+    String[] levels = {"low", "medium", "high"};
+    Map<String, String> map = new LinkedHashMap<>();
+    for (int i = 0; i < n; i++) {
+      map.put("zone-" + i, levels[i % 3]);
+    }
+    return map;
+  }
+
+  static List<String> names(int n) {
+    List<String> list = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      list.add("player_" + i);
+    }
+    return list;
+  }
+
+  static List<Spawn> spawns(int n) {
+    List<Spawn> list = new ArrayList<>(n);
+    for (int i = 0; i < n; i++) {
+      list.add(new Spawn("world-" + i, i * 1.5, -i * 2.25, i % 8));
+    }
+    return list;
   }
 
   static int[] numbers(int n) {
@@ -198,6 +265,7 @@ public class Bench {
       case "nested" -> Nested::new;
       case "large" -> Large::new;
       case "dotted" -> Dotted::new;
+      case "validated" -> Validated::new;
       default -> throw new IllegalArgumentException(config);
     };
   }

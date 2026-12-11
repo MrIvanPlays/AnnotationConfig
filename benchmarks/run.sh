@@ -11,7 +11,7 @@ filter=${2:-.}
 benchmarks=()
 for op in dump load parser; do benchmarks+=("properties flat $op"); done
 for f in yaml json json5 toml; do
-  for c in flat nested large dotted; do
+  for c in flat nested large dotted validated; do
     for op in dump load parser; do benchmarks+=("$f $c $op"); done
   done
 done

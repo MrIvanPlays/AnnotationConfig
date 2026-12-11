@@ -24,7 +24,6 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
-import java.lang.reflect.AnnotatedType;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Collection;
@@ -57,40 +56,36 @@ final class MinMaxValidator {
       // a value read as null has nothing to compare; it used to be reported as a misplaced @Min
       return;
     }
-    String where = field.genericType().getTypeName() + " " + key;
+    Object where = field.genericType().getTypeName() + " " + key;
     Min min = field.min();
     Max max = field.max();
     // On an array field the annotation is the elements' too, and checked with them.
     boolean forElements = field.elementBounds() && value.getClass().isArray();
     if ((min != null || max != null) && !forElements) {
-      check(min, max, where, value);
+      check(field.validationType(), min, max, where, value);
     }
     if (field.elementBounds()) {
       ElementTypes.forEachAnnotated(
-          field.field().getAnnotatedType(),
+          field.validationType(),
           value,
           where,
           MinMaxValidator::hasBounds,
-          (type, element, elementWhere) ->
-              check(
-                  type.getAnnotation(Min.class),
-                  type.getAnnotation(Max.class),
-                  elementWhere,
-                  element));
+          (type, element, elementWhere) -> check(type, type.min, type.max, elementWhere, element));
     }
   }
 
   /// Whether `type` has `@Min` or `@Max` on an element type, at any depth.
-  static boolean hasElementBounds(AnnotatedType type) {
+  static boolean hasElementBounds(ElementTypes.Node type) {
     return ElementTypes.hasAnnotatedElement(type, MinMaxValidator::hasBounds);
   }
 
-  private static boolean hasBounds(AnnotatedType type) {
-    return type.isAnnotationPresent(Min.class) || type.isAnnotationPresent(Max.class);
+  private static boolean hasBounds(ElementTypes.Node type) {
+    return type.min != null || type.max != null;
   }
 
   /// Checks one value, a number or a string, against the bounds; `where` names it.
-  private static void check(@Nullable Min min, @Nullable Max max, String where, Object value) {
+  private static void check(
+      ElementTypes.Node node, @Nullable Min min, @Nullable Max max, Object where, Object value) {
     Number compared;
     String subject;
     if (value instanceof Number number) {
@@ -115,7 +110,11 @@ final class MinMaxValidator {
       throw new IllegalArgumentException(where + " ; deserialized value is not a number (NaN)");
     }
     if (min != null) {
-      Number bound = minBound(where, min);
+      Number bound = node.minBound;
+      if (bound == null) {
+        bound = minBound(where, min);
+        node.minBound = bound;
+      }
       if (compare(compared, bound) < 0) {
         throw new IllegalArgumentException(
             where
@@ -128,7 +127,11 @@ final class MinMaxValidator {
       }
     }
     if (max != null) {
-      Number bound = maxBound(where, max);
+      Number bound = node.maxBound;
+      if (bound == null) {
+        bound = maxBound(where, max);
+        node.maxBound = bound;
+      }
       if (compare(compared, bound) > 0) {
         throw new IllegalArgumentException(
             where
@@ -144,7 +147,7 @@ final class MinMaxValidator {
 
   // A member left at its default (the type's lowest value for @Min, highest for @Max) is not set.
 
-  static Number minBound(String where, Min min) {
+  static Number minBound(Object where, Min min) {
     return singleBound(
         where,
         "@Min",
@@ -157,7 +160,7 @@ final class MinMaxValidator {
         min.minDouble() != Double.NEGATIVE_INFINITY ? min.minDouble() : null);
   }
 
-  static Number maxBound(String where, Max max) {
+  static Number maxBound(Object where, Max max) {
     return singleBound(
         where,
         "@Max",
@@ -171,7 +174,7 @@ final class MinMaxValidator {
   }
 
   private static Number singleBound(
-      String where, String annotation, String example, @Nullable Number... members) {
+      Object where, String annotation, String example, @Nullable Number... members) {
     Number bound = null;
     for (Number member : members) {
       if (member == null) {

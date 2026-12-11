@@ -1,8 +1,8 @@
 # Benchmarks
 
 Dump and load times of AnnotationConfig 3.1.2-SNAPSHOT (dumps at commit `595208e`, loads
-at the commit after it, the parser times after `c3c4903`), and a comparison with 3.1.1. Lower is
-better.
+at the commit after it, the parser times after `c3c4903`, the validated config after `feb82f9`),
+and a comparison with 3.1.1. Lower is better.
 
 ## Setup
 
@@ -26,6 +26,8 @@ better.
   at the commit after it, with the same harness on the same machine, two runs each; no two were
   more than 10% apart but the JSON5 dotted load's, which ran four times. The parser benchmarks,
   which run only the format libraries, are from the first run.
+- The validated config was added later, after `feb82f9`, and measured in a run of its own: both
+  versions back to back in alternating order, two runs each, none more than 10% apart.
 - These are warmed-up numbers. An application usually loads its config once at startup, before the
   JIT has compiled anything; that first call is dominated by class loading and is not measured.
 - Differences below ~10% are within noise, for the large YAML config up to ~20%.
@@ -39,6 +41,9 @@ better.
   1000 numbers.
 - **Dotted**: 12 scalar options, 11 of them with a dotted `@Key` of two or three parts
   (`server.ip`, `limits.players.max`, ...) that are written nested, two with comments.
+- **Validated**: an `int` with `@Max`, an enum, a list of 20 enums, a `List<@Min @Max Integer>` of
+  100 numbers, a `Map<String, @OneOf String>` with 20 entries, a `List<@Matches String>` of 20
+  names and a list of 20 records with 4 components each.
 
 `.properties` only supports flat options, so it is only measured with the flat config.
 
@@ -81,6 +86,15 @@ better.
 | JSON5 | 3.19 µs | 2.73 µs | 1.55 µs | 10.2 / 7.7 KB | 368 chars |
 | TOML | 2.99 µs | 4.19 µs | 2.93 µs | 10.2 / 7.9 KB | 276 chars |
 
+### Validated config
+
+| Format | Dump | Load | Parser | Allocated (dump / load) | Output |
+|---|---|---|---|---|---|
+| YAML | 75.68 µs | 195.35 µs | 225.43 µs | 169.3 / 386.3 KB | 3,051 chars |
+| JSON | 26.10 µs | 29.38 µs | 18.17 µs | 49.8 / 65.1 KB | 3,988 chars |
+| JSON5 | 19.49 µs | 29.82 µs | 16.87 µs | 40.9 / 65.0 KB | 3,814 chars |
+| TOML | 14.58 µs | 39.74 µs | 27.47 µs | 34.3 / 68.9 KB | 2,502 chars |
+
 ## Compared with 3.1.1
 
 **Change** is the 3.1.2-SNAPSHOT time relative to the 3.1.1 time (`3.1.2 / 3.1.1 - 1`), computed
@@ -110,34 +124,42 @@ per benchmark, a spread is a rough guide, not a confidence interval.
 | YAML dump, nested | 49.62 µs | 24.87 µs | −50% | 3% / 2% |
 | YAML dump, large | 4.95 ms | 2.05 ms | −59% | 4% / 3% |
 | YAML dump, dotted | 18.21 µs | 11.04 µs | −39% | 3% / 6% |
+| YAML dump, validated | 169.33 µs | 75.68 µs | −55% | 4% / 4% |
 | YAML load, flat | 15.22 µs | 12.79 µs | −16% | 2% / 2% |
 | YAML load, nested | 61.43 µs | 47.42 µs | −23% | 1% / 1% |
 | YAML load, large | 7.51 ms | 5.18 ms | −31% | 9% / 2% |
 | YAML load, dotted | 20.98 µs | 16.48 µs | −21% | 2% / 1% |
+| YAML load, validated | 269.59 µs | 195.35 µs | −28% | 3% / 0% |
 | JSON dump, flat | 1.91 µs | 1.86 µs | −3% | 9% / 3% |
 | JSON dump, nested | 7.07 µs | 6.65 µs | −6% | 3% / 0% |
 | JSON dump, large | 0.80 ms | 0.77 ms | −4% | 7% / 5% |
 | JSON dump, dotted | 3.02 µs | 3.11 µs | +3% | 0% / 4% |
+| JSON dump, validated | 27.26 µs | 26.10 µs | −4% | 2% / 3% |
 | JSON load, flat | 2.04 µs | 1.56 µs | −24% | 0% / 2% |
 | JSON load, nested | 7.22 µs | 6.32 µs | −12% | 1% / 2% |
 | JSON load, large | 0.79 ms | 0.63 ms | −20% | 12% / 4% |
 | JSON load, dotted | 2.73 µs | 2.50 µs | −8% | 3% / 4% |
+| JSON load, validated | 54.55 µs | 29.38 µs | −46% | 1% / 7% |
 | JSON5 dump, flat | 1.89 µs | 1.88 µs | −1% | 2% / 0% |
 | JSON5 dump, nested | 7.09 µs | 7.11 µs | ±0% | 1% / 8% |
 | JSON5 dump, large | 0.64 ms | 0.57 ms | −11% | 9% / 2% |
 | JSON5 dump, dotted | 3.23 µs | 3.19 µs | −1% | 3% / 1% |
+| JSON5 dump, validated | 20.76 µs | 19.49 µs | −6% | 2% / 2% |
 | JSON5 load, flat | 2.12 µs | 1.66 µs | −22% | 1% / 0% |
 | JSON5 load, nested | 7.89 µs | 6.51 µs | −17% | 3% / 1% |
 | JSON5 load, large | 0.81 ms | 0.65 ms | −20% | 1% / 7% |
 | JSON5 load, dotted | 3.05 µs | 2.73 µs | −10% | 1% / 15% |
+| JSON5 load, validated | 53.61 µs | 29.82 µs | −44% | 2% / 2% |
 | TOML dump, flat | 1.78 µs | 1.81 µs | +2% | 0% / 0% |
 | TOML dump, nested | 5.65 µs | 5.59 µs | −1% | 1% / 5% |
 | TOML dump, large | 0.43 ms | 0.37 ms | −14% | 1% / 1% |
 | TOML dump, dotted | 3.00 µs | 2.99 µs | ±0% | 0% / 1% |
+| TOML dump, validated | 14.98 µs | 14.58 µs | −3% | 1% / 2% |
 | TOML load, flat | 3.06 µs | 2.88 µs | −6% | 6% / 1% |
 | TOML load, nested | 10.53 µs | 9.98 µs | −5% | 1% / 2% |
 | TOML load, large | 1.14 ms | 1.02 ms | −11% | 6% / 5% |
 | TOML load, dotted | 4.33 µs | 4.19 µs | −3% | 5% / 5% |
+| TOML load, validated | 63.07 µs | 39.74 µs | −37% | 1% / 3% |
 
 ## Notes
 
@@ -162,6 +184,15 @@ per benchmark, a spread is a rough guide, not a confidence interval.
   benchmarks of the other formats register no serializer; TOML registers its `java.time` ones on
   first use, so its numbers show lookups with serializers registered, as most applications have
   them.
+- **Validated values, enums and records**: the validated config's loads take 37 to 46% less time
+  than in 3.1.1 in JSON, JSON5 and TOML and 28% less in YAML, and allocate 37 to 42% less (YAML
+  22%). Each field keeps the tree of its annotated element types, with the bounds, `@OneOf` values
+  and `@Matches` expression of each, so checking an element no longer asks reflection for its
+  annotations or builds the text naming it (`scores[3]`) unless the check fails. The constants of
+  an enum are looked up once per enum, not copied for every value, and a record is created from
+  its values in constructor order without a map of them by name. Its dumps allocate 13 to 19% less
+  in JSON, JSON5 and TOML (YAML's 45% less is the emitter's, see below) and take as long as in
+  3.1.1.
 - **YAML** is the slowest format both ways, and its time is mostly SnakeYAML's. Loading with the
   default `Yaml` instance reads the values straight from SnakeYAML's parser events, so it takes
   less time than the parser benchmark, `Yaml#load`: that also builds a node tree with SnakeYAML's

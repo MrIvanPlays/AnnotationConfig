@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
-import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.Collection;
@@ -55,36 +54,36 @@ final class OneOfValidator {
     if (value == null) {
       return;
     }
-    String where = field.genericType().getTypeName() + " " + key;
+    Object where = field.genericType().getTypeName() + " " + key;
     OneOf oneOf = field.oneOf();
     // On an array field the annotation is the elements' too, and checked with them.
     boolean forElements = field.elementOneOf() && field.type().isArray();
     if (oneOf != null && !forElements) {
-      check(oneOf, field.type(), where, value);
+      check(field.validationType(), oneOf, field.type(), where, value);
     }
     if (field.elementOneOf()) {
       ElementTypes.forEachAnnotated(
-          field.field().getAnnotatedType(),
+          field.validationType(),
           value,
           where,
           OneOfValidator::hasOneOf,
           (type, element, elementWhere) ->
-              check(type.getAnnotation(OneOf.class), type.getType(), elementWhere, element));
+              check(type, type.oneOf, type.type.getType(), elementWhere, element));
     }
   }
 
   /// Whether `type` has `@OneOf` on an element type, at any depth.
-  static boolean hasElementOneOf(AnnotatedType type) {
+  static boolean hasElementOneOf(ElementTypes.Node type) {
     return ElementTypes.hasAnnotatedElement(type, OneOfValidator::hasOneOf);
   }
 
-  private static boolean hasOneOf(AnnotatedType type) {
-    return type.isAnnotationPresent(OneOf.class);
+  private static boolean hasOneOf(ElementTypes.Node type) {
+    return type.oneOf != null;
   }
 
   /// Throws if `type`, which carries `@<annotation>`, is not `String`; `value` is its value and
   /// `where` names it. Shared with [MatchesValidator].
-  static void requireString(String annotation, Type type, String where, Object value) {
+  static void requireString(String annotation, Type type, Object where, Object value) {
     if (type == String.class) {
       return;
     }
@@ -103,9 +102,14 @@ final class OneOfValidator {
   }
 
   /// Checks one value of the declared type `type`; `where` names it.
-  private static void check(OneOf oneOf, Type type, String where, Object value) {
+  private static void check(
+      ElementTypes.Node node, OneOf oneOf, Type type, Object where, Object value) {
     requireString("OneOf", type, where, value);
-    String[] allowed = oneOf.value();
+    String[] allowed = node.allowed;
+    if (allowed == null) {
+      allowed = oneOf.value();
+      node.allowed = allowed;
+    }
     if (allowed.length == 0) {
       throw new IllegalArgumentException(
           where + " ; invalid @OneOf specified - it should list at least one value");

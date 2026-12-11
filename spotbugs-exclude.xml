@@ -134,6 +134,14 @@
     <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
   </Match>
 
+  <!-- The array is never changed once cached: volatile only publishes the reference, and two
+       threads that fill it at once store equal copies of the same annotation's values -->
+  <Match>
+    <Class name="com.mrivanplays.annotationconfig.core.internal.ElementTypes$Node"/>
+    <Field name="allowed"/>
+    <Bug pattern="VO_VOLATILE_REFERENCE_TO_ARRAY"/>
+  </Match>
+
   <!-- EMPTY must be an instance of the only implementation. Without default methods in the
        interface, initializing the implementation doesn't initialize the interface, so there is no
        cycle; TestAnnotationAccessorInit checks both orders -->

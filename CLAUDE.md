@@ -74,7 +74,9 @@ Java 25, Maven multi-module build.
   wildcard bounds). On an array field Java puts `@Max(...) int[]` on the element type, so there
   it bounds the elements, not the array. `@OneOf` (`OneOfValidator`) and `@Matches`
   (`MatchesValidator`, which caches compiled expressions by text and flag) work the same way; all
-  walk element types with `ElementTypes`. It is checked when a value is validated, not when `ClassInfo`
+  walk element types with `ElementTypes`, over the tree of `ElementTypes.Node`s that `FieldInfo`
+  builds once per field. A node holds its type's annotations and caches what the validators
+  compute from them (bounds, allowed values, the expression) on first use. It is checked when a value is validated, not when `ClassInfo`
   reads the class.
 - `@Polymorphic` is handled in two places: `AnnotatedConfigResolver` for config fields and
   sections (`FieldInfo#polymorphic()`, the annotation on the field or its type's declaration), and
@@ -289,8 +291,8 @@ Java 25, Maven multi-module build.
   and its jars, builds and `results.txt` are gitignored. `Bench` is a standalone class compiled
   against the module jars of each version, with only API the baseline has too; one JVM per
   benchmark, 3 s warm-up, 10 measured rounds, median per operation, allocation per thread. It
-  dumps and loads four configs (flat, nested, large, dotted; `.properties` only flat) per format,
-  plus the format's parser alone (one reused instance, as the handlers reuse theirs; a
+  dumps and loads five configs (flat, nested, large, dotted, validated; `.properties` only flat)
+  per format, plus the format's parser alone (one reused instance, as the handlers reuse theirs; a
   `new Yaml()` per operation measures its constructor). Every benchmark runs in two passes; one
   whose passes differ by more than 10% runs twice more, and the median of all runs counts.
 - When a change can affect a writer's or reader's speed, measure the affected benchmarks the same

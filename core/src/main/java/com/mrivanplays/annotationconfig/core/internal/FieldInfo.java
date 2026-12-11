@@ -48,6 +48,7 @@ import org.jspecify.annotations.Nullable;
 public final class FieldInfo {
 
   private final Field field;
+  private final ElementTypes.Node validationType;
   private final String key;
   private final Type genericType;
   private final boolean ignored;
@@ -92,15 +93,16 @@ public final class FieldInfo {
     this.configObject = AnnotationUtils.isConfigObject(field) || this.polymorphic != null;
     this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
     this.isStatic = Modifier.isStatic(field.getModifiers());
+    this.validationType = new ElementTypes.Node(field.getAnnotatedType());
     this.min = field.getDeclaredAnnotation(Min.class);
     this.max = field.getDeclaredAnnotation(Max.class);
-    this.elementBounds = MinMaxValidator.hasElementBounds(field.getAnnotatedType());
+    this.elementBounds = MinMaxValidator.hasElementBounds(this.validationType);
     // checked by OneOfValidator when a value is validated, so an invalid one breaks nothing else
     this.oneOf = field.getDeclaredAnnotation(OneOf.class);
-    this.elementOneOf = OneOfValidator.hasElementOneOf(field.getAnnotatedType());
+    this.elementOneOf = OneOfValidator.hasElementOneOf(this.validationType);
     // checked by MatchesValidator when a value is validated, as @OneOf is
     this.matches = field.getDeclaredAnnotation(Matches.class);
-    this.elementMatches = MatchesValidator.hasElementMatches(field.getAnnotatedType());
+    this.elementMatches = MatchesValidator.hasElementMatches(this.validationType);
     this.multiline = field.getDeclaredAnnotation(Multiline.class);
     this.annotations = List.of(field.getDeclaredAnnotations());
     this.accessor = AnnotationAccessor.createFromField(field);
@@ -113,6 +115,10 @@ public final class FieldInfo {
     return comments.isEmpty() || !CommentPlaceholderRegistry.INSTANCE.hasPlaceholders()
         ? comments
         : CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
+  }
+
+  ElementTypes.Node validationType() {
+    return this.validationType;
   }
 
   public Field field() {
