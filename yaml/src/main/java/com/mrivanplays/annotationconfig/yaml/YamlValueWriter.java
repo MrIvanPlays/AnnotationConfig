@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +46,8 @@ public final class YamlValueWriter implements ValueWriter {
       Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
-      Settings settings) {
+      Settings settings)
+      throws IOException {
     YamlConfig.HANDLER.write(values, fieldComments, writer, settings);
   }
 
