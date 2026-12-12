@@ -280,12 +280,14 @@ final class AnnotatedConfigResolver {
     // the version first, so that a reader sees it before the options; a field with the same key
     // fails as a duplicate key
     ConfigVersion version = ConfigMigrator.versionOf(annotatedConfig.getClass());
+    Map<String, List<String>> comments = context.comments();
     if (version != null) {
       toWrite.put(version.key(), version.value());
-      if (version.comments().length > 0 && context.comments() != null) {
-        context
-            .comments()
-            .put(version.key(), FieldInfo.applyPlaceholders(List.of(version.comments())));
+      if (comments != null) {
+        String[] versionComments = version.comments();
+        if (versionComments.length > 0) {
+          comments.put(version.key(), FieldInfo.applyPlaceholders(List.of(versionComments)));
+        }
       }
     }
     FieldInfo rawConfigField = null;
