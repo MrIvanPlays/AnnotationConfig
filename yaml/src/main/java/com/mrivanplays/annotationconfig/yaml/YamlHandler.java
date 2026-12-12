@@ -183,7 +183,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
       Map<String, @Nullable Object> values,
       Map<String, List<String>> fieldComments,
       PrintWriter writer,
-      Settings settings) {
+      Settings settings)
+      throws IOException {
     Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
     // SnakeYAML emits token by token; collecting the output and writing it once avoids thousands
     // of small writes through the PrintWriter, each of which takes its lock
@@ -219,11 +220,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         configured.serialize(root, output);
       }
     }
-    try {
-      output.writeTo(writer);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    output.writeTo(writer);
   }
 
   private synchronized DefaultInstance defaultInstance() {

@@ -36,7 +36,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -135,7 +134,8 @@ public final class JsonConfig {
           Map<String, @Nullable Object> values,
           Map<String, List<String>> fieldComments,
           PrintWriter writer,
-          Settings settings) {
+          Settings settings)
+          throws IOException {
         // one write, as the other writers do; a text file ends with a line break
         StringBuilderWriter stringBuilderWriter = new StringBuilderWriter(this.lastLength);
         settings
@@ -144,11 +144,7 @@ public final class JsonConfig {
             .toJson(unwrapMultiline(values), stringBuilderWriter);
         stringBuilderWriter.append('\n');
         this.lastLength = stringBuilderWriter.length();
-        try {
-          stringBuilderWriter.writeTo(writer);
-        } catch (IOException e) {
-          throw new UncheckedIOException(e);
-        }
+        stringBuilderWriter.writeTo(writer);
       }
 
       // JSON has no comments, so they aren't collected

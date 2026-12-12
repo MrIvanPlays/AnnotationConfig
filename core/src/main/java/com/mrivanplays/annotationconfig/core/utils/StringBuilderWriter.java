@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 /// @since 3.1.2
 /// @author Ivan Pekov
 @NullMarked
-public final class StringBuilderWriter extends Writer {
+public class StringBuilderWriter extends Writer {
 
   private final StringBuilder builder;
 
