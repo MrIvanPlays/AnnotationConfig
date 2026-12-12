@@ -211,12 +211,14 @@ public final class Json5ValueWriter implements ValueWriter {
 
   /// ECMAScript identifier names, limited to ASCII.
   private static boolean isIdentifier(String key) {
-    if (key.isEmpty()) {
+    int len = key.length();
+    if (len == 0) {
       return false;
     }
-    for (int i = 0; i < key.length(); i++) {
+    for (int i = 0; i < len; i++) {
       char c = key.charAt(i);
-      boolean letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$';
+      int folded = c | 0x20;
+      boolean letter = (folded >= 'a' && folded <= 'z') || c == '_' || c == '$';
       if (!letter && !(i > 0 && c >= '0' && c <= '9')) {
         return false;
       }

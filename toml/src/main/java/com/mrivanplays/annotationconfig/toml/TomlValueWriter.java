@@ -387,16 +387,15 @@ public final class TomlValueWriter implements ValueWriter {
 
   /// Bare keys may only contain A-Z, a-z, 0-9, '_' and '-'.
   private static boolean isBareKey(String key) {
-    if (key.isEmpty()) {
+    int length = key.length();
+    if (length == 0) {
       return false;
     }
-    for (int i = 0; i < key.length(); i++) {
+
+    for (int i = 0; i < length; i++) {
       char c = key.charAt(i);
-      if (!((c >= 'a' && c <= 'z')
-          || (c >= 'A' && c <= 'Z')
-          || (c >= '0' && c <= '9')
-          || c == '_'
-          || c == '-')) {
+      int folded = c | 0x20;
+      if (!((folded >= 'a' && folded <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) {
         return false;
       }
     }
