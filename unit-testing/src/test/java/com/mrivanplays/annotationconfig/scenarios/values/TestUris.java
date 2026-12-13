@@ -44,79 +44,78 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestUris extends Scenario {
 
-  private static final URI SITE = URI.create("https://example.com/path?query=1#top");
-  private static final URI RELATIVE = URI.create("docs/index.html");
-  private static final URI MAIL = URI.create("mailto:admin@example.com");
+    private static final URI SITE = URI.create("https://example.com/path?query=1#top");
+    private static final URI RELATIVE = URI.create("docs/index.html");
+    private static final URI MAIL = URI.create("mailto:admin@example.com");
 
-  TestUris(Format format) {
-    super(format, "values");
-  }
-
-  @BeforeAll
-  static void registerSerializer() {
-    SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
-  }
-
-  @AfterAll
-  static void unregisterSerializer() {
-    SerializerRegistry.INSTANCE.unregisterSerializer(URI.class);
-  }
-
-  // <editor-fold desc="URIs">
-
-  @Test
-  void urisAreWrittenAsTextAndReadBack() {
-    final String written = assertDump("uris", new Uris());
-    Uris read = new Uris();
-    read.uri = null;
-    loadText(read, written);
-    Assertions.assertEquals(SITE, read.uri);
-  }
-
-  @Test
-  void urisInListsAndRecordsAreWrittenAsTextAndReadBack() {
-    // .properties can't write records (nested maps)
-    Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS));
-    final String written = assertDump("uri-elements", new Elements());
-    Elements read = new Elements();
-    read.list = null;
-    read.link = null;
-    loadText(read, written);
-    Assertions.assertEquals(List.of(SITE, RELATIVE), read.list);
-    Assertions.assertEquals(new Link("contact", MAIL), read.link);
-  }
-
-  @Test
-  void anEmptyUriIsNoValue() {
-    Assertions.assertNull(load(new Uris(), "empty-uri").uri);
-  }
-
-  @Test
-  void anInvalidUriIsRejected() {
-    Throwable error =
-        Assertions.assertThrows(RuntimeException.class, () -> load(new Uris(), "invalid-uri"));
-    while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
-      error = error.getCause();
+    TestUris(Format format) {
+        super(format, "values");
     }
-    Assertions.assertTrue(error.getMessage().contains("'http://exa mple.com'"), error.getMessage());
-  }
 
-  // </editor-fold>
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
+    }
 
-  // <editor-fold desc="URIs: subjects">
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(URI.class);
+    }
 
-  static class Uris {
+    // <editor-fold desc="URIs">
 
-    public URI uri = SITE;
-  }
+    @Test
+    void urisAreWrittenAsTextAndReadBack() {
+        final String written = assertDump("uris", new Uris());
+        Uris read = new Uris();
+        read.uri = null;
+        loadText(read, written);
+        Assertions.assertEquals(SITE, read.uri);
+    }
 
-  record Link(String name, URI uri) {}
+    @Test
+    void urisInListsAndRecordsAreWrittenAsTextAndReadBack() {
+        // .properties can't write records (nested maps)
+        Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS));
+        final String written = assertDump("uri-elements", new Elements());
+        Elements read = new Elements();
+        read.list = null;
+        read.link = null;
+        loadText(read, written);
+        Assertions.assertEquals(List.of(SITE, RELATIVE), read.list);
+        Assertions.assertEquals(new Link("contact", MAIL), read.link);
+    }
 
-  static class Elements {
+    @Test
+    void anEmptyUriIsNoValue() {
+        Assertions.assertNull(load(new Uris(), "empty-uri").uri);
+    }
 
-    public List<URI> list = List.of(SITE, RELATIVE);
-    public Link link = new Link("contact", MAIL);
-  }
+    @Test
+    void anInvalidUriIsRejected() {
+        Throwable error = Assertions.assertThrows(RuntimeException.class, () -> load(new Uris(), "invalid-uri"));
+        while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
+            error = error.getCause();
+        }
+        Assertions.assertTrue(error.getMessage().contains("'http://exa mple.com'"), error.getMessage());
+    }
 
-  // </editor-fold>
+    // </editor-fold>
+
+    // <editor-fold desc="URIs: subjects">
+
+    static class Uris {
+
+        public URI uri = SITE;
+    }
+
+    record Link(String name, URI uri) {}
+
+    static class Elements {
+
+        public List<URI> list = List.of(SITE, RELATIVE);
+        public Link link = new Link("contact", MAIL);
+    }
+
+    // </editor-fold>
 }

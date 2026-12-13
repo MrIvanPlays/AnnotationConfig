@@ -40,147 +40,147 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestMatches extends Scenario {
 
-  TestMatches(Format format) {
-    super(format, "validation");
-  }
-
-  private void assertRejected(Object config, String input, String... parts) {
-    String message = rejected(config, input);
-    for (String part : parts) {
-      Assertions.assertTrue(message.contains(part), message);
+    TestMatches(Format format) {
+        super(format, "validation");
     }
-  }
 
-  // <editor-fold desc="Values">
+    private void assertRejected(Object config, String input, String... parts) {
+        String message = rejected(config, input);
+        for (String part : parts) {
+            Assertions.assertTrue(message.contains(part), message);
+        }
+    }
 
-  @Test
-  void aMatchingValueIsLoaded() {
-    Assertions.assertEquals("ab-12", load(new Code(), "matches-code").code);
-  }
+    // <editor-fold desc="Values">
 
-  @Test
-  void aValueThatDoesNotMatchIsRejectedWithTheExpression() {
-    assertRejected(new Code(), "matches-code-other", "code", "'[a-z]+-[0-9]+'", "'12-ab'");
-  }
+    @Test
+    void aMatchingValueIsLoaded() {
+        Assertions.assertEquals("ab-12", load(new Code(), "matches-code").code);
+    }
 
-  @Test
-  void theWholeValueMustMatch() {
-    // the expression is found in it, but doesn't match all of it
-    assertRejected(new Code(), "matches-code-partial", "'ab-12x'");
-  }
+    @Test
+    void aValueThatDoesNotMatchIsRejectedWithTheExpression() {
+        assertRejected(new Code(), "matches-code-other", "code", "'[a-z]+-[0-9]+'", "'12-ab'");
+    }
 
-  @Test
-  void ignoreCaseKeepsTheValueAsWritten() {
-    Assertions.assertEquals("#FFAA00", load(new Color(), "matches-color").color);
-  }
+    @Test
+    void theWholeValueMustMatch() {
+        // the expression is found in it, but doesn't match all of it
+        assertRejected(new Code(), "matches-code-partial", "'ab-12x'");
+    }
 
-  @Test
-  void theMessageReplacesTheExpression() {
-    String message = rejected(new Color(), "matches-color-name");
-    Assertions.assertTrue(message.contains("expected a colour such as #ff00aa"), message);
-    Assertions.assertTrue(message.contains("'red'"), message);
-    Assertions.assertFalse(message.contains("[0-9a-f]"), message);
-  }
+    @Test
+    void ignoreCaseKeepsTheValueAsWritten() {
+        Assertions.assertEquals("#FFAA00", load(new Color(), "matches-color").color);
+    }
 
-  @Test
-  void numbersAreMatchedAsText() {
-    // every format but .properties reads 12 as a number
-    Assertions.assertEquals("12", load(new Version(), "matches-version").version);
-  }
+    @Test
+    void theMessageReplacesTheExpression() {
+        String message = rejected(new Color(), "matches-color-name");
+        Assertions.assertTrue(message.contains("expected a colour such as #ff00aa"), message);
+        Assertions.assertTrue(message.contains("'red'"), message);
+        Assertions.assertFalse(message.contains("[0-9a-f]"), message);
+    }
 
-  // </editor-fold>
+    @Test
+    void numbersAreMatchedAsText() {
+        // every format but .properties reads 12 as a number
+        Assertions.assertEquals("12", load(new Version(), "matches-version").version);
+    }
 
-  // <editor-fold desc="Elements">
+    // </editor-fold>
 
-  @Test
-  void theElementsOfAnArrayAreChecked() {
-    Assertions.assertArrayEquals(new String[] {"1", "23"}, load(new Ids(), "matches-ids").ids);
-    assertRejected(new Ids(), "matches-ids-other", "ids[1]", "'x'");
-  }
+    // <editor-fold desc="Elements">
 
-  // </editor-fold>
+    @Test
+    void theElementsOfAnArrayAreChecked() {
+        Assertions.assertArrayEquals(new String[] {"1", "23"}, load(new Ids(), "matches-ids").ids);
+        assertRejected(new Ids(), "matches-ids-other", "ids[1]", "'x'");
+    }
 
-  // <editor-fold desc="Invalid annotations">
+    // </editor-fold>
 
-  @Test
-  void anAnnotationOnATypeOtherThanStringIsRejected() {
-    assertRejected(new OnObject(), "matches-value", "@Matches", "invalid field type");
-    assertRejected(new OnList(), "matches-values", "List<@Matches(...) String>");
-  }
+    // <editor-fold desc="Invalid annotations">
 
-  @Test
-  void anInvalidExpressionIsRejected() {
-    assertRejected(new Invalid(), "matches-value", "invalid @Matches regular expression");
-  }
+    @Test
+    void anAnnotationOnATypeOtherThanStringIsRejected() {
+        assertRejected(new OnObject(), "matches-value", "@Matches", "invalid field type");
+        assertRejected(new OnList(), "matches-values", "List<@Matches(...) String>");
+    }
 
-  @Test
-  void anInvalidAnnotationOnAFieldThatIsNotLoadedBreaksNothing() {
-    Assertions.assertEquals("ab-12", load(new WithIgnored(), "matches-code").code);
-  }
+    @Test
+    void anInvalidExpressionIsRejected() {
+        assertRejected(new Invalid(), "matches-value", "invalid @Matches regular expression");
+    }
 
-  // </editor-fold>
+    @Test
+    void anInvalidAnnotationOnAFieldThatIsNotLoadedBreaksNothing() {
+        Assertions.assertEquals("ab-12", load(new WithIgnored(), "matches-code").code);
+    }
 
-  // <editor-fold desc="Values: subjects">
+    // </editor-fold>
 
-  static class Code {
+    // <editor-fold desc="Values: subjects">
 
-    @Matches("[a-z]+-[0-9]+")
-    String code = "a-1";
-  }
+    static class Code {
 
-  static class Color {
+        @Matches("[a-z]+-[0-9]+")
+        String code = "a-1";
+    }
 
-    @Matches(value = "#[0-9a-f]{6}", ignoreCase = true, message = "a colour such as #ff00aa")
-    String color = "#ffffff";
-  }
+    static class Color {
 
-  static class Version {
+        @Matches(value = "#[0-9a-f]{6}", ignoreCase = true, message = "a colour such as #ff00aa")
+        String color = "#ffffff";
+    }
 
-    @Matches("[0-9]+")
-    String version = "1";
-  }
+    static class Version {
 
-  // </editor-fold>
+        @Matches("[0-9]+")
+        String version = "1";
+    }
 
-  // <editor-fold desc="Elements: subjects">
+    // </editor-fold>
 
-  static class Ids {
+    // <editor-fold desc="Elements: subjects">
 
-    @Matches("[0-9]+")
-    String[] ids = {"1"};
-  }
+    static class Ids {
 
-  // </editor-fold>
+        @Matches("[0-9]+")
+        String[] ids = {"1"};
+    }
 
-  // <editor-fold desc="Invalid annotations: subjects">
+    // </editor-fold>
 
-  static class OnObject {
+    // <editor-fold desc="Invalid annotations: subjects">
 
-    @Matches("a")
-    Object value = "a";
-  }
+    static class OnObject {
 
-  static class OnList {
+        @Matches("a")
+        Object value = "a";
+    }
 
-    @Matches("a")
-    List<String> values = List.of("a");
-  }
+    static class OnList {
 
-  static class Invalid {
+        @Matches("a")
+        List<String> values = List.of("a");
+    }
 
-    @Matches("[")
-    String value = "a";
-  }
+    static class Invalid {
 
-  static class WithIgnored {
+        @Matches("[")
+        String value = "a";
+    }
 
-    @Matches("[a-z]+-[0-9]+")
-    String code = "a-1";
+    static class WithIgnored {
 
-    @Ignore
-    @Matches("[")
-    int ignored = 1;
-  }
+        @Matches("[a-z]+-[0-9]+")
+        String code = "a-1";
 
-  // </editor-fold>
+        @Ignore
+        @Matches("[")
+        int ignored = 1;
+    }
+
+    // </editor-fold>
 }

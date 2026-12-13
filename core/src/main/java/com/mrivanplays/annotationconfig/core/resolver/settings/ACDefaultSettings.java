@@ -32,144 +32,136 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class ACDefaultSettings {
 
-  /// Whether the fields of a config class are written in declaration order. Without it, they are
-  /// written in reverse declaration order, as `.properties` does; YAML, JSON and TOML set it.
-  /// Defaults to `false`.
-  public static final Setting<Boolean> SHOULD_REVERSE_FIELDS =
-      Setting.of("should_reverse_fields", Boolean.class);
+    /// Whether the fields of a config class are written in declaration order. Without it, they are
+    /// written in reverse declaration order, as `.properties` does; YAML, JSON and TOML set it.
+    /// Defaults to `false`.
+    public static final Setting<Boolean> SHOULD_REVERSE_FIELDS = Setting.of("should_reverse_fields", Boolean.class);
 
-  /// How a value that is read as `null` is handled: whether the field is set to `null` or keeps its
-  /// default value. Defaults to [NullReadHandleOption#SET_NULL].
-  public static final Setting<NullReadHandleOption> NULL_READ_HANDLER =
-      Setting.of("null_read_handler", NullReadHandleOption.class);
+    /// How a value that is read as `null` is handled: whether the field is set to `null` or keeps its
+    /// default value. Defaults to [NullReadHandleOption#SET_NULL].
+    public static final Setting<NullReadHandleOption> NULL_READ_HANDLER =
+            Setting.of("null_read_handler", NullReadHandleOption.class);
 
-  /// Whether loading a file that misses options of the config writes the file again with them.
-  /// Defaults to `true`.
-  public static final Setting<Boolean> GENERATE_NEW_OPTIONS =
-      Setting.of("generate_new_options", Boolean.class);
+    /// Whether loading a file that misses options of the config writes the file again with them.
+    /// Defaults to `true`.
+    public static final Setting<Boolean> GENERATE_NEW_OPTIONS = Setting.of("generate_new_options", Boolean.class);
 
-  /// The [KeyResolver] that puts the values of the options into the written map and gets them out
-  /// of the read one. Defaults to [KeyResolver#DEFAULT].
-  ///
-  /// @since 3.1.0
-  public static final Setting<KeyResolver> KEY_RESOLVER =
-      Setting.of("key_resolver", KeyResolver.class);
+    /// The [KeyResolver] that puts the values of the options into the written map and gets them out
+    /// of the read one. Defaults to [KeyResolver#DEFAULT].
+    ///
+    /// @since 3.1.0
+    public static final Setting<KeyResolver> KEY_RESOLVER = Setting.of("key_resolver", KeyResolver.class);
 
-  /// A setting indicating whether to find [`fields`][java.lang.reflect.Field] of classes which have
-  /// been inherited by the given config class. Defaults to `false`.
-  ///
-  /// Consider this example:
-  ///
-  /// ```
-  /// public class BaseConfig {
-  ///   int foo = 1;
-  /// }
-  /// public class SpecificConfig extends BaseConfig {
-  ///   String bar = "baz";
-  /// }
-  /// ```
-  ///
-  /// This setting indicates whether the field `foo` will also be an option in the dumped config or
-  /// not.
-  public static final Setting<Boolean> FIND_PARENT_FIELDS =
-      Setting.of("find_parent_fields", Boolean.class);
+    /// A setting indicating whether to find [`fields`][java.lang.reflect.Field] of classes which have
+    /// been inherited by the given config class. Defaults to `false`.
+    ///
+    /// Consider this example:
+    ///
+    /// ```
+    /// public class BaseConfig {
+    ///   int foo = 1;
+    /// }
+    /// public class SpecificConfig extends BaseConfig {
+    ///   String bar = "baz";
+    /// }
+    /// ```
+    ///
+    /// This setting indicates whether the field `foo` will also be an option in the dumped config or
+    /// not.
+    public static final Setting<Boolean> FIND_PARENT_FIELDS = Setting.of("find_parent_fields", Boolean.class);
 
-  /// A setting indicating whether `static` [`fields`][java.lang.reflect.Field] of the config class
-  /// (and, with [#FIND_PARENT_FIELDS], of its parents) are options of the config. Defaults to
-  /// `false`.
-  ///
-  /// Consider this example:
-  ///
-  /// ```
-  /// public class Config {
-  ///   static int counter = 0;
-  ///   String foo = "bar";
-  /// }
-  /// ```
-  ///
-  /// With this setting off only `foo` is dumped and loaded. With it on, `counter` is dumped too,
-  /// and loading sets it, which changes it for every instance of the class.
-  ///
-  /// @since 3.1.0
-  public static final Setting<Boolean> FIND_STATIC_FIELDS =
-      Setting.of("find_static_fields", Boolean.class);
+    /// A setting indicating whether `static` [`fields`][java.lang.reflect.Field] of the config class
+    /// (and, with [#FIND_PARENT_FIELDS], of its parents) are options of the config. Defaults to
+    /// `false`.
+    ///
+    /// Consider this example:
+    ///
+    /// ```
+    /// public class Config {
+    ///   static int counter = 0;
+    ///   String foo = "bar";
+    /// }
+    /// ```
+    ///
+    /// With this setting off only `foo` is dumped and loaded. With it on, `counter` is dumped too,
+    /// and loading sets it, which changes it for every instance of the class.
+    ///
+    /// @since 3.1.0
+    public static final Setting<Boolean> FIND_STATIC_FIELDS = Setting.of("find_static_fields", Boolean.class);
 
-  /// Whether loading reads every option before it reports the options that could not be read. With
-  /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `Max`, not one
-  /// of `@OneOf`, not matching `@Matches`, an unknown enum constant, a number that isn't one, ...)
-  /// reads the other options and then throws one
-  /// [com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException] that lists them all. With
-  /// it off, loading stops at the first one. Defaults to `false`.
-  ///
-  /// With it on, every option that could be read gets its value and the ones that failed keep
-  /// theirs; with it off, so do the options read before the failure, and the ones after it are not
-  /// read. Either way a file that misses options is not written again.
-  ///
-  /// @since 3.1.1
-  public static final Setting<Boolean> REPORT_ALL_ERRORS =
-      Setting.of("report_all_errors", Boolean.class);
+    /// Whether loading reads every option before it reports the options that could not be read. With
+    /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `Max`, not one
+    /// of `@OneOf`, not matching `@Matches`, an unknown enum constant, a number that isn't one, ...)
+    /// reads the other options and then throws one
+    /// [com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException] that lists them all. With
+    /// it off, loading stops at the first one. Defaults to `false`.
+    ///
+    /// With it on, every option that could be read gets its value and the ones that failed keep
+    /// theirs; with it off, so do the options read before the failure, and the ones after it are not
+    /// read. Either way a file that misses options is not written again.
+    ///
+    /// @since 3.1.1
+    public static final Setting<Boolean> REPORT_ALL_ERRORS = Setting.of("report_all_errors", Boolean.class);
 
-  /// The JSON Schema a dumped file references, so that an editor completes and checks the file with
-  /// it: a path, relative to the file, or a URL, such as `config.schema.json`. The schema itself
-  /// comes from [com.mrivanplays.annotationconfig.core.resolver.ConfigResolver#schema(Object)].
-  ///
-  /// Not set by default: a dump references no schema. When it is set, each format references it the
-  /// way its editors read it (see
-  /// [com.mrivanplays.annotationconfig.core.resolver.ValueWriter#schemaComment(String)]):
-  ///
-  /// - JSON and JSON5: a `"$schema"` key, the first key of the file
-  /// - YAML: a `# yaml-language-server: $schema=...` comment, the first line
-  /// - TOML: a `#:schema ...` comment, the first line
-  /// - `.properties`: nothing, as no editor checks it against a schema
-  ///
-  /// Loading ignores the reference. It must not hold a line break.
-  ///
-  /// @since 3.1.1
-  public static final Setting<String> SCHEMA_REFERENCE =
-      Setting.of("schema_reference", String.class);
+    /// The JSON Schema a dumped file references, so that an editor completes and checks the file with
+    /// it: a path, relative to the file, or a URL, such as `config.schema.json`. The schema itself
+    /// comes from [com.mrivanplays.annotationconfig.core.resolver.ConfigResolver#schema(Object)].
+    ///
+    /// Not set by default: a dump references no schema. When it is set, each format references it the
+    /// way its editors read it (see
+    /// [com.mrivanplays.annotationconfig.core.resolver.ValueWriter#schemaComment(String)]):
+    ///
+    /// - JSON and JSON5: a `"$schema"` key, the first key of the file
+    /// - YAML: a `# yaml-language-server: $schema=...` comment, the first line
+    /// - TOML: a `#:schema ...` comment, the first line
+    /// - `.properties`: nothing, as no editor checks it against a schema
+    ///
+    /// Loading ignores the reference. It must not hold a line break.
+    ///
+    /// @since 3.1.1
+    public static final Setting<String> SCHEMA_REFERENCE = Setting.of("schema_reference", String.class);
 
-  /// Whether a file that a load migrates to the current
-  /// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is first copied to
-  /// `<name>.v<version>.bak` next to it, before it is rewritten. Defaults to `true`.
-  ///
-  /// Turn it off only for files that can be lost or rebuilt, such as many small data files whose
-  /// backups would pile up. **Without a backup, the file as it was before the migration is gone**:
-  /// if a migration strategy has a bug, drops or changes a value it shouldn't, or the new version
-  /// of the config class is rolled back, the old values can't be recovered, and a file the older
-  /// code can no longer read stays that way. Loading from a reader or a map never writes, so this
-  /// setting only matters for loads from a path.
-  ///
-  /// @since 3.1.1
-  public static final Setting<Boolean> BACKUP_MIGRATED_FILES =
-      Setting.of("backup_migrated_files", Boolean.class);
+    /// Whether a file that a load migrates to the current
+    /// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is first copied to
+    /// `<name>.v<version>.bak` next to it, before it is rewritten. Defaults to `true`.
+    ///
+    /// Turn it off only for files that can be lost or rebuilt, such as many small data files whose
+    /// backups would pile up. **Without a backup, the file as it was before the migration is gone**:
+    /// if a migration strategy has a bug, drops or changes a value it shouldn't, or the new version
+    /// of the config class is rolled back, the old values can't be recovered, and a file the older
+    /// code can no longer read stays that way. Loading from a reader or a map never writes, so this
+    /// setting only matters for loads from a path.
+    ///
+    /// @since 3.1.1
+    public static final Setting<Boolean> BACKUP_MIGRATED_FILES = Setting.of("backup_migrated_files", Boolean.class);
 
-  private ACDefaultSettings() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
+    private ACDefaultSettings() {
+        throw new IllegalStateException("Instantiation of utility-type class");
+    }
 
-  /// Get the default [`settings`][Settings].
-  ///
-  /// @return defaults
-  public static Settings getDefault() {
-    return Holder.SETTINGS;
-  }
+    /// Get the default [`settings`][Settings].
+    ///
+    /// @return defaults
+    public static Settings getDefault() {
+        return Holder.SETTINGS;
+    }
 
-  // <editor-fold desc="Holder impl" defaultstate="collapsed">
-  private static Settings generateSettings() {
-    return new Settings()
-        .put(SHOULD_REVERSE_FIELDS, false)
-        .put(NULL_READ_HANDLER, NullReadHandleOption.SET_NULL)
-        .put(GENERATE_NEW_OPTIONS, true)
-        .put(FIND_PARENT_FIELDS, false)
-        .put(FIND_STATIC_FIELDS, false)
-        .put(REPORT_ALL_ERRORS, false)
-        .put(BACKUP_MIGRATED_FILES, true)
-        .put(KEY_RESOLVER, KeyResolver.DEFAULT)
-        .copy(true);
-  }
+    // <editor-fold desc="Holder impl" defaultstate="collapsed">
+    private static Settings generateSettings() {
+        return new Settings()
+                .put(SHOULD_REVERSE_FIELDS, false)
+                .put(NULL_READ_HANDLER, NullReadHandleOption.SET_NULL)
+                .put(GENERATE_NEW_OPTIONS, true)
+                .put(FIND_PARENT_FIELDS, false)
+                .put(FIND_STATIC_FIELDS, false)
+                .put(REPORT_ALL_ERRORS, false)
+                .put(BACKUP_MIGRATED_FILES, true)
+                .put(KEY_RESOLVER, KeyResolver.DEFAULT)
+                .copy(true);
+    }
 
-  private static final class Holder {
-    static final Settings SETTINGS = generateSettings();
-  }
-  // </editor-fold>
+    private static final class Holder {
+        static final Settings SETTINGS = generateSettings();
+    }
+    // </editor-fold>
 }

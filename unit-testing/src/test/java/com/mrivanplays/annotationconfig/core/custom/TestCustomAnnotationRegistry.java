@@ -42,83 +42,79 @@ import org.junit.jupiter.api.Test;
 
 class TestCustomAnnotationRegistry {
 
-  private static final CustomAnnotationRegistry REGISTRY = CustomAnnotationRegistry.INSTANCE;
-  private static final AnnotationValidator<Checked> VALIDATOR =
-      (_, _, _, _) -> ValidationResponse.success();
+    private static final CustomAnnotationRegistry REGISTRY = CustomAnnotationRegistry.INSTANCE;
+    private static final AnnotationValidator<Checked> VALIDATOR = (_, _, _, _) -> ValidationResponse.success();
 
-  // the registry is global, so no test may leave the validator registered
-  @AfterEach
-  void unregister() {
-    if (REGISTRY.hasValidator(Checked.class)) {
-      REGISTRY.unregister(Checked.class);
-    }
-  }
-
-  @Test
-  void registerAndUnregister() {
-    REGISTRY.register(Checked.class, VALIDATOR);
-    Assertions.assertTrue(REGISTRY.hasValidator(Checked.class));
-    Assertions.assertFalse(REGISTRY.isEmpty());
-    Assertions.assertSame(VALIDATOR, REGISTRY.getValidator(Checked.class).orElseThrow());
-
-    REGISTRY.unregister(Checked.class);
-    Assertions.assertFalse(REGISTRY.hasValidator(Checked.class));
-    Assertions.assertTrue(REGISTRY.getValidator(Checked.class).isEmpty());
-  }
-
-  @Test
-  void registeringTwiceIsRejected() {
-    REGISTRY.register(Checked.class, VALIDATOR);
-    AnnotationValidator<Checked> other = (_, _, _, _) -> ValidationResponse.failSilently();
-
-    IllegalArgumentException e =
-        Assertions.assertThrows(
-            IllegalArgumentException.class, () -> REGISTRY.register(Checked.class, other));
-    Assertions.assertTrue(e.getMessage().contains("already registered"), e.getMessage());
-    Assertions.assertSame(VALIDATOR, REGISTRY.getValidator(Checked.class).orElseThrow());
-  }
-
-  @Test
-  void unregisteringWithoutValidatorIsRejected() {
-    IllegalArgumentException e =
-        Assertions.assertThrows(
-            IllegalArgumentException.class, () -> REGISTRY.unregister(Checked.class));
-    Assertions.assertTrue(e.getMessage().contains("is not registered"), e.getMessage());
-  }
-
-  @Test
-  void concurrentRegistrationsLetExactlyOneWin() throws Exception {
-    int threads = 16;
-    CountDownLatch start = new CountDownLatch(1);
-    AtomicInteger rejected = new AtomicInteger();
-    List<Future<?>> futures = new ArrayList<>();
-    try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
-      try {
-        for (int i = 0; i < threads; i++) {
-          futures.add(
-              executor.submit(() -> {
-                start.await();
-                try {
-                  REGISTRY.register(Checked.class, VALIDATOR);
-                } catch (IllegalArgumentException e) {
-                  rejected.incrementAndGet();
-                }
-                return null;
-              }));
+    // the registry is global, so no test may leave the validator registered
+    @AfterEach
+    void unregister() {
+        if (REGISTRY.hasValidator(Checked.class)) {
+            REGISTRY.unregister(Checked.class);
         }
-      } finally {
-        // lets the tasks run, so that closing the executor doesn't wait for them forever
-        start.countDown();
-      }
-      for (Future<?> future : futures) {
-        future.get();
-      }
     }
-    Assertions.assertEquals(threads - 1, rejected.get());
-  }
 
-  /// An annotation only this test registers validators for.
-  @Retention(RetentionPolicy.RUNTIME)
-  @Target(ElementType.FIELD)
-  @interface Checked {}
+    @Test
+    void registerAndUnregister() {
+        REGISTRY.register(Checked.class, VALIDATOR);
+        Assertions.assertTrue(REGISTRY.hasValidator(Checked.class));
+        Assertions.assertFalse(REGISTRY.isEmpty());
+        Assertions.assertSame(VALIDATOR, REGISTRY.getValidator(Checked.class).orElseThrow());
+
+        REGISTRY.unregister(Checked.class);
+        Assertions.assertFalse(REGISTRY.hasValidator(Checked.class));
+        Assertions.assertTrue(REGISTRY.getValidator(Checked.class).isEmpty());
+    }
+
+    @Test
+    void registeringTwiceIsRejected() {
+        REGISTRY.register(Checked.class, VALIDATOR);
+        AnnotationValidator<Checked> other = (_, _, _, _) -> ValidationResponse.failSilently();
+
+        IllegalArgumentException e =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> REGISTRY.register(Checked.class, other));
+        Assertions.assertTrue(e.getMessage().contains("already registered"), e.getMessage());
+        Assertions.assertSame(VALIDATOR, REGISTRY.getValidator(Checked.class).orElseThrow());
+    }
+
+    @Test
+    void unregisteringWithoutValidatorIsRejected() {
+        IllegalArgumentException e =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> REGISTRY.unregister(Checked.class));
+        Assertions.assertTrue(e.getMessage().contains("is not registered"), e.getMessage());
+    }
+
+    @Test
+    void concurrentRegistrationsLetExactlyOneWin() throws Exception {
+        int threads = 16;
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger rejected = new AtomicInteger();
+        List<Future<?>> futures = new ArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            try {
+                for (int i = 0; i < threads; i++) {
+                    futures.add(executor.submit(() -> {
+                        start.await();
+                        try {
+                            REGISTRY.register(Checked.class, VALIDATOR);
+                        } catch (IllegalArgumentException e) {
+                            rejected.incrementAndGet();
+                        }
+                        return null;
+                    }));
+                }
+            } finally {
+                // lets the tasks run, so that closing the executor doesn't wait for them forever
+                start.countDown();
+            }
+            for (Future<?> future : futures) {
+                future.get();
+            }
+        }
+        Assertions.assertEquals(threads - 1, rejected.get());
+    }
+
+    /// An annotation only this test registers validators for.
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface Checked {}
 }

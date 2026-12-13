@@ -71,217 +71,215 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 /// @param <E> enum class
 @NullMarked
-public final class AdvancedEnumSerializer<E extends Enum<E>>
-    implements ContextFreeFieldTypeSerializer<E> {
+public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextFreeFieldTypeSerializer<E> {
 
-  /// The default matches condition.
-  public static final BiPredicate<Integer, List<String>> DEFAULT_MATCHES_CONDITION =
-      (matches, parts) -> matches == parts.size();
+    /// The default matches condition.
+    public static final BiPredicate<Integer, List<String>> DEFAULT_MATCHES_CONDITION =
+            (matches, parts) -> matches == parts.size();
 
-  private final Class<E> enumClass;
-  private final BiPredicate<Integer, List<String>> matchesCondition;
+    private final Class<E> enumClass;
+    private final BiPredicate<Integer, List<String>> matchesCondition;
 
-  private AdvancedEnumSerializer(Class<E> enumClass) {
-    this(enumClass, DEFAULT_MATCHES_CONDITION);
-  }
-
-  private AdvancedEnumSerializer(
-      Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
-    Objects.requireNonNull(enumClass, "enumClass");
-    if (!enumClass.isEnum()) {
-      throw new IllegalArgumentException("Not an enum");
-    }
-    this.enumClass = enumClass;
-    this.matchesCondition = Objects.requireNonNull(matchesCondition, "matchesCondition");
-  }
-
-  /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass`.
-  ///
-  /// @param enumClass the enum class you want an advanced enum serializer
-  /// @param <E> enum class
-  /// @return advanced enum serializer
-  /// @throws NullPointerException if null enumClass specified
-  /// @throws IllegalArgumentException if specified enumClass is not an [Enum]
-  public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnum(Class<E> enumClass) {
-    return new AdvancedEnumSerializer<>(enumClass);
-  }
-
-  /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass` with the specified
-  /// `matchesCondition`.
-  ///
-  /// The matches condition is used when the deserializer does a last effort to try and return an
-  /// enum value from the specified input.
-  ///
-  /// @param enumClass the enum class you want an advanced enum serializer
-  /// @param matchesCondition matches condition
-  /// @param <E> enum class
-  /// @return advanced enum serializer
-  /// @throws NullPointerException if null enumClass or null matchesCondition specified
-  /// @throws IllegalArgumentException if the specified enumClass is not an [Enum]
-  public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnumWithCondition(
-      Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
-    return new AdvancedEnumSerializer<>(enumClass, matchesCondition);
-  }
-
-  private static boolean containsChar(String val, char c) {
-    return val.indexOf(c) != -1;
-  }
-
-  /// Tries to deserialize the inputted [`data object`][DataObject] into an [`enum constant`][Enum].
-  /// If no match is found, returns `null`.
-  ///
-  /// @param data data object
-  /// @return enum constant deserialized, or null
-  /// @since 3.1.0
-  @Nullable
-  @Override
-  public E deserializeSimple(@Nullable DataObject data) {
-    if (data == null || data.getAsObject() == null) {
-      return null;
-    }
-    return this.deserializeSimple(data.getAsString());
-  }
-
-  /// Tries to deserialize the inputted string into an [`enum constant`][Enum]. If no match is
-  /// found, returns `null`
-  ///
-  /// @param input input to deserialize
-  /// @return enum constant deserialized, or null
-  /// @since 3.1.0
-  @Nullable
-  public E deserializeSimple(@Nullable String input) {
-    if (input == null) {
-      return null;
-    }
-    // try firstly to parse it using Enum#valueOf
-    try {
-      return Enum.valueOf(enumClass, input.toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
-      // no enum constant, continue
+    private AdvancedEnumSerializer(Class<E> enumClass) {
+        this(enumClass, DEFAULT_MATCHES_CONDITION);
     }
 
-    List<String> parts = getParts(input);
-    if (parts.isEmpty()) {
-      return null;
-    }
-    // ofc try to combine them first using _ so if we got an input of "something_asd fp" to be
-    // normalised and tried again
-    StringBuilder enumFriendlyNormalizedInput = new StringBuilder();
-    for (int i = 0; i < parts.size(); i++) {
-      String part = parts.get(i);
-      enumFriendlyNormalizedInput.append(part.toUpperCase(Locale.ROOT));
-      if ((i + 1) < parts.size()) {
-        enumFriendlyNormalizedInput.append('_');
-      }
-    }
-    // try this input as the enum constant
-    try {
-      return Enum.valueOf(enumClass, enumFriendlyNormalizedInput.toString());
-    } catch (IllegalArgumentException e) {
-      // no enum constant, continue
-    }
-
-    // find all the constants with parts.size
-    EnumSet<E> possibleConstants = getSearchThroughConstants(parts.size());
-    if (possibleConstants.isEmpty()) {
-      return null;
-    }
-
-    // try to make our lives easier
-    if (possibleConstants.size() == 1) {
-      return possibleConstants.iterator().next();
-    }
-
-    // last effort: findTheBestMatch
-    return findTheBestMatch(possibleConstants, parts);
-  }
-
-  /// Tries to find the most matching enum constant from the inputted values with the parts
-  /// inputted.
-  ///
-  /// @param values the values to search from
-  /// @param parts the matches to search for in a constant parts
-  /// @return best match
-  @Nullable
-  private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
-    for (E val : values) {
-      String name = val.name();
-      if (!containsChar(name, '_')) {
-        // a one word constant can only match one part, exactly
-        if (parts.size() == 1 && name.equalsIgnoreCase(parts.getFirst())) {
-          return val;
+    private AdvancedEnumSerializer(Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
+        Objects.requireNonNull(enumClass, "enumClass");
+        if (!enumClass.isEnum()) {
+            throw new IllegalArgumentException("Not an enum");
         }
-        continue;
-      }
-      List<String> words = new ArrayList<>(Arrays.asList(name.split("_")));
-      // every word of the constant is matched by one part at most, so "true true" doesn't match
-      // ACCEPT_TRUE
-      int matches = 0;
-      for (String part : parts) {
-        for (int i = 0; i < words.size(); i++) {
-          if (part.equalsIgnoreCase(words.get(i))) {
-            words.remove(i);
-            matches++;
-            break;
-          }
-        }
-      }
-      if (matchesCondition.test(matches, parts)) {
-        return val;
-      }
+        this.enumClass = enumClass;
+        this.matchesCondition = Objects.requireNonNull(matchesCondition, "matchesCondition");
     }
-    // sorry but for sure this has been an invalid input
-    return null;
-  }
 
-  /// Gets the enum constants, parts of which equal the inputted length.
-  ///
-  /// @param length the length of the parts
-  /// @return enum set
-  private EnumSet<E> getSearchThroughConstants(int length) {
-    EnumSet<E> ret = EnumSet.noneOf(enumClass);
-    for (E val : enumClass.getEnumConstants()) {
-      String name = val.name();
-      if (containsChar(name, '_')) {
-        String[] parts = name.split("_");
-        if (parts.length == length) {
-          ret.add(val);
-        }
-      } else {
-        if (length == 1) {
-          ret.add(val);
-        }
-      }
+    /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass`.
+    ///
+    /// @param enumClass the enum class you want an advanced enum serializer
+    /// @param <E> enum class
+    /// @return advanced enum serializer
+    /// @throws NullPointerException if null enumClass specified
+    /// @throws IllegalArgumentException if specified enumClass is not an [Enum]
+    public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnum(Class<E> enumClass) {
+        return new AdvancedEnumSerializer<>(enumClass);
     }
-    return ret;
-  }
 
-  /// Tries to split the value to its base parts.
-  ///
-  /// @param val the value which needs splitting
-  /// @return parts list, or an empty list
-  private List<String> getParts(String val) {
-    if (!containsChar(val, '_') && !containsChar(val, ' ')) {
-      return Collections.emptyList();
+    /// Creates a new [AdvancedEnumSerializer] for the specified `enumClass` with the specified
+    /// `matchesCondition`.
+    ///
+    /// The matches condition is used when the deserializer does a last effort to try and return an
+    /// enum value from the specified input.
+    ///
+    /// @param enumClass the enum class you want an advanced enum serializer
+    /// @param matchesCondition matches condition
+    /// @param <E> enum class
+    /// @return advanced enum serializer
+    /// @throws NullPointerException if null enumClass or null matchesCondition specified
+    /// @throws IllegalArgumentException if the specified enumClass is not an [Enum]
+    public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnumWithCondition(
+            Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
+        return new AdvancedEnumSerializer<>(enumClass, matchesCondition);
     }
-    List<String> parts = new ArrayList<>();
-    // underscores and spaces in any mix; empty parts from repeated separators are skipped
-    for (String part : val.split("[_ ]")) {
-      if (!part.isEmpty()) {
-        parts.add(part);
-      }
-    }
-    return parts;
-  }
 
-  /// Serializes the specified [`enum constant`][Enum] in a config user-friendly way, by replacing
-  /// underscores with spaces, and lowercase.
-  ///
-  /// @param value value to serialize
-  /// @return the [`data object`][DataObject] holding the converted name
-  /// @since 3.1.0
-  @Override
-  public DataObject serializeSimple(E value) {
-    return new DataObject(value.name().toLowerCase(Locale.ROOT).replace("_", " "));
-  }
+    private static boolean containsChar(String val, char c) {
+        return val.indexOf(c) != -1;
+    }
+
+    /// Tries to deserialize the inputted [`data object`][DataObject] into an [`enum constant`][Enum].
+    /// If no match is found, returns `null`.
+    ///
+    /// @param data data object
+    /// @return enum constant deserialized, or null
+    /// @since 3.1.0
+    @Nullable
+    @Override
+    public E deserializeSimple(@Nullable DataObject data) {
+        if (data == null || data.getAsObject() == null) {
+            return null;
+        }
+        return this.deserializeSimple(data.getAsString());
+    }
+
+    /// Tries to deserialize the inputted string into an [`enum constant`][Enum]. If no match is
+    /// found, returns `null`
+    ///
+    /// @param input input to deserialize
+    /// @return enum constant deserialized, or null
+    /// @since 3.1.0
+    @Nullable
+    public E deserializeSimple(@Nullable String input) {
+        if (input == null) {
+            return null;
+        }
+        // try firstly to parse it using Enum#valueOf
+        try {
+            return Enum.valueOf(enumClass, input.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            // no enum constant, continue
+        }
+
+        List<String> parts = getParts(input);
+        if (parts.isEmpty()) {
+            return null;
+        }
+        // ofc try to combine them first using _ so if we got an input of "something_asd fp" to be
+        // normalised and tried again
+        StringBuilder enumFriendlyNormalizedInput = new StringBuilder();
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            enumFriendlyNormalizedInput.append(part.toUpperCase(Locale.ROOT));
+            if ((i + 1) < parts.size()) {
+                enumFriendlyNormalizedInput.append('_');
+            }
+        }
+        // try this input as the enum constant
+        try {
+            return Enum.valueOf(enumClass, enumFriendlyNormalizedInput.toString());
+        } catch (IllegalArgumentException e) {
+            // no enum constant, continue
+        }
+
+        // find all the constants with parts.size
+        EnumSet<E> possibleConstants = getSearchThroughConstants(parts.size());
+        if (possibleConstants.isEmpty()) {
+            return null;
+        }
+
+        // try to make our lives easier
+        if (possibleConstants.size() == 1) {
+            return possibleConstants.iterator().next();
+        }
+
+        // last effort: findTheBestMatch
+        return findTheBestMatch(possibleConstants, parts);
+    }
+
+    /// Tries to find the most matching enum constant from the inputted values with the parts
+    /// inputted.
+    ///
+    /// @param values the values to search from
+    /// @param parts the matches to search for in a constant parts
+    /// @return best match
+    @Nullable
+    private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
+        for (E val : values) {
+            String name = val.name();
+            if (!containsChar(name, '_')) {
+                // a one word constant can only match one part, exactly
+                if (parts.size() == 1 && name.equalsIgnoreCase(parts.getFirst())) {
+                    return val;
+                }
+                continue;
+            }
+            List<String> words = new ArrayList<>(Arrays.asList(name.split("_")));
+            // every word of the constant is matched by one part at most, so "true true" doesn't match
+            // ACCEPT_TRUE
+            int matches = 0;
+            for (String part : parts) {
+                for (int i = 0; i < words.size(); i++) {
+                    if (part.equalsIgnoreCase(words.get(i))) {
+                        words.remove(i);
+                        matches++;
+                        break;
+                    }
+                }
+            }
+            if (matchesCondition.test(matches, parts)) {
+                return val;
+            }
+        }
+        // sorry but for sure this has been an invalid input
+        return null;
+    }
+
+    /// Gets the enum constants, parts of which equal the inputted length.
+    ///
+    /// @param length the length of the parts
+    /// @return enum set
+    private EnumSet<E> getSearchThroughConstants(int length) {
+        EnumSet<E> ret = EnumSet.noneOf(enumClass);
+        for (E val : enumClass.getEnumConstants()) {
+            String name = val.name();
+            if (containsChar(name, '_')) {
+                String[] parts = name.split("_");
+                if (parts.length == length) {
+                    ret.add(val);
+                }
+            } else {
+                if (length == 1) {
+                    ret.add(val);
+                }
+            }
+        }
+        return ret;
+    }
+
+    /// Tries to split the value to its base parts.
+    ///
+    /// @param val the value which needs splitting
+    /// @return parts list, or an empty list
+    private List<String> getParts(String val) {
+        if (!containsChar(val, '_') && !containsChar(val, ' ')) {
+            return Collections.emptyList();
+        }
+        List<String> parts = new ArrayList<>();
+        // underscores and spaces in any mix; empty parts from repeated separators are skipped
+        for (String part : val.split("[_ ]")) {
+            if (!part.isEmpty()) {
+                parts.add(part);
+            }
+        }
+        return parts;
+    }
+
+    /// Serializes the specified [`enum constant`][Enum] in a config user-friendly way, by replacing
+    /// underscores with spaces, and lowercase.
+    ///
+    /// @param value value to serialize
+    /// @return the [`data object`][DataObject] holding the converted name
+    /// @since 3.1.0
+    @Override
+    public DataObject serializeSimple(E value) {
+        return new DataObject(value.name().toLowerCase(Locale.ROOT).replace("_", " "));
+    }
 }

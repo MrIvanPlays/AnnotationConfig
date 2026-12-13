@@ -35,51 +35,50 @@ import org.junit.jupiter.api.Test;
 /// scenarios.
 class TestClassCommentOrder {
 
-  private static Settings findParentFields() {
-    return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
-  }
-
-  @Test
-  void holdersHaveAConsistentOrder() {
-    Settings settings = ACDefaultSettings.getDefault().copyWithOverrides(findParentFields());
-    List<AnnotationHolder> holders =
-        AnnotatedConfigResolver.resolveAnnotationHolders(new Child(), settings);
-    Assertions.assertEquals(9, holders.size()); // 3 classes, 6 fields
-    for (AnnotationHolder a : holders) {
-      // a class holder compared as smaller than itself before
-      Assertions.assertEquals(0, AnnotationHolder.ORDER.compare(a, a), a.toString());
-      for (AnnotationHolder b : holders) {
-        if (a != b) {
-          Assertions.assertEquals(
-              -Integer.signum(AnnotationHolder.ORDER.compare(b, a)),
-              Integer.signum(AnnotationHolder.ORDER.compare(a, b)),
-              a + " " + b);
-        }
-      }
+    private static Settings findParentFields() {
+        return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
     }
-    Assertions.assertEquals(Grandparent.class, holders.get(0).getClazz());
-    Assertions.assertEquals(Parent.class, holders.get(1).getClazz());
-    Assertions.assertEquals(Child.class, holders.get(2).getClazz());
-  }
 
-  @Comment("grandparent comment")
-  static class Grandparent {
+    @Test
+    void holdersHaveAConsistentOrder() {
+        Settings settings = ACDefaultSettings.getDefault().copyWithOverrides(findParentFields());
+        List<AnnotationHolder> holders = AnnotatedConfigResolver.resolveAnnotationHolders(new Child(), settings);
+        Assertions.assertEquals(9, holders.size()); // 3 classes, 6 fields
+        for (AnnotationHolder a : holders) {
+            // a class holder compared as smaller than itself before
+            Assertions.assertEquals(0, AnnotationHolder.ORDER.compare(a, a), a.toString());
+            for (AnnotationHolder b : holders) {
+                if (a != b) {
+                    Assertions.assertEquals(
+                            -Integer.signum(AnnotationHolder.ORDER.compare(b, a)),
+                            Integer.signum(AnnotationHolder.ORDER.compare(a, b)),
+                            a + " " + b);
+                }
+            }
+        }
+        Assertions.assertEquals(Grandparent.class, holders.get(0).getClazz());
+        Assertions.assertEquals(Parent.class, holders.get(1).getClazz());
+        Assertions.assertEquals(Child.class, holders.get(2).getClazz());
+    }
 
-    int g1 = 1;
-    int g2 = 2;
-  }
+    @Comment("grandparent comment")
+    static class Grandparent {
 
-  @Comment("parent comment")
-  static class Parent extends Grandparent {
+        int g1 = 1;
+        int g2 = 2;
+    }
 
-    int p1 = 3;
-    int p2 = 4;
-  }
+    @Comment("parent comment")
+    static class Parent extends Grandparent {
 
-  @Comment("child comment")
-  static class Child extends Parent {
+        int p1 = 3;
+        int p2 = 4;
+    }
 
-    int c1 = 5;
-    int c2 = 6;
-  }
+    @Comment("child comment")
+    static class Child extends Parent {
+
+        int c1 = 5;
+        int c2 = 6;
+    }
 }

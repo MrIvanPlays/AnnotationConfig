@@ -39,91 +39,89 @@ import org.junit.jupiter.api.io.TempDir;
 /// files, directories and file extensions.
 class TestConfigFiles {
 
-  private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();
+    private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();
 
-  private static boolean posix() {
-    return FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
-  }
-
-  @Test
-  void missingDirectoriesAreCreated(@TempDir Path dir) throws IOException {
-    Path file = dir.resolve("plugins").resolve("example").resolve("config.properties");
-    // failed with a NoSuchFileException before
-    RESOLVER.dump(new Subject(), file);
-    Assertions.assertEquals("value=1\n", Files.readString(file));
-  }
-
-  @Test
-  void aDumpThatFailsLeavesTheOldFile(@TempDir Path dir) throws IOException {
-    Path file = dir.resolve("config.properties");
-    Files.writeString(file, "value=7\n");
-    Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
-    Assertions.assertEquals("value=7\n", Files.readString(file));
-    try (var files = Files.list(dir)) {
-      Assertions.assertEquals(1, files.count(), "no temporary file is left");
+    private static boolean posix() {
+        return FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
     }
-  }
 
-  @Test
-  void aDumpThatFailsCreatesNoFile(@TempDir Path dir) {
-    Path file = dir.resolve("config.properties");
-    Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
-    Assertions.assertTrue(Files.notExists(file));
-  }
-
-  @Test
-  void anExistingFileKeepsItsPermissions(@TempDir Path dir) throws IOException {
-    Assumptions.assumeTrue(posix(), "POSIX permissions");
-    Path file = dir.resolve("config.properties");
-    Files.writeString(file, "value=7\n");
-    Set<PosixFilePermission> permissions = PosixFilePermissions.fromString("rw-rw-r--");
-    Files.setPosixFilePermissions(file, permissions);
-    RESOLVER.dump(new Subject(), file);
-    // the file was replaced by a temporary file, readable by its owner only, before
-    Assertions.assertEquals(permissions, Files.getPosixFilePermissions(file));
-  }
-
-  @Test
-  void aNewFileGetsThePermissionsOfANewFile(@TempDir Path dir) throws IOException {
-    Assumptions.assumeTrue(posix(), "POSIX permissions");
-    Path plain = Files.createFile(dir.resolve("plain"));
-    Path file = dir.resolve("config.properties");
-    RESOLVER.dump(new Subject(), file);
-    Assertions.assertEquals(
-        Files.getPosixFilePermissions(plain), Files.getPosixFilePermissions(file));
-  }
-
-  @Test
-  void aSymbolicLinkStaysALink(@TempDir Path dir) throws IOException {
-    Path target = dir.resolve("real.properties");
-    Files.writeString(target, "value=7\n");
-    Path link = dir.resolve("config.properties");
-    try {
-      Files.createSymbolicLink(link, target.getFileName());
-    } catch (IOException | UnsupportedOperationException e) {
-      Assumptions.abort("symbolic links can't be created here: " + e);
+    @Test
+    void missingDirectoriesAreCreated(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("plugins").resolve("example").resolve("config.properties");
+        // failed with a NoSuchFileException before
+        RESOLVER.dump(new Subject(), file);
+        Assertions.assertEquals("value=1\n", Files.readString(file));
     }
-    RESOLVER.dump(new Subject(), link);
-    // the link was replaced by a regular file before
-    Assertions.assertTrue(Files.isSymbolicLink(link));
-    Assertions.assertEquals("value=1\n", Files.readString(target));
-  }
 
-  @Test
-  void loadingADirectoryFails(@TempDir Path dir) {
-    // returned without loading anything before, while dump rejected a directory
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> RESOLVER.load(new Subject(), dir));
-  }
+    @Test
+    void aDumpThatFailsLeavesTheOldFile(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("config.properties");
+        Files.writeString(file, "value=7\n");
+        Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
+        Assertions.assertEquals("value=7\n", Files.readString(file));
+        try (var files = Files.list(dir)) {
+            Assertions.assertEquals(1, files.count(), "no temporary file is left");
+        }
+    }
 
-  static class Subject {
+    @Test
+    void aDumpThatFailsCreatesNoFile(@TempDir Path dir) {
+        Path file = dir.resolve("config.properties");
+        Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
+        Assertions.assertTrue(Files.notExists(file));
+    }
 
-    int value = 1;
-  }
+    @Test
+    void anExistingFileKeepsItsPermissions(@TempDir Path dir) throws IOException {
+        Assumptions.assumeTrue(posix(), "POSIX permissions");
+        Path file = dir.resolve("config.properties");
+        Files.writeString(file, "value=7\n");
+        Set<PosixFilePermission> permissions = PosixFilePermissions.fromString("rw-rw-r--");
+        Files.setPosixFilePermissions(file, permissions);
+        RESOLVER.dump(new Subject(), file);
+        // the file was replaced by a temporary file, readable by its owner only, before
+        Assertions.assertEquals(permissions, Files.getPosixFilePermissions(file));
+    }
 
-  static class Broken {
+    @Test
+    void aNewFileGetsThePermissionsOfANewFile(@TempDir Path dir) throws IOException {
+        Assumptions.assumeTrue(posix(), "POSIX permissions");
+        Path plain = Files.createFile(dir.resolve("plain"));
+        Path file = dir.resolve("config.properties");
+        RESOLVER.dump(new Subject(), file);
+        Assertions.assertEquals(Files.getPosixFilePermissions(plain), Files.getPosixFilePermissions(file));
+    }
 
-    // dump requires every field to have a value
-    String value = null;
-  }
+    @Test
+    void aSymbolicLinkStaysALink(@TempDir Path dir) throws IOException {
+        Path target = dir.resolve("real.properties");
+        Files.writeString(target, "value=7\n");
+        Path link = dir.resolve("config.properties");
+        try {
+            Files.createSymbolicLink(link, target.getFileName());
+        } catch (IOException | UnsupportedOperationException e) {
+            Assumptions.abort("symbolic links can't be created here: " + e);
+        }
+        RESOLVER.dump(new Subject(), link);
+        // the link was replaced by a regular file before
+        Assertions.assertTrue(Files.isSymbolicLink(link));
+        Assertions.assertEquals("value=1\n", Files.readString(target));
+    }
+
+    @Test
+    void loadingADirectoryFails(@TempDir Path dir) {
+        // returned without loading anything before, while dump rejected a directory
+        Assertions.assertThrows(IllegalArgumentException.class, () -> RESOLVER.load(new Subject(), dir));
+    }
+
+    static class Subject {
+
+        int value = 1;
+    }
+
+    static class Broken {
+
+        // dump requires every field to have a value
+        String value = null;
+    }
 }

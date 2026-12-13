@@ -31,12 +31,12 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 @NullMarked
 public enum NullReadHandleOption {
-  /// If this constant is set, it tells the resolver that if we get a null value it will skip
-  /// binding it to the [java.lang.reflect.Field], which is representing that value, which in turn
-  /// means that it will return the default value.
-  USE_DEFAULT_VALUE,
+    /// If this constant is set, it tells the resolver that if we get a null value it will skip
+    /// binding it to the [java.lang.reflect.Field], which is representing that value, which in turn
+    /// means that it will return the default value.
+    USE_DEFAULT_VALUE,
 
-  /// If this constant is set, it tells the resolver that if we get a null value it will bind it to
-  /// the [java.lang.reflect.Field], which is representing that value.
-  SET_NULL
+    /// If this constant is set, it tells the resolver that if we get a null value it will bind it to
+    /// the [java.lang.reflect.Field], which is representing that value.
+    SET_NULL
 }

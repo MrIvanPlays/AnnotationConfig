@@ -34,23 +34,22 @@ import org.junit.jupiter.api.Test;
 /// exactly, as that type. What JSON shares with the other formats is in the scenarios.
 class TestJsonValues {
 
-  private static final ConfigResolver RESOLVER = JsonConfig.getConfigResolver();
+    private static final ConfigResolver RESOLVER = JsonConfig.getConfigResolver();
 
-  private static String dump(Object config) {
-    return RESOLVER.dumpToString(config);
-  }
+    private static String dump(Object config) {
+        return RESOLVER.dumpToString(config);
+    }
 
-  private static <T> T load(T config, String json) {
-    RESOLVER.loadFromString(config, json);
-    return config;
-  }
+    private static <T> T load(T config, String json) {
+        RESOLVER.loadFromString(config, json);
+        return config;
+    }
 
-  @Test
-  void numbersInMapsAndListsRoundTripExactly() {
-    // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
-    // as doubles, or as strings beyond the long range
-    String json =
-        """
+    @Test
+    void numbersInMapsAndListsRoundTripExactly() {
+        // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
+        // as doubles, or as strings beyond the long range
+        String json = """
         {
           "map": {
             "whole": 1,
@@ -69,21 +68,20 @@ class TestJsonValues {
           ]
         }
         """;
-    UntypedNumbers config = load(new UntypedNumbers(), json);
-    Assertions.assertEquals(new BigDecimal("1"), config.map.get("whole"));
-    Assertions.assertEquals(new BigDecimal("0.12345678901234567890"), config.map.get("decimal"));
-    Assertions.assertEquals(List.of(new BigDecimal("1"), new BigDecimal("2.5")), config.objects);
-    Assertions.assertEquals(List.of(new BigDecimal("0.12345678901234567890")), config.decimals);
-    Assertions.assertEquals(
-        List.of(new BigInteger("123456789012345678901234567890")), config.integers);
-    Assertions.assertEquals(json, dump(config));
-  }
+        UntypedNumbers config = load(new UntypedNumbers(), json);
+        Assertions.assertEquals(new BigDecimal("1"), config.map.get("whole"));
+        Assertions.assertEquals(new BigDecimal("0.12345678901234567890"), config.map.get("decimal"));
+        Assertions.assertEquals(List.of(new BigDecimal("1"), new BigDecimal("2.5")), config.objects);
+        Assertions.assertEquals(List.of(new BigDecimal("0.12345678901234567890")), config.decimals);
+        Assertions.assertEquals(List.of(new BigInteger("123456789012345678901234567890")), config.integers);
+        Assertions.assertEquals(json, dump(config));
+    }
 
-  static class UntypedNumbers {
+    static class UntypedNumbers {
 
-    public Map<String, Object> map = Map.of();
-    public List<Object> objects = List.of();
-    public List<BigDecimal> decimals = List.of();
-    public List<BigInteger> integers = List.of();
-  }
+        public Map<String, Object> map = Map.of();
+        public List<Object> objects = List.of();
+        public List<BigDecimal> decimals = List.of();
+        public List<BigInteger> integers = List.of();
+    }
 }

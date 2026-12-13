@@ -40,132 +40,128 @@ import org.junit.jupiter.api.Test;
 
 class TestSectionObjectListThreadSafety {
 
-  private static final int THREADS = 4;
+    private static final int THREADS = 4;
 
-  @Test
-  void aReadStartedBeforeAnUpdateSeesTheEntriesBeforeIt() {
-    SectionObjectList<String> list = listOf("a", "b");
-    final Iterator<Map.Entry<String, String>> iterator = list.iterator();
-    final Stream<Map.Entry<String, String>> stream = list.stream();
-    final Map<String, String> map = list.getAsMap();
+    @Test
+    void aReadStartedBeforeAnUpdateSeesTheEntriesBeforeIt() {
+        SectionObjectList<String> list = listOf("a", "b");
+        final Iterator<Map.Entry<String, String>> iterator = list.iterator();
+        final Stream<Map.Entry<String, String>> stream = list.stream();
+        final Map<String, String> map = list.getAsMap();
 
-    list.update("c", "c");
-    list.update("a", null);
-    list.update("b", "changed");
+        list.update("c", "c");
+        list.update("a", null);
+        list.update("b", "changed");
 
-    List<String> iterated = new ArrayList<>();
-    iterator.forEachRemaining(entry -> iterated.add(entry.getKey() + "=" + entry.getValue()));
-    assertEquals(List.of("a=a", "b=b"), iterated);
-    assertEquals(List.of("a", "b"), stream.map(Map.Entry::getKey).toList());
-    assertEquals(Map.of("a", "a", "b", "b"), map);
-    assertEquals(List.of("b", "c"), List.copyOf(list.getAsMap().keySet()));
-    assertEquals("changed", list.get("b"));
-    assertNull(list.get("a"));
-  }
-
-  @Test
-  void anUpdatedKeyKeepsItsPlace() {
-    SectionObjectList<String> list = listOf("a", "b", "c");
-    list.update("b", "changed");
-    list.update("d", null);
-
-    assertEquals(List.of("a", "b", "c"), List.copyOf(list.getAsMap().keySet()));
-  }
-
-  @Test
-  void concurrentUpdatesAreAllKept() throws Exception {
-    SectionObjectList<String> list = listOf("start");
-    int perThread = 500;
-    runTogether(thread -> {
-      for (int i = 0; i < perThread; i++) {
-        list.update(thread + "-" + i, "v");
-      }
-      return null;
-    });
-
-    assertEquals(1 + THREADS * perThread, list.getAsMap().size());
-    for (int thread = 0; thread < THREADS; thread++) {
-      for (int i = 0; i < perThread; i++) {
-        assertEquals("v", list.get(thread + "-" + i));
-      }
+        List<String> iterated = new ArrayList<>();
+        iterator.forEachRemaining(entry -> iterated.add(entry.getKey() + "=" + entry.getValue()));
+        assertEquals(List.of("a=a", "b=b"), iterated);
+        assertEquals(List.of("a", "b"), stream.map(Map.Entry::getKey).toList());
+        assertEquals(Map.of("a", "a", "b", "b"), map);
+        assertEquals(List.of("b", "c"), List.copyOf(list.getAsMap().keySet()));
+        assertEquals("changed", list.get("b"));
+        assertNull(list.get("a"));
     }
-  }
 
-  @Test
-  void readersSeeEveryUpdateWholeOrNotAtAll() throws Exception {
-    // the writer adds 0, 1, 2, ... in order, so every state the list passes through holds the keys
-    // 0 to n - 1 in that order
-    SectionObjectList<String> list = listOf("0");
-    AtomicBoolean done = new AtomicBoolean();
-    Thread writer =
-        new Thread(() -> {
-          for (int i = 1; i < 2000; i++) {
-            list.update(String.valueOf(i), "v");
-          }
-          done.set(true);
+    @Test
+    void anUpdatedKeyKeepsItsPlace() {
+        SectionObjectList<String> list = listOf("a", "b", "c");
+        list.update("b", "changed");
+        list.update("d", null);
+
+        assertEquals(List.of("a", "b", "c"), List.copyOf(list.getAsMap().keySet()));
+    }
+
+    @Test
+    void concurrentUpdatesAreAllKept() throws Exception {
+        SectionObjectList<String> list = listOf("start");
+        int perThread = 500;
+        runTogether(thread -> {
+            for (int i = 0; i < perThread; i++) {
+                list.update(thread + "-" + i, "v");
+            }
+            return null;
         });
-    writer.start();
-    try {
-      runTogether(thread -> {
-        while (!done.get()) {
-          List<String> keys =
-              switch (thread % 3) {
-                case 0 -> {
-                  List<String> iterated = new ArrayList<>();
-                  list.forEach(entry -> iterated.add(entry.getKey()));
-                  yield iterated;
-                }
-                case 1 -> list.stream().map(Map.Entry::getKey).toList();
-                default -> List.copyOf(list.getAsMap().keySet());
-              };
-          for (int i = 0; i < keys.size(); i++) {
-            assertEquals(String.valueOf(i), keys.get(i), () -> "keys: " + keys);
-          }
+
+        assertEquals(1 + THREADS * perThread, list.getAsMap().size());
+        for (int thread = 0; thread < THREADS; thread++) {
+            for (int i = 0; i < perThread; i++) {
+                assertEquals("v", list.get(thread + "-" + i));
+            }
         }
-        return null;
-      });
-    } finally {
-      writer.join();
     }
-    assertEquals(2000, list.getAsMap().size());
-  }
 
-  // <editor-fold desc="Thread safety: subjects">
-  private interface Task {
-    @SuppressWarnings("SameReturnValue")
-    Void run(int thread) throws Exception;
-  }
-
-  private static SectionObjectList<String> listOf(String... keys) {
-    SectionObjectList.SectionObjectListBuilder<String> builder =
-        SectionObjectList.newBuilderForType(String.class);
-    for (String key : keys) {
-      builder.defaultValue(key, key);
+    @Test
+    void readersSeeEveryUpdateWholeOrNotAtAll() throws Exception {
+        // the writer adds 0, 1, 2, ... in order, so every state the list passes through holds the keys
+        // 0 to n - 1 in that order
+        SectionObjectList<String> list = listOf("0");
+        AtomicBoolean done = new AtomicBoolean();
+        Thread writer = new Thread(() -> {
+            for (int i = 1; i < 2000; i++) {
+                list.update(String.valueOf(i), "v");
+            }
+            done.set(true);
+        });
+        writer.start();
+        try {
+            runTogether(thread -> {
+                while (!done.get()) {
+                    List<String> keys = switch (thread % 3) {
+                        case 0 -> {
+                            List<String> iterated = new ArrayList<>();
+                            list.forEach(entry -> iterated.add(entry.getKey()));
+                            yield iterated;
+                        }
+                        case 1 -> list.stream().map(Map.Entry::getKey).toList();
+                        default -> List.copyOf(list.getAsMap().keySet());
+                    };
+                    for (int i = 0; i < keys.size(); i++) {
+                        assertEquals(String.valueOf(i), keys.get(i), () -> "keys: " + keys);
+                    }
+                }
+                return null;
+            });
+        } finally {
+            writer.join();
+        }
+        assertEquals(2000, list.getAsMap().size());
     }
-    return builder.build();
-  }
 
-  /// Runs `task` on [#THREADS] threads that start together, and rethrows the first failure.
-  private static void runTogether(Task task) throws Exception {
-    ExecutorService executor = Executors.newFixedThreadPool(THREADS);
-    try {
-      CountDownLatch start = new CountDownLatch(1);
-      List<Future<Void>> futures = new ArrayList<>();
-      for (int thread = 0; thread < THREADS; thread++) {
-        int index = thread;
-        futures.add(
-            executor.submit(() -> {
-              start.await();
-              return task.run(index);
-            }));
-      }
-      start.countDown();
-      for (Future<Void> future : futures) {
-        future.get(30, TimeUnit.SECONDS);
-      }
-    } finally {
-      executor.shutdownNow();
+    // <editor-fold desc="Thread safety: subjects">
+    private interface Task {
+        @SuppressWarnings("SameReturnValue")
+        Void run(int thread) throws Exception;
     }
-  }
-  // </editor-fold>
+
+    private static SectionObjectList<String> listOf(String... keys) {
+        SectionObjectList.SectionObjectListBuilder<String> builder = SectionObjectList.newBuilderForType(String.class);
+        for (String key : keys) {
+            builder.defaultValue(key, key);
+        }
+        return builder.build();
+    }
+
+    /// Runs `task` on [#THREADS] threads that start together, and rethrows the first failure.
+    private static void runTogether(Task task) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(THREADS);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Void>> futures = new ArrayList<>();
+            for (int thread = 0; thread < THREADS; thread++) {
+                int index = thread;
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    return task.run(index);
+                }));
+            }
+            start.countDown();
+            for (Future<Void> future : futures) {
+                future.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+    // </editor-fold>
 }

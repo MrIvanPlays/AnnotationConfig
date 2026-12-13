@@ -42,134 +42,130 @@ import org.junit.jupiter.api.Test;
 /// `deserialize` (`SerializationAccess#readScalar`). It must give what `deserialize` gives.
 class TestScalarFields {
 
-  private static final List<Class<?>> TYPES =
-      List.of(
-          String.class,
-          boolean.class,
-          Boolean.class,
-          char.class,
-          Character.class,
-          byte.class,
-          Byte.class,
-          short.class,
-          Short.class,
-          int.class,
-          Integer.class,
-          long.class,
-          Long.class,
-          float.class,
-          Float.class,
-          double.class,
-          Double.class,
-          BigDecimal.class,
-          BigInteger.class,
-          Object.class,
-          Number.class,
-          CharSequence.class,
-          Comparable.class,
-          Color.class,
-          List.class,
-          Map.class,
-          DataObject.class);
+    private static final List<Class<?>> TYPES = List.of(
+            String.class,
+            boolean.class,
+            Boolean.class,
+            char.class,
+            Character.class,
+            byte.class,
+            Byte.class,
+            short.class,
+            Short.class,
+            int.class,
+            Integer.class,
+            long.class,
+            Long.class,
+            float.class,
+            Float.class,
+            double.class,
+            Double.class,
+            BigDecimal.class,
+            BigInteger.class,
+            Object.class,
+            Number.class,
+            CharSequence.class,
+            Comparable.class,
+            Color.class,
+            List.class,
+            Map.class,
+            DataObject.class);
 
-  private static final List<@Nullable Object> VALUES =
-      Arrays.asList(
-          null,
-          "",
-          "5",
-          "-8080.9",
-          "2.0E9",
-          "yes",
-          "x",
-          "RED",
-          "99999999999999999999",
-          5,
-          -5L,
-          (short) 3,
-          (byte) 1,
-          3.11f,
-          1.5d,
-          new BigDecimal("7.9"),
-          new BigDecimal("1e30"),
-          new BigInteger("123456789012345678901234"),
-          BigInteger.TEN,
-          'c',
-          true,
-          List.of(1, 2),
-          Map.of("a", 1));
+    private static final List<@Nullable Object> VALUES = Arrays.asList(
+            null,
+            "",
+            "5",
+            "-8080.9",
+            "2.0E9",
+            "yes",
+            "x",
+            "RED",
+            "99999999999999999999",
+            5,
+            -5L,
+            (short) 3,
+            (byte) 1,
+            3.11f,
+            1.5d,
+            new BigDecimal("7.9"),
+            new BigDecimal("1e30"),
+            new BigInteger("123456789012345678901234"),
+            BigInteger.TEN,
+            'c',
+            true,
+            List.of(1, 2),
+            Map.of("a", 1));
 
-  @Test
-  void scalarsReadAsDeserializeReadsThem() {
-    List<String> mismatches = new ArrayList<>();
-    for (Class<?> type : TYPES) {
-      for (Object value : VALUES) {
-        Outcome shortcut = outcome(() -> SerializationAccess.readScalar(value, type));
-        if (shortcut.value() == SerializationAccess.NOT_SCALAR) {
-          continue;
+    @Test
+    void scalarsReadAsDeserializeReadsThem() {
+        List<String> mismatches = new ArrayList<>();
+        for (Class<?> type : TYPES) {
+            for (Object value : VALUES) {
+                Outcome shortcut = outcome(() -> SerializationAccess.readScalar(value, type));
+                if (shortcut.value() == SerializationAccess.NOT_SCALAR) {
+                    continue;
+                }
+                Outcome expected = outcome(() -> deserialize(value, type));
+                if (!shortcut.equals(expected)) {
+                    mismatches.add(type.getSimpleName() + " <- " + value + ": " + shortcut + " / " + expected);
+                }
+            }
         }
-        Outcome expected = outcome(() -> deserialize(value, type));
-        if (!shortcut.equals(expected)) {
-          mismatches.add(
-              type.getSimpleName() + " <- " + value + ": " + shortcut + " / " + expected);
+        Assertions.assertEquals(List.of(), mismatches);
+    }
+
+    @Test
+    void otherValuesAreLeftToDeserialize() {
+        for (Class<?> type : List.of(Color.class, List.class, Map.class, DataObject.class)) {
+            Assertions.assertSame(SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar("RED", type));
         }
-      }
-    }
-    Assertions.assertEquals(List.of(), mismatches);
-  }
-
-  @Test
-  void otherValuesAreLeftToDeserialize() {
-    for (Class<?> type : List.of(Color.class, List.class, Map.class, DataObject.class)) {
-      Assertions.assertSame(
-          SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar("RED", type));
-    }
-    for (Class<?> type : List.of(Object.class, String.class, int.class)) {
-      Assertions.assertSame(
-          SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar(Map.of("a", 1), type));
-    }
-  }
-
-  private static @Nullable Object deserialize(@Nullable Object value, Class<?> type) {
-    return SerializerRegistry.INSTANCE
-        .getDefaultSerializer()
-        .deserialize(
-            new DataObject(value, true),
-            SerializationContext.of(type, type, null),
-            AnnotationAccessor.EMPTY);
-  }
-
-  private static Outcome outcome(Read read) {
-    try {
-      return new Outcome(read.get(), null);
-    } catch (RuntimeException e) {
-      return new Outcome(null, e.getClass().getName() + ": " + e.getMessage());
-    }
-  }
-
-  // <editor-fold desc="Scalars: subjects">
-  private enum Color {
-    RED
-  }
-
-  private interface Read {
-    @Nullable Object get();
-  }
-
-  /// A value or a failure; values are compared by their class too (an `Integer` is no `Long`).
-  private record Outcome(@Nullable Object value, @Nullable String failure) {
-
-    @Override
-    public boolean equals(Object other) {
-      return other instanceof Outcome that
-          && Objects.equals(value, that.value)
-          && (value == null || value.getClass() == that.value.getClass())
-          && Objects.equals(failure, that.failure);
+        for (Class<?> type : List.of(Object.class, String.class, int.class)) {
+            Assertions.assertSame(SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar(Map.of("a", 1), type));
+        }
     }
 
-    @Override
-    public int hashCode() {
-      return Objects.hash(value, failure);
+    private static @Nullable Object deserialize(@Nullable Object value, Class<?> type) {
+        return SerializerRegistry.INSTANCE
+                .getDefaultSerializer()
+                .deserialize(
+                        new DataObject(value, true),
+                        SerializationContext.of(type, type, null),
+                        AnnotationAccessor.EMPTY);
     }
-  }
-  // </editor-fold>
+
+    private static Outcome outcome(Read read) {
+        try {
+            return new Outcome(read.get(), null);
+        } catch (RuntimeException e) {
+            return new Outcome(null, e.getClass().getName() + ": " + e.getMessage());
+        }
+    }
+
+    // <editor-fold desc="Scalars: subjects">
+    private enum Color {
+        RED
+    }
+
+    private interface Read {
+        @Nullable
+        Object get();
+    }
+
+    /// A value or a failure; values are compared by their class too (an `Integer` is no `Long`).
+    private record Outcome(@Nullable Object value, @Nullable String failure) {
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Outcome that
+                    && Objects.equals(value, that.value)
+                    && (value == null || value.getClass() == that.value.getClass())
+                    && Objects.equals(failure, that.failure);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(value, failure);
+        }
+    }
+    // </editor-fold>
 }

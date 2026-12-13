@@ -33,17 +33,17 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class DummyAnnotation2Handler implements AnnotationValidator<DummyAnnotation2> {
 
-  /// Counts how often the success callback ran, so tests can check that it does.
-  static final AtomicInteger SUCCESS_CALLBACKS = new AtomicInteger();
+    /// Counts how often the success callback ran, so tests can check that it does.
+    static final AtomicInteger SUCCESS_CALLBACKS = new AtomicInteger();
 
-  @Override
-  public ValidationResponse validate(
-      DummyAnnotation2 annotation, @Nullable Object value, Settings settings, Field field) {
-    return ValidationResponse.success(SUCCESS_CALLBACKS::incrementAndGet);
-  }
+    @Override
+    public ValidationResponse validate(
+            DummyAnnotation2 annotation, @Nullable Object value, Settings settings, Field field) {
+        return ValidationResponse.success(SUCCESS_CALLBACKS::incrementAndGet);
+    }
 
-  @Override
-  public Object writeValue(Object value) {
-    return "Lorem ipsum dolor sit amet.";
-  }
+    @Override
+    public Object writeValue(Object value) {
+        return "Lorem ipsum dolor sit amet.";
+    }
 }

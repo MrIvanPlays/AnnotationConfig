@@ -37,21 +37,20 @@ import org.junit.jupiter.api.Test;
 /// JSON5 shares with the other formats is in the scenarios.
 class TestJson5ValueWriter {
 
-  private static final ConfigResolver RESOLVER = JsonConfig.getJson5ConfigResolver();
+    private static final ConfigResolver RESOLVER = JsonConfig.getJson5ConfigResolver();
 
-  private static String dump(Object config) {
-    return RESOLVER.dumpToString(config);
-  }
+    private static String dump(Object config) {
+        return RESOLVER.dumpToString(config);
+    }
 
-  private static <T> T load(T config, String json5) {
-    RESOLVER.loadFromString(config, json5);
-    return config;
-  }
+    private static <T> T load(T config, String json5) {
+        RESOLVER.loadFromString(config, json5);
+        return config;
+    }
 
-  @Test
-  void identifierKeysAreUnquoted() {
-    String expected =
-        """
+    @Test
+    void identifierKeysAreUnquoted() {
+        String expected = """
         {
           identifier_1: 1,
           $dollar: 2,
@@ -64,28 +63,26 @@ class TestJson5ValueWriter {
           }
         }
         """;
-    String json5 = dump(new Keys());
-    Assertions.assertEquals(expected, json5);
+        String json5 = dump(new Keys());
+        Assertions.assertEquals(expected, json5);
 
-    Keys loaded =
-        load(
-            new Keys(),
-            "{identifier_1: 11, $dollar: 12, \"world-name\": 13, \"has space\": 14, \"1st\": 15,"
-                + " \"quo\\\"te\": 16, dotted: {key: 17}}");
-    Assertions.assertEquals(11, loaded.identifier_1);
-    Assertions.assertEquals(12, loaded.dollar);
-    Assertions.assertEquals(13, loaded.dash);
-    Assertions.assertEquals(14, loaded.space);
-    Assertions.assertEquals(15, loaded.digitFirst);
-    Assertions.assertEquals(16, loaded.quote);
-    Assertions.assertEquals(17, loaded.dotted);
-  }
+        Keys loaded = load(
+                new Keys(),
+                "{identifier_1: 11, $dollar: 12, \"world-name\": 13, \"has space\": 14, \"1st\": 15,"
+                        + " \"quo\\\"te\": 16, dotted: {key: 17}}");
+        Assertions.assertEquals(11, loaded.identifier_1);
+        Assertions.assertEquals(12, loaded.dollar);
+        Assertions.assertEquals(13, loaded.dash);
+        Assertions.assertEquals(14, loaded.space);
+        Assertions.assertEquals(15, loaded.digitFirst);
+        Assertions.assertEquals(16, loaded.quote);
+        Assertions.assertEquals(17, loaded.dotted);
+    }
 
-  @Test
-  void valuesUseJson5Syntax() {
-    // a line separator (U+2028) is escaped: JSON5 reads it as a line break in a string
-    String expected =
-        """
+    @Test
+    void valuesUseJson5Syntax() {
+        // a line separator (U+2028) is escaped: JSON5 reads it as a line break in a string
+        String expected = """
         {
           plain: "Hello",
           escaped: "say \\"hi\\" \\\\ back",
@@ -107,21 +104,18 @@ class TestJson5ValueWriter {
           bigInteger: 123456789012345678901234567890
         }
         """;
-    Assertions.assertEquals(expected, dump(new Values()));
-  }
+        Assertions.assertEquals(expected, dump(new Values()));
+    }
 
-  @Test
-  void aNullEntryOfAMapIsLeftOut() {
-    // as Gson does for JSON
-    Assertions.assertEquals("{\n  map: {\n    key: \"value\"\n  }\n}\n", dump(new NullEntry()));
-  }
+    @Test
+    void aNullEntryOfAMapIsLeftOut() {
+        // as Gson does for JSON
+        Assertions.assertEquals("{\n  map: {\n    key: \"value\"\n  }\n}\n", dump(new NullEntry()));
+    }
 
-  @Test
-  void handWrittenJson5Loads() {
-    HandWritten loaded =
-        load(
-            new HandWritten(),
-            """
+    @Test
+    void handWrittenJson5Loads() {
+        HandWritten loaded = load(new HandWritten(), """
             // a line comment
             {
               /* a block
@@ -131,78 +125,78 @@ class TestJson5ValueWriter {
               tags: ["a", 'b']
             }
             """);
-    Assertions.assertEquals("single quoted", loaded.name);
-    Assertions.assertEquals(8080, loaded.port);
-    Assertions.assertEquals(List.of("a", "b"), loaded.tags);
-  }
-
-  enum Mode {
-    FAST,
-    SLOW
-  }
-
-  static class Keys {
-
-    public int identifier_1 = 1;
-
-    @Key("$dollar")
-    public int dollar = 2;
-
-    @Key("world-name")
-    public int dash = 3;
-
-    @Key("has space")
-    public int space = 4;
-
-    @Key("1st")
-    public int digitFirst = 5;
-
-    @Key("quo\"te")
-    public int quote = 6;
-
-    @Key("dotted.key")
-    public int dotted = 7;
-  }
-
-  static class Values {
-
-    public String plain = "Hello";
-    public String escaped = "say \"hi\" \\ back";
-    public String control = "line1\nline2\ttab\rcr\u0007bell\u2028sep";
-    public String unicode = "caf\u00e9 \u2603";
-    public String empty = "";
-    public char character = 'x';
-
-    @Multiline('|')
-    public String multiline = "first\nsecond";
-
-    public boolean flag = true;
-    public Mode mode = Mode.FAST;
-    public int integer = -42;
-    public long longValue = Long.MAX_VALUE;
-    public double decimal = 2.5;
-    public float single = 3.11f;
-    public double notANumber = Double.NaN;
-    public double positiveInfinity = Double.POSITIVE_INFINITY;
-    public float negativeInfinity = Float.NEGATIVE_INFINITY;
-    public BigDecimal bigDecimal = new BigDecimal("0.12345678901234567890");
-    public BigInteger bigInteger = new BigInteger("123456789012345678901234567890");
-  }
-
-  static class NullEntry {
-
-    public Map<String, Object> map = new LinkedHashMap<>();
-
-    NullEntry() {
-      map.put("key", "value");
-      map.put("missing", null);
+        Assertions.assertEquals("single quoted", loaded.name);
+        Assertions.assertEquals(8080, loaded.port);
+        Assertions.assertEquals(List.of("a", "b"), loaded.tags);
     }
-  }
 
-  static class HandWritten {
+    enum Mode {
+        FAST,
+        SLOW
+    }
 
-    public String name = "default";
-    public int port = 0;
-    public List<String> tags = List.of();
-  }
+    static class Keys {
+
+        public int identifier_1 = 1;
+
+        @Key("$dollar")
+        public int dollar = 2;
+
+        @Key("world-name")
+        public int dash = 3;
+
+        @Key("has space")
+        public int space = 4;
+
+        @Key("1st")
+        public int digitFirst = 5;
+
+        @Key("quo\"te")
+        public int quote = 6;
+
+        @Key("dotted.key")
+        public int dotted = 7;
+    }
+
+    static class Values {
+
+        public String plain = "Hello";
+        public String escaped = "say \"hi\" \\ back";
+        public String control = "line1\nline2\ttab\rcr\u0007bell\u2028sep";
+        public String unicode = "caf\u00e9 \u2603";
+        public String empty = "";
+        public char character = 'x';
+
+        @Multiline('|')
+        public String multiline = "first\nsecond";
+
+        public boolean flag = true;
+        public Mode mode = Mode.FAST;
+        public int integer = -42;
+        public long longValue = Long.MAX_VALUE;
+        public double decimal = 2.5;
+        public float single = 3.11f;
+        public double notANumber = Double.NaN;
+        public double positiveInfinity = Double.POSITIVE_INFINITY;
+        public float negativeInfinity = Float.NEGATIVE_INFINITY;
+        public BigDecimal bigDecimal = new BigDecimal("0.12345678901234567890");
+        public BigInteger bigInteger = new BigInteger("123456789012345678901234567890");
+    }
+
+    static class NullEntry {
+
+        public Map<String, Object> map = new LinkedHashMap<>();
+
+        NullEntry() {
+            map.put("key", "value");
+            map.put("missing", null);
+        }
+    }
+
+    static class HandWritten {
+
+        public String name = "default";
+        public int port = 0;
+        public List<String> tags = List.of();
+    }
 }

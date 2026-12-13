@@ -40,148 +40,147 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestOneOf extends Scenario {
 
-  TestOneOf(Format format) {
-    super(format, "validation");
-  }
-
-  private void assertRejected(Object config, String input, String... parts) {
-    String message = rejected(config, input);
-    for (String part : parts) {
-      Assertions.assertTrue(message.contains(part), message);
+    TestOneOf(Format format) {
+        super(format, "validation");
     }
-  }
 
-  // <editor-fold desc="Values">
+    private void assertRejected(Object config, String input, String... parts) {
+        String message = rejected(config, input);
+        for (String part : parts) {
+            Assertions.assertTrue(message.contains(part), message);
+        }
+    }
 
-  @Test
-  void aListedValueIsLoaded() {
-    Assertions.assertEquals("creative", load(new Mode(), "oneof-listed").mode);
-  }
+    // <editor-fold desc="Values">
 
-  @Test
-  void anUnlistedValueIsRejectedWithTheAllowedValues() {
-    assertRejected(new Mode(), "oneof-unlisted", "mode", "[survival, creative]", "'hardcore'");
-  }
+    @Test
+    void aListedValueIsLoaded() {
+        Assertions.assertEquals("creative", load(new Mode(), "oneof-listed").mode);
+    }
 
-  @Test
-  void valuesAreComparedWithCase() {
-    assertRejected(new Mode(), "oneof-wrong-case", "'Creative'");
-  }
+    @Test
+    void anUnlistedValueIsRejectedWithTheAllowedValues() {
+        assertRejected(new Mode(), "oneof-unlisted", "mode", "[survival, creative]", "'hardcore'");
+    }
 
-  @Test
-  void ignoreCaseKeepsTheValueAsWritten() {
-    Assertions.assertEquals("HARD", load(new Difficulty(), "oneof-ignore-case").difficulty);
-  }
+    @Test
+    void valuesAreComparedWithCase() {
+        assertRejected(new Mode(), "oneof-wrong-case", "'Creative'");
+    }
 
-  @Test
-  void numbersAndBooleansAreComparedAsText() {
-    // YAML reads "yes" as true, every format but .properties reads 2 as a number
-    Typed read = load(new Typed(), "oneof-typed");
-    Assertions.assertEquals("2", read.version);
-    Assertions.assertEquals("true", read.enabled);
-  }
+    @Test
+    void ignoreCaseKeepsTheValueAsWritten() {
+        Assertions.assertEquals("HARD", load(new Difficulty(), "oneof-ignore-case").difficulty);
+    }
 
-  // </editor-fold>
+    @Test
+    void numbersAndBooleansAreComparedAsText() {
+        // YAML reads "yes" as true, every format but .properties reads 2 as a number
+        Typed read = load(new Typed(), "oneof-typed");
+        Assertions.assertEquals("2", read.version);
+        Assertions.assertEquals("true", read.enabled);
+    }
 
-  // <editor-fold desc="Elements">
+    // </editor-fold>
 
-  @Test
-  void theElementsOfAnArrayAreChecked() {
-    Assertions.assertArrayEquals(
-        new String[] {"a", "b"}, load(new Letters(), "oneof-letters-listed").letters);
-    assertRejected(new Letters(), "oneof-letters-unlisted", "letters[1]", "'c'");
-  }
+    // <editor-fold desc="Elements">
 
-  // </editor-fold>
+    @Test
+    void theElementsOfAnArrayAreChecked() {
+        Assertions.assertArrayEquals(new String[] {"a", "b"}, load(new Letters(), "oneof-letters-listed").letters);
+        assertRejected(new Letters(), "oneof-letters-unlisted", "letters[1]", "'c'");
+    }
 
-  // <editor-fold desc="Invalid annotations">
+    // </editor-fold>
 
-  @Test
-  void anAnnotationOnATypeOtherThanStringIsRejected() {
-    // Object could hold a String; it was accepted before
-    assertRejected(new OnObject(), "oneof-value", "invalid field type");
-    assertRejected(new OnList(), "oneof-values", "List<@OneOf(...) String>");
-  }
+    // <editor-fold desc="Invalid annotations">
 
-  @Test
-  void anAnnotationWithoutValuesIsRejected() {
-    assertRejected(new Empty(), "oneof-value", "at least one value");
-  }
+    @Test
+    void anAnnotationOnATypeOtherThanStringIsRejected() {
+        // Object could hold a String; it was accepted before
+        assertRejected(new OnObject(), "oneof-value", "invalid field type");
+        assertRejected(new OnList(), "oneof-values", "List<@OneOf(...) String>");
+    }
 
-  @Test
-  void anInvalidAnnotationOnAFieldThatIsNotLoadedBreaksNothing() {
-    // it failed every load and dump of the class when it was checked as the class was read
-    Assertions.assertEquals("creative", load(new WithIgnored(), "oneof-listed").mode);
-  }
+    @Test
+    void anAnnotationWithoutValuesIsRejected() {
+        assertRejected(new Empty(), "oneof-value", "at least one value");
+    }
 
-  // </editor-fold>
+    @Test
+    void anInvalidAnnotationOnAFieldThatIsNotLoadedBreaksNothing() {
+        // it failed every load and dump of the class when it was checked as the class was read
+        Assertions.assertEquals("creative", load(new WithIgnored(), "oneof-listed").mode);
+    }
 
-  // <editor-fold desc="Values: subjects">
+    // </editor-fold>
 
-  static class Mode {
+    // <editor-fold desc="Values: subjects">
 
-    @OneOf({"survival", "creative"})
-    String mode = "survival";
-  }
+    static class Mode {
 
-  static class Difficulty {
+        @OneOf({"survival", "creative"})
+        String mode = "survival";
+    }
 
-    @OneOf(
-        value = {"easy", "hard"},
-        ignoreCase = true)
-    String difficulty = "easy";
-  }
+    static class Difficulty {
 
-  static class Typed {
+        @OneOf(
+                value = {"easy", "hard"},
+                ignoreCase = true)
+        String difficulty = "easy";
+    }
 
-    @OneOf({"1", "2"})
-    String version = "1";
+    static class Typed {
 
-    @OneOf({"true", "false", "auto"})
-    String enabled = "auto";
-  }
+        @OneOf({"1", "2"})
+        String version = "1";
 
-  // </editor-fold>
+        @OneOf({"true", "false", "auto"})
+        String enabled = "auto";
+    }
 
-  // <editor-fold desc="Elements: subjects">
+    // </editor-fold>
 
-  static class Letters {
+    // <editor-fold desc="Elements: subjects">
 
-    @OneOf({"a", "b"})
-    String[] letters = {"a"};
-  }
+    static class Letters {
 
-  // </editor-fold>
+        @OneOf({"a", "b"})
+        String[] letters = {"a"};
+    }
 
-  // <editor-fold desc="Invalid annotations: subjects">
+    // </editor-fold>
 
-  static class OnObject {
+    // <editor-fold desc="Invalid annotations: subjects">
 
-    @OneOf("a")
-    Object value = "a";
-  }
+    static class OnObject {
 
-  static class OnList {
+        @OneOf("a")
+        Object value = "a";
+    }
 
-    @OneOf("a")
-    List<String> values = List.of("a");
-  }
+    static class OnList {
 
-  static class Empty {
+        @OneOf("a")
+        List<String> values = List.of("a");
+    }
 
-    @OneOf({})
-    String value = "a";
-  }
+    static class Empty {
 
-  static class WithIgnored {
+        @OneOf({})
+        String value = "a";
+    }
 
-    @OneOf({"survival", "creative"})
-    String mode = "survival";
+    static class WithIgnored {
 
-    @Ignore
-    @OneOf("a")
-    int ignored = 1;
-  }
+        @OneOf({"survival", "creative"})
+        String mode = "survival";
 
-  // </editor-fold>
+        @Ignore
+        @OneOf("a")
+        int ignored = 1;
+    }
+
+    // </editor-fold>
 }

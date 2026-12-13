@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -41,51 +40,51 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public interface ValueWriter {
 
-  /// AnnotationConfig calls this method in order to write the specified `values` with the specified
-  /// `fieldComments` to the specified [PrintWriter] `writer`. The written values or the method of
-  /// writing could be altered via the provided [Settings] `settings`.
-  ///
-  /// @param values the values needed to be written
-  /// @param fieldComments the comments of the options, under the dotted path of each option
-  /// @param writer the writer to write
-  /// @param settings settings
-  /// @throws IOException if an I/O error occurs
-  void write(
-      Map<String, @Nullable Object> values,
-      Map<String, List<String>> fieldComments,
-      PrintWriter writer,
-      Settings settings)
-      throws IOException;
+    /// AnnotationConfig calls this method in order to write the specified `values` with the specified
+    /// `fieldComments` to the specified [PrintWriter] `writer`. The written values or the method of
+    /// writing could be altered via the provided [Settings] `settings`.
+    ///
+    /// @param values the values needed to be written
+    /// @param fieldComments the comments of the options, under the dotted path of each option
+    /// @param writer the writer to write
+    /// @param settings settings
+    /// @throws IOException if an I/O error occurs
+    void write(
+            Map<String, @Nullable Object> values,
+            Map<String, List<String>> fieldComments,
+            PrintWriter writer,
+            Settings settings)
+            throws IOException;
 
-  /// Returns whether this writer writes the comments of options. When it doesn't, AnnotationConfig
-  /// doesn't collect them and [`write`][#write(Map,Map,PrintWriter,Settings)] gets an empty
-  /// `fieldComments` map. A format without comments, such as JSON, saves the work.
-  ///
-  /// @return whether `fieldComments` is used; `true` unless overridden
-  /// @since 3.1.0
-  default boolean writesComments() {
-    return true;
-  }
+    /// Returns whether this writer writes the comments of options. When it doesn't, AnnotationConfig
+    /// doesn't collect them and [`write`][#write(Map,Map,PrintWriter,Settings)] gets an empty
+    /// `fieldComments` map. A format without comments, such as JSON, saves the work.
+    ///
+    /// @return whether `fieldComments` is used; `true` unless overridden
+    /// @since 3.1.0
+    default boolean writesComments() {
+        return true;
+    }
 
-  /// The comment that references the JSON Schema `schema` in a file of this format, written as its
-  /// first line when [ACDefaultSettings#SCHEMA_REFERENCE] is set: `# yaml-language-server:
-  /// $schema=config.schema.json` in YAML, for example. AnnotationConfig ends the line.
-  ///
-  /// @param schema the value of [ACDefaultSettings#SCHEMA_REFERENCE]
-  /// @return the comment, or `null` if the format references a schema in no comment; `null` unless
-  ///   overridden
-  /// @since 3.1.1
-  default @Nullable String schemaComment(String schema) {
-    return null;
-  }
+    /// The comment that references the JSON Schema `schema` in a file of this format, written as its
+    /// first line when [ACDefaultSettings#SCHEMA_REFERENCE] is set: `# yaml-language-server:
+    /// $schema=config.schema.json` in YAML, for example. AnnotationConfig ends the line.
+    ///
+    /// @param schema the value of [ACDefaultSettings#SCHEMA_REFERENCE]
+    /// @return the comment, or `null` if the format references a schema in no comment; `null` unless
+    ///   overridden
+    /// @since 3.1.1
+    default @Nullable String schemaComment(String schema) {
+        return null;
+    }
 
-  /// Returns whether a file of this format references the JSON Schema with a `"$schema"` key, as
-  /// JSON does. When [ACDefaultSettings#SCHEMA_REFERENCE] is set, the key is then the first of the
-  /// values [`write`][#write(Map,Map,PrintWriter,Settings)] gets.
-  ///
-  /// @return whether the reference is a `"$schema"` key; `false` unless overridden
-  /// @since 3.1.1
-  default boolean writesSchemaKey() {
-    return false;
-  }
+    /// Returns whether a file of this format references the JSON Schema with a `"$schema"` key, as
+    /// JSON does. When [ACDefaultSettings#SCHEMA_REFERENCE] is set, the key is then the first of the
+    /// values [`write`][#write(Map,Map,PrintWriter,Settings)] gets.
+    ///
+    /// @return whether the reference is a `"$schema"` key; `false` unless overridden
+    /// @since 3.1.1
+    default boolean writesSchemaKey() {
+        return false;
+    }
 }

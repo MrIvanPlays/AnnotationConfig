@@ -41,18 +41,18 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class YamlValueWriter implements ValueWriter {
 
-  @Override
-  public void write(
-      Map<String, @Nullable Object> values,
-      Map<String, List<String>> fieldComments,
-      PrintWriter writer,
-      Settings settings)
-      throws IOException {
-    YamlConfig.HANDLER.write(values, fieldComments, writer, settings);
-  }
+    @Override
+    public void write(
+            Map<String, @Nullable Object> values,
+            Map<String, List<String>> fieldComments,
+            PrintWriter writer,
+            Settings settings)
+            throws IOException {
+        YamlConfig.HANDLER.write(values, fieldComments, writer, settings);
+    }
 
-  @Override
-  public String schemaComment(String schema) {
-    return YamlConfig.HANDLER.schemaComment(schema);
-  }
+    @Override
+    public String schemaComment(String schema) {
+        return YamlConfig.HANDLER.schemaComment(schema);
+    }
 }

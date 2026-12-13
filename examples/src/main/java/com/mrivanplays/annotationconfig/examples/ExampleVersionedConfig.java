@@ -41,22 +41,20 @@ import org.jspecify.annotations.NullMarked;
 /// Version 2 moved the host and the port into the section `network`, and version 3 made the timeout
 /// a duration (`"30s"`).
 @SuppressWarnings({"FieldMayBeFinal", "unused"})
-@ConfigVersion(
-    value = 3,
-    comments = "The version of this file, used to update it. Don't change it.")
+@ConfigVersion(value = 3, comments = "The version of this file, used to update it. Don't change it.")
 @NullMarked
 public class ExampleVersionedConfig {
 
-  @Comment("The address to bind to")
-  @Key("network.host")
-  private String host = "0.0.0.0";
+    @Comment("The address to bind to")
+    @Key("network.host")
+    private String host = "0.0.0.0";
 
-  @Comment("The port to bind to")
-  @Key("network.port")
-  private int port = 25565;
+    @Comment("The port to bind to")
+    @Key("network.port")
+    private int port = 25565;
 
-  @Comment("How long to wait for a client, e.g. 30s or 2m")
-  private String timeout = "30s";
+    @Comment("How long to wait for a client, e.g. 30s or 2m")
+    private String timeout = "30s";
 
-  // getters would go here
+    // getters would go here
 }

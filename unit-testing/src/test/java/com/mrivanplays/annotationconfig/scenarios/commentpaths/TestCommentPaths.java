@@ -45,37 +45,35 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_COMMENTED_SECTIONS)
 class TestCommentPaths extends Scenario {
 
-  TestCommentPaths(Format format) {
-    super(format, "comment-paths");
-  }
-
-  private static Map<String, Object> map(Object... entries) {
-    Map<String, Object> map = new LinkedHashMap<>();
-    for (int i = 0; i < entries.length; i += 2) {
-      map.put((String) entries[i], entries[i + 1]);
+    TestCommentPaths(Format format) {
+        super(format, "comment-paths");
     }
-    return map;
-  }
 
-  @Test
-  void commentsInSomeMapsOnly() throws IOException {
-    final Map<String, Object> values =
-        map(
-            "top", 1,
-            "plain", map("x", map("y", 2), "pool", map("z", 5)),
-            "commented", map("inner", map("deep", 3), "flat", 4));
-    Map<String, List<String>> comments = new LinkedHashMap<>();
-    comments.put("top", List.of());
-    comments.put("commented.inner.deep", List.of("deep comment"));
-    comments.put("commented.flat", List.of("flat comment", "two\nlines"));
-    comments.put("pool", List.of("pool comment"));
-
-    StringWriter out = new StringWriter();
-    try (PrintWriter writer = new PrintWriter(out)) {
-      this.format.commentingWriter().write(values, comments, writer, new Settings());
+    private static Map<String, Object> map(Object... entries) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < entries.length; i += 2) {
+            map.put((String) entries[i], entries[i + 1]);
+        }
+        return map;
     }
-    assertOutput("output", out.toString());
-    Assertions.assertEquals(
-        numbersAsDecimals(values), numbersAsDecimals(this.format.parse(out.toString())));
-  }
+
+    @Test
+    void commentsInSomeMapsOnly() throws IOException {
+        final Map<String, Object> values = map(
+                "top", 1,
+                "plain", map("x", map("y", 2), "pool", map("z", 5)),
+                "commented", map("inner", map("deep", 3), "flat", 4));
+        Map<String, List<String>> comments = new LinkedHashMap<>();
+        comments.put("top", List.of());
+        comments.put("commented.inner.deep", List.of("deep comment"));
+        comments.put("commented.flat", List.of("flat comment", "two\nlines"));
+        comments.put("pool", List.of("pool comment"));
+
+        StringWriter out = new StringWriter();
+        try (PrintWriter writer = new PrintWriter(out)) {
+            this.format.commentingWriter().write(values, comments, writer, new Settings());
+        }
+        assertOutput("output", out.toString());
+        Assertions.assertEquals(numbersAsDecimals(values), numbersAsDecimals(this.format.parse(out.toString())));
+    }
 }

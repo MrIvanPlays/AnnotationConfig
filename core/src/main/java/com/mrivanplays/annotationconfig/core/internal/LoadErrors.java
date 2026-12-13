@@ -37,33 +37,30 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class LoadErrors {
 
-  private final List<ConfigLoadException.Problem> problems = new ArrayList<>();
+    private final List<ConfigLoadException.Problem> problems = new ArrayList<>();
 
-  private LoadErrors() {}
+    private LoadErrors() {}
 
-  /// A collector if `settings` turn `REPORT_ALL_ERRORS` on, `null` otherwise.
-  static @Nullable LoadErrors of(Settings settings) {
-    return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false)
-        ? new LoadErrors()
-        : null;
-  }
-
-  /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is
-  /// `null`.
-  static void report(
-      @Nullable LoadErrors errors, String key, @Nullable Object value, RuntimeException error) {
-    if (errors == null) {
-      throw error;
+    /// A collector if `settings` turn `REPORT_ALL_ERRORS` on, `null` otherwise.
+    static @Nullable LoadErrors of(Settings settings) {
+        return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false) ? new LoadErrors() : null;
     }
-    errors.problems.add(new ConfigLoadException.Problem(key, value, error));
-  }
 
-  /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
-  ///
-  /// @param source what was loaded, for the message
-  static void throwIfAny(@Nullable LoadErrors errors, String source) {
-    if (errors != null && !errors.problems.isEmpty()) {
-      throw new ConfigLoadException(source, errors.problems);
+    /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is
+    /// `null`.
+    static void report(@Nullable LoadErrors errors, String key, @Nullable Object value, RuntimeException error) {
+        if (errors == null) {
+            throw error;
+        }
+        errors.problems.add(new ConfigLoadException.Problem(key, value, error));
     }
-  }
+
+    /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
+    ///
+    /// @param source what was loaded, for the message
+    static void throwIfAny(@Nullable LoadErrors errors, String source) {
+        if (errors != null && !errors.problems.isEmpty()) {
+            throw new ConfigLoadException(source, errors.problems);
+        }
+    }
 }

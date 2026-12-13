@@ -36,156 +36,152 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class Settings {
 
-  private final Map<String, Object> values;
-  private final boolean immutable;
+    private final Map<String, Object> values;
+    private final boolean immutable;
 
-  public Settings() {
-    this(false, new ConcurrentHashMap<>());
-  }
-
-  private Settings(boolean immutable, Map<String, Object> values) {
-    this.immutable = immutable;
-    this.values = values;
-  }
-
-  /// Creates a mutable copy of the current settings object.
-  ///
-  /// @return copy
-  public Settings copy() {
-    return this.copy(false);
-  }
-
-  /// Creates a copy of the current settings object.
-  ///
-  /// @param immutable whether the copy to be immutable
-  /// @return copy
-  public Settings copy(boolean immutable) {
-    return new Settings(immutable, new ConcurrentHashMap<>(this.values));
-  }
-
-  /// Checks whether this settings instance stores a value for this setting.
-  ///
-  /// @param setting setting
-  /// @return whether it has value or not
-  public boolean has(Setting<?> setting) {
-    Objects.requireNonNull(setting, "setting");
-    return this.values.containsKey(setting.key());
-  }
-
-  /// Returns whether this settings instance is immutable.
-  ///
-  /// @return immutable or not
-  public boolean immutable() {
-    return this.immutable;
-  }
-
-  /// Puts the specified [Setting] `setting``value` into this settings instance, or if it already
-  /// exists it replaces it.
-  ///
-  /// @param setting setting to modify
-  /// @param value value to put/replace
-  /// @param <T> value type
-  /// @return this settings instance for chaining
-  /// @throws IllegalArgumentException when the setting key is occupied by another value data type
-  /// @throws UnsupportedOperationException if this settings instance is immutable
-  public <T> Settings put(Setting<T> setting, T value) {
-    if (immutable) {
-      throw new UnsupportedOperationException("This settings instance is immutable");
+    public Settings() {
+        this(false, new ConcurrentHashMap<>());
     }
-    Objects.requireNonNull(setting, "setting");
-    Objects.requireNonNull(value, "value");
-    this.values.compute(
-        setting.key(),
-        (key, existing) -> {
-          if (existing != null && !setting.type().isAssignableFrom(existing.getClass())) {
-            throw new IllegalArgumentException(
-                "key matches for 2 different data types: key '"
-                    + key
-                    + "' cannot store both "
-                    + existing.getClass().getName()
-                    + " and "
-                    + setting.type().getName()
-                    + " value types");
-          }
-          return value;
+
+    private Settings(boolean immutable, Map<String, Object> values) {
+        this.immutable = immutable;
+        this.values = values;
+    }
+
+    /// Creates a mutable copy of the current settings object.
+    ///
+    /// @return copy
+    public Settings copy() {
+        return this.copy(false);
+    }
+
+    /// Creates a copy of the current settings object.
+    ///
+    /// @param immutable whether the copy to be immutable
+    /// @return copy
+    public Settings copy(boolean immutable) {
+        return new Settings(immutable, new ConcurrentHashMap<>(this.values));
+    }
+
+    /// Checks whether this settings instance stores a value for this setting.
+    ///
+    /// @param setting setting
+    /// @return whether it has value or not
+    public boolean has(Setting<?> setting) {
+        Objects.requireNonNull(setting, "setting");
+        return this.values.containsKey(setting.key());
+    }
+
+    /// Returns whether this settings instance is immutable.
+    ///
+    /// @return immutable or not
+    public boolean immutable() {
+        return this.immutable;
+    }
+
+    /// Puts the specified [Setting] `setting``value` into this settings instance, or if it already
+    /// exists it replaces it.
+    ///
+    /// @param setting setting to modify
+    /// @param value value to put/replace
+    /// @param <T> value type
+    /// @return this settings instance for chaining
+    /// @throws IllegalArgumentException when the setting key is occupied by another value data type
+    /// @throws UnsupportedOperationException if this settings instance is immutable
+    public <T> Settings put(Setting<T> setting, T value) {
+        if (immutable) {
+            throw new UnsupportedOperationException("This settings instance is immutable");
+        }
+        Objects.requireNonNull(setting, "setting");
+        Objects.requireNonNull(value, "value");
+        this.values.compute(setting.key(), (key, existing) -> {
+            if (existing != null && !setting.type().isAssignableFrom(existing.getClass())) {
+                throw new IllegalArgumentException("key matches for 2 different data types: key '"
+                        + key
+                        + "' cannot store both "
+                        + existing.getClass().getName()
+                        + " and "
+                        + setting.type().getName()
+                        + " value types");
+            }
+            return value;
         });
-    return this;
-  }
-
-  /// Combines the specified `Settings` with this `Settings` instance. If a setting, that is present
-  /// in the specified settings, is also present in this settings instance, then the value of this
-  /// settings instance is respected.
-  ///
-  /// @param settings settings to combine with
-  /// @return this instance for chaining
-  /// @throws UnsupportedOperationException if this settings instance is immutable
-  public Settings combine(Settings settings) {
-    if (immutable) {
-      throw new UnsupportedOperationException("This settings instance is immutable");
-    }
-    Objects.requireNonNull(settings, "settings");
-    settings.values.forEach(this.values::putIfAbsent);
-    return this;
-  }
-
-  /// Copies this settings instance and overrides the values which the provided settings instance
-  /// has defined.
-  ///
-  /// @param other other settings to override these settings from
-  /// @return new mutable settings instance
-  /// @since 3.1.0
-  public Settings copyWithOverrides(Settings other) {
-    Objects.requireNonNull(other, "other");
-
-    Map<String, Object> combined = new ConcurrentHashMap<>(this.values);
-    combined.putAll(other.values);
-
-    return new Settings(false, combined);
-  }
-
-  /// Get the stored value in these settings of the specified [Setting], if any.
-  ///
-  /// @param setting the setting needed to get
-  /// @param <T> value type
-  /// @return empty optional or optional fulfilled with value
-  /// @throws IllegalArgumentException if the submitted setting's type mismatches the setting type
-  ///   held.
-  public <T> Optional<T> get(Setting<T> setting) {
-    Objects.requireNonNull(setting, "setting");
-    // one lookup: the map is concurrent, so a value could be removed between two
-    Object val = this.values.get(setting.key());
-    if (val == null) {
-      return Optional.empty();
-    }
-    if (!setting.type().isAssignableFrom(val.getClass())) {
-      throw new IllegalArgumentException(
-          "tried to access '"
-              + setting.key()
-              + "' with value type '"
-              + setting.type().getName()
-              + "' while key holds '"
-              + val.getClass().getName()
-              + "'");
-    }
-    return Optional.of(setting.type().cast(val));
-  }
-
-  @Override
-  public boolean equals(@Nullable Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
+        return this;
     }
 
-    Settings settings = (Settings) o;
+    /// Combines the specified `Settings` with this `Settings` instance. If a setting, that is present
+    /// in the specified settings, is also present in this settings instance, then the value of this
+    /// settings instance is respected.
+    ///
+    /// @param settings settings to combine with
+    /// @return this instance for chaining
+    /// @throws UnsupportedOperationException if this settings instance is immutable
+    public Settings combine(Settings settings) {
+        if (immutable) {
+            throw new UnsupportedOperationException("This settings instance is immutable");
+        }
+        Objects.requireNonNull(settings, "settings");
+        settings.values.forEach(this.values::putIfAbsent);
+        return this;
+    }
 
-    return values.equals(settings.values);
-  }
+    /// Copies this settings instance and overrides the values which the provided settings instance
+    /// has defined.
+    ///
+    /// @param other other settings to override these settings from
+    /// @return new mutable settings instance
+    /// @since 3.1.0
+    public Settings copyWithOverrides(Settings other) {
+        Objects.requireNonNull(other, "other");
 
-  @Override
-  public int hashCode() {
-    return values.hashCode();
-  }
+        Map<String, Object> combined = new ConcurrentHashMap<>(this.values);
+        combined.putAll(other.values);
+
+        return new Settings(false, combined);
+    }
+
+    /// Get the stored value in these settings of the specified [Setting], if any.
+    ///
+    /// @param setting the setting needed to get
+    /// @param <T> value type
+    /// @return empty optional or optional fulfilled with value
+    /// @throws IllegalArgumentException if the submitted setting's type mismatches the setting type
+    ///   held.
+    public <T> Optional<T> get(Setting<T> setting) {
+        Objects.requireNonNull(setting, "setting");
+        // one lookup: the map is concurrent, so a value could be removed between two
+        Object val = this.values.get(setting.key());
+        if (val == null) {
+            return Optional.empty();
+        }
+        if (!setting.type().isAssignableFrom(val.getClass())) {
+            throw new IllegalArgumentException("tried to access '"
+                    + setting.key()
+                    + "' with value type '"
+                    + setting.type().getName()
+                    + "' while key holds '"
+                    + val.getClass().getName()
+                    + "'");
+        }
+        return Optional.of(setting.type().cast(val));
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+
+        Settings settings = (Settings) o;
+
+        return values.equals(settings.values);
+    }
+
+    @Override
+    public int hashCode() {
+        return values.hashCode();
+    }
 }

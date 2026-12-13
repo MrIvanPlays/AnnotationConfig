@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
@@ -50,74 +49,73 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class ConfigLoadException extends IllegalArgumentException {
 
-  @Serial private static final long serialVersionUID = 1L;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
-  // not serialized: a problem's value can be of any type. Null once deserialized
-  private final transient @Nullable List<Problem> problems;
+    // not serialized: a problem's value can be of any type. Null once deserialized
+    private final transient @Nullable List<Problem> problems;
 
-  /// Creates a new exception for `problems`.
-  ///
-  /// @param source what was loaded, for the message, such as `"the configuration config.yml"`
-  /// @param problems the options that could not be read; at least one
-  public ConfigLoadException(String source, List<Problem> problems) {
-    super(message(Objects.requireNonNull(source, "source"), problems));
-    List<Problem> copy = List.copyOf(problems);
-    this.problems = copy;
-    for (Problem problem : copy) {
-      this.addSuppressed(problem.cause());
-    }
-  }
-
-  private static String message(String source, List<Problem> problems) {
-    if (problems.isEmpty()) {
-      throw new IllegalArgumentException("No problems");
-    }
-    StringBuilder message = new StringBuilder();
-    message
-        .append(problems.size())
-        .append(problems.size() == 1 ? " option" : " options")
-        .append(" of ")
-        .append(source)
-        .append(" could not be read:");
-    for (Problem problem : problems) {
-      message
-          .append("\n- '")
-          .append(problem.key())
-          .append("': ")
-          .append(problem.cause().getMessage());
-    }
-    return message.toString();
-  }
-
-  /// The options that could not be read, in the order they were read.
-  ///
-  /// The problems are not serialized, as their values can be of any type: an exception that was
-  /// deserialized has none. Its message and suppressed exceptions still list them.
-  ///
-  /// @return the problems, which can't be modified; never empty, unless this exception was
-  ///   deserialized
-  public List<Problem> problems() {
-    return this.problems != null ? this.problems : List.of();
-  }
-
-  /// An option that could not be read.
-  ///
-  /// @param key the option's key, with the keys of the sections it is in, joined by dots (
-  ///   `server.port`)
-  /// @param value the value read from the file, as it is. Can be null
-  /// @param cause why it could not be read: the exception loading would have stopped at without
-  ///   [ACDefaultSettings#REPORT_ALL_ERRORS]
-  /// @since 3.1.1
-  public record Problem(String key, @Nullable Object value, RuntimeException cause) {
-
-    /// Creates a new problem.
+    /// Creates a new exception for `problems`.
     ///
-    /// @param key the option's key
-    /// @param value the value read from the file, as it is. Can be null
-    /// @param cause why it could not be read
-    public Problem {
-      Objects.requireNonNull(key, "key");
-      Objects.requireNonNull(cause, "cause");
+    /// @param source what was loaded, for the message, such as `"the configuration config.yml"`
+    /// @param problems the options that could not be read; at least one
+    public ConfigLoadException(String source, List<Problem> problems) {
+        super(message(Objects.requireNonNull(source, "source"), problems));
+        List<Problem> copy = List.copyOf(problems);
+        this.problems = copy;
+        for (Problem problem : copy) {
+            this.addSuppressed(problem.cause());
+        }
     }
-  }
+
+    private static String message(String source, List<Problem> problems) {
+        if (problems.isEmpty()) {
+            throw new IllegalArgumentException("No problems");
+        }
+        StringBuilder message = new StringBuilder();
+        message.append(problems.size())
+                .append(problems.size() == 1 ? " option" : " options")
+                .append(" of ")
+                .append(source)
+                .append(" could not be read:");
+        for (Problem problem : problems) {
+            message.append("\n- '")
+                    .append(problem.key())
+                    .append("': ")
+                    .append(problem.cause().getMessage());
+        }
+        return message.toString();
+    }
+
+    /// The options that could not be read, in the order they were read.
+    ///
+    /// The problems are not serialized, as their values can be of any type: an exception that was
+    /// deserialized has none. Its message and suppressed exceptions still list them.
+    ///
+    /// @return the problems, which can't be modified; never empty, unless this exception was
+    ///   deserialized
+    public List<Problem> problems() {
+        return this.problems != null ? this.problems : List.of();
+    }
+
+    /// An option that could not be read.
+    ///
+    /// @param key the option's key, with the keys of the sections it is in, joined by dots (
+    ///   `server.port`)
+    /// @param value the value read from the file, as it is. Can be null
+    /// @param cause why it could not be read: the exception loading would have stopped at without
+    ///   [ACDefaultSettings#REPORT_ALL_ERRORS]
+    /// @since 3.1.1
+    public record Problem(String key, @Nullable Object value, RuntimeException cause) {
+
+        /// Creates a new problem.
+        ///
+        /// @param key the option's key
+        /// @param value the value read from the file, as it is. Can be null
+        /// @param cause why it could not be read
+        public Problem {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(cause, "cause");
+        }
+    }
 }

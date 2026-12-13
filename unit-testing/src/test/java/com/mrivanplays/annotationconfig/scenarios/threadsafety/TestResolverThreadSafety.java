@@ -45,71 +45,69 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestResolverThreadSafety {
 
-  private static final int THREADS = 16;
+    private static final int THREADS = 16;
 
-  private final Format format;
+    private final Format format;
 
-  TestResolverThreadSafety(Format format) {
-    this.format = format;
-  }
-
-  @Test
-  void concurrentFirstCallsGetOneResolver() throws Exception {
-    Class<?> entryPoint = this.format.entryPoint();
-    Method method =
-        new PackageFirstLoader(entryPoint)
-            .loadClass(entryPoint.getName())
-            .getMethod(this.format.resolverGetter());
-    CyclicBarrier start = new CyclicBarrier(THREADS);
-    try (ExecutorService executor = Executors.newFixedThreadPool(THREADS)) {
-      List<Future<Object>> results = new ArrayList<>();
-      for (int i = 0; i < THREADS; i++) {
-        results.add(
-            executor.submit(() -> {
-              start.await();
-              return method.invoke(null);
-            }));
-      }
-      Object first = results.getFirst().get();
-      Assertions.assertNotNull(first);
-      for (Future<Object> result : results) {
-        Assertions.assertSame(first, result.get());
-      }
-    }
-  }
-
-  /// Defines the classes of one package itself instead of asking its parent, so their static state
-  /// starts fresh. The whole package is loaded, because classes from different loaders don't share
-  /// package-private access.
-  private static final class PackageFirstLoader extends ClassLoader {
-
-    private final String packagePrefix;
-
-    PackageFirstLoader(Class<?> member) {
-      super(member.getClassLoader());
-      this.packagePrefix = member.getPackageName() + ".";
+    TestResolverThreadSafety(Format format) {
+        this.format = format;
     }
 
-    @Override
-    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-      if (!name.startsWith(packagePrefix) || name.indexOf('.', packagePrefix.length()) >= 0) {
-        return super.loadClass(name, resolve);
-      }
-      synchronized (getClassLoadingLock(name)) {
-        Class<?> loaded = findLoadedClass(name);
-        if (loaded != null) {
-          return loaded;
+    @Test
+    void concurrentFirstCallsGetOneResolver() throws Exception {
+        Class<?> entryPoint = this.format.entryPoint();
+        Method method = new PackageFirstLoader(entryPoint)
+                .loadClass(entryPoint.getName())
+                .getMethod(this.format.resolverGetter());
+        CyclicBarrier start = new CyclicBarrier(THREADS);
+        try (ExecutorService executor = Executors.newFixedThreadPool(THREADS)) {
+            List<Future<Object>> results = new ArrayList<>();
+            for (int i = 0; i < THREADS; i++) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return method.invoke(null);
+                }));
+            }
+            Object first = results.getFirst().get();
+            Assertions.assertNotNull(first);
+            for (Future<Object> result : results) {
+                Assertions.assertSame(first, result.get());
+            }
         }
-        try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
-          if (in == null) {
-            throw new ClassNotFoundException(name);
-          }
-          byte[] bytes = in.readAllBytes();
-          return defineClass(name, bytes, 0, bytes.length);
-        } catch (IOException e) {
-          throw new ClassNotFoundException(name, e);
-        }
-      }
     }
-  }
+
+    /// Defines the classes of one package itself instead of asking its parent, so their static state
+    /// starts fresh. The whole package is loaded, because classes from different loaders don't share
+    /// package-private access.
+    private static final class PackageFirstLoader extends ClassLoader {
+
+        private final String packagePrefix;
+
+        PackageFirstLoader(Class<?> member) {
+            super(member.getClassLoader());
+            this.packagePrefix = member.getPackageName() + ".";
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+            if (!name.startsWith(packagePrefix) || name.indexOf('.', packagePrefix.length()) >= 0) {
+                return super.loadClass(name, resolve);
+            }
+            synchronized (getClassLoadingLock(name)) {
+                Class<?> loaded = findLoadedClass(name);
+                if (loaded != null) {
+                    return loaded;
+                }
+                try (InputStream in = getParent().getResourceAsStream(name.replace('.', '/') + ".class")) {
+                    if (in == null) {
+                        throw new ClassNotFoundException(name);
+                    }
+                    byte[] bytes = in.readAllBytes();
+                    return defineClass(name, bytes, 0, bytes.length);
+                } catch (IOException e) {
+                    throw new ClassNotFoundException(name, e);
+                }
+            }
+        }
+    }
 }

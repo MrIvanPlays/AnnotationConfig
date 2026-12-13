@@ -42,82 +42,84 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestResolver extends Scenario {
 
-  TestResolver(Format format) {
-    super(format, "resolver");
-  }
-
-  private static void assertLoaded(Version2 config) {
-    // values in the file win over changed defaults, missing options get their default
-    Assertions.assertEquals("foo", config.foo);
-    Assertions.assertTrue(config.added);
-    Assertions.assertEquals(1, config.section.a);
-    Assertions.assertEquals(3, config.section.b);
-  }
-
-  // <editor-fold desc="Missing options">
-
-  @Test
-  void missingOptionsAreAddedWithGenerateNewOptions(@TempDir Path dir) throws IOException {
-    Path file = dir.resolve("config." + this.format.extension());
-    this.resolver.dump(new Version1(), file);
-
-    Version2 config = new Version2();
-    this.resolver.load(config, file, generateNewOptions());
-
-    assertLoaded(config);
-    assertOutput("missing-options-added", Files.readString(file));
-  }
-
-  @Test
-  void missingOptionsByDefault(@TempDir Path dir) throws IOException {
-    Path file = dir.resolve("config." + this.format.extension());
-    this.resolver.dump(new Version1(), file);
-    final String written = Files.readString(file);
-
-    Version2 config = new Version2();
-    this.resolver.load(config, file);
-
-    assertLoaded(config);
-    if (this.format.has(Format.Feature.GENERATES_NEW_OPTIONS)) {
-      assertOutput("missing-options-added", Files.readString(file));
-    } else {
-      // GENERATE_NEW_OPTIONS is off: the file is left as it was
-      Assertions.assertEquals(written, Files.readString(file));
+    TestResolver(Format format) {
+        super(format, "resolver");
     }
-  }
 
-  // </editor-fold>
-
-  // <editor-fold desc="Missing options: subjects">
-
-  static class Version1 {
-
-    public String foo = "foo";
-
-    @ConfigObject public Section1 section = new Section1();
-
-    public static class Section1 {
-
-      public int a = 1;
+    private static void assertLoaded(Version2 config) {
+        // values in the file win over changed defaults, missing options get their default
+        Assertions.assertEquals("foo", config.foo);
+        Assertions.assertTrue(config.added);
+        Assertions.assertEquals(1, config.section.a);
+        Assertions.assertEquals(3, config.section.b);
     }
-  }
 
-  // Version1 with a changed default and options added, also inside the section
-  static class Version2 {
+    // <editor-fold desc="Missing options">
 
-    public String foo = "changed";
+    @Test
+    void missingOptionsAreAddedWithGenerateNewOptions(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("config." + this.format.extension());
+        this.resolver.dump(new Version1(), file);
 
-    @Comment("added comment")
-    public boolean added = true;
+        Version2 config = new Version2();
+        this.resolver.load(config, file, generateNewOptions());
 
-    @ConfigObject public Section2 section = new Section2();
-
-    public static class Section2 {
-
-      public int a = 2;
-      public int b = 3;
+        assertLoaded(config);
+        assertOutput("missing-options-added", Files.readString(file));
     }
-  }
 
-  // </editor-fold>
+    @Test
+    void missingOptionsByDefault(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("config." + this.format.extension());
+        this.resolver.dump(new Version1(), file);
+        final String written = Files.readString(file);
+
+        Version2 config = new Version2();
+        this.resolver.load(config, file);
+
+        assertLoaded(config);
+        if (this.format.has(Format.Feature.GENERATES_NEW_OPTIONS)) {
+            assertOutput("missing-options-added", Files.readString(file));
+        } else {
+            // GENERATE_NEW_OPTIONS is off: the file is left as it was
+            Assertions.assertEquals(written, Files.readString(file));
+        }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Missing options: subjects">
+
+    static class Version1 {
+
+        public String foo = "foo";
+
+        @ConfigObject
+        public Section1 section = new Section1();
+
+        public static class Section1 {
+
+            public int a = 1;
+        }
+    }
+
+    // Version1 with a changed default and options added, also inside the section
+    static class Version2 {
+
+        public String foo = "changed";
+
+        @Comment("added comment")
+        public boolean added = true;
+
+        @ConfigObject
+        public Section2 section = new Section2();
+
+        public static class Section2 {
+
+            public int a = 2;
+            public int b = 3;
+        }
+    }
+
+    // </editor-fold>
 }

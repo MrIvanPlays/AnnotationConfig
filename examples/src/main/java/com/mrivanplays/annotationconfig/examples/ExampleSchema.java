@@ -36,20 +36,19 @@ import java.nio.file.Path;
 /// (with the YAML extension), or a `#:schema ...` comment in a TOML file (with Even Better TOML).
 public class ExampleSchema {
 
-  static void main() {
-    // the same serializers and placeholders as when the config is written: a type with a
-    // serializer of its own can be anything in the schema, as only the serializer knows what it
-    // writes, and the comments are the descriptions
-    SerializerRegistry.INSTANCE.registerSerializer(
-        SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
-    CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(
-        CommentPlaceholder.simple("%version%", "3.1.1"));
+    static void main() {
+        // the same serializers and placeholders as when the config is written: a type with a
+        // serializer of its own can be anything in the schema, as only the serializer knows what it
+        // writes, and the comments are the descriptions
+        SerializerRegistry.INSTANCE.registerSerializer(
+                SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
+        CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
 
-    // the schema of the files this resolver writes; the config's values are the defaults
-    ConfigSchema schema = JsonConfig.getConfigResolver().schema(new ExampleConfig());
-    schema.write(Path.of("examples/application-config.schema.json"));
+        // the schema of the files this resolver writes; the config's values are the defaults
+        ConfigSchema schema = JsonConfig.getConfigResolver().schema(new ExampleConfig());
+        schema.write(Path.of("examples/application-config.schema.json"));
 
-    // to have dumps reference it, so that an editor finds it without being configured, load or
-    // dump with new Settings().put(ACDefaultSettings.SCHEMA_REFERENCE, "config.schema.json")
-  }
+        // to have dumps reference it, so that an editor finds it without being configured, load or
+        // dump with new Settings().put(ACDefaultSettings.SCHEMA_REFERENCE, "config.schema.json")
+    }
 }

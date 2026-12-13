@@ -37,54 +37,54 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestArrays extends Scenario {
 
-  TestArrays(Format format) {
-    super(format, "collections");
-  }
+    TestArrays(Format format) {
+        super(format, "collections");
+    }
 
-  @Test
-  void arraysAreWrittenAndReadBack() {
-    final String written = assertDump("arrays", new ArrayTypes());
-    ArrayTypes read = new ArrayTypes();
-    read.charArray = new char[0];
-    read.boolArray = new boolean[0];
-    read.intArray = new int[0];
-    read.bigInteger = new BigInteger[0];
-    read.bigDecimal = new BigDecimal[0];
-    read.stringArray = new String[0];
-    loadText(read, written);
-    ArrayTypes expected = new ArrayTypes();
-    Assertions.assertArrayEquals(expected.charArray, read.charArray);
-    Assertions.assertArrayEquals(expected.boolArray, read.boolArray);
-    Assertions.assertArrayEquals(expected.intArray, read.intArray);
-    Assertions.assertArrayEquals(expected.bigInteger, read.bigInteger);
-    Assertions.assertArrayEquals(expected.bigDecimal, read.bigDecimal);
-    Assertions.assertArrayEquals(expected.stringArray, read.stringArray);
-  }
+    @Test
+    void arraysAreWrittenAndReadBack() {
+        final String written = assertDump("arrays", new ArrayTypes());
+        ArrayTypes read = new ArrayTypes();
+        read.charArray = new char[0];
+        read.boolArray = new boolean[0];
+        read.intArray = new int[0];
+        read.bigInteger = new BigInteger[0];
+        read.bigDecimal = new BigDecimal[0];
+        read.stringArray = new String[0];
+        loadText(read, written);
+        ArrayTypes expected = new ArrayTypes();
+        Assertions.assertArrayEquals(expected.charArray, read.charArray);
+        Assertions.assertArrayEquals(expected.boolArray, read.boolArray);
+        Assertions.assertArrayEquals(expected.intArray, read.intArray);
+        Assertions.assertArrayEquals(expected.bigInteger, read.bigInteger);
+        Assertions.assertArrayEquals(expected.bigDecimal, read.bigDecimal);
+        Assertions.assertArrayEquals(expected.stringArray, read.stringArray);
+    }
 
-  @Test
-  void arraysLoad() {
-    ArrayTypes config = load(new ArrayTypes(), "arrays-read");
-    Assertions.assertArrayEquals(new int[] {1, 2, 3, 4, 5, 6}, config.intArray);
-    Assertions.assertArrayEquals(new char[] {'d', 'e', 'f'}, config.charArray);
-    Assertions.assertArrayEquals(new boolean[] {false, true, false}, config.boolArray);
-    Assertions.assertArrayEquals(
-        new BigInteger[] {BigInteger.valueOf(3), BigInteger.valueOf(4)}, config.bigInteger);
-    Assertions.assertArrayEquals(
-        new BigDecimal[] {new BigDecimal("5.6"), new BigDecimal("7.8")}, config.bigDecimal);
-    Assertions.assertArrayEquals(new String[] {"europe", "is", "peaceful"}, config.stringArray);
-  }
+    @Test
+    void arraysLoad() {
+        ArrayTypes config = load(new ArrayTypes(), "arrays-read");
+        Assertions.assertArrayEquals(new int[] {1, 2, 3, 4, 5, 6}, config.intArray);
+        Assertions.assertArrayEquals(new char[] {'d', 'e', 'f'}, config.charArray);
+        Assertions.assertArrayEquals(new boolean[] {false, true, false}, config.boolArray);
+        Assertions.assertArrayEquals(
+                new BigInteger[] {BigInteger.valueOf(3), BigInteger.valueOf(4)}, config.bigInteger);
+        Assertions.assertArrayEquals(
+                new BigDecimal[] {new BigDecimal("5.6"), new BigDecimal("7.8")}, config.bigDecimal);
+        Assertions.assertArrayEquals(new String[] {"europe", "is", "peaceful"}, config.stringArray);
+    }
 
-  // <editor-fold desc="subjects">
+    // <editor-fold desc="subjects">
 
-  static class ArrayTypes {
+    static class ArrayTypes {
 
-    char[] charArray = {'a', 'b', 'c'};
-    boolean[] boolArray = {true, false, true};
-    int[] intArray = {7, 8, 9, 10, 11, 12};
-    BigInteger[] bigInteger = {BigInteger.valueOf(1), BigInteger.valueOf(2)};
-    BigDecimal[] bigDecimal = {new BigDecimal("1.2"), new BigDecimal("3.4")};
-    String[] stringArray = {"make", "america", "great", "again"};
-  }
+        char[] charArray = {'a', 'b', 'c'};
+        boolean[] boolArray = {true, false, true};
+        int[] intArray = {7, 8, 9, 10, 11, 12};
+        BigInteger[] bigInteger = {BigInteger.valueOf(1), BigInteger.valueOf(2)};
+        BigDecimal[] bigDecimal = {new BigDecimal("1.2"), new BigDecimal("3.4")};
+        String[] stringArray = {"make", "america", "great", "again"};
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 }

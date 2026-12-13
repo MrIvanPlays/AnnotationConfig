@@ -39,41 +39,42 @@ import org.junit.jupiter.api.Test;
 /// Copies of builders are independent of the original, and settings compare by key and type.
 class TestBuilderCopies {
 
-  @Test
-  void dataObjectBuilderCopyIsIndependent() {
-    DataObjectBuilder original =
-        new DataObjectBuilder().with("a", 1).with("section", new DataObjectBuilder().with("b", 2));
-    DataObjectBuilder copy = original.copy();
-    copy.with("c", 3);
-    DataObject section = copy.build().get("section");
-    assertNotNull(section);
-    section.put("d", 4);
+    @Test
+    void dataObjectBuilderCopyIsIndependent() {
+        DataObjectBuilder original =
+                new DataObjectBuilder().with("a", 1).with("section", new DataObjectBuilder().with("b", 2));
+        DataObjectBuilder copy = original.copy();
+        copy.with("c", 3);
+        DataObject section = copy.build().get("section");
+        assertNotNull(section);
+        section.put("d", 4);
 
-    assertEquals(Map.of("a", 1, "section", Map.of("b", 2)), original.build().getAsMap());
-  }
+        assertEquals(Map.of("a", 1, "section", Map.of("b", 2)), original.build().getAsMap());
+    }
 
-  @Test
-  void configResolverBuilderCopyIsIndependent() {
-    ConfigResolver.Builder original =
-        ConfigResolver.newBuilder()
-            .withValueReader((_, _) -> Map.of())
-            .withValueWriter((_, _, _, _) -> {})
-            .withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, false)
-            .withFileExtension(".a");
-    original.copy().withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, true);
+    @Test
+    void configResolverBuilderCopyIsIndependent() {
+        ConfigResolver.Builder original = ConfigResolver.newBuilder()
+                .withValueReader((_, _) -> Map.of())
+                .withValueWriter((_, _, _, _) -> {})
+                .withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, false)
+                .withFileExtension(".a");
+        original.copy().withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, true);
 
-    assertFalse(
-        original.build().settings().get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
-  }
+        assertFalse(original.build()
+                .settings()
+                .get(ACDefaultSettings.FIND_STATIC_FIELDS)
+                .orElseThrow());
+    }
 
-  @Test
-  void settingsWithTheSameKeyAndTypeAreEqual() {
-    Setting<String> unnamed = Setting.of(String.class);
-    assertEquals(unnamed, Setting.of(String.class));
-    assertEquals(unnamed.hashCode(), Setting.of(String.class).hashCode());
-    assertEquals(Setting.of("key", String.class), Setting.of("key", String.class));
-    assertNotEquals(Setting.of("key", String.class), Setting.of("Key", String.class));
-    assertNotEquals(Setting.of("key", String.class), Setting.of("key", Object.class));
-    assertTrue(Setting.of("key", String.class).toString().contains("key"));
-  }
+    @Test
+    void settingsWithTheSameKeyAndTypeAreEqual() {
+        Setting<String> unnamed = Setting.of(String.class);
+        assertEquals(unnamed, Setting.of(String.class));
+        assertEquals(unnamed.hashCode(), Setting.of(String.class).hashCode());
+        assertEquals(Setting.of("key", String.class), Setting.of("key", String.class));
+        assertNotEquals(Setting.of("key", String.class), Setting.of("Key", String.class));
+        assertNotEquals(Setting.of("key", String.class), Setting.of("key", Object.class));
+        assertTrue(Setting.of("key", String.class).toString().contains("key"));
+    }
 }

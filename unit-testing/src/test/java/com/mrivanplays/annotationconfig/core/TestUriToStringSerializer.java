@@ -33,59 +33,56 @@ import org.junit.jupiter.api.Test;
 /// serializer for [URI] in the global registry, without a predicate.
 class TestUriToStringSerializer {
 
-  private static final UriToStringSerializer WEB =
-      new UriToStringSerializer(Set.of("http", "https")::contains);
+    private static final UriToStringSerializer WEB = new UriToStringSerializer(Set.of("http", "https")::contains);
 
-  private static String rejection(UriToStringSerializer serializer, String text) {
-    return Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> serializer.deserializeSimple(new DataObject(text)))
-        .getMessage();
-  }
+    private static String rejection(UriToStringSerializer serializer, String text) {
+        return Assertions.assertThrows(
+                        IllegalArgumentException.class, () -> serializer.deserializeSimple(new DataObject(text)))
+                .getMessage();
+    }
 
-  @Test
-  void surroundingSpacesAreIgnored() {
-    Assertions.assertEquals(
-        URI.create("https://example.com"),
-        new UriToStringSerializer().deserializeSimple(new DataObject("  https://example.com ")));
-  }
+    @Test
+    void surroundingSpacesAreIgnored() {
+        Assertions.assertEquals(
+                URI.create("https://example.com"),
+                new UriToStringSerializer().deserializeSimple(new DataObject("  https://example.com ")));
+    }
 
-  @Test
-  void withoutAPredicateRelativeUrisAreRead() {
-    Assertions.assertEquals(
-        URI.create("docs/index.html"),
-        new UriToStringSerializer().deserializeSimple(new DataObject("docs/index.html")));
-  }
+    @Test
+    void withoutAPredicateRelativeUrisAreRead() {
+        Assertions.assertEquals(
+                URI.create("docs/index.html"),
+                new UriToStringSerializer().deserializeSimple(new DataObject("docs/index.html")));
+    }
 
-  @Test
-  void anAllowedSchemeIsReadIgnoringCase() {
-    Assertions.assertEquals(
-        URI.create("HTTPS://example.com"),
-        WEB.deserializeSimple(new DataObject("HTTPS://example.com")));
-  }
+    @Test
+    void anAllowedSchemeIsReadIgnoringCase() {
+        Assertions.assertEquals(
+                URI.create("HTTPS://example.com"), WEB.deserializeSimple(new DataObject("HTTPS://example.com")));
+    }
 
-  @Test
-  void aSchemeThePredicateRejectsFails() {
-    String message = rejection(WEB, "ftp://example.com");
-    Assertions.assertTrue(message.contains("'ftp://example.com'"), message);
-    Assertions.assertTrue(message.contains("'ftp' is not allowed"), message);
-  }
+    @Test
+    void aSchemeThePredicateRejectsFails() {
+        String message = rejection(WEB, "ftp://example.com");
+        Assertions.assertTrue(message.contains("'ftp://example.com'"), message);
+        Assertions.assertTrue(message.contains("'ftp' is not allowed"), message);
+    }
 
-  @Test
-  void withAPredicateAUriWithoutASchemeFails() {
-    // Set#contains throws on null, so the predicate must not get one
-    String message = rejection(WEB, "example.com/path");
-    Assertions.assertTrue(message.contains("expected a scheme"), message);
-  }
+    @Test
+    void withAPredicateAUriWithoutASchemeFails() {
+        // Set#contains throws on null, so the predicate must not get one
+        String message = rejection(WEB, "example.com/path");
+        Assertions.assertTrue(message.contains("expected a scheme"), message);
+    }
 
-  @Test
-  void textThatIsNotAUriFails() {
-    String message = rejection(new UriToStringSerializer(), "http://exa mple.com");
-    Assertions.assertTrue(message.startsWith("Invalid URI 'http://exa mple.com': "), message);
-  }
+    @Test
+    void textThatIsNotAUriFails() {
+        String message = rejection(new UriToStringSerializer(), "http://exa mple.com");
+        Assertions.assertTrue(message.startsWith("Invalid URI 'http://exa mple.com': "), message);
+    }
 
-  @Test
-  void anEmptyValueIsNoValue() {
-    Assertions.assertNull(WEB.deserializeSimple(new DataObject("  ")));
-  }
+    @Test
+    void anEmptyValueIsNoValue() {
+        Assertions.assertNull(WEB.deserializeSimple(new DataObject("  ")));
+    }
 }

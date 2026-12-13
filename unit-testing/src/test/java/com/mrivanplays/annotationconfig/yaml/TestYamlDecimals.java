@@ -32,13 +32,10 @@ import org.junit.jupiter.api.Test;
 /// field reads back is in the `values` scenarios.
 class TestYamlDecimals {
 
-  @Test
-  void onlyDecimalsADoubleCantHoldAreBigDecimals() {
-    Subject subject = new Subject();
-    YamlConfig.getConfigResolver()
-        .loadFromString(
-            subject,
-            """
+    @Test
+    void onlyDecimalsADoubleCantHoldAreBigDecimals() {
+        Subject subject = new Subject();
+        YamlConfig.getConfigResolver().loadFromString(subject, """
             values:
               plain: 2.5
               exact: 0.12345678901234567890
@@ -46,18 +43,18 @@ class TestYamlDecimals {
               exponent: 6.8523015e+5
               sexagesimal: 190:20:30.15
             """);
-    // read as before
-    Assertions.assertEquals(2.5, subject.values.get("plain"));
-    Assertions.assertEquals(1000.5, subject.values.get("underscored"));
-    Assertions.assertEquals(685230.15, subject.values.get("exponent"));
-    // a YAML 1.1 form that BigDecimal doesn't read
-    Assertions.assertEquals(685230.15, subject.values.get("sexagesimal"));
-    // read as the double 0.12345678901234568 before
-    Assertions.assertEquals(new BigDecimal("0.12345678901234567890"), subject.values.get("exact"));
-  }
+        // read as before
+        Assertions.assertEquals(2.5, subject.values.get("plain"));
+        Assertions.assertEquals(1000.5, subject.values.get("underscored"));
+        Assertions.assertEquals(685230.15, subject.values.get("exponent"));
+        // a YAML 1.1 form that BigDecimal doesn't read
+        Assertions.assertEquals(685230.15, subject.values.get("sexagesimal"));
+        // read as the double 0.12345678901234568 before
+        Assertions.assertEquals(new BigDecimal("0.12345678901234567890"), subject.values.get("exact"));
+    }
 
-  static class Subject {
+    static class Subject {
 
-    Map<String, Object> values = Map.of();
-  }
+        Map<String, Object> values = Map.of();
+    }
 }

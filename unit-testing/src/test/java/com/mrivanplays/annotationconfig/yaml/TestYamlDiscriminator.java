@@ -29,27 +29,24 @@ import org.junit.jupiter.api.Test;
 /// What only YAML reads differently for `@Polymorphic`; the rest is in the `polymorphic` scenarios.
 class TestYamlDiscriminator {
 
-  @Test
-  void anUnquotedBooleanIsMatchedByItsText() {
-    // YAML 1.1 reads an unquoted on as the boolean true
-    String message =
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () ->
-                    YamlConfig.getConfigResolver()
-                        .loadFromString(new Subject(), "value: {type: on}"))
-            .getMessage();
-    Assertions.assertTrue(message.contains("'true'"), message);
-    Assertions.assertTrue(message.contains("quote it"), message);
-  }
+    @Test
+    void anUnquotedBooleanIsMatchedByItsText() {
+        // YAML 1.1 reads an unquoted on as the boolean true
+        String message = Assertions.assertThrows(
+                        IllegalArgumentException.class,
+                        () -> YamlConfig.getConfigResolver().loadFromString(new Subject(), "value: {type: on}"))
+                .getMessage();
+        Assertions.assertTrue(message.contains("'true'"), message);
+        Assertions.assertTrue(message.contains("quote it"), message);
+    }
 
-  interface Value {}
+    interface Value {}
 
-  static class Subject {
+    static class Subject {
 
-    @Polymorphic({@Polymorphic.Subtype(name = "on", type = On.class)})
-    Value value = new On();
-  }
+        @Polymorphic({@Polymorphic.Subtype(name = "on", type = On.class)})
+        Value value = new On();
+    }
 
-  static class On implements Value {}
+    static class On implements Value {}
 }

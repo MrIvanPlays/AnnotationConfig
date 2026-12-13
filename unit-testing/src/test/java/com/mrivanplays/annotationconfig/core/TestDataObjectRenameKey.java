@@ -33,98 +33,98 @@ import org.junit.jupiter.api.Test;
 /// [DataObject#renameKey(String,String)], which migrations use to rename options.
 class TestDataObjectRenameKey {
 
-  /// A mutable data object with the keys and values `keysAndValues`, in that order.
-  private static DataObject of(Object... keysAndValues) {
-    Map<String, Object> values = new LinkedHashMap<>();
-    for (int i = 0; i < keysAndValues.length; i += 2) {
-      values.put((String) keysAndValues[i], keysAndValues[i + 1]);
+    /// A mutable data object with the keys and values `keysAndValues`, in that order.
+    private static DataObject of(Object... keysAndValues) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            values.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return new DataObject(values, false);
     }
-    return new DataObject(values, false);
-  }
 
-  @Test
-  void theValueMovesToTheNewKey() {
-    DataObject data = of("port", 25565, "motd", "Hello");
-    Assertions.assertTrue(data.renameKey("port", "server-port"));
-    // the renamed key comes last
-    Assertions.assertEquals(List.of("motd", "server-port"), List.copyOf(data.getAsMap().keySet()));
-    Assertions.assertEquals(25565, Objects.requireNonNull(data.get("server-port")).getAsInt());
-    Assertions.assertFalse(data.has("port"));
-  }
+    @Test
+    void theValueMovesToTheNewKey() {
+        DataObject data = of("port", 25565, "motd", "Hello");
+        Assertions.assertTrue(data.renameKey("port", "server-port"));
+        // the renamed key comes last
+        Assertions.assertEquals(
+                List.of("motd", "server-port"), List.copyOf(data.getAsMap().keySet()));
+        Assertions.assertEquals(
+                25565, Objects.requireNonNull(data.get("server-port")).getAsInt());
+        Assertions.assertFalse(data.has("port"));
+    }
 
-  @Test
-  void aSectionMovesWithItsValues() {
-    DataObject data = of("server", Map.of("port", 25565));
-    Assertions.assertTrue(data.renameKey("server", "network"));
-    Assertions.assertEquals(Map.of("network", Map.of("port", 25565)), data.getAsMap());
-  }
+    @Test
+    void aSectionMovesWithItsValues() {
+        DataObject data = of("server", Map.of("port", 25565));
+        Assertions.assertTrue(data.renameKey("server", "network"));
+        Assertions.assertEquals(Map.of("network", Map.of("port", 25565)), data.getAsMap());
+    }
 
-  @Test
-  void aNullValueIsMoved() {
-    DataObject data = of("port", null);
-    Assertions.assertTrue(data.renameKey("port", "server-port"));
-    Assertions.assertTrue(data.has("server-port"));
-    Assertions.assertNull(Objects.requireNonNull(data.get("server-port")).getAsObject());
-    Assertions.assertFalse(data.has("port"));
-  }
+    @Test
+    void aNullValueIsMoved() {
+        DataObject data = of("port", null);
+        Assertions.assertTrue(data.renameKey("port", "server-port"));
+        Assertions.assertTrue(data.has("server-port"));
+        Assertions.assertNull(Objects.requireNonNull(data.get("server-port")).getAsObject());
+        Assertions.assertFalse(data.has("port"));
+    }
 
-  @Test
-  void aMissingKeyChangesNothing() {
-    DataObject data = of("motd", "Hello");
-    Assertions.assertFalse(data.renameKey("port", "server-port"));
-    Assertions.assertEquals(Map.of("motd", "Hello"), data.getAsMap());
-  }
+    @Test
+    void aMissingKeyChangesNothing() {
+        DataObject data = of("motd", "Hello");
+        Assertions.assertFalse(data.renameKey("port", "server-port"));
+        Assertions.assertEquals(Map.of("motd", "Hello"), data.getAsMap());
+    }
 
-  @Test
-  void aValueUnderTheNewKeyIsKept() {
-    DataObject data = of("port", 1, "server-port", 2);
-    Assertions.assertTrue(data.renameKey("port", "server-port"));
-    Assertions.assertEquals(Map.of("server-port", 2), data.getAsMap());
-  }
+    @Test
+    void aValueUnderTheNewKeyIsKept() {
+        DataObject data = of("port", 1, "server-port", 2);
+        Assertions.assertTrue(data.renameKey("port", "server-port"));
+        Assertions.assertEquals(Map.of("server-port", 2), data.getAsMap());
+    }
 
-  @Test
-  void renamingAKeyToItselfChangesNothing() {
-    DataObject data = of("port", 1, "motd", "Hello");
-    Assertions.assertTrue(data.renameKey("port", "port"));
-    Assertions.assertFalse(data.renameKey("missing", "missing"));
-    Assertions.assertEquals(List.of("port", "motd"), List.copyOf(data.getAsMap().keySet()));
-  }
+    @Test
+    void renamingAKeyToItselfChangesNothing() {
+        DataObject data = of("port", 1, "motd", "Hello");
+        Assertions.assertTrue(data.renameKey("port", "port"));
+        Assertions.assertFalse(data.renameKey("missing", "missing"));
+        Assertions.assertEquals(
+                List.of("port", "motd"), List.copyOf(data.getAsMap().keySet()));
+    }
 
-  @Test
-  void aDottedKeyIsOneKeyOfThisDataObject() {
-    // as in YAML, JSON and TOML: server.port is the key port of the section server
-    DataObject nested = of("server", Map.of("port", 1));
-    Assertions.assertFalse(nested.renameKey("server.port", "server.server-port"));
-    // as in .properties: server.port is one key
-    DataObject flat = of("server.port", 1);
-    Assertions.assertTrue(flat.renameKey("server.port", "server.server-port"));
-    Assertions.assertEquals(Map.of("server.server-port", 1), flat.getAsMap());
-  }
+    @Test
+    void aDottedKeyIsOneKeyOfThisDataObject() {
+        // as in YAML, JSON and TOML: server.port is the key port of the section server
+        DataObject nested = of("server", Map.of("port", 1));
+        Assertions.assertFalse(nested.renameKey("server.port", "server.server-port"));
+        // as in .properties: server.port is one key
+        DataObject flat = of("server.port", 1);
+        Assertions.assertTrue(flat.renameKey("server.port", "server.server-port"));
+        Assertions.assertEquals(Map.of("server.server-port", 1), flat.getAsMap());
+    }
 
-  @Test
-  void anEmptyKeyIsRejected() {
-    DataObject data = of("port", 1);
-    IllegalArgumentException emptyFrom =
-        Assertions.assertThrows(
-            IllegalArgumentException.class, () -> data.renameKey("", "server-port"));
-    Assertions.assertEquals("The key 'from' of renameKey is empty", emptyFrom.getMessage());
-    IllegalArgumentException emptyTo =
-        Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameKey("port", ""));
-    Assertions.assertEquals("The key 'to' of renameKey is empty", emptyTo.getMessage());
-    // nothing was moved
-    Assertions.assertEquals(Map.of("port", 1), data.getAsMap());
+    @Test
+    void anEmptyKeyIsRejected() {
+        DataObject data = of("port", 1);
+        IllegalArgumentException emptyFrom =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameKey("", "server-port"));
+        Assertions.assertEquals("The key 'from' of renameKey is empty", emptyFrom.getMessage());
+        IllegalArgumentException emptyTo =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameKey("port", ""));
+        Assertions.assertEquals("The key 'to' of renameKey is empty", emptyTo.getMessage());
+        // nothing was moved
+        Assertions.assertEquals(Map.of("port", 1), data.getAsMap());
 
-    // checked first: an immutable data object fails for the empty key, not for being immutable
-    DataObject immutable = new DataObject(Map.of("port", 1), true);
-    Assertions.assertThrows(IllegalArgumentException.class, () -> immutable.renameKey("", "a"));
-  }
+        // checked first: an immutable data object fails for the empty key, not for being immutable
+        DataObject immutable = new DataObject(Map.of("port", 1), true);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> immutable.renameKey("", "a"));
+    }
 
-  @Test
-  void onlyAMutableMapCanBeChanged() {
-    DataObject immutable = new DataObject(Map.of("port", 1), true);
-    Assertions.assertThrows(
-        UnsupportedOperationException.class, () -> immutable.renameKey("port", "server-port"));
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> new DataObject("value").renameKey("a", "b"));
-  }
+    @Test
+    void onlyAMutableMapCanBeChanged() {
+        DataObject immutable = new DataObject(Map.of("port", 1), true);
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> immutable.renameKey("port", "server-port"));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new DataObject("value").renameKey("a", "b"));
+    }
 }

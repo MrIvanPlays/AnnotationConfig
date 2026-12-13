@@ -51,33 +51,33 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface Max {
 
-  /// The maximum `int` value, or the maximum length of a string.
-  ///
-  /// @return the bound
-  int maxInt() default Integer.MAX_VALUE;
+    /// The maximum `int` value, or the maximum length of a string.
+    ///
+    /// @return the bound
+    int maxInt() default Integer.MAX_VALUE;
 
-  /// The maximum `double` value.
-  ///
-  /// @return the bound
-  double maxDouble() default Double.POSITIVE_INFINITY;
+    /// The maximum `double` value.
+    ///
+    /// @return the bound
+    double maxDouble() default Double.POSITIVE_INFINITY;
 
-  /// The maximum `byte` value.
-  ///
-  /// @return the bound
-  byte maxByte() default Byte.MAX_VALUE;
+    /// The maximum `byte` value.
+    ///
+    /// @return the bound
+    byte maxByte() default Byte.MAX_VALUE;
 
-  /// The maximum `float` value.
-  ///
-  /// @return the bound
-  float maxFloat() default Float.POSITIVE_INFINITY;
+    /// The maximum `float` value.
+    ///
+    /// @return the bound
+    float maxFloat() default Float.POSITIVE_INFINITY;
 
-  /// The maximum `short` value.
-  ///
-  /// @return the bound
-  short maxShort() default Short.MAX_VALUE;
+    /// The maximum `short` value.
+    ///
+    /// @return the bound
+    short maxShort() default Short.MAX_VALUE;
 
-  /// The maximum `long` value.
-  ///
-  /// @return the bound
-  long maxLong() default Long.MAX_VALUE;
+    /// The maximum `long` value.
+    ///
+    /// @return the bound
+    long maxLong() default Long.MAX_VALUE;
 }

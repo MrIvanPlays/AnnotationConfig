@@ -39,204 +39,197 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class PropertiesDumper {
 
-  // the same on every OS, as the other formats and the class comment are written
-  private static final String EOL = "\n";
-  private static final Pattern LINE_BREAK = Pattern.compile("\r\n|\r|\n");
-  private static final char[] HEX = "0123456789ABCDEF".toCharArray();
+    // the same on every OS, as the other formats and the class comment are written
+    private static final String EOL = "\n";
+    private static final Pattern LINE_BREAK = Pattern.compile("\r\n|\r|\n");
+    private static final char[] HEX = "0123456789ABCDEF".toCharArray();
 
-  private PropertiesDumper() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
+    private PropertiesDumper() {
+        throw new IllegalStateException("Instantiation of utility-type class");
+    }
 
-  /// @param values entries are written in iteration order, so pass a LinkedHashMap to keep order
-  /// @param fieldComments comment lines per key. Comments that contain line breaks are split so
-  ///   that every line gets its own "#" prefix
-  static void dump(
-      PrintWriter writer,
-      Map<String, ? extends @Nullable Object> values,
-      Map<String, List<String>> fieldComments) {
-    // The file is built first and written once, instead of several writes per entry through the
-    // PrintWriter. An unsupported value therefore fails before anything is written.
-    StringBuilder out = new StringBuilder(64 * values.size() + 16);
-    boolean first = true;
-    for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
-      if (entry.getValue() instanceof Map<?, ?> map && map.isEmpty()) {
-        // .properties has no maps; an empty one was always left out, and still is, instead of
-        // failing as other maps do
-        continue;
-      }
-      if (!first) {
-        out.append(EOL);
-      }
-      first = false;
+    /// @param values entries are written in iteration order, so pass a LinkedHashMap to keep order
+    /// @param fieldComments comment lines per key. Comments that contain line breaks are split so
+    ///   that every line gets its own "#" prefix
+    static void dump(
+            PrintWriter writer,
+            Map<String, ? extends @Nullable Object> values,
+            Map<String, List<String>> fieldComments) {
+        // The file is built first and written once, instead of several writes per entry through the
+        // PrintWriter. An unsupported value therefore fails before anything is written.
+        StringBuilder out = new StringBuilder(64 * values.size() + 16);
+        boolean first = true;
+        for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
+            if (entry.getValue() instanceof Map<?, ?> map && map.isEmpty()) {
+                // .properties has no maps; an empty one was always left out, and still is, instead of
+                // failing as other maps do
+                continue;
+            }
+            if (!first) {
+                out.append(EOL);
+            }
+            first = false;
 
-      String key = entry.getKey();
-      List<String> comments = fieldComments.get(key);
-      if (comments != null) {
-        for (String comment : comments) {
-          appendComment(out, comment);
+            String key = entry.getKey();
+            List<String> comments = fieldComments.get(key);
+            if (comments != null) {
+                for (String comment : comments) {
+                    appendComment(out, comment);
+                }
+            }
+            appendEscaped(out, key, true, false);
+            out.append('=');
+            appendValue(out, key, entry.getValue());
+            out.append(EOL);
         }
-      }
-      appendEscaped(out, key, true, false);
-      out.append('=');
-      appendValue(out, key, entry.getValue());
-      out.append(EOL);
+        writer.append(out);
+        writer.flush();
     }
-    writer.append(out);
-    writer.flush();
-  }
 
-  private static void appendComment(StringBuilder out, String comment) {
-    // nearly every comment is one line, which needs no regex and no array
-    if (comment.indexOf('\n') < 0 && comment.indexOf('\r') < 0) {
-      appendCommentLine(out, comment);
-      return;
-    }
-    for (String line : LINE_BREAK.split(comment, -1)) {
-      appendCommentLine(out, line);
-    }
-  }
-
-  private static void appendCommentLine(StringBuilder out, String line) {
-    out.append(line.isEmpty() ? "#" : "# ").append(line).append(EOL);
-  }
-
-  private static void appendValue(StringBuilder out, String key, @Nullable Object value) {
-    switch (value) {
-      case null -> {
-        // .properties has no null; an empty value is the closest thing
-      }
-      case Map<?, ?> _ ->
-          throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
-      // a list, set or array of a type that isn't scalar, written as an array is
-      case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
-      case MultilineString multilineString ->
-          appendEscaped(out, multilineString.getString(), false, true);
-      default -> {
-        String text =
-            value.getClass().isArray() ? arrayToString(key, value) : String.valueOf(value);
-        appendEscaped(out, text, false, false);
-      }
-    }
-  }
-
-  /// Works for primitive and object arrays. Elements are joined with ", " (not escaped).
-  private static String arrayToString(String key, Object array) {
-    int length = Array.getLength(array);
-    StringBuilder joined = new StringBuilder(length * 8);
-    for (int i = 0; i < length; i++) {
-      appendElement(joined, key, Array.get(array, i), i == 0);
-    }
-    return joined.toString();
-  }
-
-  /// As [#arrayToString], for a list.
-  private static String listToString(String key, List<?> list) {
-    StringBuilder joined = new StringBuilder(list.size() * 8);
-    boolean first = true;
-    for (Object element : list) {
-      appendElement(joined, key, element, first);
-      first = false;
-    }
-    return joined.toString();
-  }
-
-  private static void appendElement(
-      StringBuilder joined, String key, @Nullable Object element, boolean first) {
-    if (element != null
-        && (element.getClass().isArray()
-            || element instanceof Map<?, ?>
-            || element instanceof Collection<?>)) {
-      throw new IllegalArgumentException(
-          "'" + key + "': .properties does not support nested arrays, maps or lists");
-    }
-    if (element == null) {
-      throw new IllegalArgumentException(
-          "'" + key + "': .properties does not support null elements");
-    }
-    if (!first) {
-      joined.append(", ");
-    }
-    joined.append(element);
-  }
-
-  /// Appends text escaped for the key or value side of a .properties line.
-  ///
-  /// @param isKey keys also escape spaces and the separator/comment characters '=', ':', '#', '!'
-  /// @param multiline write line breaks as "\n" plus a continuation line instead of one long line
-  private static void appendEscaped(StringBuilder out, String s, boolean isKey, boolean multiline) {
-    // most keys and values need no escaping: append them as they are
-    if (!needsEscaping(s, isKey)) {
-      out.append(s);
-      return;
-    }
-    // True while the next output char is the first one on a (continuation) line. Whitespace there
-    // would be stripped on load, so it has to be escaped.
-    boolean atLineStart = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      // leading spaces keep atLineStart true so all of them get escaped
-      boolean lineStartAfter = false;
-      switch (c) {
-        case '\\' -> out.append("\\\\");
-        case '\n' -> {
-          if (multiline) {
-            out.append("\\n\\").append(EOL);
-            lineStartAfter = true;
-          } else {
-            out.append("\\n");
-          }
+    private static void appendComment(StringBuilder out, String comment) {
+        // nearly every comment is one line, which needs no regex and no array
+        if (comment.indexOf('\n') < 0 && comment.indexOf('\r') < 0) {
+            appendCommentLine(out, comment);
+            return;
         }
-        case '\r' -> out.append("\\r");
-        case '\t' -> out.append("\\t");
-        case '\f' -> out.append("\\f");
-        case ' ' -> {
-          if (isKey || atLineStart) {
-            out.append("\\ ");
-            lineStartAfter = atLineStart;
-          } else {
-            out.append(' ');
-          }
+        for (String line : LINE_BREAK.split(comment, -1)) {
+            appendCommentLine(out, line);
         }
-        case '=', ':', '#', '!' -> {
-          if (isKey) {
-            out.append('\\');
-          }
-          out.append(c);
-        }
-        default -> {
-          if (c < 0x20 || c > 0x7e) {
-            out.append("\\u")
-                .append(HEX[(c >> 12) & 0xF])
-                .append(HEX[(c >> 8) & 0xF])
-                .append(HEX[(c >> 4) & 0xF])
-                .append(HEX[c & 0xF]);
-          } else {
-            out.append(c);
-          }
-        }
-      }
-      atLineStart = lineStartAfter;
     }
-  }
 
-  /// Whether [#appendEscaped] would change `s`: when this is false, every character is written as
-  /// it is.
-  private static boolean needsEscaping(String s, boolean isKey) {
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (c == '\\' || c < 0x20 || c > 0x7e) {
-        return true;
-      }
-      if (isKey) {
-        if (c == ' ' || c == '=' || c == ':' || c == '#' || c == '!') {
-          return true;
-        }
-      } else if (i == 0 && c == ' ') {
-        // a value can only start a line at its first character: line breaks are escaped above
-        return true;
-      }
+    private static void appendCommentLine(StringBuilder out, String line) {
+        out.append(line.isEmpty() ? "#" : "# ").append(line).append(EOL);
     }
-    return false;
-  }
+
+    private static void appendValue(StringBuilder out, String key, @Nullable Object value) {
+        switch (value) {
+            case null -> {
+                // .properties has no null; an empty value is the closest thing
+            }
+            case Map<?, ?> _ -> throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
+            // a list, set or array of a type that isn't scalar, written as an array is
+            case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
+            case MultilineString multilineString -> appendEscaped(out, multilineString.getString(), false, true);
+            default -> {
+                String text = value.getClass().isArray() ? arrayToString(key, value) : String.valueOf(value);
+                appendEscaped(out, text, false, false);
+            }
+        }
+    }
+
+    /// Works for primitive and object arrays. Elements are joined with ", " (not escaped).
+    private static String arrayToString(String key, Object array) {
+        int length = Array.getLength(array);
+        StringBuilder joined = new StringBuilder(length * 8);
+        for (int i = 0; i < length; i++) {
+            appendElement(joined, key, Array.get(array, i), i == 0);
+        }
+        return joined.toString();
+    }
+
+    /// As [#arrayToString], for a list.
+    private static String listToString(String key, List<?> list) {
+        StringBuilder joined = new StringBuilder(list.size() * 8);
+        boolean first = true;
+        for (Object element : list) {
+            appendElement(joined, key, element, first);
+            first = false;
+        }
+        return joined.toString();
+    }
+
+    private static void appendElement(StringBuilder joined, String key, @Nullable Object element, boolean first) {
+        if (element != null
+                && (element.getClass().isArray() || element instanceof Map<?, ?> || element instanceof Collection<?>)) {
+            throw new IllegalArgumentException(
+                    "'" + key + "': .properties does not support nested arrays, maps or lists");
+        }
+        if (element == null) {
+            throw new IllegalArgumentException("'" + key + "': .properties does not support null elements");
+        }
+        if (!first) {
+            joined.append(", ");
+        }
+        joined.append(element);
+    }
+
+    /// Appends text escaped for the key or value side of a .properties line.
+    ///
+    /// @param isKey keys also escape spaces and the separator/comment characters '=', ':', '#', '!'
+    /// @param multiline write line breaks as "\n" plus a continuation line instead of one long line
+    private static void appendEscaped(StringBuilder out, String s, boolean isKey, boolean multiline) {
+        // most keys and values need no escaping: append them as they are
+        if (!needsEscaping(s, isKey)) {
+            out.append(s);
+            return;
+        }
+        // True while the next output char is the first one on a (continuation) line. Whitespace there
+        // would be stripped on load, so it has to be escaped.
+        boolean atLineStart = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            // leading spaces keep atLineStart true so all of them get escaped
+            boolean lineStartAfter = false;
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '\n' -> {
+                    if (multiline) {
+                        out.append("\\n\\").append(EOL);
+                        lineStartAfter = true;
+                    } else {
+                        out.append("\\n");
+                    }
+                }
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                case '\f' -> out.append("\\f");
+                case ' ' -> {
+                    if (isKey || atLineStart) {
+                        out.append("\\ ");
+                        lineStartAfter = atLineStart;
+                    } else {
+                        out.append(' ');
+                    }
+                }
+                case '=', ':', '#', '!' -> {
+                    if (isKey) {
+                        out.append('\\');
+                    }
+                    out.append(c);
+                }
+                default -> {
+                    if (c < 0x20 || c > 0x7e) {
+                        out.append("\\u")
+                                .append(HEX[(c >> 12) & 0xF])
+                                .append(HEX[(c >> 8) & 0xF])
+                                .append(HEX[(c >> 4) & 0xF])
+                                .append(HEX[c & 0xF]);
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+            atLineStart = lineStartAfter;
+        }
+    }
+
+    /// Whether [#appendEscaped] would change `s`: when this is false, every character is written as
+    /// it is.
+    private static boolean needsEscaping(String s, boolean isKey) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' || c < 0x20 || c > 0x7e) {
+                return true;
+            }
+            if (isKey) {
+                if (c == ' ' || c == '=' || c == ':' || c == '#' || c == '!') {
+                    return true;
+                }
+            } else if (i == 0 && c == ' ') {
+                // a value can only start a line at its first character: line breaks are escaped above
+                return true;
+            }
+        }
+        return false;
+    }
 }

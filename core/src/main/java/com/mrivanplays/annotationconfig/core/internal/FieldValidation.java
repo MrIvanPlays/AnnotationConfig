@@ -40,63 +40,61 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class FieldValidation {
 
-  private FieldValidation() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
+    private FieldValidation() {
+        throw new IllegalStateException("Instantiation of utility-type class");
+    }
 
-  /// Validates `value`, read for `field` from `key`.
-  ///
-  /// @return `false` if a custom validator failed silently: the value is not set, and the field
-  ///   keeps its value
-  /// @throws IllegalArgumentException if the value is out of the bounds of `@Min` or `Max`, or not
-  ///   one of the values of `@OneOf`, or doesn't match `@Matches`
-  /// @throws RuntimeException wrapping the error a custom validator reported
-  public static boolean validate(
-      FieldInfo field, String key, @Nullable Object value, Settings settings) {
-    if (field.minOrMax()) {
-      MinMaxValidator.validate(field, key, value);
+    /// Validates `value`, read for `field` from `key`.
+    ///
+    /// @return `false` if a custom validator failed silently: the value is not set, and the field
+    ///   keeps its value
+    /// @throws IllegalArgumentException if the value is out of the bounds of `@Min` or `Max`, or not
+    ///   one of the values of `@OneOf`, or doesn't match `@Matches`
+    /// @throws RuntimeException wrapping the error a custom validator reported
+    public static boolean validate(FieldInfo field, String key, @Nullable Object value, Settings settings) {
+        if (field.minOrMax()) {
+            MinMaxValidator.validate(field, key, value);
+        }
+        if (field.hasOneOf()) {
+            OneOfValidator.validate(field, key, value);
+        }
+        if (field.hasMatches()) {
+            MatchesValidator.validate(field, key, value);
+        }
+        CustomAnnotationRegistry registry = CustomAnnotationRegistry.INSTANCE;
+        if (registry.isEmpty()) {
+            return true;
+        }
+        for (Annotation annotation : field.annotations()) {
+            Class<? extends Annotation> type = annotation.annotationType();
+            if (AnnotationType.match(type).isPresent()) {
+                // do not handle any validation of our own annotations even if someone registered a
+                // validator for them.
+                continue;
+            }
+            Optional<AnnotationValidator<? extends Annotation>> validator = registry.getValidator(type);
+            if (validator.isEmpty()) {
+                continue;
+            }
+            ValidationResponse response =
+                    forAnnotation(validator.get()).validate(annotation, value, settings, field.field());
+            if (response.throwError() != null) {
+                throw new RuntimeException(response.throwError());
+            }
+            if (response.shouldFailSilently()) {
+                return false;
+            }
+            Runnable onSuccess = response.onSuccess();
+            if (onSuccess != null) {
+                onSuccess.run();
+            }
+        }
+        return true;
     }
-    if (field.hasOneOf()) {
-      OneOfValidator.validate(field, key, value);
-    }
-    if (field.hasMatches()) {
-      MatchesValidator.validate(field, key, value);
-    }
-    CustomAnnotationRegistry registry = CustomAnnotationRegistry.INSTANCE;
-    if (registry.isEmpty()) {
-      return true;
-    }
-    for (Annotation annotation : field.annotations()) {
-      Class<? extends Annotation> type = annotation.annotationType();
-      if (AnnotationType.match(type).isPresent()) {
-        // do not handle any validation of our own annotations even if someone registered a
-        // validator for them.
-        continue;
-      }
-      Optional<AnnotationValidator<? extends Annotation>> validator = registry.getValidator(type);
-      if (validator.isEmpty()) {
-        continue;
-      }
-      ValidationResponse response =
-          forAnnotation(validator.get()).validate(annotation, value, settings, field.field());
-      if (response.throwError() != null) {
-        throw new RuntimeException(response.throwError());
-      }
-      if (response.shouldFailSilently()) {
-        return false;
-      }
-      Runnable onSuccess = response.onSuccess();
-      if (onSuccess != null) {
-        onSuccess.run();
-      }
-    }
-    return true;
-  }
 
-  /// `validator`, which the registry holds under the type of the annotation it is called with.
-  @SuppressWarnings("unchecked")
-  private static AnnotationValidator<Annotation> forAnnotation(
-      AnnotationValidator<? extends Annotation> validator) {
-    return (AnnotationValidator<Annotation>) validator;
-  }
+    /// `validator`, which the registry holds under the type of the annotation it is called with.
+    @SuppressWarnings("unchecked")
+    private static AnnotationValidator<Annotation> forAnnotation(AnnotationValidator<? extends Annotation> validator) {
+        return (AnnotationValidator<Annotation>) validator;
+    }
 }

@@ -39,40 +39,40 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestMatchesElements extends Scenario {
 
-  TestMatchesElements(Format format) {
-    super(format, "bounds");
-  }
+    TestMatchesElements(Format format) {
+        super(format, "bounds");
+    }
 
-  private void assertRejected(String input, String position) {
-    String message = rejected(new Subject(), input);
-    Assertions.assertTrue(message.contains(position), message);
-  }
+    private void assertRejected(String input, String position) {
+        String message = rejected(new Subject(), input);
+        Assertions.assertTrue(message.contains(position), message);
+    }
 
-  @Test
-  void matchingElementsAreLoaded() {
-    Subject subject = load(new Subject(), "matches-in");
-    Assertions.assertEquals(Map.of("eu", "x1", "us", "x2"), subject.servers);
-    Assertions.assertEquals(List.of(List.of("a"), List.of("a", "b")), subject.grid);
-    Assertions.assertEquals(new Region(List.of("eu")), subject.region);
-    Assertions.assertEquals(List.of("world", "the_end"), subject.worlds);
-  }
+    @Test
+    void matchingElementsAreLoaded() {
+        Subject subject = load(new Subject(), "matches-in");
+        Assertions.assertEquals(Map.of("eu", "x1", "us", "x2"), subject.servers);
+        Assertions.assertEquals(List.of(List.of("a"), List.of("a", "b")), subject.grid);
+        Assertions.assertEquals(new Region(List.of("eu")), subject.region);
+        Assertions.assertEquals(List.of("world", "the_end"), subject.worlds);
+    }
 
-  @Test
-  void anElementThatDoesNotMatchIsRejectedWithItsPosition() {
-    assertRejected("matches-worlds-other", "worlds[1]");
-    assertRejected("matches-key-other", "servers key 'EU'");
-    assertRejected("matches-value-other", "servers.eu");
-    assertRejected("matches-grid-other", "grid[1][1]");
-    assertRejected("matches-record-other", "zones[1]");
-  }
+    @Test
+    void anElementThatDoesNotMatchIsRejectedWithItsPosition() {
+        assertRejected("matches-worlds-other", "worlds[1]");
+        assertRejected("matches-key-other", "servers key 'EU'");
+        assertRejected("matches-value-other", "servers.eu");
+        assertRejected("matches-grid-other", "grid[1][1]");
+        assertRejected("matches-record-other", "zones[1]");
+    }
 
-  static class Subject {
+    static class Subject {
 
-    Map<@Matches("[a-z]{2}") String, @Matches("x[0-9]") String> servers = Map.of("eu", "x1");
-    List<List<@Matches("[a-z]") String>> grid = List.of(List.of("a"));
-    Region region = new Region(List.of("eu"));
-    List<@Matches("[a-z_]+") String> worlds = List.of("world");
-  }
+        Map<@Matches("[a-z]{2}") String, @Matches("x[0-9]") String> servers = Map.of("eu", "x1");
+        List<List<@Matches("[a-z]") String>> grid = List.of(List.of("a"));
+        Region region = new Region(List.of("eu"));
+        List<@Matches("[a-z_]+") String> worlds = List.of("world");
+    }
 
-  record Region(List<@Matches("[a-z]{2}") String> zones) {}
+    record Region(List<@Matches("[a-z]{2}") String> zones) {}
 }

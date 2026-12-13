@@ -31,25 +31,26 @@ import org.junit.jupiter.api.Test;
 
 class TestSectionObjectListValues {
 
-  @Test
-  void iteratorEntriesCantChangeTheList() {
-    SectionObjectList<String> list =
-        SectionObjectList.newBuilderForType(String.class).defaultValue("a", "x").build();
-    Map.Entry<String, String> entry = list.iterator().next();
+    @Test
+    void iteratorEntriesCantChangeTheList() {
+        SectionObjectList<String> list = SectionObjectList.newBuilderForType(String.class)
+                .defaultValue("a", "x")
+                .build();
+        Map.Entry<String, String> entry = list.iterator().next();
 
-    assertThrows(UnsupportedOperationException.class, () -> entry.setValue("y"));
-    assertEquals("x", list.get("a"));
-  }
+        assertThrows(UnsupportedOperationException.class, () -> entry.setValue("y"));
+        assertEquals("x", list.get("a"));
+    }
 
-  @Test
-  void listsOfOneBuilderDontShareValues() {
-    SectionObjectList.SectionObjectListBuilder<String> builder =
-        SectionObjectList.newBuilderForType(String.class).defaultValue("a", "x");
-    SectionObjectList<String> first = builder.build();
-    SectionObjectList<String> second = builder.build();
-    first.update("a", null);
+    @Test
+    void listsOfOneBuilderDontShareValues() {
+        SectionObjectList.SectionObjectListBuilder<String> builder =
+                SectionObjectList.newBuilderForType(String.class).defaultValue("a", "x");
+        SectionObjectList<String> first = builder.build();
+        SectionObjectList<String> second = builder.build();
+        first.update("a", null);
 
-    assertFalse(first.contains("a"));
-    assertEquals("x", second.get("a"));
-  }
+        assertFalse(first.contains("a"));
+        assertEquals("x", second.get("a"));
+    }
 }

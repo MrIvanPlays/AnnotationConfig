@@ -44,51 +44,51 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public interface WritableObject {
 
-  /// Creates a new [WritableObject] from a [File].
-  ///
-  /// @param file writable object file
-  /// @return new writable object
-  static WritableObject createFromFile(File file) {
-    Objects.requireNonNull(file, "file");
-    return createFromPath(file.toPath());
-  }
+    /// Creates a new [WritableObject] from a [File].
+    ///
+    /// @param file writable object file
+    /// @return new writable object
+    static WritableObject createFromFile(File file) {
+        Objects.requireNonNull(file, "file");
+        return createFromPath(file.toPath());
+    }
 
-  /// Creates a new [WritableObject] from a [Path].
-  ///
-  /// @param path writable object path
-  /// @return new writable object
-  static WritableObject createFromPath(Path path) {
-    Objects.requireNonNull(path, "path");
-    return () -> {
-      try {
-        // creates the file, or replaces what it holds
-        return new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8));
-      } catch (IOException e) {
-        throw new UncheckedIOException("Could not open " + path + " for writing", e);
-      }
-    };
-  }
+    /// Creates a new [WritableObject] from a [Path].
+    ///
+    /// @param path writable object path
+    /// @return new writable object
+    static WritableObject createFromPath(Path path) {
+        Objects.requireNonNull(path, "path");
+        return () -> {
+            try {
+                // creates the file, or replaces what it holds
+                return new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Could not open " + path + " for writing", e);
+            }
+        };
+    }
 
-  /// Creates a new [WritableObject] from a [Writer].
-  ///
-  /// @param writer writable object writer
-  /// @return new writable object
-  static WritableObject createFromWriter(Writer writer) {
-    Objects.requireNonNull(writer, "writer");
-    return () -> writer instanceof PrintWriter printWriter ? printWriter : new PrintWriter(writer);
-  }
+    /// Creates a new [WritableObject] from a [Writer].
+    ///
+    /// @param writer writable object writer
+    /// @return new writable object
+    static WritableObject createFromWriter(Writer writer) {
+        Objects.requireNonNull(writer, "writer");
+        return () -> writer instanceof PrintWriter printWriter ? printWriter : new PrintWriter(writer);
+    }
 
-  /// Creates a new [WritableObject] from a [OutputStream].
-  ///
-  /// @param os writable object output stream
-  /// @return new writable object
-  static WritableObject createFromOutputStream(OutputStream os) {
-    Objects.requireNonNull(os, "os");
-    return () -> new PrintWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8));
-  }
+    /// Creates a new [WritableObject] from a [OutputStream].
+    ///
+    /// @param os writable object output stream
+    /// @return new writable object
+    static WritableObject createFromOutputStream(OutputStream os) {
+        Objects.requireNonNull(os, "os");
+        return () -> new PrintWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8));
+    }
 
-  /// Returns a [PrintWriter] object, which suits AnnotationConfig's needs.
-  ///
-  /// @return writer
-  PrintWriter writer();
+    /// Returns a [PrintWriter] object, which suits AnnotationConfig's needs.
+    ///
+    /// @return writer
+    PrintWriter writer();
 }

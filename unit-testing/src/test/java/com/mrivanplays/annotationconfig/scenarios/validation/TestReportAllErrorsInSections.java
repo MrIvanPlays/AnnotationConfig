@@ -42,76 +42,75 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestReportAllErrorsInSections extends Scenario {
 
-  TestReportAllErrorsInSections(Format format) {
-    super(format, "validation");
-  }
+    TestReportAllErrorsInSections(Format format) {
+        super(format, "validation");
+    }
 
-  private List<String> keys(Object config, String input) {
-    ConfigLoadException e =
-        Assertions.assertThrows(
-            ConfigLoadException.class, () -> load(config, input, TestReportAllErrors.reportAll()));
-    return TestReportAllErrors.keys(e);
-  }
+    private List<String> keys(Object config, String input) {
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> load(config, input, TestReportAllErrors.reportAll()));
+        return TestReportAllErrors.keys(e);
+    }
 
-  // <editor-fold desc="Sections">
+    // <editor-fold desc="Sections">
 
-  @Test
-  void theOptionsOfSectionsAreReportedByTheirPath() {
-    Network config = new Network();
+    @Test
+    void theOptionsOfSectionsAreReportedByTheirPath() {
+        Network config = new Network();
 
-    Assertions.assertEquals(
-        List.of("limits.players", "limits.inner.level", "shape", "name"),
-        keys(config, "errors-sections"));
-    // read although an option before it failed
-    Assertions.assertEquals(3, config.limits.inner.retries);
-  }
+        Assertions.assertEquals(
+                List.of("limits.players", "limits.inner.level", "shape", "name"), keys(config, "errors-sections"));
+        // read although an option before it failed
+        Assertions.assertEquals(3, config.limits.inner.retries);
+    }
 
-  @Test
-  void theOptionsOfAPolymorphicSectionAreReportedOneByOne() {
-    Assertions.assertEquals(
-        List.of("shape.radius", "shape.label"), keys(new Network(), "errors-polymorphic"));
-  }
+    @Test
+    void theOptionsOfAPolymorphicSectionAreReportedOneByOne() {
+        Assertions.assertEquals(List.of("shape.radius", "shape.label"), keys(new Network(), "errors-polymorphic"));
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 
-  // <editor-fold desc="Sections: subjects">
+    // <editor-fold desc="Sections: subjects">
 
-  interface Shape {}
+    interface Shape {}
 
-  static class Network {
+    static class Network {
 
-    @ConfigObject Limits limits = new Limits();
+        @ConfigObject
+        Limits limits = new Limits();
 
-    @Polymorphic(@Polymorphic.Subtype(name = "circle", type = Circle.class))
-    Shape shape = new Circle();
+        @Polymorphic(@Polymorphic.Subtype(name = "circle", type = Circle.class))
+        Shape shape = new Circle();
 
-    @OneOf({"a", "b"})
-    String name = "a";
-  }
+        @OneOf({"a", "b"})
+        String name = "a";
+    }
 
-  static class Limits {
+    static class Limits {
 
-    @Max(maxInt = 10)
-    int players = 5;
+        @Max(maxInt = 10)
+        int players = 5;
 
-    @ConfigObject Inner inner = new Inner();
-  }
+        @ConfigObject
+        Inner inner = new Inner();
+    }
 
-  static class Inner {
+    static class Inner {
 
-    TestReportAllErrors.Level level = TestReportAllErrors.Level.EASY;
+        TestReportAllErrors.Level level = TestReportAllErrors.Level.EASY;
 
-    int retries = 1;
-  }
+        int retries = 1;
+    }
 
-  static class Circle implements Shape {
+    static class Circle implements Shape {
 
-    @Min(minInt = 1)
-    int radius = 1;
+        @Min(minInt = 1)
+        int radius = 1;
 
-    @OneOf({"round", "flat"})
-    String label = "round";
-  }
+        @OneOf({"round", "flat"})
+        String label = "round";
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 }

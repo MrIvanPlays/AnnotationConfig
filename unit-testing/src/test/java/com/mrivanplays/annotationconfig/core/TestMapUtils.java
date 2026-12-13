@@ -33,110 +33,103 @@ import org.junit.jupiter.api.Test;
 
 class TestMapUtils {
 
-  /// `{foo: {baz: {key: value}}}`, built from mutable maps.
-  private static Map<String, Object> nested(String key, Object value) {
-    Map<String, Object> leaf = new HashMap<>();
-    leaf.put(key, value);
-    Map<String, Object> middle = new HashMap<>();
-    middle.put("baz", leaf);
-    Map<String, Object> root = new HashMap<>();
-    root.put("foo", middle);
-    return root;
-  }
-
-  /// `{keys[0]: {keys[1]: ... {keys[n-1]: value}}}`, built from mutable maps.
-  private static Map<String, Object> chain(Object value, String... keys) {
-    Object current = value;
-    for (int i = keys.length - 1; i >= 0; i--) {
-      Map<String, Object> map = new HashMap<>();
-      map.put(keys[i], current);
-      current = map;
+    /// `{foo: {baz: {key: value}}}`, built from mutable maps.
+    private static Map<String, Object> nested(String key, Object value) {
+        Map<String, Object> leaf = new HashMap<>();
+        leaf.put(key, value);
+        Map<String, Object> middle = new HashMap<>();
+        middle.put("baz", leaf);
+        Map<String, Object> root = new HashMap<>();
+        root.put("foo", middle);
+        return root;
     }
-    @SuppressWarnings("unchecked")
-    Map<String, Object> root = (Map<String, Object>) current;
-    return root;
-  }
 
-  @Test
-  void populateFirstMergesTheSecondMapIntoTheFirst() {
-    Map<String, Object> first = nested("bar", "aa");
-    Map<String, Object> second = nested("eee", "rrr");
+    /// `{keys[0]: {keys[1]: ... {keys[n-1]: value}}}`, built from mutable maps.
+    private static Map<String, Object> chain(Object value, String... keys) {
+        Object current = value;
+        for (int i = keys.length - 1; i >= 0; i--) {
+            Map<String, Object> map = new HashMap<>();
+            map.put(keys[i], current);
+            current = map;
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> root = (Map<String, Object>) current;
+        return root;
+    }
 
-    MapUtils.populateFirst(first, second);
+    @Test
+    void populateFirstMergesTheSecondMapIntoTheFirst() {
+        Map<String, Object> first = nested("bar", "aa");
+        Map<String, Object> second = nested("eee", "rrr");
 
-    Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("bar", "aa", "eee", "rrr"))), first);
-    Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("eee", "rrr"))), second);
-  }
+        MapUtils.populateFirst(first, second);
 
-  @Test
-  void populateFirstMergesAtAnyDepth() {
-    Map<String, Object> first = chain(1, "a", "b", "c", "d", "x");
-    MapUtils.populateFirst(first, chain(2, "a", "b", "c", "d", "y"));
-    // the deeper map of the second replaced the first's before
-    Assertions.assertEquals(
-        Map.of("a", Map.of("b", Map.of("c", Map.of("d", Map.of("x", 1, "y", 2))))), first);
-  }
+        Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("bar", "aa", "eee", "rrr"))), first);
+        Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("eee", "rrr"))), second);
+    }
 
-  @Test
-  void populateFirstKeepsTheValuesOfTheFirstMap() {
-    Map<String, Object> first = chain(1, "a", "x");
-    first.put("only", "first");
-    Map<String, Object> second = chain(2, "a", "x");
-    second.put("only", Map.of("in", "second"));
-    second.put("new", 3);
+    @Test
+    void populateFirstMergesAtAnyDepth() {
+        Map<String, Object> first = chain(1, "a", "b", "c", "d", "x");
+        MapUtils.populateFirst(first, chain(2, "a", "b", "c", "d", "y"));
+        // the deeper map of the second replaced the first's before
+        Assertions.assertEquals(Map.of("a", Map.of("b", Map.of("c", Map.of("d", Map.of("x", 1, "y", 2))))), first);
+    }
 
-    MapUtils.populateFirst(first, second);
+    @Test
+    void populateFirstKeepsTheValuesOfTheFirstMap() {
+        Map<String, Object> first = chain(1, "a", "x");
+        first.put("only", "first");
+        Map<String, Object> second = chain(2, "a", "x");
+        second.put("only", Map.of("in", "second"));
+        second.put("new", 3);
 
-    Assertions.assertEquals(Map.of("a", Map.of("x", 1), "only", "first", "new", 3), first);
-  }
+        MapUtils.populateFirst(first, second);
 
-  @Test
-  void unmodifiableDeepCopyCopiesEveryMapAndList() {
-    List<Object> list = new ArrayList<>(List.of("a"));
-    Map<String, Object> inner = new LinkedHashMap<>();
-    inner.put("list", list);
-    Map<String, Object> map = new LinkedHashMap<>();
-    map.put("inner", inner);
-    map.put("none", null);
+        Assertions.assertEquals(Map.of("a", Map.of("x", 1), "only", "first", "new", 3), first);
+    }
 
-    // taken before the originals change
-    final Map<String, Object> copy = MapUtils.unmodifiableDeepCopy(map, value -> value);
-    list.add("b");
-    inner.put("added", 1);
+    @Test
+    void unmodifiableDeepCopyCopiesEveryMapAndList() {
+        List<Object> list = new ArrayList<>(List.of("a"));
+        Map<String, Object> inner = new LinkedHashMap<>();
+        inner.put("list", list);
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("inner", inner);
+        map.put("none", null);
 
-    Map<String, Object> expected = new LinkedHashMap<>();
-    expected.put("inner", Map.of("list", List.of("a")));
-    expected.put("none", null);
-    Assertions.assertEquals(expected, copy);
-    Map<?, ?> copiedInner = (Map<?, ?>) copy.get("inner");
-    Assertions.assertThrows(UnsupportedOperationException.class, () -> copy.put("b", 2));
-    Assertions.assertThrows(UnsupportedOperationException.class, copiedInner::clear);
-    Assertions.assertThrows(
-        UnsupportedOperationException.class, () -> ((List<?>) copiedInner.get("list")).clear());
-  }
+        // taken before the originals change
+        final Map<String, Object> copy = MapUtils.unmodifiableDeepCopy(map, value -> value);
+        list.add("b");
+        inner.put("added", 1);
 
-  @Test
-  void unmodifiableDeepCopyReplacesTheOtherValues() {
-    Map<String, Object> copy =
-        MapUtils.unmodifiableDeepCopy(
-            Map.of("a", List.of(1, Map.of("b", 2))),
-            value -> value instanceof Integer i ? i * 10 : value);
+        Map<String, Object> expected = new LinkedHashMap<>();
+        expected.put("inner", Map.of("list", List.of("a")));
+        expected.put("none", null);
+        Assertions.assertEquals(expected, copy);
+        Map<?, ?> copiedInner = (Map<?, ?>) copy.get("inner");
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> copy.put("b", 2));
+        Assertions.assertThrows(UnsupportedOperationException.class, copiedInner::clear);
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> ((List<?>) copiedInner.get("list")).clear());
+    }
 
-    Assertions.assertEquals(Map.of("a", List.of(10, Map.of("b", 20))), copy);
-    Assertions.assertThrows(
-        IllegalStateException.class,
-        () ->
-            MapUtils.unmodifiableDeepCopy(
-                Map.of("a", 1),
-                _ -> {
-                  throw new IllegalStateException("rejected");
+    @Test
+    void unmodifiableDeepCopyReplacesTheOtherValues() {
+        Map<String, Object> copy = MapUtils.unmodifiableDeepCopy(
+                Map.of("a", List.of(1, Map.of("b", 2))), value -> value instanceof Integer i ? i * 10 : value);
+
+        Assertions.assertEquals(Map.of("a", List.of(10, Map.of("b", 20))), copy);
+        Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> MapUtils.unmodifiableDeepCopy(Map.of("a", 1), _ -> {
+                    throw new IllegalStateException("rejected");
                 }));
-  }
+    }
 
-  @Test
-  void unmodifiableDeepCopyRejectsKeysThatAreNotStrings() {
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () -> MapUtils.unmodifiableDeepCopy(Map.of("a", Map.of(1, "b")), value -> value));
-  }
+    @Test
+    void unmodifiableDeepCopyRejectsKeysThatAreNotStrings() {
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> MapUtils.unmodifiableDeepCopy(Map.of("a", Map.of(1, "b")), value -> value));
+    }
 }

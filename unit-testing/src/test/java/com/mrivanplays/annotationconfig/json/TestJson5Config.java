@@ -45,24 +45,23 @@ import org.junit.jupiter.api.io.TempDir;
 /// covered by [TestJson5ValueWriter]; this checks how the resolver is set up.
 class TestJson5Config {
 
-  private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
+    private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
 
-  private static String dump(ConfigResolver resolver, Object config) {
-    return resolver.dumpToString(config);
-  }
+    private static String dump(ConfigResolver resolver, Object config) {
+        return resolver.dumpToString(config);
+    }
 
-  @Test
-  void returnsOneResolverSeparateFromJson() {
-    Assertions.assertSame(JSON5, JsonConfig.getJson5ConfigResolver());
-    Assertions.assertNotSame(JSON5, JsonConfig.getConfigResolver());
-  }
+    @Test
+    void returnsOneResolverSeparateFromJson() {
+        Assertions.assertSame(JSON5, JsonConfig.getJson5ConfigResolver());
+        Assertions.assertNotSame(JSON5, JsonConfig.getConfigResolver());
+    }
 
-  @Test
-  void dumpsJson5WithComments() {
-    // the class comment uses the resolver's "// " prefix; fields are in declaration order and
-    // dotted keys are nested
-    String expected =
-        """
+    @Test
+    void dumpsJson5WithComments() {
+        // the class comment uses the resolver's "// " prefix; fields are in declaration order and
+        // dotted keys are nested
+        String expected = """
         // Server config
 
         {
@@ -79,15 +78,14 @@ class TestJson5Config {
           }
         }
         """;
-    Assertions.assertEquals(expected, dump(JSON5, new Server()));
-  }
+        Assertions.assertEquals(expected, dump(JSON5, new Server()));
+    }
 
-  @Test
-  void jsonResolverStillWritesPlainJson() {
-    // creating the JSON5 resolver must not change the JSON one
-    JsonConfig.getJson5ConfigResolver();
-    String expected =
-        """
+    @Test
+    void jsonResolverStillWritesPlainJson() {
+        // creating the JSON5 resolver must not change the JSON one
+        JsonConfig.getJson5ConfigResolver();
+        String expected = """
         {
           "host": "localhost",
           "max-players": 20,
@@ -99,105 +97,104 @@ class TestJson5Config {
           }
         }
         """;
-    Assertions.assertEquals(expected, dump(JsonConfig.getConfigResolver(), new Server()));
-  }
+        Assertions.assertEquals(expected, dump(JsonConfig.getConfigResolver(), new Server()));
+    }
 
-  @Test
-  void fileRoundTrip(@TempDir Path dir) throws IOException {
-    Server config = new Server();
-    config.host = "example.org";
-    config.maxPlayers = 100;
-    config.motd = "Welcome";
-    config.database.timeout = 5;
-    Path file = dir.resolve("server.json5");
-    JSON5.dump(config, file);
+    @Test
+    void fileRoundTrip(@TempDir Path dir) throws IOException {
+        Server config = new Server();
+        config.host = "example.org";
+        config.maxPlayers = 100;
+        config.motd = "Welcome";
+        config.database.timeout = 5;
+        Path file = dir.resolve("server.json5");
+        JSON5.dump(config, file);
 
-    Server loaded = new Server();
-    JSON5.load(loaded, file);
-    Assertions.assertEquals("example.org", loaded.host);
-    Assertions.assertEquals(100, loaded.maxPlayers);
-    Assertions.assertEquals("Welcome", loaded.motd);
-    Assertions.assertEquals(5, loaded.database.timeout);
-    Assertions.assertTrue(Files.readString(file).contains("// Where to listen"));
-  }
+        Server loaded = new Server();
+        JSON5.load(loaded, file);
+        Assertions.assertEquals("example.org", loaded.host);
+        Assertions.assertEquals(100, loaded.maxPlayers);
+        Assertions.assertEquals("Welcome", loaded.motd);
+        Assertions.assertEquals(5, loaded.database.timeout);
+        Assertions.assertTrue(Files.readString(file).contains("// Where to listen"));
+    }
 
-  @Test
-  void readsFilesWrittenAsJson(@TempDir Path dir) {
-    // JSON is JSON5, so switching a config from the JSON resolver to the JSON5 one keeps its values
-    Server config = new Server();
-    config.host = "example.org";
-    config.database.timeout = 5;
-    Path file = dir.resolve("server.json");
-    JsonConfig.getConfigResolver().dump(config, file);
+    @Test
+    void readsFilesWrittenAsJson(@TempDir Path dir) {
+        // JSON is JSON5, so switching a config from the JSON resolver to the JSON5 one keeps its values
+        Server config = new Server();
+        config.host = "example.org";
+        config.database.timeout = 5;
+        Path file = dir.resolve("server.json");
+        JsonConfig.getConfigResolver().dump(config, file);
 
-    Server loaded = new Server();
-    JSON5.load(loaded, file);
-    Assertions.assertEquals("example.org", loaded.host);
-    Assertions.assertEquals(5, loaded.database.timeout);
-  }
+        Server loaded = new Server();
+        JSON5.load(loaded, file);
+        Assertions.assertEquals("example.org", loaded.host);
+        Assertions.assertEquals(5, loaded.database.timeout);
+    }
 
-  @Test
-  void resolveMultipleLoadsJson5Files(@TempDir Path dir) throws IOException {
-    Files.writeString(dir.resolve("a.json5"), "{name: 'a'}");
-    Files.writeString(dir.resolve("b.json"), "{\"name\": \"b\"}");
-    Files.writeString(dir.resolve("c.txt"), "{name: 'c'}");
-    WritableObject defaults = WritableObject.createFromPath(dir.resolve("default.json5"));
+    @Test
+    void resolveMultipleLoadsJson5Files(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("a.json5"), "{name: 'a'}");
+        Files.writeString(dir.resolve("b.json"), "{\"name\": \"b\"}");
+        Files.writeString(dir.resolve("c.txt"), "{name: 'c'}");
+        WritableObject defaults = WritableObject.createFromPath(dir.resolve("default.json5"));
 
-    Map<String, Named> json5 = JSON5.resolveMultiple(dir, Named::new, defaults);
-    Assertions.assertEquals(List.of("a.json5"), List.copyOf(json5.keySet()));
-    Assertions.assertEquals("a", json5.get("a.json5").name);
+        Map<String, Named> json5 = JSON5.resolveMultiple(dir, Named::new, defaults);
+        Assertions.assertEquals(List.of("a.json5"), List.copyOf(json5.keySet()));
+        Assertions.assertEquals("a", json5.get("a.json5").name);
 
-    // and the JSON resolver does not pick up .json5 files
-    Map<String, Named> json =
-        JsonConfig.getConfigResolver().resolveMultiple(dir, Named::new, defaults);
-    Assertions.assertEquals(List.of("b.json"), List.copyOf(json.keySet()));
-  }
+        // and the JSON resolver does not pick up .json5 files
+        Map<String, Named> json = JsonConfig.getConfigResolver().resolveMultiple(dir, Named::new, defaults);
+        Assertions.assertEquals(List.of("b.json"), List.copyOf(json.keySet()));
+    }
 
-  @Test
-  void readsWithTheGsonInstanceSetting() {
-    String input = "{value: 1.5}";
+    @Test
+    void readsWithTheGsonInstanceSetting() {
+        String input = "{value: 1.5}";
 
-    Untyped byDefault = new Untyped();
-    JSON5.loadFromString(byDefault, input);
-    Assertions.assertEquals(new BigDecimal("1.5"), byDefault.value);
+        Untyped byDefault = new Untyped();
+        JSON5.loadFromString(byDefault, input);
+        Assertions.assertEquals(new BigDecimal("1.5"), byDefault.value);
 
-    // Gson's default number policy reads untyped numbers as Double
-    Gson gson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
-    Untyped custom = new Untyped();
-    JSON5.loadFromString(custom, input, new Settings().put(JsonConfig.GSON_INSTANCE, gson));
-    Assertions.assertEquals(1.5, custom.value);
-  }
+        // Gson's default number policy reads untyped numbers as Double
+        Gson gson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
+        Untyped custom = new Untyped();
+        JSON5.loadFromString(custom, input, new Settings().put(JsonConfig.GSON_INSTANCE, gson));
+        Assertions.assertEquals(1.5, custom.value);
+    }
 
-  @Comment("Server config")
-  static class Server {
+    @Comment("Server config")
+    static class Server {
 
-    @Comment("Where to listen")
-    public String host = "localhost";
+        @Comment("Where to listen")
+        public String host = "localhost";
 
-    @Key("max-players")
-    public int maxPlayers = 20;
+        @Key("max-players")
+        public int maxPlayers = 20;
 
-    @Key("motd.text")
-    public String motd = "Hello";
+        @Key("motd.text")
+        public String motd = "Hello";
 
-    @Comment("Database")
-    @ConfigObject
-    public Database database = new Database();
-  }
+        @Comment("Database")
+        @ConfigObject
+        public Database database = new Database();
+    }
 
-  public static class Database {
+    public static class Database {
 
-    @Comment("Seconds")
-    public int timeout = 30;
-  }
+        @Comment("Seconds")
+        public int timeout = 30;
+    }
 
-  static class Named {
+    static class Named {
 
-    public String name = "default";
-  }
+        public String name = "default";
+    }
 
-  static class Untyped {
+    static class Untyped {
 
-    public Object value = 1;
-  }
+        public Object value = 1;
+    }
 }

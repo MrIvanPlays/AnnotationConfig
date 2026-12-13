@@ -43,73 +43,69 @@ import java.io.File;
 /// there isn't a default for.
 public class ExampleLoadConfig {
 
-  static void main() {
-    SerializerRegistry serializers = SerializerRegistry.INSTANCE;
-    CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
+    static void main() {
+        SerializerRegistry serializers = SerializerRegistry.INSTANCE;
+        CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
 
-    // register our custom serializers
-    serializers.registerSerializer(
-        SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
+        // register our custom serializers
+        serializers.registerSerializer(SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
 
-    // register a custom placeholder; a real application would put its own version here
-    commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
+        // register a custom placeholder; a real application would put its own version here
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
 
-    // loads if the file exists, otherwise writes the defaults to it
-    ExampleConfig config = new ExampleConfig();
+        // loads if the file exists, otherwise writes the defaults to it
+        ExampleConfig config = new ExampleConfig();
 
-    // this main class is also used to generate the example files, so this is not an "exact"
-    // practice of how to load a config. Make sure you're using the examples just as "examples".
-    loadJson5(config);
-    loadJson(config);
-    loadToml(config);
-    loadYaml(serializers);
-    loadProperties();
+        // this main class is also used to generate the example files, so this is not an "exact"
+        // practice of how to load a config. Make sure you're using the examples just as "examples".
+        loadJson5(config);
+        loadJson(config);
+        loadToml(config);
+        loadYaml(serializers);
+        loadProperties();
 
-    // do stuff with config ...
-  }
-
-  private static void loadJson5(ExampleConfig cfg) {
-    JsonConfig.getJson5ConfigResolver()
-        .loadOrDump(cfg, new File("examples/application-config.json5"));
-  }
-
-  private static void loadJson(ExampleConfig cfg) {
-    // with REPORT_ALL_ERRORS, loading reads every option, then throws one exception that lists
-    // every option it couldn't read, instead of stopping at the first
-    try {
-      JsonConfig.getConfigResolver()
-          .loadOrDump(
-              cfg,
-              new File("examples/application-config.json"),
-              new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true));
-    } catch (ConfigLoadException e) {
-      for (ConfigLoadException.Problem problem : e.problems()) {
-        System.err.println(problem.key() + ": " + problem.cause().getMessage());
-      }
+        // do stuff with config ...
     }
-  }
 
-  private static void loadToml(ExampleConfig cfg) {
-    TomlConfig.getConfigResolver().loadOrDump(cfg, new File("examples/application-config.toml"));
-  }
+    private static void loadJson5(ExampleConfig cfg) {
+        JsonConfig.getJson5ConfigResolver().loadOrDump(cfg, new File("examples/application-config.json5"));
+    }
 
-  private static void loadProperties() {
-    // .properties is flat, so it has a config class of its own, without sections and objects
-    PropertyConfig.getConfigResolver()
-        .loadOrDump(
-            new ExampleConfigProperties(), new File("examples/application-config.properties"));
-  }
+    private static void loadJson(ExampleConfig cfg) {
+        // with REPORT_ALL_ERRORS, loading reads every option, then throws one exception that lists
+        // every option it couldn't read, instead of stopping at the first
+        try {
+            JsonConfig.getConfigResolver()
+                    .loadOrDump(
+                            cfg,
+                            new File("examples/application-config.json"),
+                            new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true));
+        } catch (ConfigLoadException e) {
+            for (ConfigLoadException.Problem problem : e.problems()) {
+                System.err.println(problem.key() + ": " + problem.cause().getMessage());
+            }
+        }
+    }
 
-  private static void loadYaml(SerializerRegistry serializers) {
-    serializers.registerSerializer(
-        new TypeToken<SectionObjectList<SectionObject>>() {}.getType(),
-        new SectionObjectListSerializer<>());
-    // example settings usage.
-    ExampleConfigYaml yaml = new ExampleConfigYaml();
-    YamlConfig.getConfigResolver()
-        .loadOrDump(
-            yaml,
-            new File("examples/application-config.yaml"),
-            new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true));
-  }
+    private static void loadToml(ExampleConfig cfg) {
+        TomlConfig.getConfigResolver().loadOrDump(cfg, new File("examples/application-config.toml"));
+    }
+
+    private static void loadProperties() {
+        // .properties is flat, so it has a config class of its own, without sections and objects
+        PropertyConfig.getConfigResolver()
+                .loadOrDump(new ExampleConfigProperties(), new File("examples/application-config.properties"));
+    }
+
+    private static void loadYaml(SerializerRegistry serializers) {
+        serializers.registerSerializer(
+                new TypeToken<SectionObjectList<SectionObject>>() {}.getType(), new SectionObjectListSerializer<>());
+        // example settings usage.
+        ExampleConfigYaml yaml = new ExampleConfigYaml();
+        YamlConfig.getConfigResolver()
+                .loadOrDump(
+                        yaml,
+                        new File("examples/application-config.yaml"),
+                        new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true));
+    }
 }

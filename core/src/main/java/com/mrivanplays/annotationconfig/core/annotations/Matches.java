@@ -67,21 +67,21 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface Matches {
 
-  /// The regular expression the whole value must match, in the syntax of [java.util.regex.Pattern].
-  ///
-  /// @return the regular expression
-  String value();
+    /// The regular expression the whole value must match, in the syntax of [java.util.regex.Pattern].
+    ///
+    /// @return the regular expression
+    String value();
 
-  /// Whether case is ignored when matching ([java.util.regex.Pattern#CASE_INSENSITIVE], for any
-  /// letters, not only ASCII). The field gets the value as it was written in the config.
-  ///
-  /// @return whether case is ignored
-  boolean ignoreCase() default false;
+    /// Whether case is ignored when matching ([java.util.regex.Pattern#CASE_INSENSITIVE], for any
+    /// letters, not only ASCII). The field gets the value as it was written in the config.
+    ///
+    /// @return whether case is ignored
+    boolean ignoreCase() default false;
 
-  /// What a matching value looks like, said in words, such as `"a colour such as #ff00aa"`. An
-  /// error names it instead of the expression, which is often hard to read. Empty by default: the
-  /// error names the expression.
-  ///
-  /// @return the description of the values that match, or an empty string
-  String message() default "";
+    /// What a matching value looks like, said in words, such as `"a colour such as #ff00aa"`. An
+    /// error names it instead of the expression, which is often hard to read. Empty by default: the
+    /// error names the expression.
+    ///
+    /// @return the description of the values that match, or an empty string
+    String message() default "";
 }

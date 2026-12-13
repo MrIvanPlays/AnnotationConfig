@@ -43,125 +43,124 @@ import org.yaml.snakeyaml.Yaml;
 /// uses both.
 class TestYamlScalars {
 
-  private static String dump(Settings settings) {
-    return dump(new Scalars(), settings);
-  }
-
-  private static String dump(Object config, Settings settings) {
-    return YamlConfig.getConfigResolver().dumpToString(config, settings);
-  }
-
-  /// A configured instance with the default options, which goes through the representer.
-  private static Yaml representerInstance() {
-    DumperOptions options = new DumperOptions();
-    options.setProcessComments(true);
-    options.setDefaultFlowStyle(FlowStyle.BLOCK);
-    options.setIndent(2);
-    options.setIndicatorIndent(2);
-    options.setIndentWithIndicator(true);
-    options.setSplitLines(false);
-    return new Yaml(options);
-  }
-
-  @Test
-  void scalarsMatchSnakeYamlsRepresenter() {
-    String fast = dump(new Settings());
-    String represented = dump(new Settings().put(YamlConfig.YAML_INSTANCE, representerInstance()));
-    Assertions.assertEquals(represented, fast);
-  }
-
-  /// Plain text that reads as another type is quoted, and a decimal whose text reads as an integer
-  /// gets its tag, as SnakeYAML's serializer decides from the text.
-  @Test
-  void ambiguousTextMatchesSnakeYamlsSerializer() {
-    String fast = dump(new Ambiguous(), new Settings());
-    String serialized =
-        dump(new Ambiguous(), new Settings().put(YamlConfig.YAML_INSTANCE, representerInstance()));
-    Assertions.assertEquals(serialized, fast);
-    Assertions.assertTrue(fast.contains("wholeDecimal: !!float '10'\n"), fast);
-    Assertions.assertTrue(fast.contains("  'yes': 'on'\n"), fast);
-    Assertions.assertTrue(fast.contains("  '123': plain\n"), fast);
-  }
-
-  @Test
-  void specialFloatValues() {
-    String yaml = dump(new Settings());
-    Assertions.assertTrue(yaml.contains("notANumber: .NaN\n"), yaml);
-    Assertions.assertTrue(yaml.contains("positiveInfinity: .inf\n"), yaml);
-    Assertions.assertTrue(yaml.contains("negativeInfinity: -.inf\n"), yaml);
-    Assertions.assertTrue(yaml.contains("bigDecimal: 0.12345678901234567890\n"), yaml);
-    Assertions.assertTrue(yaml.contains("numbers: [1, -2, 3]\n"), yaml);
-  }
-
-  static class Scalars {
-
-    public int integer = -42;
-    public long longValue = Long.MAX_VALUE;
-    public short shortValue = 7;
-    public byte byteValue = -1;
-    public BigInteger bigInteger = new BigInteger("123456789012345678901234567890");
-    public double decimal = 2.5;
-    public double exponent = 1e300;
-    public float single = 3.11f;
-    public BigDecimal bigDecimal = new BigDecimal("0.12345678901234567890");
-    public double notANumber = Double.NaN;
-    public double positiveInfinity = Double.POSITIVE_INFINITY;
-    public double negativeInfinity = Double.NEGATIVE_INFINITY;
-    public float floatNotANumber = Float.NaN;
-    public float floatInfinity = Float.POSITIVE_INFINITY;
-    public boolean yes = true;
-    public boolean no = false;
-    public int[] numbers = {1, -2, 3};
-    public List<Double> doubles = List.of(0.5, Double.NaN);
-    public List<Boolean> booleans = List.of(true, false);
-    public List<Double> decimals = List.of(-0.0, -1.0E-5, 1.0E21, Double.MIN_VALUE, 123456.789);
-    public List<Float> floats = List.of(1.0E10f, -3.4028235E38f);
-    public List<BigDecimal> bigDecimals =
-        List.of(new BigDecimal("1E+3"), new BigDecimal("-7"), new BigDecimal("1.50"));
-  }
-
-  enum Word {
-    on,
-    plain,
-    NULL
-  }
-
-  static class Ambiguous {
-
-    @Comment("a comment")
-    @Comment("over two lines\nand a line break")
-    public BigDecimal wholeDecimal = new BigDecimal("10");
-
-    public BigDecimal exponentDecimal = new BigDecimal("1E+3");
-    public Word word = Word.NULL;
-
-    @Multiline('|')
-    public String block = "first\nsecond";
-
-    public Map<String, Word> words = words();
-    public Map<String, Object> keys = keys();
-    public List<Word> wordList = List.of(Word.on, Word.NULL, Word.plain);
-    public List<Object> withNull = Arrays.asList("a", null, 1);
-
-    private static Map<String, Word> words() {
-      Map<String, Word> words = new LinkedHashMap<>();
-      words.put("yes", Word.on);
-      words.put("123", Word.plain);
-      words.put("plain", Word.plain);
-      return words;
+    private static String dump(Settings settings) {
+        return dump(new Scalars(), settings);
     }
 
-    private static Map<String, Object> keys() {
-      Map<String, Object> keys = new LinkedHashMap<>();
-      keys.put("null", "~");
-      keys.put("~", 1.5);
-      keys.put("", "empty");
-      keys.put("a: b", List.of(Map.of("1.5", true)));
-      // around the longest key written on one line (128 characters, counting the tag's 5)
-      for (int length = 121; length <= 129; length++) {
-        keys.put("k".repeat(length), length);
-      }
-      return keys;
+    private static String dump(Object config, Settings settings) {
+        return YamlConfig.getConfigResolver().dumpToString(config, settings);
     }
-  }
+
+    /// A configured instance with the default options, which goes through the representer.
+    private static Yaml representerInstance() {
+        DumperOptions options = new DumperOptions();
+        options.setProcessComments(true);
+        options.setDefaultFlowStyle(FlowStyle.BLOCK);
+        options.setIndent(2);
+        options.setIndicatorIndent(2);
+        options.setIndentWithIndicator(true);
+        options.setSplitLines(false);
+        return new Yaml(options);
+    }
+
+    @Test
+    void scalarsMatchSnakeYamlsRepresenter() {
+        String fast = dump(new Settings());
+        String represented = dump(new Settings().put(YamlConfig.YAML_INSTANCE, representerInstance()));
+        Assertions.assertEquals(represented, fast);
+    }
+
+    /// Plain text that reads as another type is quoted, and a decimal whose text reads as an integer
+    /// gets its tag, as SnakeYAML's serializer decides from the text.
+    @Test
+    void ambiguousTextMatchesSnakeYamlsSerializer() {
+        String fast = dump(new Ambiguous(), new Settings());
+        String serialized = dump(new Ambiguous(), new Settings().put(YamlConfig.YAML_INSTANCE, representerInstance()));
+        Assertions.assertEquals(serialized, fast);
+        Assertions.assertTrue(fast.contains("wholeDecimal: !!float '10'\n"), fast);
+        Assertions.assertTrue(fast.contains("  'yes': 'on'\n"), fast);
+        Assertions.assertTrue(fast.contains("  '123': plain\n"), fast);
+    }
+
+    @Test
+    void specialFloatValues() {
+        String yaml = dump(new Settings());
+        Assertions.assertTrue(yaml.contains("notANumber: .NaN\n"), yaml);
+        Assertions.assertTrue(yaml.contains("positiveInfinity: .inf\n"), yaml);
+        Assertions.assertTrue(yaml.contains("negativeInfinity: -.inf\n"), yaml);
+        Assertions.assertTrue(yaml.contains("bigDecimal: 0.12345678901234567890\n"), yaml);
+        Assertions.assertTrue(yaml.contains("numbers: [1, -2, 3]\n"), yaml);
+    }
+
+    static class Scalars {
+
+        public int integer = -42;
+        public long longValue = Long.MAX_VALUE;
+        public short shortValue = 7;
+        public byte byteValue = -1;
+        public BigInteger bigInteger = new BigInteger("123456789012345678901234567890");
+        public double decimal = 2.5;
+        public double exponent = 1e300;
+        public float single = 3.11f;
+        public BigDecimal bigDecimal = new BigDecimal("0.12345678901234567890");
+        public double notANumber = Double.NaN;
+        public double positiveInfinity = Double.POSITIVE_INFINITY;
+        public double negativeInfinity = Double.NEGATIVE_INFINITY;
+        public float floatNotANumber = Float.NaN;
+        public float floatInfinity = Float.POSITIVE_INFINITY;
+        public boolean yes = true;
+        public boolean no = false;
+        public int[] numbers = {1, -2, 3};
+        public List<Double> doubles = List.of(0.5, Double.NaN);
+        public List<Boolean> booleans = List.of(true, false);
+        public List<Double> decimals = List.of(-0.0, -1.0E-5, 1.0E21, Double.MIN_VALUE, 123456.789);
+        public List<Float> floats = List.of(1.0E10f, -3.4028235E38f);
+        public List<BigDecimal> bigDecimals =
+                List.of(new BigDecimal("1E+3"), new BigDecimal("-7"), new BigDecimal("1.50"));
+    }
+
+    enum Word {
+        on,
+        plain,
+        NULL
+    }
+
+    static class Ambiguous {
+
+        @Comment("a comment")
+        @Comment("over two lines\nand a line break")
+        public BigDecimal wholeDecimal = new BigDecimal("10");
+
+        public BigDecimal exponentDecimal = new BigDecimal("1E+3");
+        public Word word = Word.NULL;
+
+        @Multiline('|')
+        public String block = "first\nsecond";
+
+        public Map<String, Word> words = words();
+        public Map<String, Object> keys = keys();
+        public List<Word> wordList = List.of(Word.on, Word.NULL, Word.plain);
+        public List<Object> withNull = Arrays.asList("a", null, 1);
+
+        private static Map<String, Word> words() {
+            Map<String, Word> words = new LinkedHashMap<>();
+            words.put("yes", Word.on);
+            words.put("123", Word.plain);
+            words.put("plain", Word.plain);
+            return words;
+        }
+
+        private static Map<String, Object> keys() {
+            Map<String, Object> keys = new LinkedHashMap<>();
+            keys.put("null", "~");
+            keys.put("~", 1.5);
+            keys.put("", "empty");
+            keys.put("a: b", List.of(Map.of("1.5", true)));
+            // around the longest key written on one line (128 characters, counting the tag's 5)
+            for (int length = 121; length <= 129; length++) {
+                keys.put("k".repeat(length), length);
+            }
+            return keys;
+        }
+    }
 }

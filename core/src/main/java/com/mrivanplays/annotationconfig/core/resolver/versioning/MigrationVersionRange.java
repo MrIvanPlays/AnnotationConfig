@@ -32,23 +32,23 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public sealed interface MigrationVersionRange permits MigrationVersionRangeImpl {
 
-  /// Creates a range from version `from` to version `to`.
-  ///
-  /// @param from the version the migrated values are of, at least 1
-  /// @param to the version the values are migrated to, greater than `from`
-  /// @return version range
-  /// @throws IllegalArgumentException if `from` is below 1 or `to` is not greater
-  static MigrationVersionRange of(int from, int to) {
-    return new MigrationVersionRangeImpl(from, to);
-  }
+    /// Creates a range from version `from` to version `to`.
+    ///
+    /// @param from the version the migrated values are of, at least 1
+    /// @param to the version the values are migrated to, greater than `from`
+    /// @return version range
+    /// @throws IllegalArgumentException if `from` is below 1 or `to` is not greater
+    static MigrationVersionRange of(int from, int to) {
+        return new MigrationVersionRangeImpl(from, to);
+    }
 
-  /// Returns the version the migrated values are of.
-  ///
-  /// @return version
-  int from();
+    /// Returns the version the migrated values are of.
+    ///
+    /// @return version
+    int from();
 
-  /// Returns the version the values are migrated to.
-  ///
-  /// @return version
-  int to();
+    /// Returns the version the values are migrated to.
+    ///
+    /// @return version
+    int to();
 }

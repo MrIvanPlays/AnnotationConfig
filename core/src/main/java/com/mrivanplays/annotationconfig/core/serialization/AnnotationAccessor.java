@@ -35,47 +35,47 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public sealed interface AnnotationAccessor permits AnnotationAccessorImpl {
 
-  /// Returns an [AnnotationAccessor], which [#getAnnotation(Class)] method will always return
-  /// [Optional#empty()].
-  AnnotationAccessor EMPTY = AnnotationAccessorImpl.EMPTY;
+    /// Returns an [AnnotationAccessor], which [#getAnnotation(Class)] method will always return
+    /// [Optional#empty()].
+    AnnotationAccessor EMPTY = AnnotationAccessorImpl.EMPTY;
 
-  /// Creates a new [AnnotationAccessor] from the specified [Field] `field`.
-  ///
-  /// @param field field to create annotation accessor from
-  /// @return annotation accessor
-  static AnnotationAccessor createFromField(Field field) {
-    return new AnnotationAccessorImpl(field);
-  }
+    /// Creates a new [AnnotationAccessor] from the specified [Field] `field`.
+    ///
+    /// @param field field to create annotation accessor from
+    /// @return annotation accessor
+    static AnnotationAccessor createFromField(Field field) {
+        return new AnnotationAccessorImpl(field);
+    }
 
-  /// Creates a new [AnnotationAccessor] from the specified [Class] `clazz`.
-  ///
-  /// @param clazz class to create annotation accessor from
-  /// @return annotation accessor
-  /// @since 3.1.0
-  static AnnotationAccessor createFromClass(Class<?> clazz) {
-    return new AnnotationAccessorImpl(clazz);
-  }
+    /// Creates a new [AnnotationAccessor] from the specified [Class] `clazz`.
+    ///
+    /// @param clazz class to create annotation accessor from
+    /// @return annotation accessor
+    /// @since 3.1.0
+    static AnnotationAccessor createFromClass(Class<?> clazz) {
+        return new AnnotationAccessorImpl(clazz);
+    }
 
-  /// Returns whether this annotation accessor holds the specified [Class] `annotationClass`.
-  ///
-  /// @param annotationClass annotation class, not null
-  /// @return true if holds, false otherwise
-  /// @since 3.1.0
-  boolean hasAnnotation(Class<? extends Annotation> annotationClass);
+    /// Returns whether this annotation accessor holds the specified [Class] `annotationClass`.
+    ///
+    /// @param annotationClass annotation class, not null
+    /// @return true if holds, false otherwise
+    /// @since 3.1.0
+    boolean hasAnnotation(Class<? extends Annotation> annotationClass);
 
-  /// Returns whether this annotation accessor holds the specified [`annotation
-  /// type`][AnnotationType].
-  ///
-  /// @param annotationType annotation type to check
-  /// @return true if holds, false otherwise
-  /// @since 3.1.0
-  boolean hasAnnotation(AnnotationType annotationType);
+    /// Returns whether this annotation accessor holds the specified [`annotation
+    /// type`][AnnotationType].
+    ///
+    /// @param annotationType annotation type to check
+    /// @return true if holds, false otherwise
+    /// @since 3.1.0
+    boolean hasAnnotation(AnnotationType annotationType);
 
-  /// Returns an [Optional], which may be fulfilled with the needed [Annotation], nailed to the
-  /// specified [Class] `annotationClass`.
-  ///
-  /// @param annotationClass annotation class
-  /// @param <T> annotation type
-  /// @return annotation or empty optional
-  <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass);
+    /// Returns an [Optional], which may be fulfilled with the needed [Annotation], nailed to the
+    /// specified [Class] `annotationClass`.
+    ///
+    /// @param annotationClass annotation class
+    /// @param <T> annotation type
+    /// @return annotation or empty optional
+    <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass);
 }

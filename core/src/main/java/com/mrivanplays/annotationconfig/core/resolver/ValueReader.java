@@ -38,12 +38,12 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public interface ValueReader {
 
-  /// Should read the specified reader to a Map. Can use the specified [Settings] to manipulate the
-  /// output of this method, or the ways the reader is parsed to the needed output.
-  ///
-  /// @param reader the reader to read
-  /// @param settings the settings
-  /// @return the values read, represented as a map, or empty map if no values have been read
-  /// @throws IOException if an I/O error occurs
-  Map<String, @Nullable Object> read(Reader reader, Settings settings) throws IOException;
+    /// Should read the specified reader to a Map. Can use the specified [Settings] to manipulate the
+    /// output of this method, or the ways the reader is parsed to the needed output.
+    ///
+    /// @param reader the reader to read
+    /// @param settings the settings
+    /// @return the values read, represented as a map, or empty map if no values have been read
+    /// @throws IOException if an I/O error occurs
+    Map<String, @Nullable Object> read(Reader reader, Settings settings) throws IOException;
 }

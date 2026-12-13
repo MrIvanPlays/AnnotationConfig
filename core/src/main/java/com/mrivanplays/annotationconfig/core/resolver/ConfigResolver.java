@@ -59,642 +59,650 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public interface ConfigResolver {
 
-  /// Creates a new [ConfigResolver.Builder].
-  ///
-  /// @return new builder
-  static ConfigResolver.Builder newBuilder() {
-    return new ConfigResolver.Builder();
-  }
-
-  /// Returns the [ValueReader] this config resolver uses to read values.
-  ///
-  /// @return value reader
-  /// @since 3.1.1
-  ValueReader valueReader();
-
-  /// Returns the [ValueWriter] this config resolver uses to write values.
-  ///
-  /// @return value writer
-  /// @since 3.1.1
-  ValueWriter valueWriter();
-
-  /// Returns the comment prefix for this config resolver. May be null if the config type this
-  /// resolver implements does not support comments. For example, for JSON this will always return
-  /// `null`, while for YAML this will return `"# "`
-  ///
-  /// @return comment prefix
-  /// @since 3.1.1
-  @Nullable String commentPrefix();
-
-  /// Returns an immutable [List] copy of the file extensions, supported by this config resolver.
-  ///
-  /// @return file extensions
-  /// @since 3.1.1
-  List<String> fileExtensions();
-
-  /// Returns the [Settings] instance held by this config resolver.
-  ///
-  /// @return settings
-  /// @see Settings
-  Settings settings();
-
-  /// Dumps the specified `annotatedConfig` to the specified [File] `file`. An existing file is
-  /// replaced once the new one is written, and keeps its permissions; missing directories are
-  /// created.
-  ///
-  /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object,File)].
-  ///
-  /// @param annotatedConfig the annotated config you want to dump
-  /// @param file the file you want to dump the annotated config to
-  void dump(Object annotatedConfig, File file);
-
-  /// Dumps the specified `annotatedConfig` to the specified [`file`][File], using the specified
-  /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
-  /// its permissions; missing directories are created.
-  ///
-  /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object,File,Settings)].
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param file the file to dump to
-  /// @param settings the settings to use
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.0
-  void dump(Object annotatedConfig, File file, Settings settings);
-
-  /// Dumps the specified `annotatedConfig` to the specified [Path] `path`. An existing file is
-  /// replaced once the new one is written, and keeps its permissions; missing directories are
-  /// created.
-  ///
-  /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object,Path)].
-  ///
-  /// @param annotatedConfig the annotated config you want to dump
-  /// @param path the file path you want to dump the annotation config to
-  void dump(Object annotatedConfig, Path path);
-
-  /// Dumps the specified `annotatedConfig` to the specified [`path`][Path], using the specified
-  /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
-  /// its permissions; missing directories are created.
-  ///
-  /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
-  /// [#loadOrDump(Object,Path,Settings)].
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param path the file path to dump to
-  /// @param settings the settings to use
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.0
-  void dump(Object annotatedConfig, Path path, Settings settings);
-
-  /// Dumps the specified `annotatedConfig` to the specified [OutputStream] `os`, written as UTF-8.
-  /// The stream is closed afterwards.
-  ///
-  /// @param annotatedConfig the annotated config you want to dump
-  /// @param os the output stream to dump the annotated config to
-  default void dump(Object annotatedConfig, OutputStream os) {
-    dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8));
-  }
-
-  /// Dumps the specified `annotatedConfig` to the specified [`output stream`][OutputStream],
-  /// written as UTF-8, using the specified [`settings`][Settings]. The stream is closed afterwards.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param os the output stream to dump to
-  /// @param settings the settings to use
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.0
-  default void dump(Object annotatedConfig, OutputStream os, Settings settings) {
-    this.dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8), settings);
-  }
-
-  /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject].
-  /// Its writer is closed afterwards.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param writableObject the writable object to dump to
-  /// @since 3.1.0
-  default void dump(Object annotatedConfig, WritableObject writableObject) {
-    this.dump(annotatedConfig, writableObject.writer());
-  }
-
-  /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject]
-  /// using the specified [`settings`][Settings]. Its writer is closed afterwards.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param writableObject the writable object to dump to
-  /// @param settings the settings to use
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.0
-  default void dump(Object annotatedConfig, WritableObject writableObject, Settings settings) {
-    this.dump(annotatedConfig, writableObject.writer(), settings);
-  }
-
-  /// Dumps the specified `annotatedConfig` to the specified [Writer] `writer`. The writer is closed
-  /// afterwards.
-  ///
-  /// @param annotatedConfig the annotated config you want to dump
-  /// @param writer the writer to dump the annotated config to
-  void dump(Object annotatedConfig, Writer writer);
-
-  /// Dumps the specified `annotatedConfig` to the specified [`writer`][Writer], using the provided
-  /// [`settings`][Settings]. The writer is closed afterwards.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the config to dump
-  /// @param writer the writer to dump to
-  /// @param settings the settings to use
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.0
-  void dump(Object annotatedConfig, Writer writer, Settings settings);
-
-  /// Dumps the specified `annotatedConfig` to a [String], using the default [Settings] from the
-  /// builder of this config resolver, or [ACDefaultSettings#getDefault()]. The text is what
-  /// [#dump(Object,File)] would write to a file, comments and the final line break included.
-  ///
-  /// ```java
-  /// String yaml = YamlConfig.getConfigResolver().dumpToString(config);
-  /// ```
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @return the config as text in this resolver's format
-  /// @since 3.1.1
-  String dumpToString(Object annotatedConfig);
-
-  /// Dumps the specified `annotatedConfig` to a [String], using the specified
-  /// [`settings`][Settings]. The text is what [#dump(Object,File,Settings)] would write to a file,
-  /// comments and the final line break included.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to dump
-  /// @param settings the settings to use
-  /// @return the config as text in this resolver's format
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.1
-  String dumpToString(Object annotatedConfig, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [File] `file` using the default
-  /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
-  ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,File)].
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param file the file you want to load
-  void load(Object annotatedConfig, File file);
-
-  /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the default
-  /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
-  ///
-  /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,Path)].
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param path the file path you want to load
-  void load(Object annotatedConfig, Path path);
-
-  /// Loads the specified `annotatedConfig` from the specified [File] `file` using the [Settings]
-  /// `settings` specified.
-  ///
-  /// To write the defaults when the file doesn't exist yet, use
-  /// [#loadOrDump(Object,File,Settings)].
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param file the file you want to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void load(Object annotatedConfig, File file, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the [Settings]
-  /// `settings` specified.
-  ///
-  /// To write the defaults when the file doesn't exist yet, use
-  /// [#loadOrDump(Object,Path,Settings)].
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param path the file path you want to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void load(Object annotatedConfig, Path path, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the default
-  /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param values the values you want to load
-  void load(Object annotatedConfig, Map<String, @Nullable Object> values);
-
-  /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the [Settings]
-  /// `settings` specified.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param values the values you want to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [InputStream] `in`, read as UTF-8,
-  /// using the default [Settings] from the builder of this config resolver, or
-  /// [ACDefaultSettings#getDefault()]. The stream is closed afterwards.
-  ///
-  /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
-  /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param in the input stream you want to load
-  default void load(Object annotatedConfig, InputStream in) {
-    load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8));
-  }
-
-  /// Loads the specified `annotatedConfig` from the specified [InputStream] `in` using the
-  /// [Settings] `settings` specified.
-  ///
-  /// The stream is read as UTF-8 and closed afterwards. If you have a [File] or [Path], consider
-  /// using [#load(Object,File,Settings)] or [#load(Object,Path,Settings)]. This way
-  /// AnnotationConfig can add missing options to the file if the load settings allow it.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param in the input stream you want to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  default void load(Object annotatedConfig, InputStream in, Settings settings) {
-    load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8), settings);
-  }
-
-  /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the default
-  /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()]. The
-  /// reader is closed afterwards.
-  ///
-  /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
-  /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param reader the reader you want to load
-  void load(Object annotatedConfig, Reader reader);
-
-  /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the
-  /// [Settings] `settings` specified. The reader is closed afterwards.
-  ///
-  /// If you have a [File] or [Path], consider using [#load(Object,File,Settings)] or
-  /// [#load(Object,Path,Settings)]. This way AnnotationConfig can add missing options to the file
-  /// if the load settings allow it.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load to
-  /// @param reader the reader you want to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void load(Object annotatedConfig, Reader reader, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
-  /// format, using the default [Settings] from the builder of this config resolver, or
-  /// [ACDefaultSettings#getDefault()].
-  ///
-  /// ```java
-  /// YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
-  /// ```
-  ///
-  /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
-  /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
-  /// config back to. If you have a [File] or [Path], consider using [#load(Object,File)] or
-  /// [#load(Object,Path)].
-  ///
-  /// @param annotatedConfig the annotated config to load to
-  /// @param text the text to load
-  /// @since 3.1.1
-  void loadFromString(Object annotatedConfig, String text);
-
-  /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
-  /// format, using the [Settings] `settings` specified.
-  ///
-  /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
-  /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
-  /// config back to. If you have a [File] or [Path], consider using [#load(Object,File,Settings)]
-  /// or [#load(Object,Path,Settings)].
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config to load to
-  /// @param text the text to load
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.1
-  void loadFromString(Object annotatedConfig, String text, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
-  /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from
-  /// the builder of this config resolver, or [ACDefaultSettings#getDefault()].
-  ///
-  /// @param annotatedConfig the annotated config you want to load/dump
-  /// @param file the file you want to load/dump to
-  void loadOrDump(Object annotatedConfig, File file);
-
-  /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
-  /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from
-  /// the builder of this config resolver, or [ACDefaultSettings#getDefault()].
-  ///
-  /// @param annotatedConfig the annotated config you want to load/dump
-  /// @param path the file path you want to load/dump to
-  void loadOrDump(Object annotatedConfig, Path path);
-
-  /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
-  /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
-  /// specified.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load/dump
-  /// @param file the file you want to load/dump to
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void loadOrDump(Object annotatedConfig, File file, Settings settings);
-
-  /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
-  /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
-  /// specified.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param annotatedConfig the annotated config you want to load/dump
-  /// @param path the file path you want to load/dump to
-  /// @param settings the load settings
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  void loadOrDump(Object annotatedConfig, Path path, Settings settings);
-
-  /// Loads the configurations in the [File] `dir` specified. If it holds none, the defaults are
-  /// dumped to the specified [WritableObject] `dumpFile`.
-  ///
-  /// **The specified [File] `dir` has to be a directory.** It is created if it does not exist.
-  ///
-  /// @param dir the directory to load configurations from
-  /// @param configToResolveTo a [Supplier] of the needed configuration objects
-  /// @param dumpFile the default dump file
-  /// @param <T> configuration type needed
-  /// @return a map of the loaded configurations, key being the file name. If the map is empty then
-  ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
-  ///   the defaults.
-  /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-  <T> Map<String, T> resolveMultiple(
-      File dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
-
-  /// Loads the configurations in the [File] `dir` specified. If it holds none, the defaults are
-  /// dumped to the specified [WritableObject] `dumpFile`.
-  ///
-  /// **The specified [File] `dir` has to be a directory.** It is created if it does not exist.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param dir the directory to load configurations from
-  /// @param configToResolveTo a [Supplier] of the needed configuration objects
-  /// @param dumpFile the default dump file
-  /// @param settings the load settings to use when loading the configurations
-  /// @return a map of the loaded configurations, key being the file name. If the map is empty then
-  ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
-  ///   the defaults.
-  /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @param <T> configuration type needed
-  <T> Map<String, T> resolveMultiple(
-      File dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings);
-
-  /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
-  /// dumped to the specified [WritableObject] `dumpFile`.
-  ///
-  /// **The specified [Path] `dir` has to be a directory.** It is created if it does not exist.
-  ///
-  /// @param dir the directory to load configurations from
-  /// @param configToResolveTo a [Supplier] of the needed configuration objects
-  /// @param dumpFile the default dump file
-  /// @param <T> configuration type needed
-  /// @return a map of the loaded configurations, key being the file name. If the map is empty then
-  ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
-  ///   the defaults.
-  /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-  <T> Map<String, T> resolveMultiple(
-      Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
-
-  /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
-  /// dumped to the specified [WritableObject] `dumpFile`.
-  ///
-  /// **The specified [Path] `dir` has to be a directory.** It is created if it does not exist.
-  ///
-  /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
-  /// they are missing.
-  ///
-  /// @param dir the directory to load configurations from
-  /// @param configToResolveTo a [Supplier] of the needed configuration objects
-  /// @param dumpFile the default dump file
-  /// @param settings the load settings to use when loading the configurations
-  /// @return a map of the loaded configurations, key being the file name. If the map is empty then
-  ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
-  ///   the defaults.
-  /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @param <T> configuration type needed
-  <T> Map<String, T> resolveMultiple(
-      Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings);
-
-  /// Generates a [JSON Schema](https://json-schema.org/) of the files this resolver writes for
-  /// `annotatedConfig`, using the default [Settings] from the builder of this config resolver, or
-  /// [ACDefaultSettings#getDefault()] if none were specified. See [#schema(Object,Settings)].
-  ///
-  /// @param annotatedConfig the config to describe; its values are the defaults of the schema
-  /// @return the schema
-  /// @since 3.1.1
-  ConfigSchema schema(Object annotatedConfig);
-
-  /// Generates a [JSON Schema](https://json-schema.org/) (draft-07) of the files this resolver
-  /// writes for `annotatedConfig`. Editors use it to complete and check a config as it is typed: VS
-  /// Code for JSON and, with an extension, YAML, and Taplo for TOML. It describes the file, so it
-  /// follows the settings as a dump does: dotted keys are nested where the key resolver nests them,
-  /// and fields come in the order they are written.
-  ///
-  /// Each option gets the type of its field, its comments as its description, and the value
-  /// `annotatedConfig` holds as its default. `@Min` and `@Max` become `minimum` and `maximum` (on
-  /// strings, `minLength` and `maxLength`), and `@OneOf` and enums become `enum` (with
-  /// `ignoreCase`, the values are only `examples`), and `@Matches` becomes `pattern` (left out with
-  /// `ignoreCase`), also on element types. Sections, records, custom data types, lists, arrays and
-  /// maps are described down to their values, and a `@Polymorphic` value as one of its
-  /// implementations, chosen by the discriminator.
-  ///
-  /// The schema doesn't require any option, as a config loads without them, and allows keys it
-  /// doesn't describe, as loading ignores them. A value of a type with a serializer in the
-  /// [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry] can be anything: only
-  /// the serializer knows what it writes. Custom annotation validators are not described.
-  ///
-  /// @param annotatedConfig the config to describe; its values are the defaults of the schema
-  /// @param settings the settings to describe the files of; mutable, as for
-  ///   [#dump(Object,Path,Settings)]
-  /// @return the schema
-  /// @throws IllegalArgumentException if the provided settings are immutable
-  /// @since 3.1.1
-  ConfigSchema schema(Object annotatedConfig, Settings settings);
-
-  /// Represents a builder of a [ConfigResolver].
-  ///
-  /// @since 2.0.0
-  /// @author Ivan Pekov
-  class Builder {
-
-    @Nullable private String commentPrefix;
-    @Nullable private ValueWriter valueWriter;
-    @Nullable private ValueReader valueReader;
-    @Nullable private Settings settings;
-    @Nullable private List<String> fileExtensions;
-
-    public Builder() {}
-
-    /// Creates a copy of the specified builder.
+    /// Creates a new [ConfigResolver.Builder].
     ///
-    /// @param copy the builder you want to copy
-    public Builder(ConfigResolver.Builder copy) {
-      this.commentPrefix = copy.commentPrefix;
-      this.valueWriter = copy.valueWriter;
-      this.valueReader = copy.valueReader;
-      this.settings = copy.settings == null ? null : copy.settings.copy(false);
-      this.fileExtensions =
-          copy.fileExtensions == null ? new ArrayList<>() : new ArrayList<>(copy.fileExtensions);
+    /// @return new builder
+    static ConfigResolver.Builder newBuilder() {
+        return new ConfigResolver.Builder();
     }
 
-    /// Creates a copy of this builder.
+    /// Returns the [ValueReader] this config resolver uses to read values.
     ///
-    /// @return a new builder instance, copy of this builder instance
-    public Builder copy() {
-      return new Builder(this);
+    /// @return value reader
+    /// @since 3.1.1
+    ValueReader valueReader();
+
+    /// Returns the [ValueWriter] this config resolver uses to write values.
+    ///
+    /// @return value writer
+    /// @since 3.1.1
+    ValueWriter valueWriter();
+
+    /// Returns the comment prefix for this config resolver. May be null if the config type this
+    /// resolver implements does not support comments. For example, for JSON this will always return
+    /// `null`, while for YAML this will return `"# "`
+    ///
+    /// @return comment prefix
+    /// @since 3.1.1
+    @Nullable
+    String commentPrefix();
+
+    /// Returns an immutable [List] copy of the file extensions, supported by this config resolver.
+    ///
+    /// @return file extensions
+    /// @since 3.1.1
+    List<String> fileExtensions();
+
+    /// Returns the [Settings] instance held by this config resolver.
+    ///
+    /// @return settings
+    /// @see Settings
+    Settings settings();
+
+    /// Dumps the specified `annotatedConfig` to the specified [File] `file`. An existing file is
+    /// replaced once the new one is written, and keeps its permissions; missing directories are
+    /// created.
+    ///
+    /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
+    /// [#loadOrDump(Object,File)].
+    ///
+    /// @param annotatedConfig the annotated config you want to dump
+    /// @param file the file you want to dump the annotated config to
+    void dump(Object annotatedConfig, File file);
+
+    /// Dumps the specified `annotatedConfig` to the specified [`file`][File], using the specified
+    /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
+    /// its permissions; missing directories are created.
+    ///
+    /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
+    /// [#loadOrDump(Object,File,Settings)].
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param file the file to dump to
+    /// @param settings the settings to use
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.0
+    void dump(Object annotatedConfig, File file, Settings settings);
+
+    /// Dumps the specified `annotatedConfig` to the specified [Path] `path`. An existing file is
+    /// replaced once the new one is written, and keeps its permissions; missing directories are
+    /// created.
+    ///
+    /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
+    /// [#loadOrDump(Object,Path)].
+    ///
+    /// @param annotatedConfig the annotated config you want to dump
+    /// @param path the file path you want to dump the annotation config to
+    void dump(Object annotatedConfig, Path path);
+
+    /// Dumps the specified `annotatedConfig` to the specified [`path`][Path], using the specified
+    /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
+    /// its permissions; missing directories are created.
+    ///
+    /// To write the defaults only when the file doesn't exist yet and load it otherwise, use
+    /// [#loadOrDump(Object,Path,Settings)].
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param path the file path to dump to
+    /// @param settings the settings to use
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.0
+    void dump(Object annotatedConfig, Path path, Settings settings);
+
+    /// Dumps the specified `annotatedConfig` to the specified [OutputStream] `os`, written as UTF-8.
+    /// The stream is closed afterwards.
+    ///
+    /// @param annotatedConfig the annotated config you want to dump
+    /// @param os the output stream to dump the annotated config to
+    default void dump(Object annotatedConfig, OutputStream os) {
+        dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8));
     }
 
-    /// Sets the comment prefix for the config type you want to generate configs. Formats without
-    /// comments, such as JSON, set none.
+    /// Dumps the specified `annotatedConfig` to the specified [`output stream`][OutputStream],
+    /// written as UTF-8, using the specified [`settings`][Settings]. The stream is closed afterwards.
     ///
-    /// @param val the comment prefix you want to set
-    /// @return this instance for chaining
-    public Builder withCommentPrefix(@Nullable String val) {
-      this.commentPrefix = val;
-      return this;
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param os the output stream to dump to
+    /// @param settings the settings to use
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.0
+    default void dump(Object annotatedConfig, OutputStream os, Settings settings) {
+        this.dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8), settings);
     }
 
-    /// Sets a [ValueWriter] for the config type you want to generate configs. This cannot be null.
+    /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject].
+    /// Its writer is closed afterwards.
     ///
-    /// @param val the value writer you want to set
-    /// @return this instance for chaining
-    public Builder withValueWriter(ValueWriter val) {
-      this.valueWriter = val;
-      return this;
+    /// @param annotatedConfig the annotated config to dump
+    /// @param writableObject the writable object to dump to
+    /// @since 3.1.0
+    default void dump(Object annotatedConfig, WritableObject writableObject) {
+        this.dump(annotatedConfig, writableObject.writer());
     }
 
-    /// Sets the value reader for the config type you want to generate configs. This cannot be null.
+    /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject]
+    /// using the specified [`settings`][Settings]. Its writer is closed afterwards.
     ///
-    /// @param val the value reader you want to set
-    /// @return this instance for chaining
-    public Builder withValueReader(ValueReader val) {
-      this.valueReader = val;
-      return this;
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param writableObject the writable object to dump to
+    /// @param settings the settings to use
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.0
+    default void dump(Object annotatedConfig, WritableObject writableObject, Settings settings) {
+        this.dump(annotatedConfig, writableObject.writer(), settings);
     }
 
-    /// Binds the specified `value` to the specified [Setting] `setting` in the default [Settings].
+    /// Dumps the specified `annotatedConfig` to the specified [Writer] `writer`. The writer is closed
+    /// afterwards.
     ///
-    /// @param setting the setting you want this value to be bound to
-    /// @param value the value bound
-    /// @param <T> value type
-    /// @return this instance for chaining
-    public <T> Builder withSetting(Setting<T> setting, T value) {
-      if (this.settings == null) {
-        this.settings = ACDefaultSettings.getDefault().copy();
-      }
-      this.settings.put(setting, value);
-      return this;
+    /// @param annotatedConfig the annotated config you want to dump
+    /// @param writer the writer to dump the annotated config to
+    void dump(Object annotatedConfig, Writer writer);
+
+    /// Dumps the specified `annotatedConfig` to the specified [`writer`][Writer], using the provided
+    /// [`settings`][Settings]. The writer is closed afterwards.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the config to dump
+    /// @param writer the writer to dump to
+    /// @param settings the settings to use
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.0
+    void dump(Object annotatedConfig, Writer writer, Settings settings);
+
+    /// Dumps the specified `annotatedConfig` to a [String], using the default [Settings] from the
+    /// builder of this config resolver, or [ACDefaultSettings#getDefault()]. The text is what
+    /// [#dump(Object,File)] would write to a file, comments and the final line break included.
+    ///
+    /// ```java
+    /// String yaml = YamlConfig.getConfigResolver().dumpToString(config);
+    /// ```
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @return the config as text in this resolver's format
+    /// @since 3.1.1
+    String dumpToString(Object annotatedConfig);
+
+    /// Dumps the specified `annotatedConfig` to a [String], using the specified
+    /// [`settings`][Settings]. The text is what [#dump(Object,File,Settings)] would write to a file,
+    /// comments and the final line break included.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param settings the settings to use
+    /// @return the config as text in this resolver's format
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.1
+    String dumpToString(Object annotatedConfig, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [File] `file` using the default
+    /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
+    ///
+    /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,File)].
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param file the file you want to load
+    void load(Object annotatedConfig, File file);
+
+    /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the default
+    /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
+    ///
+    /// To write the defaults when the file doesn't exist yet, use [#loadOrDump(Object,Path)].
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param path the file path you want to load
+    void load(Object annotatedConfig, Path path);
+
+    /// Loads the specified `annotatedConfig` from the specified [File] `file` using the [Settings]
+    /// `settings` specified.
+    ///
+    /// To write the defaults when the file doesn't exist yet, use
+    /// [#loadOrDump(Object,File,Settings)].
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param file the file you want to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void load(Object annotatedConfig, File file, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the [Settings]
+    /// `settings` specified.
+    ///
+    /// To write the defaults when the file doesn't exist yet, use
+    /// [#loadOrDump(Object,Path,Settings)].
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param path the file path you want to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void load(Object annotatedConfig, Path path, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the default
+    /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param values the values you want to load
+    void load(Object annotatedConfig, Map<String, @Nullable Object> values);
+
+    /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the [Settings]
+    /// `settings` specified.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param values the values you want to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [InputStream] `in`, read as UTF-8,
+    /// using the default [Settings] from the builder of this config resolver, or
+    /// [ACDefaultSettings#getDefault()]. The stream is closed afterwards.
+    ///
+    /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
+    /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param in the input stream you want to load
+    default void load(Object annotatedConfig, InputStream in) {
+        load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8));
     }
 
-    /// Sets the [KeyResolver] for the config type you want to generate configs. Without one,
-    /// [KeyResolver#DEFAULT] is used.
+    /// Loads the specified `annotatedConfig` from the specified [InputStream] `in` using the
+    /// [Settings] `settings` specified.
     ///
-    /// @param resolver the resolver you want to set
-    /// @return this instance for chaining
-    /// @deprecated use [#withSetting(Setting,Object)] with the [ACDefaultSettings#KEY_RESOLVER]
-    ///   setting.
-    @Deprecated(since = "3.1.0", forRemoval = true)
-    public Builder withKeyResolver(KeyResolver resolver) {
-      return withSetting(ACDefaultSettings.KEY_RESOLVER, resolver);
+    /// The stream is read as UTF-8 and closed afterwards. If you have a [File] or [Path], consider
+    /// using [#load(Object,File,Settings)] or [#load(Object,Path,Settings)]. This way
+    /// AnnotationConfig can add missing options to the file if the load settings allow it.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param in the input stream you want to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    default void load(Object annotatedConfig, InputStream in, Settings settings) {
+        load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8), settings);
     }
 
-    /// Sets a file extension for the config type you want to generate configs for.
+    /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the default
+    /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()]. The
+    /// reader is closed afterwards.
     ///
-    /// A config file can have multiple extensions, so calling this method multiple times with
-    /// different values is allowed.
+    /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
+    /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
     ///
-    /// As an example, the file extension for YAML is ".yml".
-    ///
-    /// @param fileExtension file extension
-    /// @return this instance for chaining
-    public Builder withFileExtension(String fileExtension) {
-      if (this.fileExtensions == null) {
-        this.fileExtensions = new ArrayList<>();
-      }
-      if (!this.fileExtensions.contains(fileExtension)) {
-        this.fileExtensions.add(fileExtension);
-      }
-      return this;
-    }
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param reader the reader you want to load
+    void load(Object annotatedConfig, Reader reader);
 
-    /// Sets whether to reverse fields when generating options. This is needed for some config types
-    /// so the generated options are chronological with the annotated config's fields. The default
-    /// value here is `false`.
+    /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the
+    /// [Settings] `settings` specified. The reader is closed afterwards.
     ///
-    /// @param val whether to reverse fields
-    /// @return this instance for chaining
-    /// @deprecated use [#withSetting(Setting,Object)] with the
-    ///   [ACDefaultSettings#SHOULD_REVERSE_FIELDS] setting.
-    @Deprecated(since = "3.0.2", forRemoval = true)
-    public Builder shouldReverseFields(boolean val) {
-      return withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, val);
-    }
+    /// If you have a [File] or [Path], consider using [#load(Object,File,Settings)] or
+    /// [#load(Object,Path,Settings)]. This way AnnotationConfig can add missing options to the file
+    /// if the load settings allow it.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load to
+    /// @param reader the reader you want to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void load(Object annotatedConfig, Reader reader, Settings settings);
 
-    /// Builds a new [ConfigResolver] ready for use.
+    /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
+    /// format, using the default [Settings] from the builder of this config resolver, or
+    /// [ACDefaultSettings#getDefault()].
     ///
-    /// @return new config resolver instance
-    public ConfigResolver build() {
-      if (this.fileExtensions == null || this.fileExtensions.isEmpty()) {
-        throw new IllegalArgumentException("No file extensions specified");
-      }
-      return new ConfigResolverImpl(
-          this.commentPrefix,
-          Objects.requireNonNull(this.valueWriter, "No value writer specified"),
-          Objects.requireNonNull(this.valueReader, "No value reader specified"),
-          this.settings,
-          List.copyOf(this.fileExtensions));
+    /// ```java
+    /// YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
+    /// ```
+    ///
+    /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
+    /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
+    /// config back to. If you have a [File] or [Path], consider using [#load(Object,File)] or
+    /// [#load(Object,Path)].
+    ///
+    /// @param annotatedConfig the annotated config to load to
+    /// @param text the text to load
+    /// @since 3.1.1
+    void loadFromString(Object annotatedConfig, String text);
+
+    /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
+    /// format, using the [Settings] `settings` specified.
+    ///
+    /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
+    /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
+    /// config back to. If you have a [File] or [Path], consider using [#load(Object,File,Settings)]
+    /// or [#load(Object,Path,Settings)].
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to load to
+    /// @param text the text to load
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.1
+    void loadFromString(Object annotatedConfig, String text, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
+    /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from
+    /// the builder of this config resolver, or [ACDefaultSettings#getDefault()].
+    ///
+    /// @param annotatedConfig the annotated config you want to load/dump
+    /// @param file the file you want to load/dump to
+    void loadOrDump(Object annotatedConfig, File file);
+
+    /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
+    /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from
+    /// the builder of this config resolver, or [ACDefaultSettings#getDefault()].
+    ///
+    /// @param annotatedConfig the annotated config you want to load/dump
+    /// @param path the file path you want to load/dump to
+    void loadOrDump(Object annotatedConfig, Path path);
+
+    /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
+    /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
+    /// specified.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load/dump
+    /// @param file the file you want to load/dump to
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void loadOrDump(Object annotatedConfig, File file, Settings settings);
+
+    /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
+    /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
+    /// specified.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config you want to load/dump
+    /// @param path the file path you want to load/dump to
+    /// @param settings the load settings
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    void loadOrDump(Object annotatedConfig, Path path, Settings settings);
+
+    /// Loads the configurations in the [File] `dir` specified. If it holds none, the defaults are
+    /// dumped to the specified [WritableObject] `dumpFile`.
+    ///
+    /// **The specified [File] `dir` has to be a directory.** It is created if it does not exist.
+    ///
+    /// @param dir the directory to load configurations from
+    /// @param configToResolveTo a [Supplier] of the needed configuration objects
+    /// @param dumpFile the default dump file
+    /// @param <T> configuration type needed
+    /// @return a map of the loaded configurations, key being the file name. If the map is empty then
+    ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
+    ///   the defaults.
+    /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
+    <T> Map<String, T> resolveMultiple(File dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
+
+    /// Loads the configurations in the [File] `dir` specified. If it holds none, the defaults are
+    /// dumped to the specified [WritableObject] `dumpFile`.
+    ///
+    /// **The specified [File] `dir` has to be a directory.** It is created if it does not exist.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param dir the directory to load configurations from
+    /// @param configToResolveTo a [Supplier] of the needed configuration objects
+    /// @param dumpFile the default dump file
+    /// @param settings the load settings to use when loading the configurations
+    /// @return a map of the loaded configurations, key being the file name. If the map is empty then
+    ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
+    ///   the defaults.
+    /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @param <T> configuration type needed
+    <T> Map<String, T> resolveMultiple(
+            File dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings);
+
+    /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
+    /// dumped to the specified [WritableObject] `dumpFile`.
+    ///
+    /// **The specified [Path] `dir` has to be a directory.** It is created if it does not exist.
+    ///
+    /// @param dir the directory to load configurations from
+    /// @param configToResolveTo a [Supplier] of the needed configuration objects
+    /// @param dumpFile the default dump file
+    /// @param <T> configuration type needed
+    /// @return a map of the loaded configurations, key being the file name. If the map is empty then
+    ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
+    ///   the defaults.
+    /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
+    <T> Map<String, T> resolveMultiple(Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
+
+    /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
+    /// dumped to the specified [WritableObject] `dumpFile`.
+    ///
+    /// **The specified [Path] `dir` has to be a directory.** It is created if it does not exist.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param dir the directory to load configurations from
+    /// @param configToResolveTo a [Supplier] of the needed configuration objects
+    /// @param dumpFile the default dump file
+    /// @param settings the load settings to use when loading the configurations
+    /// @return a map of the loaded configurations, key being the file name. If the map is empty then
+    ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
+    ///   the defaults.
+    /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @param <T> configuration type needed
+    <T> Map<String, T> resolveMultiple(
+            Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings);
+
+    /// Generates a [JSON Schema](https://json-schema.org/) of the files this resolver writes for
+    /// `annotatedConfig`, using the default [Settings] from the builder of this config resolver, or
+    /// [ACDefaultSettings#getDefault()] if none were specified. See [#schema(Object,Settings)].
+    ///
+    /// @param annotatedConfig the config to describe; its values are the defaults of the schema
+    /// @return the schema
+    /// @since 3.1.1
+    ConfigSchema schema(Object annotatedConfig);
+
+    /// Generates a [JSON Schema](https://json-schema.org/) (draft-07) of the files this resolver
+    /// writes for `annotatedConfig`. Editors use it to complete and check a config as it is typed: VS
+    /// Code for JSON and, with an extension, YAML, and Taplo for TOML. It describes the file, so it
+    /// follows the settings as a dump does: dotted keys are nested where the key resolver nests them,
+    /// and fields come in the order they are written.
+    ///
+    /// Each option gets the type of its field, its comments as its description, and the value
+    /// `annotatedConfig` holds as its default. `@Min` and `@Max` become `minimum` and `maximum` (on
+    /// strings, `minLength` and `maxLength`), and `@OneOf` and enums become `enum` (with
+    /// `ignoreCase`, the values are only `examples`), and `@Matches` becomes `pattern` (left out with
+    /// `ignoreCase`), also on element types. Sections, records, custom data types, lists, arrays and
+    /// maps are described down to their values, and a `@Polymorphic` value as one of its
+    /// implementations, chosen by the discriminator.
+    ///
+    /// The schema doesn't require any option, as a config loads without them, and allows keys it
+    /// doesn't describe, as loading ignores them. A value of a type with a serializer in the
+    /// [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry] can be anything: only
+    /// the serializer knows what it writes. Custom annotation validators are not described.
+    ///
+    /// @param annotatedConfig the config to describe; its values are the defaults of the schema
+    /// @param settings the settings to describe the files of; mutable, as for
+    ///   [#dump(Object,Path,Settings)]
+    /// @return the schema
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.1.1
+    ConfigSchema schema(Object annotatedConfig, Settings settings);
+
+    /// Represents a builder of a [ConfigResolver].
+    ///
+    /// @since 2.0.0
+    /// @author Ivan Pekov
+    class Builder {
+
+        @Nullable
+        private String commentPrefix;
+
+        @Nullable
+        private ValueWriter valueWriter;
+
+        @Nullable
+        private ValueReader valueReader;
+
+        @Nullable
+        private Settings settings;
+
+        @Nullable
+        private List<String> fileExtensions;
+
+        public Builder() {}
+
+        /// Creates a copy of the specified builder.
+        ///
+        /// @param copy the builder you want to copy
+        public Builder(ConfigResolver.Builder copy) {
+            this.commentPrefix = copy.commentPrefix;
+            this.valueWriter = copy.valueWriter;
+            this.valueReader = copy.valueReader;
+            this.settings = copy.settings == null ? null : copy.settings.copy(false);
+            this.fileExtensions =
+                    copy.fileExtensions == null ? new ArrayList<>() : new ArrayList<>(copy.fileExtensions);
+        }
+
+        /// Creates a copy of this builder.
+        ///
+        /// @return a new builder instance, copy of this builder instance
+        public Builder copy() {
+            return new Builder(this);
+        }
+
+        /// Sets the comment prefix for the config type you want to generate configs. Formats without
+        /// comments, such as JSON, set none.
+        ///
+        /// @param val the comment prefix you want to set
+        /// @return this instance for chaining
+        public Builder withCommentPrefix(@Nullable String val) {
+            this.commentPrefix = val;
+            return this;
+        }
+
+        /// Sets a [ValueWriter] for the config type you want to generate configs. This cannot be null.
+        ///
+        /// @param val the value writer you want to set
+        /// @return this instance for chaining
+        public Builder withValueWriter(ValueWriter val) {
+            this.valueWriter = val;
+            return this;
+        }
+
+        /// Sets the value reader for the config type you want to generate configs. This cannot be null.
+        ///
+        /// @param val the value reader you want to set
+        /// @return this instance for chaining
+        public Builder withValueReader(ValueReader val) {
+            this.valueReader = val;
+            return this;
+        }
+
+        /// Binds the specified `value` to the specified [Setting] `setting` in the default [Settings].
+        ///
+        /// @param setting the setting you want this value to be bound to
+        /// @param value the value bound
+        /// @param <T> value type
+        /// @return this instance for chaining
+        public <T> Builder withSetting(Setting<T> setting, T value) {
+            if (this.settings == null) {
+                this.settings = ACDefaultSettings.getDefault().copy();
+            }
+            this.settings.put(setting, value);
+            return this;
+        }
+
+        /// Sets the [KeyResolver] for the config type you want to generate configs. Without one,
+        /// [KeyResolver#DEFAULT] is used.
+        ///
+        /// @param resolver the resolver you want to set
+        /// @return this instance for chaining
+        /// @deprecated use [#withSetting(Setting,Object)] with the [ACDefaultSettings#KEY_RESOLVER]
+        ///   setting.
+        @Deprecated(since = "3.1.0", forRemoval = true)
+        public Builder withKeyResolver(KeyResolver resolver) {
+            return withSetting(ACDefaultSettings.KEY_RESOLVER, resolver);
+        }
+
+        /// Sets a file extension for the config type you want to generate configs for.
+        ///
+        /// A config file can have multiple extensions, so calling this method multiple times with
+        /// different values is allowed.
+        ///
+        /// As an example, the file extension for YAML is ".yml".
+        ///
+        /// @param fileExtension file extension
+        /// @return this instance for chaining
+        public Builder withFileExtension(String fileExtension) {
+            if (this.fileExtensions == null) {
+                this.fileExtensions = new ArrayList<>();
+            }
+            if (!this.fileExtensions.contains(fileExtension)) {
+                this.fileExtensions.add(fileExtension);
+            }
+            return this;
+        }
+
+        /// Sets whether to reverse fields when generating options. This is needed for some config types
+        /// so the generated options are chronological with the annotated config's fields. The default
+        /// value here is `false`.
+        ///
+        /// @param val whether to reverse fields
+        /// @return this instance for chaining
+        /// @deprecated use [#withSetting(Setting,Object)] with the
+        ///   [ACDefaultSettings#SHOULD_REVERSE_FIELDS] setting.
+        @Deprecated(since = "3.0.2", forRemoval = true)
+        public Builder shouldReverseFields(boolean val) {
+            return withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, val);
+        }
+
+        /// Builds a new [ConfigResolver] ready for use.
+        ///
+        /// @return new config resolver instance
+        public ConfigResolver build() {
+            if (this.fileExtensions == null || this.fileExtensions.isEmpty()) {
+                throw new IllegalArgumentException("No file extensions specified");
+            }
+            return new ConfigResolverImpl(
+                    this.commentPrefix,
+                    Objects.requireNonNull(this.valueWriter, "No value writer specified"),
+                    Objects.requireNonNull(this.valueReader, "No value reader specified"),
+                    this.settings,
+                    List.copyOf(this.fileExtensions));
+        }
     }
-  }
 }

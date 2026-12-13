@@ -34,51 +34,49 @@ import org.junit.jupiter.api.Test;
 /// [ConfigLoadException] outside of a load: loads that throw it are in the `validation` scenarios.
 class TestConfigLoadException {
 
-  private static ConfigLoadException exception() {
-    // a value that can't be serialized, as a custom serializer's or a parser's may be
-    Object value = new Object();
-    return new ConfigLoadException(
-        "the configuration",
-        List.of(
-            new ConfigLoadException.Problem("port", value, new IllegalArgumentException("port")),
-            new ConfigLoadException.Problem("mode", "x", new IllegalArgumentException("mode"))));
-  }
-
-  @Test
-  void theProblemsAreKeptInOrder() {
-    ConfigLoadException e = exception();
-
-    Assertions.assertEquals(
-        List.of("port", "mode"),
-        e.problems().stream().map(ConfigLoadException.Problem::key).toList());
-    Assertions.assertEquals("x", e.problems().get(1).value());
-    Assertions.assertEquals(2, e.getSuppressed().length);
-  }
-
-  @Test
-  void itIsSerializedWithoutItsProblems() throws IOException, ClassNotFoundException {
-    ConfigLoadException e = exception();
-
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
-      out.writeObject(e);
-    }
-    ConfigLoadException read;
-    try (ObjectInputStream in =
-        new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-      read = (ConfigLoadException) in.readObject();
+    private static ConfigLoadException exception() {
+        // a value that can't be serialized, as a custom serializer's or a parser's may be
+        Object value = new Object();
+        return new ConfigLoadException(
+                "the configuration",
+                List.of(
+                        new ConfigLoadException.Problem("port", value, new IllegalArgumentException("port")),
+                        new ConfigLoadException.Problem("mode", "x", new IllegalArgumentException("mode"))));
     }
 
-    Assertions.assertEquals(e.getMessage(), read.getMessage());
-    Assertions.assertEquals(List.of(), read.problems());
-    // the causes of the problems are still there
-    Assertions.assertEquals(2, read.getSuppressed().length);
-  }
+    @Test
+    void theProblemsAreKeptInOrder() {
+        ConfigLoadException e = exception();
 
-  @Test
-  void itNeedsAProblem() {
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () -> new ConfigLoadException("the configuration", List.of()));
-  }
+        Assertions.assertEquals(
+                List.of("port", "mode"),
+                e.problems().stream().map(ConfigLoadException.Problem::key).toList());
+        Assertions.assertEquals("x", e.problems().get(1).value());
+        Assertions.assertEquals(2, e.getSuppressed().length);
+    }
+
+    @Test
+    void itIsSerializedWithoutItsProblems() throws IOException, ClassNotFoundException {
+        ConfigLoadException e = exception();
+
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(e);
+        }
+        ConfigLoadException read;
+        try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            read = (ConfigLoadException) in.readObject();
+        }
+
+        Assertions.assertEquals(e.getMessage(), read.getMessage());
+        Assertions.assertEquals(List.of(), read.problems());
+        // the causes of the problems are still there
+        Assertions.assertEquals(2, read.getSuppressed().length);
+    }
+
+    @Test
+    void itNeedsAProblem() {
+        Assertions.assertThrows(
+                IllegalArgumentException.class, () -> new ConfigLoadException("the configuration", List.of()));
+    }
 }

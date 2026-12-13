@@ -34,39 +34,39 @@ import org.junit.jupiter.api.Test;
 /// record component, which has no annotated config.
 class TestSimpleValueSerializerInRecord {
 
-  @AfterEach
-  void unregister() {
-    if (SerializerRegistry.INSTANCE.hasSerializer(Wrapped.class)) {
-      SerializerRegistry.INSTANCE.unregisterSerializer(Wrapped.class);
+    @AfterEach
+    void unregister() {
+        if (SerializerRegistry.INSTANCE.hasSerializer(Wrapped.class)) {
+            SerializerRegistry.INSTANCE.unregisterSerializer(Wrapped.class);
+        }
     }
-  }
 
-  @Test
-  void recordComponentIsReadByTheDefaultSerializer() {
-    SerializerRegistry.INSTANCE.registerSimpleValueSerializer(
-        Wrapped.class, wrapped -> new DataObject(wrapped.text));
-    Config config = new Config();
+    @Test
+    void recordComponentIsReadByTheDefaultSerializer() {
+        SerializerRegistry.INSTANCE.registerSimpleValueSerializer(
+                Wrapped.class, wrapped -> new DataObject(wrapped.text));
+        Config config = new Config();
 
-    PropertyConfig.getConfigResolver().load(config, Map.of("holder", Map.of("wrapped", "read")));
+        PropertyConfig.getConfigResolver().load(config, Map.of("holder", Map.of("wrapped", "read")));
 
-    assertEquals("read", config.holder.wrapped().text);
-  }
-
-  public static final class Wrapped {
-
-    String text = "";
-
-    public Wrapped() {}
-
-    Wrapped(String text) {
-      this.text = text;
+        assertEquals("read", config.holder.wrapped().text);
     }
-  }
 
-  record Holder(Wrapped wrapped) {}
+    public static final class Wrapped {
 
-  static class Config {
+        String text = "";
 
-    Holder holder = new Holder(new Wrapped("default"));
-  }
+        public Wrapped() {}
+
+        Wrapped(String text) {
+            this.text = text;
+        }
+    }
+
+    record Holder(Wrapped wrapped) {}
+
+    static class Config {
+
+        Holder holder = new Holder(new Wrapped("default"));
+    }
 }

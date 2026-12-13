@@ -49,98 +49,98 @@ import org.junit.jupiter.api.Assertions;
 /// Inputs and expected outputs are named by scenario; see [Format#text(String,String)].
 public abstract class Scenario {
 
-  protected final Format format;
-  protected final ConfigResolver resolver;
-  private final String topic;
+    protected final Format format;
+    protected final ConfigResolver resolver;
+    private final String topic;
 
-  protected Scenario(Format format, String topic) {
-    this.format = format;
-    this.resolver = format.resolver();
-    this.topic = topic;
-  }
-
-  /// New settings that turn `GENERATE_NEW_OPTIONS` on, which TOML keeps off by default.
-  protected static Settings generateNewOptions() {
-    return new Settings().put(ACDefaultSettings.GENERATE_NEW_OPTIONS, true);
-  }
-
-  /// `value` with every number, also in maps and lists, as a [BigDecimal]: the parsers of the
-  /// formats read the same number as different types.
-  protected static Object numbersAsDecimals(Object value) {
-    if (value instanceof Number number) {
-      return new BigDecimal(number.toString());
+    protected Scenario(Format format, String topic) {
+        this.format = format;
+        this.resolver = format.resolver();
+        this.topic = topic;
     }
-    if (value instanceof Map<?, ?> map) {
-      Map<Object, Object> converted = new LinkedHashMap<>();
-      map.forEach((key, entry) -> converted.put(key, numbersAsDecimals(entry)));
-      return converted;
+
+    /// New settings that turn `GENERATE_NEW_OPTIONS` on, which TOML keeps off by default.
+    protected static Settings generateNewOptions() {
+        return new Settings().put(ACDefaultSettings.GENERATE_NEW_OPTIONS, true);
     }
-    if (value instanceof List<?> list) {
-      List<Object> converted = new ArrayList<>();
-      list.forEach(entry -> converted.add(numbersAsDecimals(entry)));
-      return converted;
+
+    /// `value` with every number, also in maps and lists, as a [BigDecimal]: the parsers of the
+    /// formats read the same number as different types.
+    protected static Object numbersAsDecimals(Object value) {
+        if (value instanceof Number number) {
+            return new BigDecimal(number.toString());
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> converted = new LinkedHashMap<>();
+            map.forEach((key, entry) -> converted.put(key, numbersAsDecimals(entry)));
+            return converted;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> converted = new ArrayList<>();
+            list.forEach(entry -> converted.add(numbersAsDecimals(entry)));
+            return converted;
+        }
+        return value;
     }
-    return value;
-  }
 
-  /// Dumps `config` with the resolver's settings.
-  protected String dump(Object config) {
-    return this.resolver.dumpToString(config);
-  }
+    /// Dumps `config` with the resolver's settings.
+    protected String dump(Object config) {
+        return this.resolver.dumpToString(config);
+    }
 
-  /// Dumps `config` with `settings`.
-  protected String dump(Object config, Settings settings) {
-    return this.resolver.dumpToString(config, settings);
-  }
+    /// Dumps `config` with `settings`.
+    protected String dump(Object config, Settings settings) {
+        return this.resolver.dumpToString(config, settings);
+    }
 
-  /// The text of scenario `name` of this topic in this format.
-  protected String text(String name) {
-    return this.format.text(this.topic, name);
-  }
+    /// The text of scenario `name` of this topic in this format.
+    protected String text(String name) {
+        return this.format.text(this.topic, name);
+    }
 
-  /// Loads the input `name` into `config`.
-  protected <T> T load(T config, String name) {
-    return this.loadText(config, this.text(name));
-  }
+    /// Loads the input `name` into `config`.
+    protected <T> T load(T config, String name) {
+        return this.loadText(config, this.text(name));
+    }
 
-  /// Loads the input `name` into `config` with `settings`.
-  protected <T> T load(T config, String name, Settings settings) {
-    this.resolver.loadFromString(config, this.text(name), settings);
-    return config;
-  }
+    /// Loads the input `name` into `config` with `settings`.
+    protected <T> T load(T config, String name, Settings settings) {
+        this.resolver.loadFromString(config, this.text(name), settings);
+        return config;
+    }
 
-  /// Loads `text` into `config`.
-  protected <T> T loadText(T config, String text) {
-    this.resolver.loadFromString(config, text);
-    return config;
-  }
+    /// Loads `text` into `config`.
+    protected <T> T loadText(T config, String text) {
+        this.resolver.loadFromString(config, text);
+        return config;
+    }
 
-  /// Loads `text` into `config` with `settings`.
-  protected <T> T loadText(T config, String text, Settings settings) {
-    this.resolver.loadFromString(config, text, settings);
-    return config;
-  }
+    /// Loads `text` into `config` with `settings`.
+    protected <T> T loadText(T config, String text, Settings settings) {
+        this.resolver.loadFromString(config, text, settings);
+        return config;
+    }
 
-  /// The message of the error loading the input `name` into `config` fails with.
-  protected String rejected(Object config, String name) {
-    return Assertions.assertThrows(IllegalArgumentException.class, () -> load(config, name))
-        .getMessage();
-  }
+    /// The message of the error loading the input `name` into `config` fails with.
+    protected String rejected(Object config, String name) {
+        return Assertions.assertThrows(IllegalArgumentException.class, () -> load(config, name))
+                .getMessage();
+    }
 
-  /// Asserts that `actual` is the expected output `name`.
-  protected void assertOutput(String name, String actual) {
-    this.format.assertText(this.topic, name, actual);
-  }
+    /// Asserts that `actual` is the expected output `name`.
+    protected void assertOutput(String name, String actual) {
+        this.format.assertText(this.topic, name, actual);
+    }
 
-  /// Dumps `config`, asserts that it is the expected output `name` and returns it.
-  protected String assertDump(String name, Object config) {
-    String written = this.dump(config);
-    this.assertOutput(name, written);
-    return written;
-  }
+    /// Dumps `config`, asserts that it is the expected output `name` and returns it.
+    protected String assertDump(String name, Object config) {
+        String written = this.dump(config);
+        this.assertOutput(name, written);
+        return written;
+    }
 
-  /// Dumps `config` and loads what was written into `target`.
-  protected <T> T roundTrip(Object config, T target) {
-    return this.loadText(target, this.dump(config));
-  }
+    /// Dumps `config` and loads what was written into `target`.
+    protected <T> T roundTrip(Object config, T target) {
+        return this.loadText(target, this.dump(config));
+    }
 }

@@ -28,18 +28,17 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 record MigrationVersionRangeImpl(int from, int to) implements MigrationVersionRange {
 
-  MigrationVersionRangeImpl {
-    if (from < 1) {
-      throw new IllegalArgumentException("Versions start at 1, got " + from);
+    MigrationVersionRangeImpl {
+        if (from < 1) {
+            throw new IllegalArgumentException("Versions start at 1, got " + from);
+        }
+        if (to <= from) {
+            throw new IllegalArgumentException("A migration goes to a newer version, got " + from + " -> " + to);
+        }
     }
-    if (to <= from) {
-      throw new IllegalArgumentException(
-          "A migration goes to a newer version, got " + from + " -> " + to);
-    }
-  }
 
-  @Override
-  public String toString() {
-    return this.from + " -> " + this.to;
-  }
+    @Override
+    public String toString() {
+        return this.from + " -> " + this.to;
+    }
 }

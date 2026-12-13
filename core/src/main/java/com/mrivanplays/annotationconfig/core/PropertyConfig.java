@@ -37,58 +37,58 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class PropertyConfig {
 
-  private PropertyConfig() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
-
-  /// Returns the [ConfigResolver] instance of PropertyConfig.
-  ///
-  /// @return config resolver
-  public static ConfigResolver getConfigResolver() {
-    return ResolverHolder.RESOLVER;
-  }
-
-  // <editor-fold desc="Internal implementation" defaultstate="collapsed">
-
-  private static ConfigResolver createConfigResolver() {
-    return ConfigResolver.newBuilder()
-        .withCommentPrefix("# ")
-        .withFileExtension(".properties")
-        .withValueReader((reader, _) -> {
-          Properties properties = new Properties();
-          properties.load(reader);
-          Map<String, @Nullable Object> ret = new HashMap<>();
-          for (String key : properties.stringPropertyNames()) {
-            ret.put(key, parseValue(properties.getProperty(key)));
-          }
-          return ret;
-        })
-        .withValueWriter((values, fieldComments, writer, _) ->
-            PropertiesDumper.dump(writer, values, fieldComments))
-        .build();
-  }
-
-  private static Object parseValue(String s) {
-    if (s.isEmpty()) {
-      // "" everywhere, and no elements in a list, set or array field
-      return EmptyPropertiesValue.VALUE;
+    private PropertyConfig() {
+        throw new IllegalStateException("Instantiation of utility-type class");
     }
-    if (s.indexOf(',') < 0) {
-      return s;
-    }
-    // -1 keeps trailing empty elements
-    String[] parts = s.split(",", -1);
-    Object[] result = new Object[parts.length];
-    for (int i = 0; i < parts.length; i++) {
-      result[i] = parts[i].trim();
-    }
-    return result;
-  }
 
-  /// Builds the resolver on first use; class initialisation makes that happen exactly once.
-  private static final class ResolverHolder {
+    /// Returns the [ConfigResolver] instance of PropertyConfig.
+    ///
+    /// @return config resolver
+    public static ConfigResolver getConfigResolver() {
+        return ResolverHolder.RESOLVER;
+    }
 
-    static final ConfigResolver RESOLVER = createConfigResolver();
-  }
-  // </editor-fold>
+    // <editor-fold desc="Internal implementation" defaultstate="collapsed">
+
+    private static ConfigResolver createConfigResolver() {
+        return ConfigResolver.newBuilder()
+                .withCommentPrefix("# ")
+                .withFileExtension(".properties")
+                .withValueReader((reader, _) -> {
+                    Properties properties = new Properties();
+                    properties.load(reader);
+                    Map<String, @Nullable Object> ret = new HashMap<>();
+                    for (String key : properties.stringPropertyNames()) {
+                        ret.put(key, parseValue(properties.getProperty(key)));
+                    }
+                    return ret;
+                })
+                .withValueWriter(
+                        (values, fieldComments, writer, _) -> PropertiesDumper.dump(writer, values, fieldComments))
+                .build();
+    }
+
+    private static Object parseValue(String s) {
+        if (s.isEmpty()) {
+            // "" everywhere, and no elements in a list, set or array field
+            return EmptyPropertiesValue.VALUE;
+        }
+        if (s.indexOf(',') < 0) {
+            return s;
+        }
+        // -1 keeps trailing empty elements
+        String[] parts = s.split(",", -1);
+        Object[] result = new Object[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            result[i] = parts[i].trim();
+        }
+        return result;
+    }
+
+    /// Builds the resolver on first use; class initialisation makes that happen exactly once.
+    private static final class ResolverHolder {
+
+        static final ConfigResolver RESOLVER = createConfigResolver();
+    }
+    // </editor-fold>
 }

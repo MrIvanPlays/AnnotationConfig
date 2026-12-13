@@ -46,261 +46,266 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestFields extends Scenario {
 
-  // the formats run in parallel and share these static fields
-  private static final String STATICS = "TestFields.statics";
+    // the formats run in parallel and share these static fields
+    private static final String STATICS = "TestFields.statics";
 
-  TestFields(Format format) {
-    super(format, "fields");
-  }
-
-  // passed per call: changing the shared resolver's settings would leak into other tests
-  private static Settings findParentFields() {
-    return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
-  }
-
-  private static Settings findStaticFields() {
-    return new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
-  }
-
-  // <editor-fold desc="Parent classes">
-
-  @Test
-  void parentFieldsAreOptionsOnlyWithFindParentFields() {
-    assertOutput("parent-fields-ignored", dump(new Extended()));
-    assertOutput("parent-fields", dump(new Extended(), findParentFields()));
-    Extended read = load(new Extended(), "parent-fields-read", findParentFields());
-    Assertions.assertEquals(2, read.foo);
-    Assertions.assertEquals("aaa", read.bar);
-  }
-
-  @Test
-  void aHiddenParentFieldIsNotAnOption() {
-    // the hidden foo of Parent was written too, which failed with "Duplicate key 'foo'"
-    assertOutput("hidden-parent-field", dump(new Hiding(), findParentFields()));
-    Hiding read = load(new Hiding(), "hidden-parent-field-read", findParentFields());
-    Assertions.assertEquals("changed", read.foo);
-    Assertions.assertEquals(1, ((Parent) read).foo);
-  }
-
-  @Test
-  void theCommentsOfAncestorsComeFirst() {
-    String written = dump(new Child(), findParentFields());
-    assertOutput("hierarchy", written);
-    Child read = new Child();
-    read.g1 = 0;
-    read.p1 = 0;
-    read.c2 = 0;
-    loadText(read, written, findParentFields());
-    Assertions.assertEquals(
-        List.of(1, 2, 3, 4, 5, 6), List.of(read.g1, read.g2, read.p1, read.p2, read.c1, read.c2));
-  }
-
-  // </editor-fold>
-
-  // <editor-fold desc="Static fields">
-
-  @Test
-  @ResourceLock(STATICS)
-  void staticFieldsAreOptionsOnlyWithFindStaticFields() {
-    assertOutput("static-fields-ignored", dump(new WithStatic()));
-    assertOutput("static-fields", dump(new WithStatic(), findStaticFields()));
-    try {
-      load(new WithStatic(), "static-fields-read");
-      Assertions.assertEquals(5, WithStatic.counter, "loaded without FIND_STATIC_FIELDS");
-      load(new WithStatic(), "static-fields-read", findStaticFields());
-      Assertions.assertEquals(9, WithStatic.counter);
-    } finally {
-      WithStatic.counter = 5;
+    TestFields(Format format) {
+        super(format, "fields");
     }
-  }
 
-  @Test
-  @ResourceLock(STATICS)
-  void aDataTypeWithOnlyAStaticFieldIsNotRead() {
-    try {
-      Assertions.assertThrows(
-          IllegalArgumentException.class, () -> load(new WithOnlyStatic(), "only-static"));
-      // the static field was set to 9 before
-      Assertions.assertEquals(5, OnlyStatic.counter);
-    } finally {
-      OnlyStatic.counter = 5;
+    // passed per call: changing the shared resolver's settings would leak into other tests
+    private static Settings findParentFields() {
+        return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
     }
-  }
 
-  @Test
-  void aConstantDoesNotStopTheSingleFieldShortcut() {
-    // a section, which .properties can't write, before
-    assertDump("single-field-with-constant", new WithPort());
-    // failed with "does not have exactly 1 field" before
-    WithPort read = load(new WithPort(), "single-field-with-constant-read");
-    Assertions.assertEquals(8080, read.port.value);
-  }
+    private static Settings findStaticFields() {
+        return new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
+    }
 
-  // </editor-fold>
+    // <editor-fold desc="Parent classes">
 
-  // <editor-fold desc="Ignored fields and the raw config">
+    @Test
+    void parentFieldsAreOptionsOnlyWithFindParentFields() {
+        assertOutput("parent-fields-ignored", dump(new Extended()));
+        assertOutput("parent-fields", dump(new Extended(), findParentFields()));
+        Extended read = load(new Extended(), "parent-fields-read", findParentFields());
+        Assertions.assertEquals(2, read.foo);
+        Assertions.assertEquals("aaa", read.bar);
+    }
 
-  @Test
-  void ignoredFieldsAreNotOptions() {
-    String written = assertDump("ignored", new WithIgnored());
-    WithIgnored read = new WithIgnored();
-    read.ignored = true;
-    read.name = null;
-    loadText(read, written);
-    Assertions.assertEquals("Ivan", read.name);
-    Assertions.assertTrue(read.ignored);
-  }
+    @Test
+    void aHiddenParentFieldIsNotAnOption() {
+        // the hidden foo of Parent was written too, which failed with "Duplicate key 'foo'"
+        assertOutput("hidden-parent-field", dump(new Hiding(), findParentFields()));
+        Hiding read = load(new Hiding(), "hidden-parent-field-read", findParentFields());
+        Assertions.assertEquals("changed", read.foo);
+        Assertions.assertEquals(1, ((Parent) read).foo);
+    }
 
-  @Test
-  void theRawConfigHoldsTheValuesRead() {
-    WithRawConfig config = load(new WithRawConfig(), "raw-config-read");
-    Assertions.assertTrue(config.raw.has("foo"));
-    Assertions.assertTrue(config.raw.has("baz"));
-    Assertions.assertEquals("bar", Objects.requireNonNull(config.raw.get("foo")).getAsString());
-    Assertions.assertEquals("bar", config.foo);
-    Assertions.assertEquals(2.5, config.baz);
-  }
+    @Test
+    void theCommentsOfAncestorsComeFirst() {
+        String written = dump(new Child(), findParentFields());
+        assertOutput("hierarchy", written);
+        Child read = new Child();
+        read.g1 = 0;
+        read.p1 = 0;
+        read.c2 = 0;
+        loadText(read, written, findParentFields());
+        Assertions.assertEquals(
+                List.of(1, 2, 3, 4, 5, 6), List.of(read.g1, read.g2, read.p1, read.p2, read.c1, read.c2));
+    }
 
-  @Test
-  void theRawConfigHoldsTheValuesWritten() {
-    WithRawConfig config = new WithRawConfig();
-    dump(config);
-    Assertions.assertNotNull(config.raw);
-    Assertions.assertEquals("asd", Objects.requireNonNull(config.raw.get("foo")).getAsString());
-    Assertions.assertEquals(2.3, Objects.requireNonNull(config.raw.get("baz")).getAsDouble());
-  }
+    // </editor-fold>
 
-  // </editor-fold>
+    // <editor-fold desc="Static fields">
 
-  // <editor-fold desc="Dotted field names">
+    @Test
+    @ResourceLock(STATICS)
+    void staticFieldsAreOptionsOnlyWithFindStaticFields() {
+        assertOutput("static-fields-ignored", dump(new WithStatic()));
+        assertOutput("static-fields", dump(new WithStatic(), findStaticFields()));
+        try {
+            load(new WithStatic(), "static-fields-read");
+            Assertions.assertEquals(5, WithStatic.counter, "loaded without FIND_STATIC_FIELDS");
+            load(new WithStatic(), "static-fields-read", findStaticFields());
+            Assertions.assertEquals(9, WithStatic.counter);
+        } finally {
+            WithStatic.counter = 5;
+        }
+    }
 
-  @Test
-  void toDottedTurnsTheFieldNameIntoADottedKey() {
-    // nested in every format but .properties, which writes server.name=lobby
-    String written = assertDump("to-dotted", new ToDotted());
-    ToDotted read = new ToDotted();
-    read.serverName = null;
-    read.serverMaxPlayers = 0;
-    loadText(read, written);
-    Assertions.assertEquals("lobby", read.serverName);
-    Assertions.assertEquals(20, read.serverMaxPlayers);
-    ToDotted config = load(new ToDotted(), "to-dotted-read");
-    Assertions.assertEquals("hub", config.serverName);
-    Assertions.assertEquals(50, config.serverMaxPlayers);
-  }
+    @Test
+    @ResourceLock(STATICS)
+    void aDataTypeWithOnlyAStaticFieldIsNotRead() {
+        try {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> load(new WithOnlyStatic(), "only-static"));
+            // the static field was set to 9 before
+            Assertions.assertEquals(5, OnlyStatic.counter);
+        } finally {
+            OnlyStatic.counter = 5;
+        }
+    }
 
-  // </editor-fold>
+    @Test
+    void aConstantDoesNotStopTheSingleFieldShortcut() {
+        // a section, which .properties can't write, before
+        assertDump("single-field-with-constant", new WithPort());
+        // failed with "does not have exactly 1 field" before
+        WithPort read = load(new WithPort(), "single-field-with-constant-read");
+        Assertions.assertEquals(8080, read.port.value);
+    }
 
-  // <editor-fold desc="Parent classes: subjects">
+    // </editor-fold>
 
-  @Comment("Test comment foo")
-  static class Parent {
+    // <editor-fold desc="Ignored fields and the raw config">
 
-    int foo = 1;
-  }
+    @Test
+    void ignoredFieldsAreNotOptions() {
+        String written = assertDump("ignored", new WithIgnored());
+        WithIgnored read = new WithIgnored();
+        read.ignored = true;
+        read.name = null;
+        loadText(read, written);
+        Assertions.assertEquals("Ivan", read.name);
+        Assertions.assertTrue(read.ignored);
+    }
 
-  static class Extended extends Parent {
+    @Test
+    void theRawConfigHoldsTheValuesRead() {
+        WithRawConfig config = load(new WithRawConfig(), "raw-config-read");
+        Assertions.assertTrue(config.raw.has("foo"));
+        Assertions.assertTrue(config.raw.has("baz"));
+        Assertions.assertEquals(
+                "bar", Objects.requireNonNull(config.raw.get("foo")).getAsString());
+        Assertions.assertEquals("bar", config.foo);
+        Assertions.assertEquals(2.5, config.baz);
+    }
 
-    String bar = "baz";
-  }
+    @Test
+    void theRawConfigHoldsTheValuesWritten() {
+        WithRawConfig config = new WithRawConfig();
+        dump(config);
+        Assertions.assertNotNull(config.raw);
+        Assertions.assertEquals(
+                "asd", Objects.requireNonNull(config.raw.get("foo")).getAsString());
+        Assertions.assertEquals(
+                2.3, Objects.requireNonNull(config.raw.get("baz")).getAsDouble());
+    }
 
-  static class Hiding extends Parent {
+    // </editor-fold>
 
-    String foo = "child";
-  }
+    // <editor-fold desc="Dotted field names">
 
-  @Comment("grandparent comment")
-  static class Grandparent {
+    @Test
+    void toDottedTurnsTheFieldNameIntoADottedKey() {
+        // nested in every format but .properties, which writes server.name=lobby
+        String written = assertDump("to-dotted", new ToDotted());
+        ToDotted read = new ToDotted();
+        read.serverName = null;
+        read.serverMaxPlayers = 0;
+        loadText(read, written);
+        Assertions.assertEquals("lobby", read.serverName);
+        Assertions.assertEquals(20, read.serverMaxPlayers);
+        ToDotted config = load(new ToDotted(), "to-dotted-read");
+        Assertions.assertEquals("hub", config.serverName);
+        Assertions.assertEquals(50, config.serverMaxPlayers);
+    }
 
-    int g1 = 1;
-    int g2 = 2;
-  }
+    // </editor-fold>
 
-  @Comment("parent comment")
-  static class Middle extends Grandparent {
+    // <editor-fold desc="Parent classes: subjects">
 
-    int p1 = 3;
-    int p2 = 4;
-  }
+    @Comment("Test comment foo")
+    static class Parent {
 
-  @Comment("child comment")
-  static class Child extends Middle {
+        int foo = 1;
+    }
 
-    int c1 = 5;
-    int c2 = 6;
-  }
+    static class Extended extends Parent {
 
-  // </editor-fold>
+        String bar = "baz";
+    }
 
-  // <editor-fold desc="Dotted field names: subjects">
+    static class Hiding extends Parent {
 
-  static class ToDotted {
+        String foo = "child";
+    }
 
-    @Comment("The server's name")
-    @Key.ToDotted
-    String serverName = "lobby";
+    @Comment("grandparent comment")
+    static class Grandparent {
 
-    @Key.ToDotted int serverMaxPlayers = 20;
-  }
+        int g1 = 1;
+        int g2 = 2;
+    }
 
-  // </editor-fold>
+    @Comment("parent comment")
+    static class Middle extends Grandparent {
 
-  // <editor-fold desc="Static fields: subjects">
+        int p1 = 3;
+        int p2 = 4;
+    }
 
-  static class WithStatic {
+    @Comment("child comment")
+    static class Child extends Middle {
 
-    public static int counter = 5;
-    public String own = "own";
-  }
+        int c1 = 5;
+        int c2 = 6;
+    }
 
-  /// Only a static field, so nothing to read or write without FIND_STATIC_FIELDS.
-  static class OnlyStatic {
+    // </editor-fold>
 
-    static int counter = 5;
+    // <editor-fold desc="Dotted field names: subjects">
 
-    public OnlyStatic() {}
-  }
+    static class ToDotted {
 
-  static class WithOnlyStatic {
+        @Comment("The server's name")
+        @Key.ToDotted
+        String serverName = "lobby";
 
-    OnlyStatic holder = new OnlyStatic();
-  }
+        @Key.ToDotted
+        int serverMaxPlayers = 20;
+    }
 
-  /// One field and a constant: written and read as the field's value alone.
-  static class Port {
+    // </editor-fold>
 
-    static final int DEFAULT = 25565;
+    // <editor-fold desc="Static fields: subjects">
 
-    int value = DEFAULT;
+    static class WithStatic {
 
-    public Port() {}
-  }
+        public static int counter = 5;
+        public String own = "own";
+    }
 
-  static class WithPort {
+    /// Only a static field, so nothing to read or write without FIND_STATIC_FIELDS.
+    static class OnlyStatic {
 
-    Port port = new Port();
-  }
+        static int counter = 5;
 
-  // </editor-fold>
+        public OnlyStatic() {}
+    }
 
-  // <editor-fold desc="Ignored fields and the raw config: subjects">
+    static class WithOnlyStatic {
 
-  @Comment("This is on the top")
-  static class WithIgnored {
+        OnlyStatic holder = new OnlyStatic();
+    }
 
-    @Ignore private boolean ignored = false;
+    /// One field and a constant: written and read as the field's value alone.
+    static class Port {
 
-    @Comment("Hello my name is Ivan")
-    private String name = "Ivan";
-  }
+        static final int DEFAULT = 25565;
 
-  static class WithRawConfig {
+        int value = DEFAULT;
 
-    private String foo = "asd";
-    private double baz = 2.3;
+        public Port() {}
+    }
 
-    @RawConfig private DataObject raw;
-  }
+    static class WithPort {
 
-  // </editor-fold>
+        Port port = new Port();
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Ignored fields and the raw config: subjects">
+
+    @Comment("This is on the top")
+    static class WithIgnored {
+
+        @Ignore
+        private boolean ignored = false;
+
+        @Comment("Hello my name is Ivan")
+        private String name = "Ivan";
+    }
+
+    static class WithRawConfig {
+
+        private String foo = "asd";
+        private double baz = 2.3;
+
+        @RawConfig
+        private DataObject raw;
+    }
+
+    // </editor-fold>
 }

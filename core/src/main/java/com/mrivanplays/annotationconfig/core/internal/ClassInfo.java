@@ -47,273 +47,271 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class ClassInfo {
 
-  private static final ClassValue<ClassInfo> CACHE =
-      new ClassValue<>() {
+    private static final ClassValue<ClassInfo> CACHE = new ClassValue<>() {
         @Override
         protected ClassInfo computeValue(Class<?> type) {
-          return new ClassInfo(type);
+            return new ClassInfo(type);
         }
-      };
-  private final Class<?> type;
-  private final List<FieldInfo> fields;
-  private final List<String> comments;
-  private final boolean hasDeclaredAnnotations;
-  private final boolean hasAnnotations;
-  // the fields without the static ones
-  private final List<FieldInfo> instanceFields;
-  // one list per combination of the three settings resolveAnnotationHolders depends on
-  private final AtomicReferenceArray<@Nullable List<AnnotationHolder>> holders =
-      new AtomicReferenceArray<>(8);
-  // the @ConfigVersion of the class, also one it inherits, and the class that declares it
-  @Nullable private final ConfigVersion version;
-  @Nullable private final Class<?> versionClass;
-  @Nullable private volatile RecordInfo record;
+    };
+    private final Class<?> type;
+    private final List<FieldInfo> fields;
+    private final List<String> comments;
+    private final boolean hasDeclaredAnnotations;
+    private final boolean hasAnnotations;
+    // the fields without the static ones
+    private final List<FieldInfo> instanceFields;
+    // one list per combination of the three settings resolveAnnotationHolders depends on
+    private final AtomicReferenceArray<@Nullable List<AnnotationHolder>> holders = new AtomicReferenceArray<>(8);
+    // the @ConfigVersion of the class, also one it inherits, and the class that declares it
+    @Nullable
+    private final ConfigVersion version;
 
-  private ClassInfo(Class<?> type) {
-    this.type = type;
-    Field[] declared = type.getDeclaredFields();
-    List<FieldInfo> fields = new ArrayList<>(declared.length);
-    List<FieldInfo> instanceFields = new ArrayList<>(declared.length);
-    for (Field field : declared) {
-      // synthetic fields, such as the outer instance of an inner class ("this$0") or the flag of
-      // assert statements ("$assertionsDisabled"), are added by the compiler and no config data
-      if (field.isSynthetic()) {
-        continue;
-      }
-      FieldInfo info = new FieldInfo(field);
-      fields.add(info);
-      if (!info.isStatic()) {
-        instanceFields.add(info);
-      }
-    }
-    this.fields = List.copyOf(fields);
-    this.instanceFields = List.copyOf(instanceFields);
-    this.comments =
-        List.copyOf(AnnotationUtils.getComments(AnnotationAccessor.createFromClass(type), false));
-    this.hasDeclaredAnnotations = type.getDeclaredAnnotations().length > 0;
-    this.hasAnnotations = type.getAnnotations().length > 0;
-    this.version = type.getAnnotation(ConfigVersion.class);
-    Class<?> versionClass = null;
-    if (this.version != null) {
-      versionClass = type;
-      while (versionClass.getDeclaredAnnotation(ConfigVersion.class) == null) {
-        versionClass = versionClass.getSuperclass();
-      }
-    }
-    this.versionClass = versionClass;
-  }
+    @Nullable
+    private final Class<?> versionClass;
 
-  /// The info of `type`, created on first use.
-  public static ClassInfo of(Class<?> type) {
-    return CACHE.get(type);
-  }
+    @Nullable
+    private volatile RecordInfo record;
 
-  /// Creates an instance of `type` with its declared empty constructor, which may be private.
-  ///
-  /// @throws RuntimeException if there is none, or it fails
-  public static Object newInstance(Class<?> type) {
-    try {
-      Constructor<?> constructor = type.getDeclaredConstructor();
-      if (!constructor.trySetAccessible()) {
-        throw new IllegalStateException("Could not set constructor accessible: " + type.getName());
-      }
-      return constructor.newInstance();
-    } catch (InstantiationException e) {
-      throw new IllegalStateException("Cannot instantiate " + type.getName(), e);
-    } catch (InvocationTargetException e) {
-      throw new IllegalStateException("Cannot invoke constructor of " + type.getName(), e);
-    } catch (IllegalAccessException e) {
-      throw new IllegalStateException(
-          "Constructor of " + type.getName() + " became inaccessible", e);
-    } catch (NoSuchMethodException e) {
-      throw new IllegalStateException(
-          "Type " + type.getName() + " does not have an empty constructor", e);
-    }
-  }
-
-  /// Every declared field that isn't synthetic, in declaration order.
-  public List<FieldInfo> fields() {
-    return this.fields;
-  }
-
-  /// The fields the default serializer reads and writes: static fields only with
-  /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` are included.
-  public List<FieldInfo> dataFields(boolean findStaticFields) {
-    return findStaticFields ? this.fields : this.instanceFields;
-  }
-
-  /// The `@ConfigVersion` of the class, also an inherited one; `null` if none.
-  public @Nullable ConfigVersion version() {
-    return this.version;
-  }
-
-  /// The class that declares [#version()], which its migration strategies are registered for;
-  /// `null` if the class has no version.
-  public @Nullable Class<?> versionClass() {
-    return this.versionClass;
-  }
-
-  /// The class comments with the registered placeholders applied.
-  public List<String> comments() {
-    return FieldInfo.applyPlaceholders(this.comments);
-  }
-
-  /// The annotation holders `AnnotatedConfigResolver` iterates over: the commented classes, then
-  /// the fields. Computed once per combination of settings; the returned list can't be modified.
-  List<AnnotationHolder> holders(
-      boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
-    int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
-    List<AnnotationHolder> cached = this.holders.get(index);
-    if (cached != null) {
-      return cached;
-    }
-    // computed twice at worst, by threads that get here at the same time; both are equal
-    List<AnnotationHolder> computed =
-        computeHolders(findParentFields, reverseFields, findStaticFields);
-    List<AnnotationHolder> stored = this.holders.compareAndExchange(index, null, computed);
-    // the list another thread stored first, so that every caller gets the same one
-    return stored != null ? stored : computed;
-  }
-
-  private List<AnnotationHolder> computeHolders(
-      boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
-    List<AnnotationHolder> ret = new ArrayList<>();
-    if (this.hasDeclaredAnnotations) {
-      ret.add(new AnnotationHolder(this.type, 0));
-    }
-    List<FieldInfo> fields = new ArrayList<>(this.fields);
-    if (findParentFields) {
-      // a field of a class further up that a field of the same name hides is not an option of its
-      // own: both were added, and the dump failed with a duplicate key
-      Set<String> names = new HashSet<>();
-      for (FieldInfo field : this.fields) {
-        names.add(field.name());
-      }
-      int classOrder = 0;
-      for (Class<?> parent = this.type.getSuperclass();
-          parent != null && parent != Object.class;
-          parent = parent.getSuperclass()) {
-        // one lower per class up, so the classes further up are written first
-        classOrder--;
-        ClassInfo parentInfo = of(parent);
-        if (parentInfo.hasAnnotations) {
-          ret.add(new AnnotationHolder(parent, classOrder));
+    private ClassInfo(Class<?> type) {
+        this.type = type;
+        Field[] declared = type.getDeclaredFields();
+        List<FieldInfo> fields = new ArrayList<>(declared.length);
+        List<FieldInfo> instanceFields = new ArrayList<>(declared.length);
+        for (Field field : declared) {
+            // synthetic fields, such as the outer instance of an inner class ("this$0") or the flag of
+            // assert statements ("$assertionsDisabled"), are added by the compiler and no config data
+            if (field.isSynthetic()) {
+                continue;
+            }
+            FieldInfo info = new FieldInfo(field);
+            fields.add(info);
+            if (!info.isStatic()) {
+                instanceFields.add(info);
+            }
         }
-        for (FieldInfo field : parentInfo.fields) {
-          if (names.add(field.name())) {
-            fields.add(field);
-          }
+        this.fields = List.copyOf(fields);
+        this.instanceFields = List.copyOf(instanceFields);
+        this.comments = List.copyOf(AnnotationUtils.getComments(AnnotationAccessor.createFromClass(type), false));
+        this.hasDeclaredAnnotations = type.getDeclaredAnnotations().length > 0;
+        this.hasAnnotations = type.getAnnotations().length > 0;
+        this.version = type.getAnnotation(ConfigVersion.class);
+        Class<?> versionClass = null;
+        if (this.version != null) {
+            versionClass = type;
+            while (versionClass.getDeclaredAnnotation(ConfigVersion.class) == null) {
+                versionClass = versionClass.getSuperclass();
+            }
         }
-      }
+        this.versionClass = versionClass;
     }
 
-    if (reverseFields) {
-      Collections.reverse(fields);
+    /// The info of `type`, created on first use.
+    public static ClassInfo of(Class<?> type) {
+        return CACHE.get(type);
     }
 
-    boolean record = this.type.isRecord();
-    int order = 1;
-    for (FieldInfo field : fields) {
-      if (field.ignored() && !record) {
-        continue;
-      }
-      if (!findStaticFields && field.isStatic()) {
-        continue;
-      }
-      ret.add(new AnnotationHolder(field, order));
-      order++;
-    }
-    // sorted as a list: a sorted set would keep one of two holders that compare as equal
-    ret.sort(AnnotationHolder.ORDER);
-    return Collections.unmodifiableList(ret);
-  }
-
-  /// How to create an instance of this record class. Only for records.
-  public RecordInfo record() {
-    RecordInfo record = this.record;
-    if (record == null) {
-      // created twice at worst, by threads that get here at the same time; both are equal
-      record = new RecordInfo(this);
-      this.record = record;
-    }
-    return record;
-  }
-
-  /// The constructor of a record and the order of its parameters.
-  ///
-  /// @hidden
-  public static final class RecordInfo {
-
-    private final List<FieldInfo> components;
-    private final Constructor<?> constructor;
-    private final boolean accessible;
-    private final List<String> parameterNames;
-    private final int[] parameterIndices;
-    private final @Nullable Object[] primitiveDefaults;
-
-    private RecordInfo(ClassInfo info) {
-      Class<?> type = info.type;
-      this.components = info.dataFields(false);
-      // The canonical constructor takes the components in their declared order. Its parameter
-      // names are not used: they are only kept when compiled with -parameters, and are arg0,
-      // arg1, ... otherwise.
-      RecordComponent[] recordComponents = type.getRecordComponents();
-      Class<?>[] types = new Class<?>[recordComponents.length];
-      String[] parameterNames = new String[recordComponents.length];
-      for (int i = 0; i < recordComponents.length; i++) {
-        types[i] = recordComponents[i].getType();
-        // the name of the component, which is the name of its field
-        parameterNames[i] = recordComponents[i].getName();
-      }
-      this.parameterNames = List.of(parameterNames);
-      this.parameterIndices = new int[this.components.size()];
-      for (int i = 0; i < this.components.size(); i++) {
-        this.parameterIndices[i] = this.parameterNames.indexOf(this.components.get(i).name());
-      }
-      this.primitiveDefaults = new @Nullable Object[types.length];
-      for (int i = 0; i < types.length; i++) {
-        if (types[i].isPrimitive()) {
-          this.primitiveDefaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
+    /// Creates an instance of `type` with its declared empty constructor, which may be private.
+    ///
+    /// @throws RuntimeException if there is none, or it fails
+    public static Object newInstance(Class<?> type) {
+        try {
+            Constructor<?> constructor = type.getDeclaredConstructor();
+            if (!constructor.trySetAccessible()) {
+                throw new IllegalStateException("Could not set constructor accessible: " + type.getName());
+            }
+            return constructor.newInstance();
+        } catch (InstantiationException e) {
+            throw new IllegalStateException("Cannot instantiate " + type.getName(), e);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("Cannot invoke constructor of " + type.getName(), e);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Constructor of " + type.getName() + " became inaccessible", e);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException("Type " + type.getName() + " does not have an empty constructor", e);
         }
-      }
-      Constructor<?> constructor;
-      try {
-        constructor = type.getDeclaredConstructor(types);
-      } catch (NoSuchMethodException e) {
-        throw new IllegalStateException(
-            "could not find record ctor of '" + type.getName() + "'", e);
-      }
-      this.constructor = constructor;
-      this.accessible = constructor.trySetAccessible();
     }
 
-    /// The record's components: its fields that are neither static nor synthetic.
-    public List<FieldInfo> components() {
-      return this.components;
+    /// Every declared field that isn't synthetic, in declaration order.
+    public List<FieldInfo> fields() {
+        return this.fields;
     }
 
-    /// The constructor parameter index of the field at `componentIndex` in [#components()].
-    public int parameterIndex(int componentIndex) {
-      return this.parameterIndices[componentIndex];
+    /// The fields the default serializer reads and writes: static fields only with
+    /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` are included.
+    public List<FieldInfo> dataFields(boolean findStaticFields) {
+        return findStaticFields ? this.fields : this.instanceFields;
     }
 
-    /// The boxed zero value of a primitive parameter, or `null` for a reference parameter.
-    public @Nullable Object primitiveDefault(int parameterIndex) {
-      return this.primitiveDefaults[parameterIndex];
+    /// The `@ConfigVersion` of the class, also an inherited one; `null` if none.
+    public @Nullable ConfigVersion version() {
+        return this.version;
     }
 
-    public Constructor<?> constructor() {
-      return this.constructor;
+    /// The class that declares [#version()], which its migration strategies are registered for;
+    /// `null` if the class has no version.
+    public @Nullable Class<?> versionClass() {
+        return this.versionClass;
     }
 
-    /// Whether [#constructor()] could be made accessible.
-    public boolean accessible() {
-      return this.accessible;
+    /// The class comments with the registered placeholders applied.
+    public List<String> comments() {
+        return FieldInfo.applyPlaceholders(this.comments);
     }
 
-    /// The names of the record's components, in the order the constructor takes them; unmodifiable.
-    public List<String> parameterNames() {
-      return this.parameterNames;
+    /// The annotation holders `AnnotatedConfigResolver` iterates over: the commented classes, then
+    /// the fields. Computed once per combination of settings; the returned list can't be modified.
+    List<AnnotationHolder> holders(boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
+        int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
+        List<AnnotationHolder> cached = this.holders.get(index);
+        if (cached != null) {
+            return cached;
+        }
+        // computed twice at worst, by threads that get here at the same time; both are equal
+        List<AnnotationHolder> computed = computeHolders(findParentFields, reverseFields, findStaticFields);
+        List<AnnotationHolder> stored = this.holders.compareAndExchange(index, null, computed);
+        // the list another thread stored first, so that every caller gets the same one
+        return stored != null ? stored : computed;
     }
-  }
+
+    private List<AnnotationHolder> computeHolders(
+            boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
+        List<AnnotationHolder> ret = new ArrayList<>();
+        if (this.hasDeclaredAnnotations) {
+            ret.add(new AnnotationHolder(this.type, 0));
+        }
+        List<FieldInfo> fields = new ArrayList<>(this.fields);
+        if (findParentFields) {
+            // a field of a class further up that a field of the same name hides is not an option of its
+            // own: both were added, and the dump failed with a duplicate key
+            Set<String> names = new HashSet<>();
+            for (FieldInfo field : this.fields) {
+                names.add(field.name());
+            }
+            int classOrder = 0;
+            for (Class<?> parent = this.type.getSuperclass();
+                    parent != null && parent != Object.class;
+                    parent = parent.getSuperclass()) {
+                // one lower per class up, so the classes further up are written first
+                classOrder--;
+                ClassInfo parentInfo = of(parent);
+                if (parentInfo.hasAnnotations) {
+                    ret.add(new AnnotationHolder(parent, classOrder));
+                }
+                for (FieldInfo field : parentInfo.fields) {
+                    if (names.add(field.name())) {
+                        fields.add(field);
+                    }
+                }
+            }
+        }
+
+        if (reverseFields) {
+            Collections.reverse(fields);
+        }
+
+        boolean record = this.type.isRecord();
+        int order = 1;
+        for (FieldInfo field : fields) {
+            if (field.ignored() && !record) {
+                continue;
+            }
+            if (!findStaticFields && field.isStatic()) {
+                continue;
+            }
+            ret.add(new AnnotationHolder(field, order));
+            order++;
+        }
+        // sorted as a list: a sorted set would keep one of two holders that compare as equal
+        ret.sort(AnnotationHolder.ORDER);
+        return Collections.unmodifiableList(ret);
+    }
+
+    /// How to create an instance of this record class. Only for records.
+    public RecordInfo record() {
+        RecordInfo record = this.record;
+        if (record == null) {
+            // created twice at worst, by threads that get here at the same time; both are equal
+            record = new RecordInfo(this);
+            this.record = record;
+        }
+        return record;
+    }
+
+    /// The constructor of a record and the order of its parameters.
+    ///
+    /// @hidden
+    public static final class RecordInfo {
+
+        private final List<FieldInfo> components;
+        private final Constructor<?> constructor;
+        private final boolean accessible;
+        private final List<String> parameterNames;
+        private final int[] parameterIndices;
+        private final @Nullable Object[] primitiveDefaults;
+
+        private RecordInfo(ClassInfo info) {
+            Class<?> type = info.type;
+            this.components = info.dataFields(false);
+            // The canonical constructor takes the components in their declared order. Its parameter
+            // names are not used: they are only kept when compiled with -parameters, and are arg0,
+            // arg1, ... otherwise.
+            RecordComponent[] recordComponents = type.getRecordComponents();
+            Class<?>[] types = new Class<?>[recordComponents.length];
+            String[] parameterNames = new String[recordComponents.length];
+            for (int i = 0; i < recordComponents.length; i++) {
+                types[i] = recordComponents[i].getType();
+                // the name of the component, which is the name of its field
+                parameterNames[i] = recordComponents[i].getName();
+            }
+            this.parameterNames = List.of(parameterNames);
+            this.parameterIndices = new int[this.components.size()];
+            for (int i = 0; i < this.components.size(); i++) {
+                this.parameterIndices[i] =
+                        this.parameterNames.indexOf(this.components.get(i).name());
+            }
+            this.primitiveDefaults = new @Nullable Object[types.length];
+            for (int i = 0; i < types.length; i++) {
+                if (types[i].isPrimitive()) {
+                    this.primitiveDefaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
+                }
+            }
+            Constructor<?> constructor;
+            try {
+                constructor = type.getDeclaredConstructor(types);
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("could not find record ctor of '" + type.getName() + "'", e);
+            }
+            this.constructor = constructor;
+            this.accessible = constructor.trySetAccessible();
+        }
+
+        /// The record's components: its fields that are neither static nor synthetic.
+        public List<FieldInfo> components() {
+            return this.components;
+        }
+
+        /// The constructor parameter index of the field at `componentIndex` in [#components()].
+        public int parameterIndex(int componentIndex) {
+            return this.parameterIndices[componentIndex];
+        }
+
+        /// The boxed zero value of a primitive parameter, or `null` for a reference parameter.
+        public @Nullable Object primitiveDefault(int parameterIndex) {
+            return this.primitiveDefaults[parameterIndex];
+        }
+
+        public Constructor<?> constructor() {
+            return this.constructor;
+        }
+
+        /// Whether [#constructor()] could be made accessible.
+        public boolean accessible() {
+            return this.accessible;
+        }
+
+        /// The names of the record's components, in the order the constructor takes them; unmodifiable.
+        public List<String> parameterNames() {
+            return this.parameterNames;
+        }
+    }
 }

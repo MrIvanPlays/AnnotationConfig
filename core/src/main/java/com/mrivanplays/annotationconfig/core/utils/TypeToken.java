@@ -39,23 +39,22 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public abstract class TypeToken<T> {
 
-  private final Type type;
+    private final Type type;
 
-  /// Captures the type argument of the subclass.
-  ///
-  /// @throws IllegalStateException if the subclass doesn't give a type argument
-  public TypeToken() {
-    if (!(getClass().getGenericSuperclass() instanceof ParameterizedType superclass)) {
-      throw new IllegalStateException(
-          "TypeToken must be created with a type argument: new TypeToken<Foo>() {}");
+    /// Captures the type argument of the subclass.
+    ///
+    /// @throws IllegalStateException if the subclass doesn't give a type argument
+    public TypeToken() {
+        if (!(getClass().getGenericSuperclass() instanceof ParameterizedType superclass)) {
+            throw new IllegalStateException("TypeToken must be created with a type argument: new TypeToken<Foo>() {}");
+        }
+        this.type = superclass.getActualTypeArguments()[0];
     }
-    this.type = superclass.getActualTypeArguments()[0];
-  }
 
-  /// Returns the captured generic type.
-  ///
-  /// @return generic type
-  public Type getType() {
-    return type;
-  }
+    /// Returns the captured generic type.
+    ///
+    /// @return generic type
+    public Type getType() {
+        return type;
+    }
 }

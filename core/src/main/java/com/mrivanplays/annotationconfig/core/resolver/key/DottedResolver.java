@@ -55,101 +55,100 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class DottedResolver implements KeyResolver {
 
-  private DottedResolver() {}
+    private DottedResolver() {}
 
-  /// Returns the instance of the [DottedResolver].
-  ///
-  /// @return instance
-  public static DottedResolver getInstance() {
-    return Holder.INSTANCE;
-  }
-
-  /// {@inheritDoc}
-  @Override
-  @SuppressWarnings("unchecked")
-  @Nullable
-  public Object unbox(String key, Map<String, @Nullable Object> values) {
-    int end = key.indexOf('.');
-
-    if (end == -1) {
-      return values.get(key);
+    /// Returns the instance of the [DottedResolver].
+    ///
+    /// @return instance
+    public static DottedResolver getInstance() {
+        return Holder.INSTANCE;
     }
 
-    Map<String, @Nullable Object> currentMap = values;
-    int start = 0;
+    /// {@inheritDoc}
+    @Override
+    @SuppressWarnings("unchecked")
+    @Nullable
+    public Object unbox(String key, Map<String, @Nullable Object> values) {
+        int end = key.indexOf('.');
 
-    do {
-      String part = key.substring(start, end);
-      Object next = currentMap.get(part);
+        if (end == -1) {
+            return values.get(key);
+        }
 
-      if (next == null && !currentMap.containsKey(part)) {
-        return null;
-      }
+        Map<String, @Nullable Object> currentMap = values;
+        int start = 0;
 
-      if (!(next instanceof Map)) {
-        throw new IllegalArgumentException(
-            "Can't read the key '"
-                + key
-                + "': '"
-                + part
-                + "' is a value, not a section ; values: "
-                + values);
-      }
+        do {
+            String part = key.substring(start, end);
+            Object next = currentMap.get(part);
 
-      currentMap = (Map<String, @Nullable Object>) next;
-      start = end + 1;
-      end = key.indexOf('.', start);
-    } while (end != -1);
+            if (next == null && !currentMap.containsKey(part)) {
+                return null;
+            }
 
-    return currentMap.get(key.substring(start));
-  }
+            if (!(next instanceof Map)) {
+                throw new IllegalArgumentException("Can't read the key '"
+                        + key
+                        + "': '"
+                        + part
+                        + "' is a value, not a section ; values: "
+                        + values);
+            }
 
-  /// {@inheritDoc}
-  @Override
-  @SuppressWarnings("unchecked")
-  public void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values) {
-    int end = key.indexOf('.');
+            currentMap = (Map<String, @Nullable Object>) next;
+            start = end + 1;
+            end = key.indexOf('.', start);
+        } while (end != -1);
 
-    if (end == -1) {
-      values.put(key, value);
-      return;
+        return currentMap.get(key.substring(start));
     }
 
-    Map<String, @Nullable Object> currentMap = values;
-    int start = 0;
+    /// {@inheritDoc}
+    @Override
+    @SuppressWarnings("unchecked")
+    public void boxTo(String key, @Nullable Object value, Map<String, @Nullable Object> values) {
+        int end = key.indexOf('.');
 
-    do {
-      String part = key.substring(start, end);
-      Object next = currentMap.get(part);
+        if (end == -1) {
+            values.put(key, value);
+            return;
+        }
 
-      if (next == null) {
-        Map<String, @Nullable Object> newMap = new LinkedHashMap<>();
-        currentMap.put(part, newMap);
-        currentMap = newMap;
-      } else if (next instanceof Map) {
-        currentMap = (Map<String, @Nullable Object>) next;
-      } else {
-        throw new IllegalArgumentException(
-            "Can't write the key '" + key + "': '" + part + "' is a value, not a section");
-      }
+        Map<String, @Nullable Object> currentMap = values;
+        int start = 0;
 
-      start = end + 1;
-      end = key.indexOf('.', start);
-    } while (end != -1);
+        do {
+            String part = key.substring(start, end);
+            Object next = currentMap.get(part);
 
-    String lastPart = key.substring(start);
+            if (next == null) {
+                Map<String, @Nullable Object> newMap = new LinkedHashMap<>();
+                currentMap.put(part, newMap);
+                currentMap = newMap;
+            } else if (next instanceof Map) {
+                currentMap = (Map<String, @Nullable Object>) next;
+            } else {
+                throw new IllegalArgumentException(
+                        "Can't write the key '" + key + "': '" + part + "' is a value, not a section");
+            }
 
-    if (currentMap.containsKey(lastPart)) {
-      throw new IllegalArgumentException("Duplicate key '" + key + "'");
+            start = end + 1;
+            end = key.indexOf('.', start);
+        } while (end != -1);
+
+        String lastPart = key.substring(start);
+
+        if (currentMap.containsKey(lastPart)) {
+            throw new IllegalArgumentException("Duplicate key '" + key + "'");
+        }
+
+        currentMap.put(lastPart, value);
     }
 
-    currentMap.put(lastPart, value);
-  }
+    // <editor-fold desc="Holder">
+    private static final class Holder {
+        static final DottedResolver INSTANCE = new DottedResolver();
+    }
 
-  // <editor-fold desc="Holder">
-  private static final class Holder {
-    static final DottedResolver INSTANCE = new DottedResolver();
-  }
-
-  // </editor-fold>
+    // </editor-fold>
 }

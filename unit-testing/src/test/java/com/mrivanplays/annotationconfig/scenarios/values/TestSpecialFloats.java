@@ -35,30 +35,30 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SPECIAL_FLOATS)
 class TestSpecialFloats extends Scenario {
 
-  TestSpecialFloats(Format format) {
-    super(format, "values");
-  }
+    TestSpecialFloats(Format format) {
+        super(format, "values");
+    }
 
-  @Test
-  void specialFloatsAreWrittenAndReadBack() {
-    final String written = assertDump("special-floats", new SpecialFloats());
-    SpecialFloats read = new SpecialFloats();
-    read.notANumber = 0;
-    read.positiveInfinity = 0;
-    read.negativeInfinity = 0;
-    read.floatInfinity = 0;
-    loadText(read, written);
-    Assertions.assertTrue(Double.isNaN(read.notANumber));
-    Assertions.assertEquals(Double.POSITIVE_INFINITY, read.positiveInfinity);
-    Assertions.assertEquals(Double.NEGATIVE_INFINITY, read.negativeInfinity);
-    Assertions.assertEquals(Float.POSITIVE_INFINITY, read.floatInfinity);
-  }
+    @Test
+    void specialFloatsAreWrittenAndReadBack() {
+        final String written = assertDump("special-floats", new SpecialFloats());
+        SpecialFloats read = new SpecialFloats();
+        read.notANumber = 0;
+        read.positiveInfinity = 0;
+        read.negativeInfinity = 0;
+        read.floatInfinity = 0;
+        loadText(read, written);
+        Assertions.assertTrue(Double.isNaN(read.notANumber));
+        Assertions.assertEquals(Double.POSITIVE_INFINITY, read.positiveInfinity);
+        Assertions.assertEquals(Double.NEGATIVE_INFINITY, read.negativeInfinity);
+        Assertions.assertEquals(Float.POSITIVE_INFINITY, read.floatInfinity);
+    }
 
-  static class SpecialFloats {
+    static class SpecialFloats {
 
-    public double notANumber = Double.NaN;
-    public double positiveInfinity = Double.POSITIVE_INFINITY;
-    public double negativeInfinity = Double.NEGATIVE_INFINITY;
-    public float floatInfinity = Float.POSITIVE_INFINITY;
-  }
+        public double notANumber = Double.NaN;
+        public double positiveInfinity = Double.POSITIVE_INFINITY;
+        public double negativeInfinity = Double.NEGATIVE_INFINITY;
+        public float floatInfinity = Float.POSITIVE_INFINITY;
+    }
 }

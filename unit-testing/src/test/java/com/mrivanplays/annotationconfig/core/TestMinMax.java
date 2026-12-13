@@ -38,80 +38,72 @@ import org.junit.jupiter.api.Test;
 /// `validation` scenarios, the comparison rules by `internal.TestMinMaxValidator`.
 class TestMinMax {
 
-  private static Object deserialize(Class<?> type, Map<String, ?> values) {
-    return SerializerRegistry.INSTANCE
-        .getDefaultSerializer()
-        .deserialize(
-            new DataObject((Object) values, true),
-            SerializationContext.of(type, type, null),
-            AnnotationAccessor.EMPTY);
-  }
+    private static Object deserialize(Class<?> type, Map<String, ?> values) {
+        return SerializerRegistry.INSTANCE
+                .getDefaultSerializer()
+                .deserialize(
+                        new DataObject((Object) values, true),
+                        SerializationContext.of(type, type, null),
+                        AnnotationAccessor.EMPTY);
+    }
 
-  // In custom data types and records, as for the fields of a config and its config objects.
+    // In custom data types and records, as for the fields of a config and its config objects.
 
-  @Test
-  void theFieldsOfADataTypeAreChecked() {
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () -> deserialize(Range.class, Map.of("low", 1, "high", 500)));
-    Range range = (Range) deserialize(Range.class, Map.of("low", 1, "high", 50));
-    Assertions.assertEquals(50, range.high);
-  }
-
-  @Test
-  void theComponentsOfARecordAreChecked() {
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () -> deserialize(Bounds.class, Map.of("min", -5, "max", 10)));
-    Assertions.assertEquals(
-        new Bounds(0, 10), deserialize(Bounds.class, Map.of("min", 0, "max", 10)));
-  }
-
-  // Bounds on element types, new in 3.1.0.
-
-  @Test
-  void theElementsOfAListAreChecked() {
-    Assertions.assertEquals(
-        List.of(1, 2), ((Ports) deserialize(Ports.class, Map.of("ports", List.of(1, 2)))).ports);
-    IllegalArgumentException error =
+    @Test
+    void theFieldsOfADataTypeAreChecked() {
         Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> deserialize(Ports.class, Map.of("ports", List.of(1, 70_000))));
-    Assertions.assertTrue(error.getMessage().contains("ports[1]"), error.getMessage());
-  }
+                IllegalArgumentException.class, () -> deserialize(Range.class, Map.of("low", 1, "high", 500)));
+        Range range = (Range) deserialize(Range.class, Map.of("low", 1, "high", 50));
+        Assertions.assertEquals(50, range.high);
+    }
 
-  @Test
-  void aBoundOnTheListItselfPointsToTheElementType() {
-    IllegalArgumentException error =
+    @Test
+    void theComponentsOfARecordAreChecked() {
         Assertions.assertThrows(
-            IllegalArgumentException.class,
-            () -> deserialize(OnTheList.class, Map.of("values", List.of(1))));
-    Assertions.assertTrue(
-        error.getMessage().contains("List<@Max(...) Integer>"), error.getMessage());
-  }
+                IllegalArgumentException.class, () -> deserialize(Bounds.class, Map.of("min", -5, "max", 10)));
+        Assertions.assertEquals(new Bounds(0, 10), deserialize(Bounds.class, Map.of("min", 0, "max", 10)));
+    }
 
-  static class Range {
+    // Bounds on element types, new in 3.1.0.
 
-    int low;
+    @Test
+    void theElementsOfAListAreChecked() {
+        Assertions.assertEquals(
+                List.of(1, 2), ((Ports) deserialize(Ports.class, Map.of("ports", List.of(1, 2)))).ports);
+        IllegalArgumentException error = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> deserialize(Ports.class, Map.of("ports", List.of(1, 70_000))));
+        Assertions.assertTrue(error.getMessage().contains("ports[1]"), error.getMessage());
+    }
 
-    @Max(maxInt = 100)
-    int high;
-  }
+    @Test
+    void aBoundOnTheListItselfPointsToTheElementType() {
+        IllegalArgumentException error = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> deserialize(OnTheList.class, Map.of("values", List.of(1))));
+        Assertions.assertTrue(error.getMessage().contains("List<@Max(...) Integer>"), error.getMessage());
+    }
 
-  record Bounds(@Min(minInt = 0) int min, int max) {}
+    static class Range {
 
-  static class Ports {
+        int low;
 
-    List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
+        @Max(maxInt = 100)
+        int high;
+    }
 
-    Ports() {}
-  }
+    record Bounds(@Min(minInt = 0) int min, int max) {}
 
-  static class OnTheList {
+    static class Ports {
 
-    @Max(maxInt = 3)
-    List<Integer> values = List.of(1);
+        List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
 
-    OnTheList() {}
-  }
+        Ports() {}
+    }
+
+    static class OnTheList {
+
+        @Max(maxInt = 3)
+        List<Integer> values = List.of(1);
+
+        OnTheList() {}
+    }
 }

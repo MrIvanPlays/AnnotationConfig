@@ -29,25 +29,25 @@ import org.junit.jupiter.api.Test;
 
 class TestSettingTypeMismatch {
 
-  static final Setting<String> STR_S = Setting.of("string", String.class);
-  static final Setting<Boolean> BOOL_S = Setting.of("string", Boolean.class);
+    static final Setting<String> STR_S = Setting.of("string", String.class);
+    static final Setting<Boolean> BOOL_S = Setting.of("string", Boolean.class);
 
-  @Test
-  void testMismatch() {
-    Settings settings = new Settings();
-    settings.put(STR_S, "foo");
+    @Test
+    void testMismatch() {
+        Settings settings = new Settings();
+        settings.put(STR_S, "foo");
 
-    Assertions.assertThrows(IllegalArgumentException.class, () -> settings.put(BOOL_S, true));
-  }
+        Assertions.assertThrows(IllegalArgumentException.class, () -> settings.put(BOOL_S, true));
+    }
 
-  @Test
-  void testReplacements() {
-    Settings settings = new Settings();
-    settings.put(STR_S, "foo");
+    @Test
+    void testReplacements() {
+        Settings settings = new Settings();
+        settings.put(STR_S, "foo");
 
-    Assertions.assertEquals("foo", settings.get(STR_S).orElseThrow());
+        Assertions.assertEquals("foo", settings.get(STR_S).orElseThrow());
 
-    settings.put(STR_S, "bar");
-    Assertions.assertEquals("bar", settings.get(STR_S).orElseThrow());
-  }
+        settings.put(STR_S, "bar");
+        Assertions.assertEquals("bar", settings.get(STR_S).orElseThrow());
+    }
 }

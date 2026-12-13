@@ -23,19 +23,21 @@
 package com.mrivanplays.annotationconfig.scenarios.validation;
 
 public class DummyConfig {
-  @DummyAnnotation private String foo = "Hello mama";
+    @DummyAnnotation
+    private String foo = "Hello mama";
 
-  @DummyAnnotation2 private String bar = "asd";
+    @DummyAnnotation2
+    private String bar = "asd";
 
-  public String getFoo() {
-    return foo;
-  }
+    public String getFoo() {
+        return foo;
+    }
 
-  public void setFoo(String newFoo) {
-    this.foo = newFoo;
-  }
+    public void setFoo(String newFoo) {
+        this.foo = newFoo;
+    }
 
-  public String getBar() {
-    return bar;
-  }
+    public String getBar() {
+        return bar;
+    }
 }

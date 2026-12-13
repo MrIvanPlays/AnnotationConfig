@@ -33,37 +33,38 @@ import java.util.Map;
 /// Helpers shared by the TOML tests.
 final class TomlTesting {
 
-  static final ConfigResolver RESOLVER = TomlConfig.getConfigResolver();
+    static final ConfigResolver RESOLVER = TomlConfig.getConfigResolver();
 
-  private static final TomlMapper PARSER =
-      TomlMapper.builder().configure(TomlReadFeature.PARSE_JAVA_TIME, true).build();
+    private static final TomlMapper PARSER = TomlMapper.builder()
+            .configure(TomlReadFeature.PARSE_JAVA_TIME, true)
+            .build();
 
-  private TomlTesting() {}
+    private TomlTesting() {}
 
-  /// Dumps `config`, checks that the output is valid TOML and returns it with LF endings.
-  static String dump(Object config) {
-    String toml = RESOLVER.dumpToString(config);
-    parse(toml);
-    return toml;
-  }
-
-  static <T> T load(T config, String toml) {
-    RESOLVER.loadFromString(config, toml);
-    return config;
-  }
-
-  /// Dumps `config` and loads the output into `target`.
-  static <T> T roundTrip(Object config, T target) {
-    return load(target, dump(config));
-  }
-
-  /// Parses TOML with a parser of its own, independently of AnnotationConfig.
-  @SuppressWarnings("unchecked")
-  static Map<String, Object> parse(String toml) {
-    try {
-      return PARSER.readValue(toml, LinkedHashMap.class);
-    } catch (IOException e) {
-      throw new UncheckedIOException("Not valid TOML:\n" + toml, e);
+    /// Dumps `config`, checks that the output is valid TOML and returns it with LF endings.
+    static String dump(Object config) {
+        String toml = RESOLVER.dumpToString(config);
+        parse(toml);
+        return toml;
     }
-  }
+
+    static <T> T load(T config, String toml) {
+        RESOLVER.loadFromString(config, toml);
+        return config;
+    }
+
+    /// Dumps `config` and loads the output into `target`.
+    static <T> T roundTrip(Object config, T target) {
+        return load(target, dump(config));
+    }
+
+    /// Parses TOML with a parser of its own, independently of AnnotationConfig.
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> parse(String toml) {
+        try {
+            return PARSER.readValue(toml, LinkedHashMap.class);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Not valid TOML:\n" + toml, e);
+        }
+    }
 }

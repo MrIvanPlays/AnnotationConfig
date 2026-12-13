@@ -41,50 +41,50 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_BIG_INTEGERS)
 class TestUntypedNumbers extends Scenario {
 
-  private static final BigInteger HUGE = new BigInteger("123456789012345678901234567890");
+    private static final BigInteger HUGE = new BigInteger("123456789012345678901234567890");
 
-  TestUntypedNumbers(Format format) {
-    super(format, "values");
-  }
-
-  @Test
-  void numbersInMapsAndListsAreWrittenAndReadBack() {
-    // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
-    // as doubles, or as strings beyond the long range
-    final String written = assertDump("untyped-numbers", new UntypedNumbers());
-    UntypedNumbers read = new UntypedNumbers();
-    read.map = Map.of();
-    read.objects = List.of();
-    read.integers = List.of();
-    loadText(read, written);
-    UntypedNumbers expected = new UntypedNumbers();
-    Assertions.assertEquals(numbersAsDecimals(expected.map), numbersAsDecimals(read.map));
-    Assertions.assertEquals(numbersAsDecimals(expected.objects), numbersAsDecimals(read.objects));
-    Assertions.assertEquals(expected.integers, read.integers);
-  }
-
-  @Test
-  void bigIntegersInMapsAreRead() {
-    // values in maps were turned into ints, which threw beyond the int range
-    UntypedNumbers config = load(new UntypedNumbers(), "untyped-numbers-read");
-    Assertions.assertEquals(new BigDecimal(HUGE), numbersAsDecimals(config.map.get("big")));
-    Assertions.assertEquals(BigDecimal.ONE, numbersAsDecimals(config.map.get("small")));
-  }
-
-  static class UntypedNumbers {
-
-    public Map<String, Object> map = map();
-    public List<Object> objects = List.of(1, 2.5);
-    public List<BigInteger> integers = List.of(HUGE);
-
-    private static Map<String, Object> map() {
-      Map<String, Object> map = new LinkedHashMap<>();
-      map.put("whole", 1);
-      map.put("decimal", 2.5);
-      // YAML read it back as the double 0.12345678901234568
-      map.put("exact", new BigDecimal("0.12345678901234567890"));
-      map.put("big", HUGE);
-      return map;
+    TestUntypedNumbers(Format format) {
+        super(format, "values");
     }
-  }
+
+    @Test
+    void numbersInMapsAndListsAreWrittenAndReadBack() {
+        // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
+        // as doubles, or as strings beyond the long range
+        final String written = assertDump("untyped-numbers", new UntypedNumbers());
+        UntypedNumbers read = new UntypedNumbers();
+        read.map = Map.of();
+        read.objects = List.of();
+        read.integers = List.of();
+        loadText(read, written);
+        UntypedNumbers expected = new UntypedNumbers();
+        Assertions.assertEquals(numbersAsDecimals(expected.map), numbersAsDecimals(read.map));
+        Assertions.assertEquals(numbersAsDecimals(expected.objects), numbersAsDecimals(read.objects));
+        Assertions.assertEquals(expected.integers, read.integers);
+    }
+
+    @Test
+    void bigIntegersInMapsAreRead() {
+        // values in maps were turned into ints, which threw beyond the int range
+        UntypedNumbers config = load(new UntypedNumbers(), "untyped-numbers-read");
+        Assertions.assertEquals(new BigDecimal(HUGE), numbersAsDecimals(config.map.get("big")));
+        Assertions.assertEquals(BigDecimal.ONE, numbersAsDecimals(config.map.get("small")));
+    }
+
+    static class UntypedNumbers {
+
+        public Map<String, Object> map = map();
+        public List<Object> objects = List.of(1, 2.5);
+        public List<BigInteger> integers = List.of(HUGE);
+
+        private static Map<String, Object> map() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("whole", 1);
+            map.put("decimal", 2.5);
+            // YAML read it back as the double 0.12345678901234568
+            map.put("exact", new BigDecimal("0.12345678901234567890"));
+            map.put("big", HUGE);
+            return map;
+        }
+    }
 }

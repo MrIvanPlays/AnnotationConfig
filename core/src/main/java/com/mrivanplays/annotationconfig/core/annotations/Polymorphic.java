@@ -113,73 +113,73 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE})
 public @interface Polymorphic {
 
-  /// The key that names the implementation in the section. It must not be blank, and must not hold
-  /// a dot, as dotted keys are nested sections in most formats.
-  ///
-  /// @return the discriminator key
-  String discriminator() default "type";
-
-  /// The implementations and their names. May be left empty when the base type is `sealed`: its
-  /// permitted subclasses are then used, those that are sealed interfaces or abstract classes
-  /// replaced by their own permitted subclasses, named by [Name] or else by their simple class
-  /// name. Simple names change when classes are renamed or obfuscated; use [Name] where that can
-  /// happen.
-  ///
-  /// @return the implementations
-  Subtype[] value() default {};
-
-  /// One implementation and the name the discriminator holds for it.
-  @Documented
-  @Retention(RetentionPolicy.RUNTIME)
-  @Target({})
-  @interface Subtype {
-
-    /// The value of the [`discriminator`][Polymorphic#discriminator()] for [#type()]. It must not
-    /// be blank, and must be unique among the implementations.
+    /// The key that names the implementation in the section. It must not be blank, and must not hold
+    /// a dot, as dotted keys are nested sections in most formats.
     ///
-    /// @return the name
-    String name();
+    /// @return the discriminator key
+    String discriminator() default "type";
 
-    /// The implementation that [#name()] stands for.
+    /// The implementations and their names. May be left empty when the base type is `sealed`: its
+    /// permitted subclasses are then used, those that are sealed interfaces or abstract classes
+    /// replaced by their own permitted subclasses, named by [Name] or else by their simple class
+    /// name. Simple names change when classes are renamed or obfuscated; use [Name] where that can
+    /// happen.
     ///
-    /// @return the implementation
-    Class<?> type();
-  }
+    /// @return the implementations
+    Subtype[] value() default {};
 
-  /// The name the [`discriminator`][Polymorphic#discriminator()] holds for the annotated class,
-  /// when it is a permitted subclass of a sealed base type whose [Polymorphic] lists no subtypes.
-  /// Without it, the class's simple name is used.
-  ///
-  /// ```java
-  /// @Polymorphic
-  /// sealed interface Storage permits SqliteStorage, MysqlStorage {}
-  /// @Polymorphic.Name("sqlite")
-  /// final class SqliteStorage implements Storage {
-  ///   String file = "data.db";
-  /// }
-  /// final class MysqlStorage implements Storage { // named "MysqlStorage"
-  ///   String host = "localhost";
-  /// }
-  /// ```
-  ///
-  /// Use it where a class can be renamed or obfuscated: the simple name would change with it, and
-  /// existing files would no longer load. The name must not be blank, and must be unique among the
-  /// implementations of the base type, also those of nested sealed types, whose permitted
-  /// subclasses are named the same way.
-  ///
-  /// It is ignored when [Polymorphic#value()] lists the subtypes, as [Subtype#name()] names them
-  /// there, and on a class that is not a permitted subclass of an annotated sealed type.
-  ///
-  /// @author Ivan Pekov
-  /// @since 3.1.0
-  @Documented
-  @Retention(RetentionPolicy.RUNTIME)
-  @Target(ElementType.TYPE)
-  @interface Name {
+    /// One implementation and the name the discriminator holds for it.
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({})
+    @interface Subtype {
 
-    /// The value of the [`discriminator`][Polymorphic#discriminator()] for the annotated class.
+        /// The value of the [`discriminator`][Polymorphic#discriminator()] for [#type()]. It must not
+        /// be blank, and must be unique among the implementations.
+        ///
+        /// @return the name
+        String name();
+
+        /// The implementation that [#name()] stands for.
+        ///
+        /// @return the implementation
+        Class<?> type();
+    }
+
+    /// The name the [`discriminator`][Polymorphic#discriminator()] holds for the annotated class,
+    /// when it is a permitted subclass of a sealed base type whose [Polymorphic] lists no subtypes.
+    /// Without it, the class's simple name is used.
     ///
-    /// @return the name
-    String value();
-  }
+    /// ```java
+    /// @Polymorphic
+    /// sealed interface Storage permits SqliteStorage, MysqlStorage {}
+    /// @Polymorphic.Name("sqlite")
+    /// final class SqliteStorage implements Storage {
+    ///   String file = "data.db";
+    /// }
+    /// final class MysqlStorage implements Storage { // named "MysqlStorage"
+    ///   String host = "localhost";
+    /// }
+    /// ```
+    ///
+    /// Use it where a class can be renamed or obfuscated: the simple name would change with it, and
+    /// existing files would no longer load. The name must not be blank, and must be unique among the
+    /// implementations of the base type, also those of nested sealed types, whose permitted
+    /// subclasses are named the same way.
+    ///
+    /// It is ignored when [Polymorphic#value()] lists the subtypes, as [Subtype#name()] names them
+    /// there, and on a class that is not a permitted subclass of an annotated sealed type.
+    ///
+    /// @author Ivan Pekov
+    /// @since 3.1.0
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface Name {
+
+        /// The value of the [`discriminator`][Polymorphic#discriminator()] for the annotated class.
+        ///
+        /// @return the name
+        String value();
+    }
 }

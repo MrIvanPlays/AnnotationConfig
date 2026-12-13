@@ -39,71 +39,72 @@ import org.junit.jupiter.api.Test;
 /// A value writer that doesn't write comments gets none; every other one gets all of them.
 class TestWritesComments {
 
-  private static Map<String, List<String>> dump(Recording writer) {
-    ConfigResolver resolver =
-        ConfigResolver.newBuilder()
-            .withValueWriter(writer)
-            .withValueReader((_, _) -> Collections.emptyMap())
-            .withFileExtension(".test")
-            .build();
-    resolver.dumpToString(new Config());
-    return writer.comments;
-  }
-
-  @Test
-  void aWriterWithCommentsGetsThem() {
-    Assertions.assertEquals(
-        Map.of(
-            "name", List.of("the name"),
-            "section", List.of("the section"),
-            "section.port", List.of("the port")),
-        dump(new Recording(true)));
-  }
-
-  @Test
-  void aWriterWithoutCommentsGetsNone() {
-    Assertions.assertEquals(Map.of(), dump(new Recording(false)));
-  }
-
-  static class Config {
-
-    @Comment("the name")
-    String name = "x";
-
-    @Comment("the section")
-    @ConfigObject
-    Section section = new Section();
-
-    static class Section {
-
-      @Comment("the port")
-      int port = 1;
-    }
-  }
-
-  /// Records the comments it gets.
-  @NullMarked
-  static final class Recording implements ValueWriter {
-
-    private final boolean writesComments;
-    @Nullable Map<String, List<String>> comments;
-
-    Recording(boolean writesComments) {
-      this.writesComments = writesComments;
+    private static Map<String, List<String>> dump(Recording writer) {
+        ConfigResolver resolver = ConfigResolver.newBuilder()
+                .withValueWriter(writer)
+                .withValueReader((_, _) -> Collections.emptyMap())
+                .withFileExtension(".test")
+                .build();
+        resolver.dumpToString(new Config());
+        return writer.comments;
     }
 
-    @Override
-    public void write(
-        Map<String, @Nullable Object> values,
-        Map<String, List<String>> fieldComments,
-        PrintWriter writer,
-        Settings settings) {
-      this.comments = fieldComments;
+    @Test
+    void aWriterWithCommentsGetsThem() {
+        Assertions.assertEquals(
+                Map.of(
+                        "name", List.of("the name"),
+                        "section", List.of("the section"),
+                        "section.port", List.of("the port")),
+                dump(new Recording(true)));
     }
 
-    @Override
-    public boolean writesComments() {
-      return this.writesComments;
+    @Test
+    void aWriterWithoutCommentsGetsNone() {
+        Assertions.assertEquals(Map.of(), dump(new Recording(false)));
     }
-  }
+
+    static class Config {
+
+        @Comment("the name")
+        String name = "x";
+
+        @Comment("the section")
+        @ConfigObject
+        Section section = new Section();
+
+        static class Section {
+
+            @Comment("the port")
+            int port = 1;
+        }
+    }
+
+    /// Records the comments it gets.
+    @NullMarked
+    static final class Recording implements ValueWriter {
+
+        private final boolean writesComments;
+
+        @Nullable
+        Map<String, List<String>> comments;
+
+        Recording(boolean writesComments) {
+            this.writesComments = writesComments;
+        }
+
+        @Override
+        public void write(
+                Map<String, @Nullable Object> values,
+                Map<String, List<String>> fieldComments,
+                PrintWriter writer,
+                Settings settings) {
+            this.comments = fieldComments;
+        }
+
+        @Override
+        public boolean writesComments() {
+            return this.writesComments;
+        }
+    }
 }

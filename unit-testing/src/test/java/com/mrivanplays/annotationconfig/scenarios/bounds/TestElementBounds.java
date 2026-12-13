@@ -40,57 +40,56 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestElementBounds extends Scenario {
 
-  TestElementBounds(Format format) {
-    super(format, "bounds");
-  }
+    TestElementBounds(Format format) {
+        super(format, "bounds");
+    }
 
-  private void assertRejected(String input, String position) {
-    String message = rejected(new Subject(), input);
-    Assertions.assertTrue(message.contains(position), message);
-  }
+    private void assertRejected(String input, String position) {
+        String message = rejected(new Subject(), input);
+        Assertions.assertTrue(message.contains(position), message);
+    }
 
-  @Test
-  void elementsInBoundsAreLoaded() {
-    Subject subject = load(new Subject(), "in-bounds");
-    Assertions.assertEquals(List.of(25565, 25566), subject.ports);
-    Assertions.assertEquals(Map.of("admin", "Ivan"), subject.names);
-    Assertions.assertEquals(List.of(List.of(1, 2), List.of(3)), subject.grid);
-    Assertions.assertEquals(new Server(List.of(80)), subject.server);
-  }
+    @Test
+    void elementsInBoundsAreLoaded() {
+        Subject subject = load(new Subject(), "in-bounds");
+        Assertions.assertEquals(List.of(25565, 25566), subject.ports);
+        Assertions.assertEquals(Map.of("admin", "Ivan"), subject.names);
+        Assertions.assertEquals(List.of(List.of(1, 2), List.of(3)), subject.grid);
+        Assertions.assertEquals(new Server(List.of(80)), subject.server);
+    }
 
-  @Test
-  void anElementOutOfBoundsIsRejectedWithItsPosition() {
-    assertRejected("port-out-of-bounds", "ports[1]");
-    // a map value: its key in the message; strings by length
-    assertRejected("name-too-short", "names.admin");
-    // nested lists
-    assertRejected("grid-out-of-bounds", "grid[1][1]");
-    // the bound of a wildcard
-    assertRejected("weight-out-of-bounds", "weights[0]");
-    // a list in a record component
-    assertRejected("record-port-out-of-bounds", "ports[0]");
-  }
+    @Test
+    void anElementOutOfBoundsIsRejectedWithItsPosition() {
+        assertRejected("port-out-of-bounds", "ports[1]");
+        // a map value: its key in the message; strings by length
+        assertRejected("name-too-short", "names.admin");
+        // nested lists
+        assertRejected("grid-out-of-bounds", "grid[1][1]");
+        // the bound of a wildcard
+        assertRejected("weight-out-of-bounds", "weights[0]");
+        // a list in a record component
+        assertRejected("record-port-out-of-bounds", "ports[0]");
+    }
 
-  @Test
-  void mapKeysCanBeBounded() {
-    Assertions.assertEquals(Map.of("ab", 1), load(new Keys(), "key-in-bounds").values);
-    Assertions.assertThrows(
-        IllegalArgumentException.class, () -> load(new Keys(), "key-out-of-bounds"));
-  }
+    @Test
+    void mapKeysCanBeBounded() {
+        Assertions.assertEquals(Map.of("ab", 1), load(new Keys(), "key-in-bounds").values);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> load(new Keys(), "key-out-of-bounds"));
+    }
 
-  static class Subject {
+    static class Subject {
 
-    List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
-    Map<String, @Min(minInt = 3) String> names = Map.of("admin", "Ivan");
-    List<List<@Max(maxInt = 10) Integer>> grid = List.of(List.of(1));
-    List<? extends @Max(maxDouble = 1.0) Number> weights = List.of(0.5);
-    Server server = new Server(List.of(80));
-  }
+        List<@Max(maxInt = 65535) Integer> ports = List.of(25565);
+        Map<String, @Min(minInt = 3) String> names = Map.of("admin", "Ivan");
+        List<List<@Max(maxInt = 10) Integer>> grid = List.of(List.of(1));
+        List<? extends @Max(maxDouble = 1.0) Number> weights = List.of(0.5);
+        Server server = new Server(List.of(80));
+    }
 
-  static class Keys {
+    static class Keys {
 
-    Map<@Max(maxInt = 4) String, Integer> values = Map.of("ab", 1);
-  }
+        Map<@Max(maxInt = 4) String, Integer> values = Map.of("ab", 1);
+    }
 
-  record Server(List<@Min(minInt = 1) Integer> ports) {}
+    record Server(List<@Min(minInt = 1) Integer> ports) {}
 }

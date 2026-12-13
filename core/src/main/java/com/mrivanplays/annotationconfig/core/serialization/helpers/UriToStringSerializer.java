@@ -62,54 +62,53 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class UriToStringSerializer implements ContextFreeFieldTypeSerializer<URI> {
 
-  private final @Nullable Predicate<String> schemeValidator;
+    private final @Nullable Predicate<String> schemeValidator;
 
-  /// Creates a URI serializer that reads every URI, also relative ones.
-  public UriToStringSerializer() {
-    this.schemeValidator = null;
-  }
+    /// Creates a URI serializer that reads every URI, also relative ones.
+    public UriToStringSerializer() {
+        this.schemeValidator = null;
+    }
 
-  /// Creates a URI serializer that reads only URIs with a scheme that `schemeValidator` accepts,
-  /// such as `Set.of("http", "https")::contains`.
-  ///
-  /// @param schemeValidator tests the scheme of each URI read, in lower case (`https` for
-  ///   `HTTPS://example.com`), as schemes ignore case
-  public UriToStringSerializer(Predicate<String> schemeValidator) {
-    this.schemeValidator = Objects.requireNonNull(schemeValidator, "schemeValidator");
-  }
+    /// Creates a URI serializer that reads only URIs with a scheme that `schemeValidator` accepts,
+    /// such as `Set.of("http", "https")::contains`.
+    ///
+    /// @param schemeValidator tests the scheme of each URI read, in lower case (`https` for
+    ///   `HTTPS://example.com`), as schemes ignore case
+    public UriToStringSerializer(Predicate<String> schemeValidator) {
+        this.schemeValidator = Objects.requireNonNull(schemeValidator, "schemeValidator");
+    }
 
-  @Override
-  public @Nullable URI deserializeSimple(DataObject data) {
-    if (data.isEmpty() || !data.isSingleValue()) {
-      throw new IllegalArgumentException("Illegal URI to deserialize " + data);
+    @Override
+    public @Nullable URI deserializeSimple(DataObject data) {
+        if (data.isEmpty() || !data.isSingleValue()) {
+            throw new IllegalArgumentException("Illegal URI to deserialize " + data);
+        }
+        String text = data.getAsString().trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        URI uri;
+        try {
+            uri = new URI(text);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("Invalid URI '" + text + "': " + e.getReason(), e);
+        }
+        if (this.schemeValidator != null) {
+            String scheme = uri.getScheme();
+            if (scheme == null) {
+                throw new IllegalArgumentException("Invalid URI '" + text + "': expected a scheme, such as https://");
+            }
+            scheme = scheme.toLowerCase(Locale.ROOT);
+            if (!this.schemeValidator.test(scheme)) {
+                throw new IllegalArgumentException(
+                        "Invalid URI '" + text + "': the scheme '" + scheme + "' is not allowed");
+            }
+        }
+        return uri;
     }
-    String text = data.getAsString().trim();
-    if (text.isEmpty()) {
-      return null;
-    }
-    URI uri;
-    try {
-      uri = new URI(text);
-    } catch (URISyntaxException e) {
-      throw new IllegalArgumentException("Invalid URI '" + text + "': " + e.getReason(), e);
-    }
-    if (this.schemeValidator != null) {
-      String scheme = uri.getScheme();
-      if (scheme == null) {
-        throw new IllegalArgumentException(
-            "Invalid URI '" + text + "': expected a scheme, such as https://");
-      }
-      scheme = scheme.toLowerCase(Locale.ROOT);
-      if (!this.schemeValidator.test(scheme)) {
-        throw new IllegalArgumentException(
-            "Invalid URI '" + text + "': the scheme '" + scheme + "' is not allowed");
-      }
-    }
-    return uri;
-  }
 
-  @Override
-  public DataObject serializeSimple(URI value) {
-    return new DataObject(value.toString());
-  }
+    @Override
+    public DataObject serializeSimple(URI value) {
+        return new DataObject(value.toString());
+    }
 }

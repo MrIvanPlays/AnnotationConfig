@@ -25,25 +25,25 @@ package com.mrivanplays.annotationconfig.scenarios;
 /// The `@MethodSource`s of the scenario classes: the formats with what a topic needs.
 public final class Sources {
 
-  private static final String FORMAT = "com.mrivanplays.annotationconfig.scenarios.Format#";
+    private static final String FORMAT = "com.mrivanplays.annotationconfig.scenarios.Format#";
 
-  /// [Format#all()].
-  public static final String ALL = FORMAT + "all";
+    /// [Format#all()].
+    public static final String ALL = FORMAT + "all";
 
-  /// [Format#withSections()].
-  public static final String WITH_SECTIONS = FORMAT + "withSections";
+    /// [Format#withSections()].
+    public static final String WITH_SECTIONS = FORMAT + "withSections";
 
-  /// [Format#withCommentedSections()].
-  public static final String WITH_COMMENTED_SECTIONS = FORMAT + "withCommentedSections";
+    /// [Format#withCommentedSections()].
+    public static final String WITH_COMMENTED_SECTIONS = FORMAT + "withCommentedSections";
 
-  /// [Format#withNulls()].
-  public static final String WITH_NULLS = FORMAT + "withNulls";
+    /// [Format#withNulls()].
+    public static final String WITH_NULLS = FORMAT + "withNulls";
 
-  /// [Format#withBigIntegers()].
-  public static final String WITH_BIG_INTEGERS = FORMAT + "withBigIntegers";
+    /// [Format#withBigIntegers()].
+    public static final String WITH_BIG_INTEGERS = FORMAT + "withBigIntegers";
 
-  /// [Format#withSpecialFloats()].
-  public static final String WITH_SPECIAL_FLOATS = FORMAT + "withSpecialFloats";
+    /// [Format#withSpecialFloats()].
+    public static final String WITH_SPECIAL_FLOATS = FORMAT + "withSpecialFloats";
 
-  private Sources() {}
+    private Sources() {}
 }

@@ -27,17 +27,16 @@ import org.junit.jupiter.api.Test;
 
 class TestNullDefaultValue {
 
-  @Test
-  void testDump() {
-    IllegalArgumentException e =
-        Assertions.assertThrowsExactly(
-            IllegalArgumentException.class,
-            () -> PropertyConfig.getConfigResolver().dumpToString(new Subj()));
-    Assertions.assertEquals("No default value for field 'foo'", e.getMessage());
-  }
+    @Test
+    void testDump() {
+        IllegalArgumentException e = Assertions.assertThrowsExactly(
+                IllegalArgumentException.class,
+                () -> PropertyConfig.getConfigResolver().dumpToString(new Subj()));
+        Assertions.assertEquals("No default value for field 'foo'", e.getMessage());
+    }
 
-  static class Subj {
+    static class Subj {
 
-    String foo;
-  }
+        String foo;
+    }
 }

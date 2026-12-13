@@ -35,126 +35,123 @@ import org.junit.jupiter.api.Test;
 
 class TestProperties {
 
-  private final ConfigResolver resolver = PropertyConfig.getConfigResolver();
+    private final ConfigResolver resolver = PropertyConfig.getConfigResolver();
 
-  // <editor-fold desc="Lists">
+    // <editor-fold desc="Lists">
 
-  @Test
-  void aValueWithACommaIsReadIntoAList() {
-    // the array read from it used to become one element, "[Ljava.lang.Object;@..."
-    WithList read = new WithList();
-    resolver.loadFromString(read, "allowed-users=a, b\n");
-    Assertions.assertEquals(List.of("a", "b"), read.users);
-  }
-
-  @Test
-  void aCommaInAnElementSplitsIt() {
-    // .properties has no quoting: an element with a comma is read as two
-    String written = resolver.dumpToString(new WithList(List.of("a,b")));
-    Assertions.assertEquals("allowed-users=a,b\n", written);
-    WithList read = new WithList();
-    resolver.loadFromString(read, written);
-    Assertions.assertEquals(List.of("a", "b"), read.users);
-  }
-
-  @Test
-  void anEmptyValueIsNoElements() {
-    // as an empty list, set or array is written; every other format reads '' as one element
-    EmptyValues read = new EmptyValues();
-    resolver.loadFromString(read, "ports=\nunits=\nunitArray=\nnumbers=\n");
-    Assertions.assertEquals(List.of(), read.ports);
-    Assertions.assertEquals(Set.of(), read.units);
-    Assertions.assertArrayEquals(new TimeUnit[0], read.unitArray);
-    Assertions.assertArrayEquals(new int[0], read.numbers);
-  }
-
-  @Test
-  void anEmptyValueIsStillAnEmptyString() {
-    EmptyStrings read = new EmptyStrings();
-    resolver.loadFromString(read, "text=\nany=\n");
-    Assertions.assertEquals("", read.text);
-    Assertions.assertEquals("", read.any);
-  }
-
-  @Test
-  void aNestedListFailsToDump() {
-    IllegalArgumentException e =
-        Assertions.assertThrows(
-            IllegalArgumentException.class, () -> resolver.dumpToString(new WithNestedList()));
-    Assertions.assertEquals(
-        "'groups': .properties does not support nested arrays, maps or lists", e.getMessage());
-  }
-
-  @Test
-  void aNullElementFailsToDump() {
-    // it was written as the text "null", which read back as the string "null"
-    Assertions.assertEquals(
-        "'allowed-users': .properties does not support null elements",
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> resolver.dumpToString(new WithList(Arrays.asList("a", null))))
-            .getMessage());
-    Assertions.assertEquals(
-        "'names': .properties does not support null elements",
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> resolver.dumpToString(new WithNullArrayElement()))
-            .getMessage());
-  }
-
-  @Test
-  void anEmptyMapIsLeftOut() {
-    // .properties has no maps: an empty one is left out as before, other formats write it
-    Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
-  }
-
-  // </editor-fold>
-
-  // <editor-fold desc="Lists: subjects">
-
-  static class WithList {
-
-    @Key("allowed-users")
-    List<String> users;
-
-    WithList() {
-      this(List.of("x"));
+    @Test
+    void aValueWithACommaIsReadIntoAList() {
+        // the array read from it used to become one element, "[Ljava.lang.Object;@..."
+        WithList read = new WithList();
+        resolver.loadFromString(read, "allowed-users=a, b\n");
+        Assertions.assertEquals(List.of("a", "b"), read.users);
     }
 
-    WithList(List<String> users) {
-      this.users = users;
+    @Test
+    void aCommaInAnElementSplitsIt() {
+        // .properties has no quoting: an element with a comma is read as two
+        String written = resolver.dumpToString(new WithList(List.of("a,b")));
+        Assertions.assertEquals("allowed-users=a,b\n", written);
+        WithList read = new WithList();
+        resolver.loadFromString(read, written);
+        Assertions.assertEquals(List.of("a", "b"), read.users);
     }
-  }
 
-  static class EmptyValues {
+    @Test
+    void anEmptyValueIsNoElements() {
+        // as an empty list, set or array is written; every other format reads '' as one element
+        EmptyValues read = new EmptyValues();
+        resolver.loadFromString(read, "ports=\nunits=\nunitArray=\nnumbers=\n");
+        Assertions.assertEquals(List.of(), read.ports);
+        Assertions.assertEquals(Set.of(), read.units);
+        Assertions.assertArrayEquals(new TimeUnit[0], read.unitArray);
+        Assertions.assertArrayEquals(new int[0], read.numbers);
+    }
 
-    List<Integer> ports = List.of(1);
-    Set<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
-    TimeUnit[] unitArray = {TimeUnit.SECONDS};
-    int[] numbers = {1};
-  }
+    @Test
+    void anEmptyValueIsStillAnEmptyString() {
+        EmptyStrings read = new EmptyStrings();
+        resolver.loadFromString(read, "text=\nany=\n");
+        Assertions.assertEquals("", read.text);
+        Assertions.assertEquals("", read.any);
+    }
 
-  static class EmptyStrings {
+    @Test
+    void aNestedListFailsToDump() {
+        IllegalArgumentException e = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> resolver.dumpToString(new WithNestedList()));
+        Assertions.assertEquals("'groups': .properties does not support nested arrays, maps or lists", e.getMessage());
+    }
 
-    String text = "x";
-    Object any = "x";
-  }
+    @Test
+    void aNullElementFailsToDump() {
+        // it was written as the text "null", which read back as the string "null"
+        Assertions.assertEquals(
+                "'allowed-users': .properties does not support null elements",
+                Assertions.assertThrows(
+                                IllegalArgumentException.class,
+                                () -> resolver.dumpToString(new WithList(Arrays.asList("a", null))))
+                        .getMessage());
+        Assertions.assertEquals(
+                "'names': .properties does not support null elements",
+                Assertions.assertThrows(
+                                IllegalArgumentException.class, () -> resolver.dumpToString(new WithNullArrayElement()))
+                        .getMessage());
+    }
 
-  static class WithNestedList {
+    @Test
+    void anEmptyMapIsLeftOut() {
+        // .properties has no maps: an empty one is left out as before, other formats write it
+        Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
+    }
 
-    List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
-  }
+    // </editor-fold>
 
-  static class WithNullArrayElement {
+    // <editor-fold desc="Lists: subjects">
 
-    String[] names = {"a", null};
-  }
+    static class WithList {
 
-  static class WithEmptyMap {
+        @Key("allowed-users")
+        List<String> users;
 
-    Map<String, Integer> map = Map.of();
-    int count = 1;
-  }
+        WithList() {
+            this(List.of("x"));
+        }
 
-  // </editor-fold>
+        WithList(List<String> users) {
+            this.users = users;
+        }
+    }
+
+    static class EmptyValues {
+
+        List<Integer> ports = List.of(1);
+        Set<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS);
+        TimeUnit[] unitArray = {TimeUnit.SECONDS};
+        int[] numbers = {1};
+    }
+
+    static class EmptyStrings {
+
+        String text = "x";
+        Object any = "x";
+    }
+
+    static class WithNestedList {
+
+        List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
+    }
+
+    static class WithNullArrayElement {
+
+        String[] names = {"a", null};
+    }
+
+    static class WithEmptyMap {
+
+        Map<String, Integer> map = Map.of();
+        int count = 1;
+    }
+
+    // </editor-fold>
 }

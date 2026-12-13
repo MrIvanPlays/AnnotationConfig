@@ -34,61 +34,55 @@ import org.junit.jupiter.api.Test;
 /// The registry of migration strategies and the ranges they are registered for.
 class TestMigrationStrategies {
 
-  private static final MigrationStrategy IDENTITY = (values, _) -> values;
+    private static final MigrationStrategy IDENTITY = (values, _) -> values;
 
-  // the registry is global, other test classes must not see these strategies
-  @AfterEach
-  void unregister() {
-    MigrationStrategies.INSTANCE.unregisterStrategiesFor(Subject.class);
-  }
+    // the registry is global, other test classes must not see these strategies
+    @AfterEach
+    void unregister() {
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(Subject.class);
+    }
 
-  @Test
-  void strategiesAreListedByTheVersionTheyMigrateFrom() {
-    MigrationStrategies.INSTANCE.registerStrategyFor(
-        Subject.class, MigrationVersionRange.of(3, 4), IDENTITY);
-    MigrationStrategies.INSTANCE.registerStrategyFor(
-        Subject.class, MigrationVersionRange.of(1, 3), IDENTITY);
+    @Test
+    void strategiesAreListedByTheVersionTheyMigrateFrom() {
+        MigrationStrategies.INSTANCE.registerStrategyFor(Subject.class, MigrationVersionRange.of(3, 4), IDENTITY);
+        MigrationStrategies.INSTANCE.registerStrategyFor(Subject.class, MigrationVersionRange.of(1, 3), IDENTITY);
 
-    Map<MigrationVersionRange, MigrationStrategy> registered =
-        MigrationStrategies.INSTANCE.getStrategiesFor(Subject.class);
-    Assertions.assertEquals(
-        List.of(MigrationVersionRange.of(1, 3), MigrationVersionRange.of(3, 4)),
-        List.copyOf(registered.keySet()));
-    Assertions.assertThrows(UnsupportedOperationException.class, registered::clear);
-  }
+        Map<MigrationVersionRange, MigrationStrategy> registered =
+                MigrationStrategies.INSTANCE.getStrategiesFor(Subject.class);
+        Assertions.assertEquals(
+                List.of(MigrationVersionRange.of(1, 3), MigrationVersionRange.of(3, 4)),
+                List.copyOf(registered.keySet()));
+        Assertions.assertThrows(UnsupportedOperationException.class, registered::clear);
+    }
 
-  @Test
-  void aSecondStrategyFromTheSameVersionIsRejected() {
-    MigrationStrategies.INSTANCE.registerStrategyFor(
-        Subject.class, MigrationVersionRange.of(1, 2), IDENTITY);
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () ->
-            MigrationStrategies.INSTANCE.registerStrategyFor(
-                Subject.class, MigrationVersionRange.of(1, 3), IDENTITY));
-  }
+    @Test
+    void aSecondStrategyFromTheSameVersionIsRejected() {
+        MigrationStrategies.INSTANCE.registerStrategyFor(Subject.class, MigrationVersionRange.of(1, 2), IDENTITY);
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> MigrationStrategies.INSTANCE.registerStrategyFor(
+                        Subject.class, MigrationVersionRange.of(1, 3), IDENTITY));
+    }
 
-  @Test
-  void unregisteringNeedsTheRegisteredRange() {
-    MigrationStrategies.INSTANCE.registerStrategyFor(
-        Subject.class, MigrationVersionRange.of(1, 2), IDENTITY);
-    Assertions.assertThrows(
-        IllegalArgumentException.class,
-        () ->
-            MigrationStrategies.INSTANCE.unregisterStrategyFor(
-                Subject.class, MigrationVersionRange.of(1, 3)));
+    @Test
+    void unregisteringNeedsTheRegisteredRange() {
+        MigrationStrategies.INSTANCE.registerStrategyFor(Subject.class, MigrationVersionRange.of(1, 2), IDENTITY);
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> MigrationStrategies.INSTANCE.unregisterStrategyFor(
+                        Subject.class, MigrationVersionRange.of(1, 3)));
 
-    MigrationStrategies.INSTANCE.unregisterStrategyFor(
-        Subject.class, MigrationVersionRange.of(1, 2));
-    Assertions.assertTrue(MigrationStrategies.INSTANCE.getStrategiesFor(Subject.class).isEmpty());
-  }
+        MigrationStrategies.INSTANCE.unregisterStrategyFor(Subject.class, MigrationVersionRange.of(1, 2));
+        Assertions.assertTrue(
+                MigrationStrategies.INSTANCE.getStrategiesFor(Subject.class).isEmpty());
+    }
 
-  @Test
-  void aRangeGoesUpFromVersion1() {
-    Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(0, 1));
-    Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(2, 2));
-    Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(3, 2));
-  }
+    @Test
+    void aRangeGoesUpFromVersion1() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(0, 1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(2, 2));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> MigrationVersionRange.of(3, 2));
+    }
 
-  private static final class Subject {}
+    private static final class Subject {}
 }

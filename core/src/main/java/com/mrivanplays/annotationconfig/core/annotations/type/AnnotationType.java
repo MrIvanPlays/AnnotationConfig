@@ -48,74 +48,73 @@ import org.jspecify.annotations.NullMarked;
 /// @since 2.0.0
 @NullMarked
 public enum AnnotationType {
-  COMMENT(Comment.class),
-  COMMENTS(Comments.class),
-  KEY(Key.class),
-  CONFIG_OBJECT(ConfigObject.class),
-  IGNORE(Ignore.class),
-  MAX(Max.class),
-  MIN(Min.class),
-  RAW_CONFIG(RawConfig.class),
-  MULTILINE(Multiline.class),
-  POLYMORPHIC(Polymorphic.class),
-  CONFIG_VERSION(ConfigVersion.class),
-  ONE_OF(OneOf.class),
-  MATCHES(Matches.class),
-  TO_DOTTED(Key.ToDotted.class);
+    COMMENT(Comment.class),
+    COMMENTS(Comments.class),
+    KEY(Key.class),
+    CONFIG_OBJECT(ConfigObject.class),
+    IGNORE(Ignore.class),
+    MAX(Max.class),
+    MIN(Min.class),
+    RAW_CONFIG(RawConfig.class),
+    MULTILINE(Multiline.class),
+    POLYMORPHIC(Polymorphic.class),
+    CONFIG_VERSION(ConfigVersion.class),
+    ONE_OF(OneOf.class),
+    MATCHES(Matches.class),
+    TO_DOTTED(Key.ToDotted.class);
 
-  private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS =
-      new HashMap<>();
+    private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS = new HashMap<>();
 
-  static {
-    for (AnnotationType type : AnnotationType.values()) {
-      BY_ANNOTATION_CLASS.put(type.getRawType(), type);
+    static {
+        for (AnnotationType type : AnnotationType.values()) {
+            BY_ANNOTATION_CLASS.put(type.getRawType(), type);
+        }
     }
-  }
 
-  private final Class<? extends Annotation> annotationType;
+    private final Class<? extends Annotation> annotationType;
 
-  AnnotationType(Class<? extends Annotation> annotationType) {
-    this.annotationType = annotationType;
-  }
+    AnnotationType(Class<? extends Annotation> annotationType) {
+        this.annotationType = annotationType;
+    }
 
-  /// Returns an [Optional] value, which may contain the [AnnotationType] matched to the specified
-  /// `annotationType`.
-  ///
-  /// @param annotationType the annotation type wanted
-  /// @return annotation type or an empty optional
-  public static Optional<AnnotationType> match(Class<? extends Annotation> annotationType) {
-    return Optional.ofNullable(BY_ANNOTATION_CLASS.get(annotationType));
-  }
+    /// Returns an [Optional] value, which may contain the [AnnotationType] matched to the specified
+    /// `annotationType`.
+    ///
+    /// @param annotationType the annotation type wanted
+    /// @return annotation type or an empty optional
+    public static Optional<AnnotationType> match(Class<? extends Annotation> annotationType) {
+        return Optional.ofNullable(BY_ANNOTATION_CLASS.get(annotationType));
+    }
 
-  /// Returns the raw annotation type, held by this [AnnotationType].
-  ///
-  /// @return raw annotation class
-  public Class<? extends Annotation> getRawType() {
-    return annotationType;
-  }
+    /// Returns the raw annotation type, held by this [AnnotationType].
+    ///
+    /// @return raw annotation class
+    public Class<? extends Annotation> getRawType() {
+        return annotationType;
+    }
 
-  /// Returns if the raw annotation type specified meets this [AnnotationType].
-  ///
-  /// @param anno the raw annotation type you want to check
-  /// @return boolean value, representing the outcome of this check
-  public boolean is(Class<? extends Annotation> anno) {
-    Objects.requireNonNull(anno, "anno");
-    // annotation types can't extend each other
-    return anno == annotationType;
-  }
+    /// Returns if the raw annotation type specified meets this [AnnotationType].
+    ///
+    /// @param anno the raw annotation type you want to check
+    /// @return boolean value, representing the outcome of this check
+    public boolean is(Class<? extends Annotation> anno) {
+        Objects.requireNonNull(anno, "anno");
+        // annotation types can't extend each other
+        return anno == annotationType;
+    }
 
-  /// Returns if the specified annotation type is this one.
-  ///
-  /// @param type annotation type
-  /// @return boolean value, representing the outcome of this check
-  /// @see #is(Class)
-  public boolean is(AnnotationType type) {
-    Objects.requireNonNull(type, "type");
-    return this == type;
-  }
+    /// Returns if the specified annotation type is this one.
+    ///
+    /// @param type annotation type
+    /// @return boolean value, representing the outcome of this check
+    /// @see #is(Class)
+    public boolean is(AnnotationType type) {
+        Objects.requireNonNull(type, "type");
+        return this == type;
+    }
 
-  @Override
-  public String toString() {
-    return "AnnotationType{" + "rawType=" + annotationType.getSimpleName() + '}';
-  }
+    @Override
+    public String toString() {
+        return "AnnotationType{" + "rawType=" + annotationType.getSimpleName() + '}';
+    }
 }

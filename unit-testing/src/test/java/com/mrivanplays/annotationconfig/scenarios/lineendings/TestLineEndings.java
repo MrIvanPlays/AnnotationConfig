@@ -37,21 +37,21 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestLineEndings extends Scenario {
 
-  TestLineEndings(Format format) {
-    super(format, "line-endings");
-  }
+    TestLineEndings(Format format) {
+        super(format, "line-endings");
+    }
 
-  @Test
-  void linesEndWithLineFeeds() {
-    assertDump("output", new Subject());
-  }
+    @Test
+    void linesEndWithLineFeeds() {
+        assertDump("output", new Subject());
+    }
 
-  @Comment("Class comment")
-  static class Subject {
+    @Comment("Class comment")
+    static class Subject {
 
-    @Comment("field comment")
-    public int a = 1;
+        @Comment("field comment")
+        public int a = 1;
 
-    public int b = 2;
-  }
+        public int b = 2;
+    }
 }

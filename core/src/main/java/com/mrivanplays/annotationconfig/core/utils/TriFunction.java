@@ -36,11 +36,11 @@ import org.jspecify.annotations.NullUnmarked;
 @NullUnmarked
 public interface TriFunction<A, B, C, R> {
 
-  /// Applies this function to the given arguments.
-  ///
-  /// @param a function argument a
-  /// @param b function argument b
-  /// @param c function argument c
-  /// @return function result
-  R apply(A a, B b, C c);
+    /// Applies this function to the given arguments.
+    ///
+    /// @param a function argument a
+    /// @param b function argument b
+    /// @param c function argument c
+    /// @return function result
+    R apply(A a, B b, C c);
 }

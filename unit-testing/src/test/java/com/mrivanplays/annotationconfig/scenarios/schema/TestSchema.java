@@ -60,172 +60,176 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestSchema extends Scenario {
 
-  TestSchema(Format format) {
-    super(format, "schema");
-  }
-
-  /// Asserts that the JSON of `schema` reads back as [ConfigSchema#asMap()].
-  static void assertReadsBack(ConfigSchema schema) {
-    Gson gson = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL).create();
-    Map<?, ?> read = gson.fromJson(schema.toJson(), Map.class);
-    Assertions.assertEquals(exactNumbers(schema.asMap()), read);
-  }
-
-  /// `value` with every number as the [BigDecimal] Gson reads its JSON as.
-  private static Object exactNumbers(Object value) {
-    if (value instanceof Map<?, ?> map) {
-      Map<Object, Object> converted = new LinkedHashMap<>();
-      map.forEach((key, entry) -> converted.put(key, exactNumbers(entry)));
-      return converted;
+    TestSchema(Format format) {
+        super(format, "schema");
     }
-    if (value instanceof List<?> list) {
-      return list.stream().map(TestSchema::exactNumbers).toList();
+
+    /// Asserts that the JSON of `schema` reads back as [ConfigSchema#asMap()].
+    static void assertReadsBack(ConfigSchema schema) {
+        Gson gson = new GsonBuilder()
+                .setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)
+                .create();
+        Map<?, ?> read = gson.fromJson(schema.toJson(), Map.class);
+        Assertions.assertEquals(exactNumbers(schema.asMap()), read);
     }
-    if (value instanceof Float f) {
-      return new BigDecimal(Float.toString(f));
+
+    /// `value` with every number as the [BigDecimal] Gson reads its JSON as.
+    private static Object exactNumbers(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> converted = new LinkedHashMap<>();
+            map.forEach((key, entry) -> converted.put(key, exactNumbers(entry)));
+            return converted;
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(TestSchema::exactNumbers).toList();
+        }
+        if (value instanceof Float f) {
+            return new BigDecimal(Float.toString(f));
+        }
+        return value instanceof Number number ? new BigDecimal(number.toString()) : value;
     }
-    return value instanceof Number number ? new BigDecimal(number.toString()) : value;
-  }
 
-  // <editor-fold desc="Values">
+    // <editor-fold desc="Values">
 
-  @SuppressWarnings("unchecked")
-  static Map<String, Object> properties(Map<String, Object> schema) {
-    return (Map<String, Object>) schema.get("properties");
-  }
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> properties(Map<String, Object> schema) {
+        return (Map<String, Object>) schema.get("properties");
+    }
 
-  @Test
-  void optionsAreDescribedWithTheirAnnotations() {
-    ConfigSchema schema = this.resolver.schema(new Server());
+    @Test
+    void optionsAreDescribedWithTheirAnnotations() {
+        ConfigSchema schema = this.resolver.schema(new Server());
 
-    assertOutput("flat", schema.toJson());
-    assertReadsBack(schema);
-  }
+        assertOutput("flat", schema.toJson());
+        assertReadsBack(schema);
+    }
 
-  @Test
-  void theDefaultsAreTheValuesOfTheConfig() {
-    Server server = new Server();
-    server.port = 8080;
-    server.mode = "creative";
-    Map<String, Object> properties = properties(this.resolver.schema(server).asMap());
+    @Test
+    void theDefaultsAreTheValuesOfTheConfig() {
+        Server server = new Server();
+        server.port = 8080;
+        server.mode = "creative";
+        Map<String, Object> properties = properties(this.resolver.schema(server).asMap());
 
-    Assertions.assertEquals(8080, ((Map<?, ?>) properties.get("port")).get("default"));
-    Assertions.assertEquals("creative", ((Map<?, ?>) properties.get("mode")).get("default"));
-  }
+        Assertions.assertEquals(8080, ((Map<?, ?>) properties.get("port")).get("default"));
+        Assertions.assertEquals("creative", ((Map<?, ?>) properties.get("mode")).get("default"));
+    }
 
-  @Test
-  void theSettingsPassedAreUsed() {
-    // in reverse declaration order, as .properties writes them
-    Settings settings = new Settings().put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, false);
-    Map<String, Object> properties =
-        properties(this.resolver.schema(new Ordered(), settings).asMap());
+    @Test
+    void theSettingsPassedAreUsed() {
+        // in reverse declaration order, as .properties writes them
+        Settings settings = new Settings().put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, false);
+        Map<String, Object> properties =
+                properties(this.resolver.schema(new Ordered(), settings).asMap());
 
-    Assertions.assertEquals(List.of("second", "first"), List.copyOf(properties.keySet()));
-  }
+        Assertions.assertEquals(List.of("second", "first"), List.copyOf(properties.keySet()));
+    }
 
-  @Test
-  void matchesBecomesAnAnchoredPattern() {
-    ConfigSchema schema = this.resolver.schema(new Patterned());
-    Map<String, Object> properties = properties(schema.asMap());
+    @Test
+    void matchesBecomesAnAnchoredPattern() {
+        ConfigSchema schema = this.resolver.schema(new Patterned());
+        Map<String, Object> properties = properties(schema.asMap());
 
-    // JSON Schema's pattern matches anywhere in the value, @Matches the whole value
-    Assertions.assertEquals("^(?:[a-z]+)$", ((Map<?, ?>) properties.get("name")).get("pattern"));
-    Map<?, ?> ids = (Map<?, ?>) properties.get("ids");
-    Assertions.assertEquals("^(?:[0-9]+)$", ((Map<?, ?>) ids.get("items")).get("pattern"));
-    // JavaScript's expressions can't ignore case inside them; an invalid one fails loading
-    Assertions.assertFalse(((Map<?, ?>) properties.get("loose")).containsKey("pattern"));
-    Assertions.assertFalse(((Map<?, ?>) properties.get("invalid")).containsKey("pattern"));
-    assertReadsBack(schema);
-  }
+        // JSON Schema's pattern matches anywhere in the value, @Matches the whole value
+        Assertions.assertEquals("^(?:[a-z]+)$", ((Map<?, ?>) properties.get("name")).get("pattern"));
+        Map<?, ?> ids = (Map<?, ?>) properties.get("ids");
+        Assertions.assertEquals("^(?:[0-9]+)$", ((Map<?, ?>) ids.get("items")).get("pattern"));
+        // JavaScript's expressions can't ignore case inside them; an invalid one fails loading
+        Assertions.assertFalse(((Map<?, ?>) properties.get("loose")).containsKey("pattern"));
+        Assertions.assertFalse(((Map<?, ?>) properties.get("invalid")).containsKey("pattern"));
+        assertReadsBack(schema);
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 
-  @Test
-  void theSchemaIsWrittenToAFile(@TempDir Path dir) throws Exception {
-    Path file = dir.resolve("schemas").resolve("server.schema.json");
-    ConfigSchema schema = this.resolver.schema(new Server());
-    schema.write(file);
+    @Test
+    void theSchemaIsWrittenToAFile(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("schemas").resolve("server.schema.json");
+        ConfigSchema schema = this.resolver.schema(new Server());
+        schema.write(file);
 
-    Assertions.assertEquals(schema.toJson(), Files.readString(file));
-  }
+        Assertions.assertEquals(schema.toJson(), Files.readString(file));
+    }
 
-  // <editor-fold desc="Values: subjects">
+    // <editor-fold desc="Values: subjects">
 
-  enum Level {
-    EASY,
-    HARD
-  }
+    enum Level {
+        EASY,
+        HARD
+    }
 
-  @Comment("The server's settings")
-  @ConfigVersion(value = 2, comments = "Don't change this")
-  static class Server {
+    @Comment("The server's settings")
+    @ConfigVersion(value = 2, comments = "Don't change this")
+    static class Server {
 
-    @Comment("The port to listen on")
-    @Comment("between 1 and 65535")
-    @Min(minInt = 1)
-    @Max(maxInt = 65535)
-    int port = 25565;
+        @Comment("The port to listen on")
+        @Comment("between 1 and 65535")
+        @Min(minInt = 1)
+        @Max(maxInt = 65535)
+        int port = 25565;
 
-    @OneOf({"survival", "creative"})
-    String mode = "survival";
+        @OneOf({"survival", "creative"})
+        String mode = "survival";
 
-    @OneOf(
-        value = {"easy", "hard"},
-        ignoreCase = true)
-    String difficulty = "easy";
+        @OneOf(
+                value = {"easy", "hard"},
+                ignoreCase = true)
+        String difficulty = "easy";
 
-    @Comment("Quotes \"and\" a back\\slash")
-    @Min(minInt = 3)
-    @Max(maxInt = 16)
-    String name = "server";
+        @Comment("Quotes \"and\" a back\\slash")
+        @Min(minInt = 3)
+        @Max(maxInt = 16)
+        String name = "server";
 
-    Level level = Level.HARD;
+        Level level = Level.HARD;
 
-    boolean whitelist = true;
+        boolean whitelist = true;
 
-    @Min(minDouble = 0.5)
-    double ratio = 1.5;
+        @Min(minDouble = 0.5)
+        double ratio = 1.5;
 
-    @Max(maxFloat = 0.9f)
-    float speed = 0.25f;
+        @Max(maxFloat = 0.9f)
+        float speed = 0.25f;
 
-    long seed = 42;
+        long seed = 42;
 
-    BigInteger big = BigInteger.valueOf(7);
+        BigInteger big = BigInteger.valueOf(7);
 
-    char marker = '#';
+        char marker = '#';
 
-    @Max(maxInt = 5)
-    int[] levels = {1, 2};
+        @Max(maxInt = 5)
+        int[] levels = {1, 2};
 
-    @Key("dotted.key")
-    String dotted = "value";
+        @Key("dotted.key")
+        String dotted = "value";
 
-    @Ignore int ignored = 1;
+        @Ignore
+        int ignored = 1;
 
-    @RawConfig DataObject raw;
-  }
+        @RawConfig
+        DataObject raw;
+    }
 
-  static class Ordered {
+    static class Ordered {
 
-    int first = 1;
+        int first = 1;
 
-    int second = 2;
-  }
+        int second = 2;
+    }
 
-  static class Patterned {
+    static class Patterned {
 
-    @Matches("[a-z]+")
-    String name = "a";
+        @Matches("[a-z]+")
+        String name = "a";
 
-    List<@Matches("[0-9]+") String> ids = List.of("1");
+        List<@Matches("[0-9]+") String> ids = List.of("1");
 
-    @Matches(value = "[a-z]+", ignoreCase = true)
-    String loose = "a";
+        @Matches(value = "[a-z]+", ignoreCase = true)
+        String loose = "a";
 
-    @Matches("[")
-    String invalid = "a";
-  }
+        @Matches("[")
+        String invalid = "a";
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 }

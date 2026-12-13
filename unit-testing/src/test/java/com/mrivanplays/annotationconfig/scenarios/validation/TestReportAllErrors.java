@@ -50,141 +50,130 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestReportAllErrors extends Scenario {
 
-  TestReportAllErrors(Format format) {
-    super(format, "validation");
-  }
-
-  static Settings reportAll() {
-    return new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
-  }
-
-  static List<String> keys(ConfigLoadException e) {
-    return e.problems().stream().map(ConfigLoadException.Problem::key).toList();
-  }
-
-  // <editor-fold desc="Reporting">
-
-  @Test
-  void everyOptionThatFailsIsReportedInTheOrderTheyAreRead() {
-    ConfigLoadException e =
-        Assertions.assertThrows(
-            ConfigLoadException.class, () -> load(new Server(), "errors-three", reportAll()));
-
-    // .properties reads the fields in reverse declaration order, as it writes them
-    List<String> expected =
-        this.format == Format.PROPERTIES
-            ? List.of("level", "mode", "port")
-            : List.of("port", "mode", "level");
-    Assertions.assertEquals(expected, keys(e));
-    Assertions.assertEquals(3, e.getSuppressed().length);
-    String message = e.getMessage();
-    Assertions.assertTrue(
-        message.startsWith("3 options of the configuration could not be read:\n- '"), message);
-    for (String part : List.of("above the maximum", "'hardcore'", "'impossible'")) {
-      Assertions.assertTrue(message.contains(part), message);
+    TestReportAllErrors(Format format) {
+        super(format, "validation");
     }
-  }
 
-  @Test
-  void eachProblemHasTheValueOfTheFile() {
-    ConfigLoadException e =
-        Assertions.assertThrows(
-            ConfigLoadException.class, () -> load(new Server(), "errors-three", reportAll()));
+    static Settings reportAll() {
+        return new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
+    }
 
-    Map<String, Object> values = new HashMap<>();
-    e.problems().forEach(problem -> values.put(problem.key(), problem.value()));
-    // as the format read it: .properties reads text, the others a number of their own type
-    Object port = this.format == Format.PROPERTIES ? "70000" : new BigDecimal("70000");
-    Assertions.assertEquals(port, numbersAsDecimals(values.get("port")));
-    Assertions.assertEquals("hardcore", values.get("mode"));
-    Assertions.assertEquals("impossible", values.get("level"));
-  }
+    static List<String> keys(ConfigLoadException e) {
+        return e.problems().stream().map(ConfigLoadException.Problem::key).toList();
+    }
 
-  @Test
-  void theOptionsThatCanBeReadAreRead() {
-    Server config = new Server();
-    Assertions.assertThrows(
-        ConfigLoadException.class, () -> load(config, "errors-three", reportAll()));
+    // <editor-fold desc="Reporting">
 
-    Assertions.assertEquals(20, config.players);
-    Assertions.assertEquals("welcome", config.motd);
-    // the options that failed keep their values
-    Assertions.assertEquals(25565, config.port);
-    Assertions.assertEquals("survival", config.mode);
-    Assertions.assertEquals(Level.EASY, config.level);
-  }
+    @Test
+    void everyOptionThatFailsIsReportedInTheOrderTheyAreRead() {
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> load(new Server(), "errors-three", reportAll()));
 
-  @Test
-  void oneFailureIsReportedTheSameWay() {
-    ConfigLoadException e =
-        Assertions.assertThrows(
-            ConfigLoadException.class, () -> load(new Server(), "errors-port", reportAll()));
+        // .properties reads the fields in reverse declaration order, as it writes them
+        List<String> expected =
+                this.format == Format.PROPERTIES ? List.of("level", "mode", "port") : List.of("port", "mode", "level");
+        Assertions.assertEquals(expected, keys(e));
+        Assertions.assertEquals(3, e.getSuppressed().length);
+        String message = e.getMessage();
+        Assertions.assertTrue(message.startsWith("3 options of the configuration could not be read:\n- '"), message);
+        for (String part : List.of("above the maximum", "'hardcore'", "'impossible'")) {
+            Assertions.assertTrue(message.contains(part), message);
+        }
+    }
 
-    Assertions.assertEquals(List.of("port"), keys(e));
-    Assertions.assertTrue(
-        e.getMessage().startsWith("1 option of the configuration could not be read:"),
-        e.getMessage());
-  }
+    @Test
+    void eachProblemHasTheValueOfTheFile() {
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> load(new Server(), "errors-three", reportAll()));
 
-  @Test
-  void withoutTheSettingLoadingStopsAtTheFirstFailure() {
-    IllegalArgumentException e =
-        Assertions.assertThrows(
-            IllegalArgumentException.class, () -> load(new Server(), "errors-three"));
+        Map<String, Object> values = new HashMap<>();
+        e.problems().forEach(problem -> values.put(problem.key(), problem.value()));
+        // as the format read it: .properties reads text, the others a number of their own type
+        Object port = this.format == Format.PROPERTIES ? "70000" : new BigDecimal("70000");
+        Assertions.assertEquals(port, numbersAsDecimals(values.get("port")));
+        Assertions.assertEquals("hardcore", values.get("mode"));
+        Assertions.assertEquals("impossible", values.get("level"));
+    }
 
-    Assertions.assertFalse(e instanceof ConfigLoadException, e.toString());
-  }
+    @Test
+    void theOptionsThatCanBeReadAreRead() {
+        Server config = new Server();
+        Assertions.assertThrows(ConfigLoadException.class, () -> load(config, "errors-three", reportAll()));
 
-  @Test
-  void aConfigWithoutFailuresLoads() {
-    Server config = load(new Server(), "errors-none", reportAll());
+        Assertions.assertEquals(20, config.players);
+        Assertions.assertEquals("welcome", config.motd);
+        // the options that failed keep their values
+        Assertions.assertEquals(25565, config.port);
+        Assertions.assertEquals("survival", config.mode);
+        Assertions.assertEquals(Level.EASY, config.level);
+    }
 
-    Assertions.assertEquals(8080, config.port);
-    Assertions.assertEquals("creative", config.mode);
-    Assertions.assertEquals(Level.HARD, config.level);
-  }
+    @Test
+    void oneFailureIsReportedTheSameWay() {
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> load(new Server(), "errors-port", reportAll()));
 
-  @Test
-  void aFileWithFailuresIsNotWrittenAgain(@TempDir Path dir) throws IOException {
-    // the file misses options, which GENERATE_NEW_OPTIONS would add
-    Path file = dir.resolve("config." + this.format.extension());
-    Files.writeString(file, text("errors-port"));
+        Assertions.assertEquals(List.of("port"), keys(e));
+        Assertions.assertTrue(
+                e.getMessage().startsWith("1 option of the configuration could not be read:"), e.getMessage());
+    }
 
-    Settings settings = reportAll().put(ACDefaultSettings.GENERATE_NEW_OPTIONS, true);
-    ConfigLoadException e =
-        Assertions.assertThrows(
-            ConfigLoadException.class, () -> this.resolver.load(new Server(), file, settings));
+    @Test
+    void withoutTheSettingLoadingStopsAtTheFirstFailure() {
+        IllegalArgumentException e =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> load(new Server(), "errors-three"));
 
-    Assertions.assertEquals(text("errors-port"), Files.readString(file));
-    Assertions.assertTrue(
-        e.getMessage().startsWith("1 option of the configuration " + file + " could not"),
-        e.getMessage());
-  }
+        Assertions.assertFalse(e instanceof ConfigLoadException, e.toString());
+    }
 
-  // </editor-fold>
+    @Test
+    void aConfigWithoutFailuresLoads() {
+        Server config = load(new Server(), "errors-none", reportAll());
 
-  // <editor-fold desc="Reporting: subjects">
+        Assertions.assertEquals(8080, config.port);
+        Assertions.assertEquals("creative", config.mode);
+        Assertions.assertEquals(Level.HARD, config.level);
+    }
 
-  enum Level {
-    EASY,
-    HARD
-  }
+    @Test
+    void aFileWithFailuresIsNotWrittenAgain(@TempDir Path dir) throws IOException {
+        // the file misses options, which GENERATE_NEW_OPTIONS would add
+        Path file = dir.resolve("config." + this.format.extension());
+        Files.writeString(file, text("errors-port"));
 
-  static class Server {
+        Settings settings = reportAll().put(ACDefaultSettings.GENERATE_NEW_OPTIONS, true);
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> this.resolver.load(new Server(), file, settings));
 
-    @Min(minInt = 1)
-    @Max(maxInt = 65535)
-    int port = 25565;
+        Assertions.assertEquals(text("errors-port"), Files.readString(file));
+        Assertions.assertTrue(
+                e.getMessage().startsWith("1 option of the configuration " + file + " could not"), e.getMessage());
+    }
 
-    @OneOf({"survival", "creative"})
-    String mode = "survival";
+    // </editor-fold>
 
-    Level level = Level.EASY;
+    // <editor-fold desc="Reporting: subjects">
 
-    int players = 10;
+    enum Level {
+        EASY,
+        HARD
+    }
 
-    String motd = "hi";
-  }
+    static class Server {
 
-  // </editor-fold>
+        @Min(minInt = 1)
+        @Max(maxInt = 65535)
+        int port = 25565;
+
+        @OneOf({"survival", "creative"})
+        String mode = "survival";
+
+        Level level = Level.EASY;
+
+        int players = 10;
+
+        String motd = "hi";
+    }
+
+    // </editor-fold>
 }

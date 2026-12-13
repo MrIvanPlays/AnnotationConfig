@@ -39,30 +39,30 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface Key {
 
-  /// Key value.
-  ///
-  /// @return key
-  String value();
+    /// Key value.
+    ///
+    /// @return key
+    String value();
 
-  /// Annotation, which, if put on a field, uses the field's name turned from camel case into a
-  /// dotted key as the field's key: `maxPlayers` becomes `max.players`.
-  ///
-  /// A new part starts at every upper case letter that follows a lower case letter or a digit, and
-  /// at the last upper case letter of a run that a lower case letter follows, and every letter is
-  /// written in lower case. So `maxHTTPConnections` becomes `max.http.connections`, `useHTTP`
-  /// becomes `use.http`, `server2Port` becomes `server2.port`, and `URL` and `MAX_SIZE` become
-  /// `url` and `max_size`.
-  ///
-  /// The key is then used as a dotted [Key] would be. On an option or a section ([ConfigObject]) of
-  /// the config or of a section, it is nested in YAML, JSON and TOML (`max.players` is the option
-  /// `players` in the section `max`) and written as it is in `.properties`. On a field of a record
-  /// or another data type (on a record component it goes to the component's field), it is one key
-  /// that holds a dot. If the field also has a [Key], the [Key]'s value is used and this annotation
-  /// has no effect.
-  ///
-  /// @since 3.1.2
-  @Documented
-  @Retention(RetentionPolicy.RUNTIME)
-  @Target(ElementType.FIELD)
-  @interface ToDotted {}
+    /// Annotation, which, if put on a field, uses the field's name turned from camel case into a
+    /// dotted key as the field's key: `maxPlayers` becomes `max.players`.
+    ///
+    /// A new part starts at every upper case letter that follows a lower case letter or a digit, and
+    /// at the last upper case letter of a run that a lower case letter follows, and every letter is
+    /// written in lower case. So `maxHTTPConnections` becomes `max.http.connections`, `useHTTP`
+    /// becomes `use.http`, `server2Port` becomes `server2.port`, and `URL` and `MAX_SIZE` become
+    /// `url` and `max_size`.
+    ///
+    /// The key is then used as a dotted [Key] would be. On an option or a section ([ConfigObject]) of
+    /// the config or of a section, it is nested in YAML, JSON and TOML (`max.players` is the option
+    /// `players` in the section `max`) and written as it is in `.properties`. On a field of a record
+    /// or another data type (on a record component it goes to the component's field), it is one key
+    /// that holds a dot. If the field also has a [Key], the [Key]'s value is used and this annotation
+    /// has no effect.
+    ///
+    /// @since 3.1.2
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface ToDotted {}
 }

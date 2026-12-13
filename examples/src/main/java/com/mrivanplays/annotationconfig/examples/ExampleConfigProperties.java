@@ -42,53 +42,54 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class ExampleConfigProperties {
 
-  @Comment("A boolean value, whether to allow stuff")
-  private boolean allowOption = true;
+    @Comment("A boolean value, whether to allow stuff")
+    private boolean allowOption = true;
 
-  @Comment("This value can only be between 1 and 3 (1 and 3 included)")
-  @Min(minInt = 1)
-  @Max(maxInt = 3)
-  private int foo = 2;
+    @Comment("This value can only be between 1 and 3 (1 and 3 included)")
+    @Min(minInt = 1)
+    @Max(maxInt = 3)
+    private int foo = 2;
 
-  @Comment("This string cannot be longer than 20 characters (spaces are included)")
-  @Max(maxInt = 20)
-  private String bar = "This is some string";
+    @Comment("This string cannot be longer than 20 characters (spaces are included)")
+    @Max(maxInt = 20)
+    private String bar = "This is some string";
 
-  @Comment("This can only be one of: survival, creative, adventure")
-  @Comment("An enum field works too; @OneOf keeps the option a plain String")
-  @OneOf({"survival", "creative", "adventure"})
-  private String gamemode = "survival";
+    @Comment("This can only be one of: survival, creative, adventure")
+    @Comment("An enum field works too; @OneOf keeps the option a plain String")
+    @OneOf({"survival", "creative", "adventure"})
+    private String gamemode = "survival";
 
-  @Comment("@OneOf on an element type restricts every element of a list or array")
-  private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
+    @Comment("@OneOf on an element type restricts every element of a list or array")
+    private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
 
-  @Comment("@Matches checks the whole value against a regular expression")
-  @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
-  private String color = "#ffaa00";
+    @Comment("@Matches checks the whole value against a regular expression")
+    @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
+    private String color = "#ffaa00";
 
-  @Ignore private String importantClass = "com.mrivanplays.something.Important"; // this is ignored
+    @Ignore
+    private String importantClass = "com.mrivanplays.something.Important"; // this is ignored
 
-  @Comment("This cannot have a negative value")
-  @Min(minDouble = 0)
-  @Key("barxtwo") // you can also apply @Key to regular fields, not just in config objects
-  private double baz = 0.2;
+    @Comment("This cannot have a negative value")
+    @Min(minDouble = 0)
+    @Key("barxtwo") // you can also apply @Key to regular fields, not just in config objects
+    private double baz = 0.2;
 
-  @Comment("AnnotationConfig can also read & write lists")
-  @Comment("Every comma separates two elements, so the elements can't contain one")
-  @Key("foo-list")
-  private List<String> fooList = List.of("This is", "a lore", "as an example", "for list");
+    @Comment("AnnotationConfig can also read & write lists")
+    @Comment("Every comma separates two elements, so the elements can't contain one")
+    @Key("foo-list")
+    private List<String> fooList = List.of("This is", "a lore", "as an example", "for list");
 
-  @Comment("Lists can be of all primitive types")
-  @Key("bar-list")
-  private List<Integer> barList = List.of(1, 2, 3, 4);
+    @Comment("Lists can be of all primitive types")
+    @Key("bar-list")
+    private List<Integer> barList = List.of(1, 2, 3, 4);
 
-  @Comment("A dotted key stays one key in .properties; other formats make sections of it")
-  @Key("inside.section.foo")
-  private String fooInsideSection = "foo";
+    @Comment("A dotted key stays one key in .properties; other formats make sections of it")
+    @Key("inside.section.foo")
+    private String fooInsideSection = "foo";
 
-  @Comment("A multiline string is written on several lines, each continuing the one before")
-  @Multiline
-  private String motd = "Welcome to the server!\nHave fun.";
+    @Comment("A multiline string is written on several lines, each continuing the one before")
+    @Multiline
+    private String motd = "Welcome to the server!\nHave fun.";
 
-  // getters would go here
+    // getters would go here
 }

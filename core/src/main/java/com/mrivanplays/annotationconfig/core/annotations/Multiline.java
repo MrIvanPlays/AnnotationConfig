@@ -46,10 +46,10 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 public @interface Multiline {
 
-  /// The character to dump which indicates a multiline `String`. AnnotationConfig supports double
-  /// quotes, '>' and '|', but if a custom configuration type is used, it may support other
-  /// characters.
-  ///
-  /// @return character indicating multiline string
-  char value() default '"';
+    /// The character to dump which indicates a multiline `String`. AnnotationConfig supports double
+    /// quotes, '>' and '|', but if a custom configuration type is used, it may support other
+    /// characters.
+    ///
+    /// @return character indicating multiline string
+    char value() default '"';
 }

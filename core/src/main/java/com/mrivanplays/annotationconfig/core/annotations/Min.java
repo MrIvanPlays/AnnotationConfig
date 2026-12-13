@@ -51,33 +51,33 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface Min {
 
-  /// The minimum `int` value, or the minimum length of a string.
-  ///
-  /// @return the bound
-  int minInt() default Integer.MIN_VALUE;
+    /// The minimum `int` value, or the minimum length of a string.
+    ///
+    /// @return the bound
+    int minInt() default Integer.MIN_VALUE;
 
-  /// The minimum `double` value.
-  ///
-  /// @return the bound
-  double minDouble() default Double.NEGATIVE_INFINITY;
+    /// The minimum `double` value.
+    ///
+    /// @return the bound
+    double minDouble() default Double.NEGATIVE_INFINITY;
 
-  /// The minimum `byte` value.
-  ///
-  /// @return the bound
-  byte minByte() default Byte.MIN_VALUE;
+    /// The minimum `byte` value.
+    ///
+    /// @return the bound
+    byte minByte() default Byte.MIN_VALUE;
 
-  /// The minimum `float` value.
-  ///
-  /// @return the bound
-  float minFloat() default Float.NEGATIVE_INFINITY;
+    /// The minimum `float` value.
+    ///
+    /// @return the bound
+    float minFloat() default Float.NEGATIVE_INFINITY;
 
-  /// The minimum `short` value.
-  ///
-  /// @return the bound
-  short minShort() default Short.MIN_VALUE;
+    /// The minimum `short` value.
+    ///
+    /// @return the bound
+    short minShort() default Short.MIN_VALUE;
 
-  /// The minimum `long` value.
-  ///
-  /// @return the bound
-  long minLong() default Long.MIN_VALUE;
+    /// The minimum `long` value.
+    ///
+    /// @return the bound
+    long minLong() default Long.MIN_VALUE;
 }

@@ -43,134 +43,134 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 @NullMarked
 public enum CommentPlaceholderRegistry {
-  INSTANCE;
+    INSTANCE;
 
-  // Applying placeholders is frequent and changing them rare, so the list is copy-on-write:
-  // applying iterates a snapshot without locking. Changes lock on the list, so that finding an
-  // entry and changing it is one step.
-  private final List<CommentPlaceholder> placeholders = new CopyOnWriteArrayList<>();
+    // Applying placeholders is frequent and changing them rare, so the list is copy-on-write:
+    // applying iterates a snapshot without locking. Changes lock on the list, so that finding an
+    // entry and changing it is one step.
+    private final List<CommentPlaceholder> placeholders = new CopyOnWriteArrayList<>();
 
-  /// Register a placeholder.
-  ///
-  /// Since this is a very limiting API, newer AnnotationConfig versions provide a [`comment
-  /// placeholder`][CommentPlaceholder] object with an appropriate method [`to
-  /// register`][#registerPlaceholder(CommentPlaceholder)]. Migration to using that is **strongly**
-  /// encouraged.
-  ///
-  /// @param toReplace value to replace
-  /// @param replacement replacement value
-  /// @deprecated use [#registerPlaceholder(CommentPlaceholder)]
-  @Deprecated(since = "3.1.0")
-  public void registerPlaceholder(String toReplace, String replacement) {
-    this.registerPlaceholder(CommentPlaceholder.simple(toReplace, replacement));
-  }
+    /// Register a placeholder.
+    ///
+    /// Since this is a very limiting API, newer AnnotationConfig versions provide a [`comment
+    /// placeholder`][CommentPlaceholder] object with an appropriate method [`to
+    /// register`][#registerPlaceholder(CommentPlaceholder)]. Migration to using that is **strongly**
+    /// encouraged.
+    ///
+    /// @param toReplace value to replace
+    /// @param replacement replacement value
+    /// @deprecated use [#registerPlaceholder(CommentPlaceholder)]
+    @Deprecated(since = "3.1.0")
+    public void registerPlaceholder(String toReplace, String replacement) {
+        this.registerPlaceholder(CommentPlaceholder.simple(toReplace, replacement));
+    }
 
-  /// Register a new [`comment placeholder`][CommentPlaceholder]. If a registered placeholder
-  /// [`matches`][CommentPlaceholder#matches(CommentPlaceholder)] it, that placeholder is replaced
-  /// and the new one takes its place in the order placeholders are applied in.
-  ///
-  /// @param placeholder placeholder to register
-  /// @since 3.1.0
-  public void registerPlaceholder(CommentPlaceholder placeholder) {
-    Objects.requireNonNull(placeholder, "placeholder");
-    synchronized (this.placeholders) {
-      for (int i = 0; i < this.placeholders.size(); i++) {
-        if (this.placeholders.get(i).matches(placeholder)) {
-          this.placeholders.set(i, placeholder);
-          return;
+    /// Register a new [`comment placeholder`][CommentPlaceholder]. If a registered placeholder
+    /// [`matches`][CommentPlaceholder#matches(CommentPlaceholder)] it, that placeholder is replaced
+    /// and the new one takes its place in the order placeholders are applied in.
+    ///
+    /// @param placeholder placeholder to register
+    /// @since 3.1.0
+    public void registerPlaceholder(CommentPlaceholder placeholder) {
+        Objects.requireNonNull(placeholder, "placeholder");
+        synchronized (this.placeholders) {
+            for (int i = 0; i < this.placeholders.size(); i++) {
+                if (this.placeholders.get(i).matches(placeholder)) {
+                    this.placeholders.set(i, placeholder);
+                    return;
+                }
+            }
+            this.placeholders.add(placeholder);
         }
-      }
-      this.placeholders.add(placeholder);
     }
-  }
 
-  /// Unregister a placeholder.
-  ///
-  /// @param placeholder placeholder to unregister
-  /// @since 3.1.0
-  public void unregisterPlaceholder(CommentPlaceholder placeholder) {
-    Objects.requireNonNull(placeholder, "placeholder");
-    synchronized (this.placeholders) {
-      this.placeholders.removeIf(registered -> registered.matches(placeholder));
+    /// Unregister a placeholder.
+    ///
+    /// @param placeholder placeholder to unregister
+    /// @since 3.1.0
+    public void unregisterPlaceholder(CommentPlaceholder placeholder) {
+        Objects.requireNonNull(placeholder, "placeholder");
+        synchronized (this.placeholders) {
+            this.placeholders.removeIf(registered -> registered.matches(placeholder));
+        }
     }
-  }
 
-  /// Check whether a placeholder has already been registered.
-  ///
-  /// @param placeholder placeholder to check
-  /// @return true if registered, false otherwise
-  /// @since 3.1.0
-  public boolean hasPlaceholder(CommentPlaceholder placeholder) {
-    Objects.requireNonNull(placeholder, "placeholder");
-    for (CommentPlaceholder registered : this.placeholders) {
-      if (registered.equals(placeholder) || registered.matches(placeholder)) {
-        return true;
-      }
+    /// Check whether a placeholder has already been registered.
+    ///
+    /// @param placeholder placeholder to check
+    /// @return true if registered, false otherwise
+    /// @since 3.1.0
+    public boolean hasPlaceholder(CommentPlaceholder placeholder) {
+        Objects.requireNonNull(placeholder, "placeholder");
+        for (CommentPlaceholder registered : this.placeholders) {
+            if (registered.equals(placeholder) || registered.matches(placeholder)) {
+                return true;
+            }
+        }
+        return false;
     }
-    return false;
-  }
 
-  /// Check whether this placeholder registry has any placeholders to apply.
-  ///
-  /// @return false if empty, true otherwise
-  /// @since 3.1.0
-  public boolean hasPlaceholders() {
-    return !this.placeholders.isEmpty();
-  }
-
-  /// Returns a new mutable list with the inputted `comments`, with all the registered placeholders
-  /// applied.
-  ///
-  /// @param comments comments to apply placeholders to
-  /// @return comments with applied placeholders
-  public List<String> applyPlaceholders(List<String> comments) {
-    Objects.requireNonNull(comments, "comments");
-    // always a copy, also when there is nothing to replace, so the input is never handed back
-    List<String> ret = new ArrayList<>(comments.size());
-    for (String comment : comments) {
-      ret.add(this.applyPlaceholders(comment));
+    /// Check whether this placeholder registry has any placeholders to apply.
+    ///
+    /// @return false if empty, true otherwise
+    /// @since 3.1.0
+    public boolean hasPlaceholders() {
+        return !this.placeholders.isEmpty();
     }
-    return ret;
-  }
 
-  /// Applies (if there are any) placeholders to the specified [`comments`][Comments] and maps to a
-  /// new mutable [List] of the comment values.
-  ///
-  /// @param annotation bulk representation of the [`comment`][Comment] annotation
-  /// @return list of parsed comments
-  /// @since 3.1.0
-  public List<String> applyPlaceholders(Comments annotation) {
-    Objects.requireNonNull(annotation, "annotation");
-    List<String> ret = new ArrayList<>(annotation.value().length);
-    for (Comment comment : annotation.value()) {
-      ret.add(this.applyPlaceholders(comment.value()));
+    /// Returns a new mutable list with the inputted `comments`, with all the registered placeholders
+    /// applied.
+    ///
+    /// @param comments comments to apply placeholders to
+    /// @return comments with applied placeholders
+    public List<String> applyPlaceholders(List<String> comments) {
+        Objects.requireNonNull(comments, "comments");
+        // always a copy, also when there is nothing to replace, so the input is never handed back
+        List<String> ret = new ArrayList<>(comments.size());
+        for (String comment : comments) {
+            ret.add(this.applyPlaceholders(comment));
+        }
+        return ret;
     }
-    return ret;
-  }
 
-  /// Helper method, accepting the [`comment`][Comment] annotation, to parse placeholders on a
-  /// single comment.
-  ///
-  /// @param annotation the comment annotation
-  /// @return comment with parsed placeholders
-  /// @since 3.1.0
-  public String applyPlaceholders(Comment annotation) {
-    Objects.requireNonNull(annotation, "annotation");
-    return this.applyPlaceholders(annotation.value());
-  }
-
-  /// Applies (if there are any) placeholders to the specified comment, in the order they were
-  /// registered.
-  ///
-  /// @param comment comment to apply placeholders to
-  /// @return comment with parsed placeholders
-  /// @since 3.1.0
-  public String applyPlaceholders(String comment) {
-    Objects.requireNonNull(comment, "comment");
-    String ret = comment;
-    for (CommentPlaceholder placeholder : this.placeholders) {
-      ret = placeholder.apply(ret);
+    /// Applies (if there are any) placeholders to the specified [`comments`][Comments] and maps to a
+    /// new mutable [List] of the comment values.
+    ///
+    /// @param annotation bulk representation of the [`comment`][Comment] annotation
+    /// @return list of parsed comments
+    /// @since 3.1.0
+    public List<String> applyPlaceholders(Comments annotation) {
+        Objects.requireNonNull(annotation, "annotation");
+        List<String> ret = new ArrayList<>(annotation.value().length);
+        for (Comment comment : annotation.value()) {
+            ret.add(this.applyPlaceholders(comment.value()));
+        }
+        return ret;
     }
-    return ret;
-  }
+
+    /// Helper method, accepting the [`comment`][Comment] annotation, to parse placeholders on a
+    /// single comment.
+    ///
+    /// @param annotation the comment annotation
+    /// @return comment with parsed placeholders
+    /// @since 3.1.0
+    public String applyPlaceholders(Comment annotation) {
+        Objects.requireNonNull(annotation, "annotation");
+        return this.applyPlaceholders(annotation.value());
+    }
+
+    /// Applies (if there are any) placeholders to the specified comment, in the order they were
+    /// registered.
+    ///
+    /// @param comment comment to apply placeholders to
+    /// @return comment with parsed placeholders
+    /// @since 3.1.0
+    public String applyPlaceholders(String comment) {
+        Objects.requireNonNull(comment, "comment");
+        String ret = comment;
+        for (CommentPlaceholder placeholder : this.placeholders) {
+            ret = placeholder.apply(ret);
+        }
+        return ret;
+    }
 }

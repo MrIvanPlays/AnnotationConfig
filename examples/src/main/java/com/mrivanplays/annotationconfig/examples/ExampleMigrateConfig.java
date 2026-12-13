@@ -35,41 +35,36 @@ import java.io.File;
 /// `versioned-config.yaml.v<version>.bak` next to it, then rewritten in the current version.
 public class ExampleMigrateConfig {
 
-  static void main() {
-    // register the migrations before the first load: a file loaded without them is read as it
-    // is, and a later dump would replace it in the current version without migrating it
-    registerMigrations();
+    static void main() {
+        // register the migrations before the first load: a file loaded without them is read as it
+        // is, and a later dump would replace it in the current version without migrating it
+        registerMigrations();
 
-    ExampleVersionedConfig config = new ExampleVersionedConfig();
-    YamlConfig.getConfigResolver().loadOrDump(config, new File("examples/versioned-config.yaml"));
+        ExampleVersionedConfig config = new ExampleVersionedConfig();
+        YamlConfig.getConfigResolver().loadOrDump(config, new File("examples/versioned-config.yaml"));
 
-    // do stuff with config ...
-  }
+        // do stuff with config ...
+    }
 
-  private static void registerMigrations() {
-    MigrationStrategies migrations = MigrationStrategies.INSTANCE;
+    private static void registerMigrations() {
+        MigrationStrategies migrations = MigrationStrategies.INSTANCE;
 
-    // version 2 moved host and port into the section "network". The key resolver is the one of
-    // the format the file is read in, so these lines work for YAML, JSON, TOML and .properties
-    migrations.registerStrategyFor(
-        ExampleVersionedConfig.class,
-        MigrationVersionRange.of(1, 2),
-        (values, keyResolver) -> {
-          values.renameDottedKey("host", "network.host", keyResolver);
-          values.renameDottedKey("port", "network.port", keyResolver);
-          return values;
+        // version 2 moved host and port into the section "network". The key resolver is the one of
+        // the format the file is read in, so these lines work for YAML, JSON, TOML and .properties
+        migrations.registerStrategyFor(
+                ExampleVersionedConfig.class, MigrationVersionRange.of(1, 2), (values, keyResolver) -> {
+                    values.renameDottedKey("host", "network.host", keyResolver);
+                    values.renameDottedKey("port", "network.port", keyResolver);
+                    return values;
+                });
+
+        // version 3 made the timeout a duration; it was a number of seconds
+        migrations.registerStrategyFor(ExampleVersionedConfig.class, MigrationVersionRange.of(2, 3), (values, _) -> {
+            DataObject timeout = values.get("timeout");
+            if (timeout != null) {
+                values.put("timeout", timeout.getAsLong() + "s");
+            }
+            return values;
         });
-
-    // version 3 made the timeout a duration; it was a number of seconds
-    migrations.registerStrategyFor(
-        ExampleVersionedConfig.class,
-        MigrationVersionRange.of(2, 3),
-        (values, _) -> {
-          DataObject timeout = values.get("timeout");
-          if (timeout != null) {
-            values.put("timeout", timeout.getAsLong() + "s");
-          }
-          return values;
-        });
-  }
+    }
 }

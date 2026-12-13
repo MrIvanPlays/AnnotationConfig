@@ -34,85 +34,81 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class AnnotationHolder {
 
-  /// The order holders are written in. Only for sorting: holders that compare as equal are still
-  /// different holders, so they must not go into a sorted set, which would keep one of them.
-  static final Comparator<AnnotationHolder> ORDER = AnnotationHolder::compare;
+    /// The order holders are written in. Only for sorting: holders that compare as equal are still
+    /// different holders, so they must not go into a sorted set, which would keep one of them.
+    static final Comparator<AnnotationHolder> ORDER = AnnotationHolder::compare;
 
-  @Nullable private final FieldInfo info;
-  private final int fieldOrder;
-  @Nullable private final Class<?> clazz;
-  private final int classOrder;
+    @Nullable
+    private final FieldInfo info;
 
-  /// @param classOrder how many classes up from the config's class `clazz` is, negated: 0 for the
-  ///   config's class, -1 for the class it extends, and so on, so a class sorts before the classes
-  ///   that extend it. The class holders of one list have different orders.
-  public AnnotationHolder(Class<?> clazz, int classOrder) {
-    this.info = null;
-    this.fieldOrder = 0;
-    this.clazz = clazz;
-    this.classOrder = classOrder;
-  }
+    private final int fieldOrder;
 
-  public AnnotationHolder(FieldInfo info, int fieldOrder) {
-    this.info = info;
-    this.fieldOrder = fieldOrder;
-    this.clazz = null;
-    this.classOrder = 0;
-  }
+    @Nullable
+    private final Class<?> clazz;
 
-  public boolean isClass() {
-    return this.clazz != null;
-  }
+    private final int classOrder;
 
-  /// The field of a field holder.
-  public FieldInfo getInfo() {
-    if (this.info == null) {
-      throw new IllegalStateException("Not a field holder: " + this);
+    /// @param classOrder how many classes up from the config's class `clazz` is, negated: 0 for the
+    ///   config's class, -1 for the class it extends, and so on, so a class sorts before the classes
+    ///   that extend it. The class holders of one list have different orders.
+    public AnnotationHolder(Class<?> clazz, int classOrder) {
+        this.info = null;
+        this.fieldOrder = 0;
+        this.clazz = clazz;
+        this.classOrder = classOrder;
     }
-    return this.info;
-  }
 
-  /// The class of a class holder.
-  public Class<?> getClazz() {
-    if (this.clazz == null) {
-      throw new IllegalStateException("Not a class holder: " + this);
+    public AnnotationHolder(FieldInfo info, int fieldOrder) {
+        this.info = info;
+        this.fieldOrder = fieldOrder;
+        this.clazz = null;
+        this.classOrder = 0;
     }
-    return this.clazz;
-  }
 
-  @Override
-  public String toString() {
-    if (this.clazz != null) {
-      return "AnnotationHolder{class="
-          + this.clazz.getName()
-          + ", classOrder="
-          + this.classOrder
-          + '}';
+    public boolean isClass() {
+        return this.clazz != null;
     }
-    if (this.info != null) {
-      return "AnnotationHolder{field="
-          + this.info.field()
-          + ", fieldOrder="
-          + this.fieldOrder
-          + '}';
-    }
-    throw new IllegalStateException(
-        "Holder does not hold neither class nor field: " + super.toString());
-  }
 
-  private static int compare(AnnotationHolder a, AnnotationHolder b) {
-    boolean isClass = a.isClass();
-    if (isClass && b.isClass()) {
-      // the class a config extends before the config's class
-      return Integer.compare(a.classOrder, b.classOrder);
+    /// The field of a field holder.
+    public FieldInfo getInfo() {
+        if (this.info == null) {
+            throw new IllegalStateException("Not a field holder: " + this);
+        }
+        return this.info;
     }
-    if (isClass) {
-      return -1;
+
+    /// The class of a class holder.
+    public Class<?> getClazz() {
+        if (this.clazz == null) {
+            throw new IllegalStateException("Not a class holder: " + this);
+        }
+        return this.clazz;
     }
-    if (b.isClass()) {
-      return 1;
+
+    @Override
+    public String toString() {
+        if (this.clazz != null) {
+            return "AnnotationHolder{class=" + this.clazz.getName() + ", classOrder=" + this.classOrder + '}';
+        }
+        if (this.info != null) {
+            return "AnnotationHolder{field=" + this.info.field() + ", fieldOrder=" + this.fieldOrder + '}';
+        }
+        throw new IllegalStateException("Holder does not hold neither class nor field: " + super.toString());
     }
-    // descending: with SHOULD_REVERSE_FIELDS this gives declaration order, without it the reverse
-    return Integer.compare(b.fieldOrder, a.fieldOrder);
-  }
+
+    private static int compare(AnnotationHolder a, AnnotationHolder b) {
+        boolean isClass = a.isClass();
+        if (isClass && b.isClass()) {
+            // the class a config extends before the config's class
+            return Integer.compare(a.classOrder, b.classOrder);
+        }
+        if (isClass) {
+            return -1;
+        }
+        if (b.isClass()) {
+            return 1;
+        }
+        // descending: with SHOULD_REVERSE_FIELDS this gives declaration order, without it the reverse
+        return Integer.compare(b.fieldOrder, a.fieldOrder);
+    }
 }

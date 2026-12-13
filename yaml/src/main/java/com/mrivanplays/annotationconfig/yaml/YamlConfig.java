@@ -26,7 +26,6 @@ import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
-import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import org.jspecify.annotations.NullMarked;
 import org.yaml.snakeyaml.Yaml;
 
@@ -37,41 +36,41 @@ import org.yaml.snakeyaml.Yaml;
 @NullMarked
 public final class YamlConfig {
 
-  /// The [Setting] with which the [Yaml] instance is referenced in the [Settings]. A configured
-  /// instance is used for reading and writing, and has to be created with
-  /// `DumperOptions.setProcessComments(true)`, otherwise comments are dropped.
-  public static final Setting<Yaml> YAML_INSTANCE = Setting.of("yaml", Yaml.class);
+    /// The [Setting] with which the [Yaml] instance is referenced in the [Settings]. A configured
+    /// instance is used for reading and writing, and has to be created with
+    /// `DumperOptions.setProcessComments(true)`, otherwise comments are dropped.
+    public static final Setting<Yaml> YAML_INSTANCE = Setting.of("yaml", Yaml.class);
 
-  static final YamlHandler HANDLER = new YamlHandler();
+    static final YamlHandler HANDLER = new YamlHandler();
 
-  private YamlConfig() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
+    private YamlConfig() {
+        throw new IllegalStateException("Instantiation of utility-type class");
+    }
 
-  /// Returns the [ConfigResolver] instance of YamlConfig.
-  ///
-  /// @return config resolver
-  public static ConfigResolver getConfigResolver() {
-    return ResolverHolder.RESOLVER;
-  }
+    /// Returns the [ConfigResolver] instance of YamlConfig.
+    ///
+    /// @return config resolver
+    public static ConfigResolver getConfigResolver() {
+        return ResolverHolder.RESOLVER;
+    }
 
-  // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
-  private static ConfigResolver createConfigResolver() {
-    return ConfigResolver.newBuilder()
-        .withValueReader(HANDLER)
-        .withValueWriter(HANDLER)
-        .withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, true)
-        .withSetting(ACDefaultSettings.KEY_RESOLVER, DottedResolver.getInstance())
-        .withCommentPrefix("# ")
-        .withFileExtension(".yml")
-        .withFileExtension(".yaml")
-        .build();
-  }
+    // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
+    private static ConfigResolver createConfigResolver() {
+        return ConfigResolver.newBuilder()
+                .withValueReader(HANDLER)
+                .withValueWriter(HANDLER)
+                .withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, true)
+                .withSetting(ACDefaultSettings.KEY_RESOLVER, DottedResolver.getInstance())
+                .withCommentPrefix("# ")
+                .withFileExtension(".yml")
+                .withFileExtension(".yaml")
+                .build();
+    }
 
-  /// Builds the resolver on first use; class initialisation makes that happen exactly once.
-  private static final class ResolverHolder {
+    /// Builds the resolver on first use; class initialisation makes that happen exactly once.
+    private static final class ResolverHolder {
 
-    static final ConfigResolver RESOLVER = createConfigResolver();
-  }
-  // </editor-fold>
+        static final ConfigResolver RESOLVER = createConfigResolver();
+    }
+    // </editor-fold>
 }

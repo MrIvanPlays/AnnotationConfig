@@ -36,61 +36,63 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class SerializationAccess {
 
-  /// What [Access#readScalar(Object,Class)] returns for a value it doesn't read.
-  public static final Object NOT_SCALAR = new Object();
+    /// What [Access#readScalar(Object,Class)] returns for a value it doesn't read.
+    public static final Object NOT_SCALAR = new Object();
 
-  private static final AtomicReference<@Nullable Access> ACCESS = new AtomicReference<>();
+    private static final AtomicReference<@Nullable Access> ACCESS = new AtomicReference<>();
 
-  private SerializationAccess() {}
+    private SerializationAccess() {}
 
-  /// The package-private methods, implemented in the `serialization` package.
-  public interface Access {
+    /// The package-private methods, implemented in the `serialization` package.
+    public interface Access {
 
-    /// See [SerializationAccess#writtenForm(DataObject)].
-    @Nullable Object writtenForm(DataObject data);
+        /// See [SerializationAccess#writtenForm(DataObject)].
+        @Nullable
+        Object writtenForm(DataObject data);
 
-    /// See [SerializationAccess#readScalar(Object,Class)].
-    @Nullable Object readScalar(@Nullable Object raw, Class<?> type);
-  }
-
-  /// Called once, by [DataObject] itself.
-  ///
-  /// @throws IllegalStateException if it was called before
-  public static void init(Access access) {
-    Objects.requireNonNull(access, "access");
-    if (!ACCESS.compareAndSet(null, access)) {
-      throw new IllegalStateException("Already initialized");
+        /// See [SerializationAccess#readScalar(Object,Class)].
+        @Nullable
+        Object readScalar(@Nullable Object raw, Class<?> type);
     }
-  }
 
-  private static Access access() {
-    Access access = ACCESS.get();
-    if (access != null) {
-      return access;
+    /// Called once, by [DataObject] itself.
+    ///
+    /// @throws IllegalStateException if it was called before
+    public static void init(Access access) {
+        Objects.requireNonNull(access, "access");
+        if (!ACCESS.compareAndSet(null, access)) {
+            throw new IllegalStateException("Already initialized");
+        }
     }
-    // DataObject hands it over when it is initialized, which may not have happened yet. Done here
-    // and not in a static initializer of this class: two threads initializing the two classes in
-    // opposite orders would wait for each other forever
-    try {
-      Class.forName(DataObject.class.getName(), true, DataObject.class.getClassLoader());
-    } catch (ClassNotFoundException e) {
-      throw new IllegalStateException(e);
+
+    private static Access access() {
+        Access access = ACCESS.get();
+        if (access != null) {
+            return access;
+        }
+        // DataObject hands it over when it is initialized, which may not have happened yet. Done here
+        // and not in a static initializer of this class: two threads initializing the two classes in
+        // opposite orders would wait for each other forever
+        try {
+            Class.forName(DataObject.class.getName(), true, DataObject.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+        return Objects.requireNonNull(ACCESS.get(), "DataObject did not initialize the access");
     }
-    return Objects.requireNonNull(ACCESS.get(), "DataObject did not initialize the access");
-  }
 
-  /// What a writer gets of `data`, which the default serializer returned: its value, or its map,
-  /// without a copy where the default serializer made the map. `data` must not be used afterwards.
-  public static @Nullable Object writtenForm(DataObject data) {
-    return access().writtenForm(data);
-  }
+    /// What a writer gets of `data`, which the default serializer returned: its value, or its map,
+    /// without a copy where the default serializer made the map. `data` must not be used afterwards.
+    public static @Nullable Object writtenForm(DataObject data) {
+        return access().writtenForm(data);
+    }
 
-  /// What the default serializer reads from `raw` for a field of `type`, if it reads it as a
-  /// scalar: `raw` is not a map, and `type` is a scalar type (other than an enum) or a supertype of
-  /// one. [#NOT_SCALAR] otherwise, then the value is read through the default serializer's
-  /// `deserialize`. Reading a scalar this way skips the data object and the context that
-  /// `deserialize` takes, and gives the same value or failure.
-  public static @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
-    return access().readScalar(raw, type);
-  }
+    /// What the default serializer reads from `raw` for a field of `type`, if it reads it as a
+    /// scalar: `raw` is not a map, and `type` is a scalar type (other than an enum) or a supertype of
+    /// one. [#NOT_SCALAR] otherwise, then the value is read through the default serializer's
+    /// `deserialize`. Reading a scalar this way skips the data object and the context that
+    /// `deserialize` takes, and gives the same value or failure.
+    public static @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
+        return access().readScalar(raw, type);
+    }
 }

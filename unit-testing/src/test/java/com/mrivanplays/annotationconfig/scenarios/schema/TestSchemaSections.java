@@ -48,168 +48,172 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestSchemaSections extends Scenario {
 
-  TestSchemaSections(Format format) {
-    super(format, "schema");
-  }
+    TestSchemaSections(Format format) {
+        super(format, "schema");
+    }
 
-  private void assertSchema(String name, Object config) {
-    ConfigSchema schema = this.resolver.schema(config);
+    private void assertSchema(String name, Object config) {
+        ConfigSchema schema = this.resolver.schema(config);
 
-    assertOutput(name, schema.toJson());
-    TestSchema.assertReadsBack(schema);
-  }
+        assertOutput(name, schema.toJson());
+        TestSchema.assertReadsBack(schema);
+    }
 
-  // <editor-fold desc="Sections">
+    // <editor-fold desc="Sections">
 
-  @Test
-  void sectionsAndDottedKeysAreNested() {
-    assertSchema("sections", new Sections());
-  }
+    @Test
+    void sectionsAndDottedKeysAreNested() {
+        assertSchema("sections", new Sections());
+    }
 
-  @Test
-  void toDottedKeysAreNestedLikeDottedKeys() {
-    assertSchema("to-dotted", new ToDottedKeys());
-  }
+    @Test
+    void toDottedKeysAreNestedLikeDottedKeys() {
+        assertSchema("to-dotted", new ToDottedKeys());
+    }
 
-  @Test
-  void collectionsAreDescribedDownToTheirElements() {
-    assertSchema("collections", new Containers());
-  }
+    @Test
+    void collectionsAreDescribedDownToTheirElements() {
+        assertSchema("collections", new Containers());
+    }
 
-  @Test
-  void recordsAndCustomDataTypesAreDescribedAsTheyAreWritten() {
-    assertSchema("objects", new DataTypes());
-  }
+    @Test
+    void recordsAndCustomDataTypesAreDescribedAsTheyAreWritten() {
+        assertSchema("objects", new DataTypes());
+    }
 
-  @Test
-  void polymorphicValuesAreAnyOfTheirImplementations() {
-    assertSchema("polymorphic", new Shapes());
-  }
+    @Test
+    void polymorphicValuesAreAnyOfTheirImplementations() {
+        assertSchema("polymorphic", new Shapes());
+    }
 
-  // </editor-fold>
+    // </editor-fold>
 
-  // <editor-fold desc="Sections: subjects">
+    // <editor-fold desc="Sections: subjects">
 
-  interface Shape {}
+    interface Shape {}
 
-  static class Sections {
+    static class Sections {
 
-    @Comment("Where to connect")
-    @ConfigObject
-    Network network = new Network();
+        @Comment("Where to connect")
+        @ConfigObject
+        Network network = new Network();
 
-    @ConfigObject Limits limits = new Limits();
+        @ConfigObject
+        Limits limits = new Limits();
 
-    @Key("limits.players")
-    @Max(maxInt = 100)
-    int players = 20;
+        @Key("limits.players")
+        @Max(maxInt = 100)
+        int players = 20;
 
-    @Key("a.b.c")
-    String deep = "deep";
-  }
+        @Key("a.b.c")
+        String deep = "deep";
+    }
 
-  static class ToDottedKeys {
+    static class ToDottedKeys {
 
-    @Key.ToDotted
-    @Max(maxInt = 100)
-    int serverMaxPlayers = 20;
+        @Key.ToDotted
+        @Max(maxInt = 100)
+        int serverMaxPlayers = 20;
 
-    @Key.ToDotted @ConfigObject Limits chatLimits = new Limits();
+        @Key.ToDotted
+        @ConfigObject
+        Limits chatLimits = new Limits();
 
-    @Key.ToDotted Point spawnPoint = new Point(1, 2);
-  }
+        @Key.ToDotted
+        Point spawnPoint = new Point(1, 2);
+    }
 
-  @Comment("The network's settings")
-  static class Network {
+    @Comment("The network's settings")
+    static class Network {
 
-    String host = "localhost";
+        String host = "localhost";
 
-    @Min(minInt = 1)
-    int port = 80;
-  }
+        @Min(minInt = 1)
+        int port = 80;
+    }
 
-  static class Limits {
+    static class Limits {
 
-    int rate = 5;
-  }
+        int rate = 5;
+    }
 
-  static class Containers {
+    static class Containers {
 
-    List<@Max(maxInt = 100) Integer> scores = new ArrayList<>(List.of(1, 2));
+        List<@Max(maxInt = 100) Integer> scores = new ArrayList<>(List.of(1, 2));
 
-    Map<@OneOf({"red", "blue"}) String, Integer> teams = new LinkedHashMap<>(Map.of("red", 1));
+        Map<@OneOf({"red", "blue"}) String, Integer> teams = new LinkedHashMap<>(Map.of("red", 1));
 
-    Map<String, List<String>> groups = new LinkedHashMap<>(Map.of("admins", List.of("ivan")));
+        Map<String, List<String>> groups = new LinkedHashMap<>(Map.of("admins", List.of("ivan")));
 
-    List<? extends @Min(minLong = 0) Long> wildcard = new ArrayList<>(List.of(3L));
+        List<? extends @Min(minLong = 0) Long> wildcard = new ArrayList<>(List.of(3L));
 
-    Set<String> tags = new LinkedHashSet<>(List.of("a", "b"));
+        Set<String> tags = new LinkedHashSet<>(List.of("a", "b"));
 
-    String[][] grid = {{"a", "b"}};
+        String[][] grid = {{"a", "b"}};
 
-    Object anything = "text";
-  }
+        Object anything = "text";
+    }
 
-  record Point(int x, @Max(maxInt = 255) int y) {}
+    record Point(int x, @Max(maxInt = 255) int y) {}
 
-  record Single(String value) {}
+    record Single(String value) {}
 
-  static class Wrapper {
+    static class Wrapper {
 
-    String value = "wrapped";
-  }
+        String value = "wrapped";
+    }
 
-  static class Item {
+    static class Item {
 
-    @Comment("The item's id")
-    String id = "stone";
+        @Comment("The item's id")
+        String id = "stone";
 
-    int amount = 1;
+        int amount = 1;
 
-    Item next;
-  }
+        Item next;
+    }
 
-  static class DataTypes {
+    static class DataTypes {
 
-    Point spawn = new Point(0, 64);
+        Point spawn = new Point(0, 64);
 
-    Single single = new Single("one");
+        Single single = new Single("one");
 
-    Wrapper wrapper = new Wrapper();
+        Wrapper wrapper = new Wrapper();
 
-    Item item = new Item();
+        Item item = new Item();
 
-    List<Point> points = new ArrayList<>(List.of(new Point(1, 2)));
-  }
+        List<Point> points = new ArrayList<>(List.of(new Point(1, 2)));
+    }
 
-  @Comment("A circle")
-  static class Circle implements Shape {
+    @Comment("A circle")
+    static class Circle implements Shape {
 
-    @Min(minInt = 1)
-    int radius = 1;
-  }
+        @Min(minInt = 1)
+        int radius = 1;
+    }
 
-  static class Square implements Shape {
+    static class Square implements Shape {
 
-    int side = 2;
-  }
+        int side = 2;
+    }
 
-  static class Shapes {
+    static class Shapes {
 
-    @Polymorphic({
-      @Polymorphic.Subtype(name = "circle", type = Circle.class),
-      @Polymorphic.Subtype(name = "square", type = Square.class)
-    })
-    Shape shape = new Circle();
-
-    @Polymorphic(
-        discriminator = "kind",
-        value = {
-          @Polymorphic.Subtype(name = "circle", type = Circle.class),
-          @Polymorphic.Subtype(name = "square", type = Square.class)
+        @Polymorphic({
+            @Polymorphic.Subtype(name = "circle", type = Circle.class),
+            @Polymorphic.Subtype(name = "square", type = Square.class)
         })
-    List<Shape> shapes = new ArrayList<>(List.of(new Square()));
-  }
+        Shape shape = new Circle();
 
-  // </editor-fold>
+        @Polymorphic(
+                discriminator = "kind",
+                value = {
+                    @Polymorphic.Subtype(name = "circle", type = Circle.class),
+                    @Polymorphic.Subtype(name = "square", type = Square.class)
+                })
+        List<Shape> shapes = new ArrayList<>(List.of(new Square()));
+    }
+
+    // </editor-fold>
 }

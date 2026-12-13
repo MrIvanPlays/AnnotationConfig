@@ -37,40 +37,38 @@ import org.junit.jupiter.api.Test;
 /// of every format are the `migration` scenarios.
 class TestTomlMigration {
 
-  // the subject is used only here, so no other class sees this strategy
-  @BeforeAll
-  static void registerStrategy() {
-    // version 2 moved server.port to network.port
-    MigrationStrategies.INSTANCE.registerStrategyFor(
-        MovedSection.class,
-        MigrationVersionRange.of(1, 2),
-        (values, keyResolver) -> {
-          values.renameDottedKey("server.port", "network.port", keyResolver);
-          return values;
-        });
-  }
+    // the subject is used only here, so no other class sees this strategy
+    @BeforeAll
+    static void registerStrategy() {
+        // version 2 moved server.port to network.port
+        MigrationStrategies.INSTANCE.registerStrategyFor(
+                MovedSection.class, MigrationVersionRange.of(1, 2), (values, keyResolver) -> {
+                    values.renameDottedKey("server.port", "network.port", keyResolver);
+                    return values;
+                });
+    }
 
-  @AfterAll
-  static void unregisterStrategy() {
-    MigrationStrategies.INSTANCE.unregisterStrategiesFor(MovedSection.class);
-  }
+    @AfterAll
+    static void unregisterStrategy() {
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(MovedSection.class);
+    }
 
-  @Test
-  void aQuotedKeyOf30IsMoved() {
-    // TOML's key resolver reads a dotted key as one quoted key first
-    MovedSection config = new MovedSection();
-    RESOLVER.loadFromString(config, "'server.host' = \"example.org\"\n'server.port' = 25565\n");
-    Assertions.assertEquals("example.org", config.host);
-    Assertions.assertEquals(25565, config.port);
-  }
+    @Test
+    void aQuotedKeyOf30IsMoved() {
+        // TOML's key resolver reads a dotted key as one quoted key first
+        MovedSection config = new MovedSection();
+        RESOLVER.loadFromString(config, "'server.host' = \"example.org\"\n'server.port' = 25565\n");
+        Assertions.assertEquals("example.org", config.host);
+        Assertions.assertEquals(25565, config.port);
+    }
 
-  @ConfigVersion(2)
-  static class MovedSection {
+    @ConfigVersion(2)
+    static class MovedSection {
 
-    @Key("server.host")
-    String host = "localhost";
+        @Key("server.host")
+        String host = "localhost";
 
-    @Key("network.port")
-    int port = 8080;
-  }
+        @Key("network.port")
+        int port = 8080;
+    }
 }

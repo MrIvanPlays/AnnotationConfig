@@ -39,128 +39,119 @@ import org.junit.jupiter.api.Test;
 /// inherits are found when an instance to reuse is looked up.
 class TestDefaultSerializerFields {
 
-  private static FieldTypeSerializer<Object> serializer() {
-    return SerializerRegistry.INSTANCE.getDefaultSerializer();
-  }
-
-  private static AnnotationAccessor noAnnotations() {
-    return AnnotationAccessor.EMPTY;
-  }
-
-  @Test
-  void constantsOfADataTypeAreNotWritten() {
-    DataObject serialized =
-        serializer()
-            .serialize(
-                new Data(), SerializationContext.of(Data.class, Data.class, null), noAnnotations());
-    // CONSTANT was written as well before
-    Assertions.assertEquals(Map.of("name", "name", "amount", 3), serialized.getAsMap());
-  }
-
-  @Test
-  void constantsOfADataTypeAreWrittenWithFindStaticFields() {
-    Settings settings = new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
-    DataObject serialized =
-        serializer()
-            .serialize(
-                new Data(),
-                SerializationContext.of(Data.class, Data.class, (Object) null, settings),
-                noAnnotations());
-    Assertions.assertEquals(
-        Map.of("CONSTANT", "constant", "name", "name", "amount", 3), serialized.getAsMap());
-  }
-
-  @Test
-  void aDataTypeWithAPrivateEmptyConstructorIsCreated() {
-    Object read =
-        serializer()
-            .deserialize(
-                new DataObject(Map.of("name", "read", "amount", 2), true),
-                SerializationContext.of(PrivateConstructor.class, PrivateConstructor.class, null),
-                noAnnotations());
-    // failed with "does not have an empty constructor" before: only public ones were found
-    PrivateConstructor value = Assertions.assertInstanceOf(PrivateConstructor.class, read);
-    Assertions.assertEquals("read", value.name);
-    Assertions.assertEquals(2, value.amount);
-  }
-
-  // <editor-fold desc="Fields of a parent class">
-
-  @Test
-  void anInstanceInAFieldOfTheParentClassIsReused() {
-    Child config = new Child();
-    Holder existing = config.holder;
-    // no default value in the context, so the instance is looked up by the field's name
-    Object read =
-        serializer()
-            .deserialize(
-                new DataObject(Map.of("name", "read"), true),
-                SerializationContext.of("holder", null, Holder.class, Holder.class, config),
-                noAnnotations());
-    // a new Holder without the existing amount before
-    Assertions.assertSame(existing, read);
-    Assertions.assertEquals("read", existing.name);
-    Assertions.assertEquals(7, existing.amount);
-  }
-
-  @Test
-  void aMissingRecordComponentKeepsTheValueOfAFieldOfTheParentClass() {
-    Settings settings =
-        new Settings()
-            .put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
-    Object read =
-        serializer()
-            .deserialize(
-                new DataObject(Map.of("name", "read"), true),
-                SerializationContext.of(
-                    "pair", null, Pair.class, Pair.class, new Child(), settings),
-                noAnnotations());
-    // the amount had no value, which failed to create the record before
-    Assertions.assertEquals(new Pair("read", 7), read);
-  }
-
-  // </editor-fold>
-
-  static class PrivateConstructor {
-
-    String name = "name";
-    int amount = 1;
-
-    private PrivateConstructor() {}
-  }
-
-  static class Data {
-
-    static final String CONSTANT = "constant";
-
-    String name = "name";
-    int amount = 3;
-  }
-
-  // <editor-fold desc="Fields of a parent class: subjects">
-
-  public static class Holder {
-
-    public String name = "default";
-    public int amount;
-
-    public Holder() {}
-
-    Holder(String name, int amount) {
-      this.name = name;
-      this.amount = amount;
+    private static FieldTypeSerializer<Object> serializer() {
+        return SerializerRegistry.INSTANCE.getDefaultSerializer();
     }
-  }
 
-  public record Pair(String name, int amount) {}
+    private static AnnotationAccessor noAnnotations() {
+        return AnnotationAccessor.EMPTY;
+    }
 
-  static class Parent {
+    @Test
+    void constantsOfADataTypeAreNotWritten() {
+        DataObject serialized = serializer()
+                .serialize(new Data(), SerializationContext.of(Data.class, Data.class, null), noAnnotations());
+        // CONSTANT was written as well before
+        Assertions.assertEquals(Map.of("name", "name", "amount", 3), serialized.getAsMap());
+    }
 
-    Holder holder = new Holder("kept", 7);
-    Pair pair = new Pair("kept", 7);
-  }
+    @Test
+    void constantsOfADataTypeAreWrittenWithFindStaticFields() {
+        Settings settings = new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
+        DataObject serialized = serializer()
+                .serialize(
+                        new Data(),
+                        SerializationContext.of(Data.class, Data.class, (Object) null, settings),
+                        noAnnotations());
+        Assertions.assertEquals(Map.of("CONSTANT", "constant", "name", "name", "amount", 3), serialized.getAsMap());
+    }
 
-  static class Child extends Parent {}
+    @Test
+    void aDataTypeWithAPrivateEmptyConstructorIsCreated() {
+        Object read = serializer()
+                .deserialize(
+                        new DataObject(Map.of("name", "read", "amount", 2), true),
+                        SerializationContext.of(PrivateConstructor.class, PrivateConstructor.class, null),
+                        noAnnotations());
+        // failed with "does not have an empty constructor" before: only public ones were found
+        PrivateConstructor value = Assertions.assertInstanceOf(PrivateConstructor.class, read);
+        Assertions.assertEquals("read", value.name);
+        Assertions.assertEquals(2, value.amount);
+    }
 
-  // </editor-fold>
+    // <editor-fold desc="Fields of a parent class">
+
+    @Test
+    void anInstanceInAFieldOfTheParentClassIsReused() {
+        Child config = new Child();
+        Holder existing = config.holder;
+        // no default value in the context, so the instance is looked up by the field's name
+        Object read = serializer()
+                .deserialize(
+                        new DataObject(Map.of("name", "read"), true),
+                        SerializationContext.of("holder", null, Holder.class, Holder.class, config),
+                        noAnnotations());
+        // a new Holder without the existing amount before
+        Assertions.assertSame(existing, read);
+        Assertions.assertEquals("read", existing.name);
+        Assertions.assertEquals(7, existing.amount);
+    }
+
+    @Test
+    void aMissingRecordComponentKeepsTheValueOfAFieldOfTheParentClass() {
+        Settings settings =
+                new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
+        Object read = serializer()
+                .deserialize(
+                        new DataObject(Map.of("name", "read"), true),
+                        SerializationContext.of("pair", null, Pair.class, Pair.class, new Child(), settings),
+                        noAnnotations());
+        // the amount had no value, which failed to create the record before
+        Assertions.assertEquals(new Pair("read", 7), read);
+    }
+
+    // </editor-fold>
+
+    static class PrivateConstructor {
+
+        String name = "name";
+        int amount = 1;
+
+        private PrivateConstructor() {}
+    }
+
+    static class Data {
+
+        static final String CONSTANT = "constant";
+
+        String name = "name";
+        int amount = 3;
+    }
+
+    // <editor-fold desc="Fields of a parent class: subjects">
+
+    public static class Holder {
+
+        public String name = "default";
+        public int amount;
+
+        public Holder() {}
+
+        Holder(String name, int amount) {
+            this.name = name;
+            this.amount = amount;
+        }
+    }
+
+    public record Pair(String name, int amount) {}
+
+    static class Parent {
+
+        Holder holder = new Holder("kept", 7);
+        Pair pair = new Pair("kept", 7);
+    }
+
+    static class Child extends Parent {}
+
+    // </editor-fold>
 }

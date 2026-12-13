@@ -32,28 +32,26 @@ import org.junit.jupiter.api.Test;
 
 class TestEmptySectionObjectListSerialize {
 
-  private static final Type LIST_TYPE =
-      new TypeToken<SectionObjectList<SubjectValue>>() {}.getType();
+    private static final Type LIST_TYPE = new TypeToken<SectionObjectList<SubjectValue>>() {}.getType();
 
-  @BeforeAll
-  static void registerSerializer() {
-    SerializerRegistry.INSTANCE.registerSerializer(LIST_TYPE, new SectionObjectListSerializer<>());
-  }
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(LIST_TYPE, new SectionObjectListSerializer<>());
+    }
 
-  @AfterAll
-  static void unregisterSerializer() {
-    SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
-  }
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
+    }
 
-  private static String dump(SubjectConfig config) {
-    return YamlConfig.getConfigResolver().dumpToString(config);
-  }
+    private static String dump(SubjectConfig config) {
+        return YamlConfig.getConfigResolver().dumpToString(config);
+    }
 
-  @Test
-  void emptiedListIsLeftOut() {
-    SubjectConfig config = new SubjectConfig();
-    String expected =
-        """
+    @Test
+    void emptiedListIsLeftOut() {
+        SubjectConfig config = new SubjectConfig();
+        String expected = """
         list:
           baz:
             foo: "lorem ipsum"
@@ -61,32 +59,31 @@ class TestEmptySectionObjectListSerialize {
 
         controlInteger: 1
         """;
-    Assertions.assertEquals(expected, dump(config));
+        Assertions.assertEquals(expected, dump(config));
 
-    config.list.update("baz", null);
-    Assertions.assertEquals("controlInteger: 1\n", dump(config));
-  }
-
-  static class SubjectValue {
-
-    public String foo;
-    public String bar;
-
-    public SubjectValue() {}
-
-    public SubjectValue(String foo, String bar) {
-      this.foo = foo;
-      this.bar = bar;
+        config.list.update("baz", null);
+        Assertions.assertEquals("controlInteger: 1\n", dump(config));
     }
-  }
 
-  static class SubjectConfig {
+    static class SubjectValue {
 
-    public SectionObjectList<SubjectValue> list =
-        SectionObjectList.newBuilderForType(SubjectValue.class)
-            .defaultValue("baz", new SubjectValue("lorem ipsum", "dolor sit amet"))
-            .build();
+        public String foo;
+        public String bar;
 
-    private int controlInteger = 1;
-  }
+        public SubjectValue() {}
+
+        public SubjectValue(String foo, String bar) {
+            this.foo = foo;
+            this.bar = bar;
+        }
+    }
+
+    static class SubjectConfig {
+
+        public SectionObjectList<SubjectValue> list = SectionObjectList.newBuilderForType(SubjectValue.class)
+                .defaultValue("baz", new SubjectValue("lorem ipsum", "dolor sit amet"))
+                .build();
+
+        private int controlInteger = 1;
+    }
 }

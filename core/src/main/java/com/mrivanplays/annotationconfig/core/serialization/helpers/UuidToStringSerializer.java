@@ -49,40 +49,40 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class UuidToStringSerializer implements ContextFreeFieldTypeSerializer<UUID> {
 
-  /// Creates a UUID serializer.
-  public UuidToStringSerializer() {}
+    /// Creates a UUID serializer.
+    public UuidToStringSerializer() {}
 
-  private static IllegalArgumentException invalid(String text, @Nullable Throwable cause) {
-    return new IllegalArgumentException(
-        "Invalid UUID '"
-            + text
-            + "': expected 32 hexadecimal digits in groups of 8-4-4-4-12, such as"
-            + " 123e4567-e89b-12d3-a456-426614174000",
-        cause);
-  }
+    private static IllegalArgumentException invalid(String text, @Nullable Throwable cause) {
+        return new IllegalArgumentException(
+                "Invalid UUID '"
+                        + text
+                        + "': expected 32 hexadecimal digits in groups of 8-4-4-4-12, such as"
+                        + " 123e4567-e89b-12d3-a456-426614174000",
+                cause);
+    }
 
-  @Override
-  public @Nullable UUID deserializeSimple(DataObject data) {
-    if (data.isEmpty() || !data.isSingleValue()) {
-      throw new IllegalArgumentException("Illegal UUID to deserialize " + data);
+    @Override
+    public @Nullable UUID deserializeSimple(DataObject data) {
+        if (data.isEmpty() || !data.isSingleValue()) {
+            throw new IllegalArgumentException("Illegal UUID to deserialize " + data);
+        }
+        String text = data.getAsString().trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        // UUID#fromString also takes shortened groups, such as 1-2-3-4-5
+        if (text.length() != 36) {
+            throw invalid(text, null);
+        }
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException e) {
+            throw invalid(text, e);
+        }
     }
-    String text = data.getAsString().trim();
-    if (text.isEmpty()) {
-      return null;
-    }
-    // UUID#fromString also takes shortened groups, such as 1-2-3-4-5
-    if (text.length() != 36) {
-      throw invalid(text, null);
-    }
-    try {
-      return UUID.fromString(text);
-    } catch (IllegalArgumentException e) {
-      throw invalid(text, e);
-    }
-  }
 
-  @Override
-  public DataObject serializeSimple(UUID value) {
-    return new DataObject(value.toString());
-  }
+    @Override
+    public DataObject serializeSimple(UUID value) {
+        return new DataObject(value.toString());
+    }
 }

@@ -35,45 +35,44 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class AnnotationAccessorImpl implements AnnotationAccessor {
 
-  static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null);
+    static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null);
 
-  // both methods look at the declared annotations only, so they always agree
-  private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
+    // both methods look at the declared annotations only, so they always agree
+    private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
 
-  private AnnotationAccessorImpl(
-      Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc) {
-    this.getAnnotationFunc = getAnnotationFunc;
-  }
+    private AnnotationAccessorImpl(Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc) {
+        this.getAnnotationFunc = getAnnotationFunc;
+    }
 
-  AnnotationAccessorImpl(Field field) {
-    this(Objects.requireNonNull(field, "field")::getDeclaredAnnotation);
-  }
+    AnnotationAccessorImpl(Field field) {
+        this(Objects.requireNonNull(field, "field")::getDeclaredAnnotation);
+    }
 
-  AnnotationAccessorImpl(Class<?> clazz) {
-    this(Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation);
-  }
+    AnnotationAccessorImpl(Class<?> clazz) {
+        this(Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation);
+    }
 
-  /// An accessor that holds only `annotation`.
-  static AnnotationAccessorImpl only(Annotation annotation) {
-    Class<? extends Annotation> type = annotation.annotationType();
-    return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null);
-  }
+    /// An accessor that holds only `annotation`.
+    static AnnotationAccessorImpl only(Annotation annotation) {
+        Class<? extends Annotation> type = annotation.annotationType();
+        return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null);
+    }
 
-  @Override
-  public boolean hasAnnotation(Class<? extends Annotation> annotationClass) {
-    Objects.requireNonNull(annotationClass, "annotationClass");
-    return this.getAnnotationFunc.apply(annotationClass) != null;
-  }
+    @Override
+    public boolean hasAnnotation(Class<? extends Annotation> annotationClass) {
+        Objects.requireNonNull(annotationClass, "annotationClass");
+        return this.getAnnotationFunc.apply(annotationClass) != null;
+    }
 
-  @Override
-  public boolean hasAnnotation(AnnotationType annotationType) {
-    return this.hasAnnotation(annotationType.getRawType());
-  }
+    @Override
+    public boolean hasAnnotation(AnnotationType annotationType) {
+        return this.hasAnnotation(annotationType.getRawType());
+    }
 
-  @Override
-  public <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass) {
-    Objects.requireNonNull(annotationClass, "annotationClass");
-    return Optional.ofNullable(this.getAnnotationFunc.apply(annotationClass))
-        .map(annotationClass::cast);
-  }
+    @Override
+    public <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass) {
+        Objects.requireNonNull(annotationClass, "annotationClass");
+        return Optional.ofNullable(this.getAnnotationFunc.apply(annotationClass))
+                .map(annotationClass::cast);
+    }
 }

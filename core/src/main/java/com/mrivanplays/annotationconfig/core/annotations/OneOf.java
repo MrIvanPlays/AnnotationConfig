@@ -67,15 +67,15 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE_USE})
 public @interface OneOf {
 
-  /// The values the option may have.
-  ///
-  /// @return the allowed values
-  String[] value();
+    /// The values the option may have.
+    ///
+    /// @return the allowed values
+    String[] value();
 
-  /// Whether the values are compared ignoring case. The field gets the value as it was written in
-  /// the config, not as it is listed here: with `@OneOf(value = "hard", ignoreCase = true)`, `HARD`
-  /// is read as `"HARD"`.
-  ///
-  /// @return whether case is ignored
-  boolean ignoreCase() default false;
+    /// Whether the values are compared ignoring case. The field gets the value as it was written in
+    /// the config, not as it is listed here: with `@OneOf(value = "hard", ignoreCase = true)`, `HARD`
+    /// is read as `"HARD"`.
+    ///
+    /// @return whether case is ignored
+    boolean ignoreCase() default false;
 }

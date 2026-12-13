@@ -39,39 +39,39 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class LinesHelper {
 
-  private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
 
-  private LinesHelper() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
-
-  /// Splits `text` into its lines, at every line break (see [LinesHelper]). The line breaks are not
-  /// part of the lines, and `\r\n` is one line break.
-  ///
-  /// Empty lines are kept, also at the end: `"a\n\nb\n"` gives `["a", "", "b", ""]`. Text without a
-  /// line break, as most comments are, gives a one element array of `text` itself, without running
-  /// a regex. An empty `text` gives `[""]`.
-  ///
-  /// @param text the text to split
-  /// @return the lines of `text`, in a new array that the caller may modify
-  public static String[] split(String text) {
-    return hasLineBreak(text) ? LINE_BREAK.split(text, -1) : new String[] {text};
-  }
-
-  /// Check whether `text` has a line break as `\R` finds one.
-  ///
-  /// @param text the text to check
-  /// @return whether there is a line break
-  /// @since 3.1.1 (made public)
-  public static boolean hasLineBreak(String text) {
-    for (int i = 0; i < text.length(); i++) {
-      char c = text.charAt(i);
-      // line feed, vertical tab, form feed, carriage return, next line (NEL) and the Unicode
-      // line and paragraph separators
-      if ((c >= '\n' && c <= '\r') || c == 0x85 || c == 0x2028 || c == 0x2029) {
-        return true;
-      }
+    private LinesHelper() {
+        throw new IllegalStateException("Instantiation of utility-type class");
     }
-    return false;
-  }
+
+    /// Splits `text` into its lines, at every line break (see [LinesHelper]). The line breaks are not
+    /// part of the lines, and `\r\n` is one line break.
+    ///
+    /// Empty lines are kept, also at the end: `"a\n\nb\n"` gives `["a", "", "b", ""]`. Text without a
+    /// line break, as most comments are, gives a one element array of `text` itself, without running
+    /// a regex. An empty `text` gives `[""]`.
+    ///
+    /// @param text the text to split
+    /// @return the lines of `text`, in a new array that the caller may modify
+    public static String[] split(String text) {
+        return hasLineBreak(text) ? LINE_BREAK.split(text, -1) : new String[] {text};
+    }
+
+    /// Check whether `text` has a line break as `\R` finds one.
+    ///
+    /// @param text the text to check
+    /// @return whether there is a line break
+    /// @since 3.1.1 (made public)
+    public static boolean hasLineBreak(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            // line feed, vertical tab, form feed, carriage return, next line (NEL) and the Unicode
+            // line and paragraph separators
+            if ((c >= '\n' && c <= '\r') || c == 0x85 || c == 0x2028 || c == 0x2029) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

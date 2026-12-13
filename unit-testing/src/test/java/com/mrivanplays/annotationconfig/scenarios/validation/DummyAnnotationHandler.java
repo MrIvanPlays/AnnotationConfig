@@ -32,19 +32,19 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public class DummyAnnotationHandler implements AnnotationValidator<DummyAnnotation> {
 
-  @Override
-  public ValidationResponse validate(
-      DummyAnnotation annotation, @Nullable Object value, Settings settings, Field field) {
-    if (annotation.value()) {
-      if (settings.has(OptsConstant.DUMMY_DEFAULT)) {
-        boolean optVal = settings.get(OptsConstant.DUMMY_DEFAULT).orElseThrow();
-        settings.put(OptsConstant.DUMMY_DEFAULT, !optVal);
-      }
+    @Override
+    public ValidationResponse validate(
+            DummyAnnotation annotation, @Nullable Object value, Settings settings, Field field) {
+        if (annotation.value()) {
+            if (settings.has(OptsConstant.DUMMY_DEFAULT)) {
+                boolean optVal = settings.get(OptsConstant.DUMMY_DEFAULT).orElseThrow();
+                settings.put(OptsConstant.DUMMY_DEFAULT, !optVal);
+            }
+        }
+        IllegalArgumentException error = new IllegalArgumentException("Dummy throwable");
+        if (value instanceof String) {
+            return ValidationResponse.fromBooleanValue(((String) value).contains("Hello"), error);
+        }
+        return ValidationResponse.fail(error);
     }
-    IllegalArgumentException error = new IllegalArgumentException("Dummy throwable");
-    if (value instanceof String) {
-      return ValidationResponse.fromBooleanValue(((String) value).contains("Hello"), error);
-    }
-    return ValidationResponse.fail(error);
-  }
 }

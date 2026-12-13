@@ -42,93 +42,88 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class MatchesValidator {
 
-  // compiled once per expression and flag: element type annotations are new instances on every
-  // walk, so they can't be the key
-  private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
+    // compiled once per expression and flag: element type annotations are new instances on every
+    // walk, so they can't be the key
+    private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
-  private MatchesValidator() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
+    private MatchesValidator() {
+        throw new IllegalStateException("Instantiation of utility-type class");
+    }
 
-  /// Validates `value`, the deserialized value of `field` read from `key`, and, for a field with
-  /// `@Matches` on its element types, the elements of the value.
-  ///
-  /// @throws IllegalArgumentException if a value doesn't match, or an annotation is invalid
-  static void validate(FieldInfo field, String key, @Nullable Object value) {
-    if (value == null) {
-      return;
+    /// Validates `value`, the deserialized value of `field` read from `key`, and, for a field with
+    /// `@Matches` on its element types, the elements of the value.
+    ///
+    /// @throws IllegalArgumentException if a value doesn't match, or an annotation is invalid
+    static void validate(FieldInfo field, String key, @Nullable Object value) {
+        if (value == null) {
+            return;
+        }
+        Object where = field.genericType().getTypeName() + " " + key;
+        Matches matches = field.matches();
+        // On an array field the annotation is the elements' too, and checked with them.
+        boolean forElements = field.elementMatches() && field.type().isArray();
+        if (matches != null && !forElements) {
+            check(field.validationType(), matches, field.type(), where, value);
+        }
+        if (field.elementMatches()) {
+            ElementTypes.forEachAnnotated(
+                    field.validationType(),
+                    value,
+                    where,
+                    MatchesValidator::hasMatches,
+                    (type, element, elementWhere) ->
+                            check(type, type.matches, type.type.getType(), elementWhere, element));
+        }
     }
-    Object where = field.genericType().getTypeName() + " " + key;
-    Matches matches = field.matches();
-    // On an array field the annotation is the elements' too, and checked with them.
-    boolean forElements = field.elementMatches() && field.type().isArray();
-    if (matches != null && !forElements) {
-      check(field.validationType(), matches, field.type(), where, value);
-    }
-    if (field.elementMatches()) {
-      ElementTypes.forEachAnnotated(
-          field.validationType(),
-          value,
-          where,
-          MatchesValidator::hasMatches,
-          (type, element, elementWhere) ->
-              check(type, type.matches, type.type.getType(), elementWhere, element));
-    }
-  }
 
-  /// Whether `type` has `@Matches` on an element type, at any depth.
-  static boolean hasElementMatches(ElementTypes.Node type) {
-    return ElementTypes.hasAnnotatedElement(type, MatchesValidator::hasMatches);
-  }
-
-  private static boolean hasMatches(ElementTypes.Node type) {
-    return type.matches != null;
-  }
-
-  /// The compiled expression of `matches`.
-  ///
-  /// @throws PatternSyntaxException if the expression is invalid
-  static Pattern pattern(Matches matches) {
-    String regex = matches.value();
-    boolean ignoreCase = matches.ignoreCase();
-    return PATTERNS.computeIfAbsent(
-        (ignoreCase ? "i:" : "c:") + regex,
-        _ ->
-            ignoreCase
-                ? Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
-                : Pattern.compile(regex));
-  }
-
-  /// Checks one value of the declared type `type`; `where` names it.
-  private static void check(
-      ElementTypes.Node node, Matches matches, Type type, Object where, Object value) {
-    OneOfValidator.requireString("Matches", type, where, value);
-    Pattern pattern;
-    try {
-      pattern = node.pattern;
-      if (pattern == null) {
-        pattern = pattern(matches);
-        node.pattern = pattern;
-      }
-    } catch (PatternSyntaxException e) {
-      throw new IllegalArgumentException(
-          where + " ; invalid @Matches regular expression: " + e.getMessage(), e);
+    /// Whether `type` has `@Matches` on an element type, at any depth.
+    static boolean hasElementMatches(ElementTypes.Node type) {
+        return ElementTypes.hasAnnotatedElement(type, MatchesValidator::hasMatches);
     }
-    if (!(value instanceof String string)) {
-      // only possible from a broken custom serializer; setting it on the String field fails
-      return;
+
+    private static boolean hasMatches(ElementTypes.Node type) {
+        return type.matches != null;
     }
-    if (pattern.matcher(string).matches()) {
-      return;
+
+    /// The compiled expression of `matches`.
+    ///
+    /// @throws PatternSyntaxException if the expression is invalid
+    static Pattern pattern(Matches matches) {
+        String regex = matches.value();
+        boolean ignoreCase = matches.ignoreCase();
+        return PATTERNS.computeIfAbsent(
+                (ignoreCase ? "i:" : "c:") + regex,
+                _ -> ignoreCase
+                        ? Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                        : Pattern.compile(regex));
     }
-    String expected =
-        matches.message().isEmpty()
-            ? "does not match the regular expression '"
-                + matches.value()
-                + "'"
-                + (matches.ignoreCase() ? " (ignoring case)" : "")
-            : "does not match, expected " + matches.message();
-    throw new IllegalArgumentException(
-        where + " ; deserialized value " + expected + " ; got: '" + string + "'");
-  }
+
+    /// Checks one value of the declared type `type`; `where` names it.
+    private static void check(ElementTypes.Node node, Matches matches, Type type, Object where, Object value) {
+        OneOfValidator.requireString("Matches", type, where, value);
+        Pattern pattern;
+        try {
+            pattern = node.pattern;
+            if (pattern == null) {
+                pattern = pattern(matches);
+                node.pattern = pattern;
+            }
+        } catch (PatternSyntaxException e) {
+            throw new IllegalArgumentException(where + " ; invalid @Matches regular expression: " + e.getMessage(), e);
+        }
+        if (!(value instanceof String string)) {
+            // only possible from a broken custom serializer; setting it on the String field fails
+            return;
+        }
+        if (pattern.matcher(string).matches()) {
+            return;
+        }
+        String expected = matches.message().isEmpty()
+                ? "does not match the regular expression '"
+                        + matches.value()
+                        + "'"
+                        + (matches.ignoreCase() ? " (ignoring case)" : "")
+                : "does not match, expected " + matches.message();
+        throw new IllegalArgumentException(where + " ; deserialized value " + expected + " ; got: '" + string + "'");
+    }
 }

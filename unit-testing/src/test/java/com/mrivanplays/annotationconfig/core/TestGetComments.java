@@ -31,24 +31,24 @@ import org.junit.jupiter.api.Test;
 
 class TestGetComments {
 
-  private static List<String> commentsOf(String fieldName) throws NoSuchFieldException {
-    return AnnotationUtils.getComments(
-        AnnotationAccessor.createFromField(Subject.class.getDeclaredField(fieldName)));
-  }
+    private static List<String> commentsOf(String fieldName) throws NoSuchFieldException {
+        return AnnotationUtils.getComments(
+                AnnotationAccessor.createFromField(Subject.class.getDeclaredField(fieldName)));
+    }
 
-  @Test
-  void testGetComments() throws Exception {
-    Assertions.assertEquals(List.of("This is a single comment"), commentsOf("aa"));
-    Assertions.assertEquals(List.of("And these are", "Multiple comments"), commentsOf("bb"));
-  }
+    @Test
+    void testGetComments() throws Exception {
+        Assertions.assertEquals(List.of("This is a single comment"), commentsOf("aa"));
+        Assertions.assertEquals(List.of("And these are", "Multiple comments"), commentsOf("bb"));
+    }
 
-  static class Subject {
+    static class Subject {
 
-    @Comment("This is a single comment")
-    private String aa = "bb";
+        @Comment("This is a single comment")
+        private String aa = "bb";
 
-    @Comment("And these are")
-    @Comment("Multiple comments")
-    private String bb = "aa";
-  }
+        @Comment("And these are")
+        @Comment("Multiple comments")
+        private String bb = "aa";
+    }
 }

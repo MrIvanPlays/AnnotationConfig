@@ -70,19 +70,19 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ConfigVersion {
 
-  /// The current version of the config class, at least 1.
-  ///
-  /// @return version
-  int value();
+    /// The current version of the config class, at least 1.
+    ///
+    /// @return version
+    int value();
 
-  /// The key the version is written under, at the top level of the file. It can't hold a dot, so
-  /// that every format reads it the same way.
-  ///
-  /// @return key of the version
-  String key() default "config-version";
+    /// The key the version is written under, at the top level of the file. It can't hold a dot, so
+    /// that every format reads it the same way.
+    ///
+    /// @return key of the version
+    String key() default "config-version";
 
-  /// The comments to write on top of the "config version" field.
-  ///
-  /// @return comments to write
-  String[] comments() default {};
+    /// The comments to write on top of the "config version" field.
+    ///
+    /// @return comments to write
+    String[] comments() default {};
 }

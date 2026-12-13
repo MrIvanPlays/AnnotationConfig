@@ -31,27 +31,25 @@ import org.junit.jupiter.api.Test;
 /// What multiline strings share with the other formats is in the scenarios.
 class TestMultilineString {
 
-  @Test
-  void testDump() {
-    Subject config = new Subject();
-    String written = YamlConfig.getConfigResolver().dumpToString(config);
+    @Test
+    void testDump() {
+        Subject config = new Subject();
+        String written = YamlConfig.getConfigResolver().dumpToString(config);
 
-    String expectedMultiline =
-        """
+        String expectedMultiline = """
           Look at ma!
           I am a multiline string!
         """;
 
-    String expected = "control-field: -1\n" + "\n" + "multiline: |\n" + expectedMultiline;
+        String expected = "control-field: -1\n" + "\n" + "multiline: |\n" + expectedMultiline;
 
-    Assertions.assertEquals(expected, written);
-  }
+        Assertions.assertEquals(expected, written);
+    }
 
-  @Test
-  void testLoad() {
-    Subject config = new Subject();
-    String yaml =
-        """
+    @Test
+    void testLoad() {
+        Subject config = new Subject();
+        String yaml = """
         multiline: "
         Hello! \\n
         My name is Ivan! \\n
@@ -60,31 +58,29 @@ class TestMultilineString {
 
         control-field: -2
         """;
-    YamlConfig.getConfigResolver().loadFromString(config, yaml);
+        YamlConfig.getConfigResolver().loadFromString(config, yaml);
 
-    // every line starts and ends with a space, and the last one is only a space
-    String expected =
-        """
+        // every line starts and ends with a space, and the last one is only a space
+        String expected = """
          Hello!\s
          My name is Ivan!\s
          I like to code!\s
          \
         """;
 
-    Assertions.assertEquals(expected, config.multiline);
-    Assertions.assertEquals(-2, config.controlField);
-  }
+        Assertions.assertEquals(expected, config.multiline);
+        Assertions.assertEquals(-2, config.controlField);
+    }
 
-  static class Subject {
+    static class Subject {
 
-    @Key("control-field")
-    public int controlField = -1;
+        @Key("control-field")
+        public int controlField = -1;
 
-    @Multiline('|')
-    public String multiline =
-        """
+        @Multiline('|')
+        public String multiline = """
         Look at ma!
         I am a multiline string!
         """;
-  }
+    }
 }

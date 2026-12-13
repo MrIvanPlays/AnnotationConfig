@@ -51,97 +51,88 @@ import org.jspecify.annotations.NullMarked;
 /// @since 3.1.0
 @NullMarked
 public enum MigrationStrategies {
-  INSTANCE;
+    INSTANCE;
 
-  // per class, the strategies by the version they migrate from. The inner maps are never modified,
-  // but replaced, so a load reads one consistent chain.
-  private final Map<Class<?>, NavigableMap<Integer, Registered>> strategies =
-      new ConcurrentHashMap<>();
+    // per class, the strategies by the version they migrate from. The inner maps are never modified,
+    // but replaced, so a load reads one consistent chain.
+    private final Map<Class<?>, NavigableMap<Integer, Registered>> strategies = new ConcurrentHashMap<>();
 
-  /// Registers `strategy` to migrate the files of `configClass` over `range`.
-  ///
-  /// Call it before a config of `configClass` is loaded: a file loaded before is read without
-  /// migrating it, and may then be replaced in the current version (see [MigrationStrategies]).
-  ///
-  /// @param configClass the class that carries `@ConfigVersion`
-  /// @param range the versions the strategy migrates between
-  /// @param strategy the strategy
-  /// @throws IllegalArgumentException if a strategy from `range.from()` is registered already
-  public void registerStrategyFor(
-      Class<?> configClass, MigrationVersionRange range, MigrationStrategy strategy) {
-    Objects.requireNonNull(configClass, "configClass");
-    Objects.requireNonNull(range, "range");
-    Objects.requireNonNull(strategy, "strategy");
-    this.strategies.compute(
-        configClass,
-        (type, registered) -> {
-          if (registered != null && registered.containsKey(range.from())) {
-            throw new IllegalArgumentException(
-                "A migration of "
-                    + type.getName()
-                    + " from version "
-                    + range.from()
-                    + " is already registered: "
-                    + registered.get(range.from()).range());
-          }
-          NavigableMap<Integer, Registered> copy =
-              registered == null ? new TreeMap<>() : new TreeMap<>(registered);
-          copy.put(range.from(), new Registered(range, strategy));
-          return Collections.unmodifiableNavigableMap(copy);
+    /// Registers `strategy` to migrate the files of `configClass` over `range`.
+    ///
+    /// Call it before a config of `configClass` is loaded: a file loaded before is read without
+    /// migrating it, and may then be replaced in the current version (see [MigrationStrategies]).
+    ///
+    /// @param configClass the class that carries `@ConfigVersion`
+    /// @param range the versions the strategy migrates between
+    /// @param strategy the strategy
+    /// @throws IllegalArgumentException if a strategy from `range.from()` is registered already
+    public void registerStrategyFor(Class<?> configClass, MigrationVersionRange range, MigrationStrategy strategy) {
+        Objects.requireNonNull(configClass, "configClass");
+        Objects.requireNonNull(range, "range");
+        Objects.requireNonNull(strategy, "strategy");
+        this.strategies.compute(configClass, (type, registered) -> {
+            if (registered != null && registered.containsKey(range.from())) {
+                throw new IllegalArgumentException("A migration of "
+                        + type.getName()
+                        + " from version "
+                        + range.from()
+                        + " is already registered: "
+                        + registered.get(range.from()).range());
+            }
+            NavigableMap<Integer, Registered> copy = registered == null ? new TreeMap<>() : new TreeMap<>(registered);
+            copy.put(range.from(), new Registered(range, strategy));
+            return Collections.unmodifiableNavigableMap(copy);
         });
-  }
+    }
 
-  /// Removes the strategy of `configClass` registered for `range`.
-  ///
-  /// @param configClass the class the strategy is registered for
-  /// @param range the range it is registered for
-  /// @throws IllegalArgumentException if no strategy is registered for that range
-  public void unregisterStrategyFor(Class<?> configClass, MigrationVersionRange range) {
-    Objects.requireNonNull(configClass, "configClass");
-    Objects.requireNonNull(range, "range");
-    this.strategies.compute(
-        configClass,
-        (type, registered) -> {
-          Registered found = registered == null ? null : registered.get(range.from());
-          if (found == null || !found.range().equals(range)) {
-            throw new IllegalArgumentException(
-                "No migration of " + type.getName() + " is registered for " + range);
-          }
-          if (registered.size() == 1) {
-            return null;
-          }
-          NavigableMap<Integer, Registered> copy = new TreeMap<>(registered);
-          copy.remove(range.from());
-          return Collections.unmodifiableNavigableMap(copy);
+    /// Removes the strategy of `configClass` registered for `range`.
+    ///
+    /// @param configClass the class the strategy is registered for
+    /// @param range the range it is registered for
+    /// @throws IllegalArgumentException if no strategy is registered for that range
+    public void unregisterStrategyFor(Class<?> configClass, MigrationVersionRange range) {
+        Objects.requireNonNull(configClass, "configClass");
+        Objects.requireNonNull(range, "range");
+        this.strategies.compute(configClass, (type, registered) -> {
+            Registered found = registered == null ? null : registered.get(range.from());
+            if (found == null || !found.range().equals(range)) {
+                throw new IllegalArgumentException("No migration of " + type.getName() + " is registered for " + range);
+            }
+            if (registered.size() == 1) {
+                return null;
+            }
+            NavigableMap<Integer, Registered> copy = new TreeMap<>(registered);
+            copy.remove(range.from());
+            return Collections.unmodifiableNavigableMap(copy);
         });
-  }
-
-  /// Removes every strategy registered for `configClass`, if there are any.
-  ///
-  /// @param configClass the class the strategies are registered for
-  public void unregisterStrategiesFor(Class<?> configClass) {
-    Objects.requireNonNull(configClass, "configClass");
-    this.strategies.remove(configClass);
-  }
-
-  /// Returns the strategies registered for `configClass`, by the version they migrate from.
-  ///
-  /// @param configClass the class the strategies are registered for
-  /// @return the strategies, ordered by the version they migrate from; one snapshot of the
-  ///   registry, which can't be modified
-  public Map<MigrationVersionRange, MigrationStrategy> getStrategiesFor(Class<?> configClass) {
-    Objects.requireNonNull(configClass, "configClass");
-    NavigableMap<Integer, Registered> registered = this.strategies.get(configClass);
-    if (registered == null) {
-      return Collections.emptyMap();
     }
-    Map<MigrationVersionRange, MigrationStrategy> ret = new LinkedHashMap<>();
-    for (Registered entry : registered.values()) {
-      ret.put(entry.range(), entry.strategy());
-    }
-    return Collections.unmodifiableMap(ret);
-  }
 
-  /// A registered strategy and its range.
-  private record Registered(MigrationVersionRange range, MigrationStrategy strategy) {}
+    /// Removes every strategy registered for `configClass`, if there are any.
+    ///
+    /// @param configClass the class the strategies are registered for
+    public void unregisterStrategiesFor(Class<?> configClass) {
+        Objects.requireNonNull(configClass, "configClass");
+        this.strategies.remove(configClass);
+    }
+
+    /// Returns the strategies registered for `configClass`, by the version they migrate from.
+    ///
+    /// @param configClass the class the strategies are registered for
+    /// @return the strategies, ordered by the version they migrate from; one snapshot of the
+    ///   registry, which can't be modified
+    public Map<MigrationVersionRange, MigrationStrategy> getStrategiesFor(Class<?> configClass) {
+        Objects.requireNonNull(configClass, "configClass");
+        NavigableMap<Integer, Registered> registered = this.strategies.get(configClass);
+        if (registered == null) {
+            return Collections.emptyMap();
+        }
+        Map<MigrationVersionRange, MigrationStrategy> ret = new LinkedHashMap<>();
+        for (Registered entry : registered.values()) {
+            ret.put(entry.range(), entry.strategy());
+        }
+        return Collections.unmodifiableMap(ret);
+    }
+
+    /// A registered strategy and its range.
+    private record Registered(MigrationVersionRange range, MigrationStrategy strategy) {}
 }

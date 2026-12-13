@@ -35,15 +35,15 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class EmptyPropertiesValue {
 
-  /// Its own object: a `""` literal is the interned string that any parser may return.
-  @SuppressWarnings("StringOperationCanBeSimplified")
-  public static final String VALUE = new String("");
+    /// Its own object: a `""` literal is the interned string that any parser may return.
+    @SuppressWarnings("StringOperationCanBeSimplified")
+    public static final String VALUE = new String("");
 
-  private EmptyPropertiesValue() {}
+    private EmptyPropertiesValue() {}
 
-  /// Whether `value` is [#VALUE] itself, not just an empty string.
-  public static boolean is(Object value) {
-    // compared by identity on purpose, see the class documentation
-    return value == VALUE;
-  }
+    /// Whether `value` is [#VALUE] itself, not just an empty string.
+    public static boolean is(Object value) {
+        // compared by identity on purpose, see the class documentation
+        return value == VALUE;
+    }
 }

@@ -43,123 +43,121 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public final class AnnotationUtils {
 
-  private AnnotationUtils() {
-    throw new IllegalStateException("Instantiation of utility-type class");
-  }
-
-  /// Returns the key of the specified [Field]: the value of its [Key], or else its name, turned
-  /// into a dotted key if it has [Key.ToDotted].
-  ///
-  /// @param field the field you want the key of
-  /// @return the key, always a non-null value
-  public static String getKey(Field field) {
-    Objects.requireNonNull(field, "field");
-    Key anno = field.getDeclaredAnnotation(Key.class);
-    if (anno != null) {
-      return anno.value();
+    private AnnotationUtils() {
+        throw new IllegalStateException("Instantiation of utility-type class");
     }
-    String fieldName = field.getName();
-    Key.ToDotted toDotted = field.getDeclaredAnnotation(Key.ToDotted.class);
-    if (toDotted != null) {
-      StringBuilder key = new StringBuilder(fieldName.length() + 4);
-      for (int i = 0; i < fieldName.length(); i++) {
-        char c = fieldName.charAt(i);
-        if (i > 0 && Character.isUpperCase(c)) {
-          char prev = fieldName.charAt(i - 1);
-          boolean nextLower =
-              i + 1 < fieldName.length() && Character.isLowerCase(fieldName.charAt(i + 1));
-          if (Character.isLowerCase(prev)
-              || Character.isDigit(prev)
-              || (Character.isUpperCase(prev) && nextLower)) {
-            key.append('.');
-          }
+
+    /// Returns the key of the specified [Field]: the value of its [Key], or else its name, turned
+    /// into a dotted key if it has [Key.ToDotted].
+    ///
+    /// @param field the field you want the key of
+    /// @return the key, always a non-null value
+    public static String getKey(Field field) {
+        Objects.requireNonNull(field, "field");
+        Key anno = field.getDeclaredAnnotation(Key.class);
+        if (anno != null) {
+            return anno.value();
         }
-        key.append(Character.toLowerCase(c));
-      }
-      return key.toString();
+        String fieldName = field.getName();
+        Key.ToDotted toDotted = field.getDeclaredAnnotation(Key.ToDotted.class);
+        if (toDotted != null) {
+            StringBuilder key = new StringBuilder(fieldName.length() + 4);
+            for (int i = 0; i < fieldName.length(); i++) {
+                char c = fieldName.charAt(i);
+                if (i > 0 && Character.isUpperCase(c)) {
+                    char prev = fieldName.charAt(i - 1);
+                    boolean nextLower = i + 1 < fieldName.length() && Character.isLowerCase(fieldName.charAt(i + 1));
+                    if (Character.isLowerCase(prev)
+                            || Character.isDigit(prev)
+                            || (Character.isUpperCase(prev) && nextLower)) {
+                        key.append('.');
+                    }
+                }
+                key.append(Character.toLowerCase(c));
+            }
+            return key.toString();
+        }
+        return fieldName;
     }
-    return fieldName;
-  }
 
-  /// Returns whether the specified [Field] is ignored upon generation.
-  ///
-  /// @param field the field you want to check if ignored
-  /// @return true or false
-  public static boolean isIgnored(Field field) {
-    Objects.requireNonNull(field, "field");
-    return field.isAnnotationPresent(Ignore.class);
-  }
-
-  /// Returns whether the specified [Field] is a config object.
-  ///
-  /// @param field the field you want to check if config object
-  /// @return true or false
-  public static boolean isConfigObject(Field field) {
-    Objects.requireNonNull(field, "field");
-    return field.isAnnotationPresent(ConfigObject.class);
-  }
-
-  /// Returns whether the specified [Field] is an accessor of the raw config.
-  ///
-  /// The raw config in the terminology of AnnotationConfig is the raw values, read from the config.
-  ///
-  /// @param field the field you want to check if raw config
-  /// @return true or false
-  public static boolean isRawConfigAccess(Field field) {
-    Objects.requireNonNull(field, "field");
-    return field.isAnnotationPresent(RawConfig.class);
-  }
-
-  /// Returns the comments of the specified [Field], and does not apply placeholders.
-  ///
-  /// @param field the field you want to get the comments of
-  /// @return comments, either an empty list or a list with comments
-  /// @deprecated use [#getComments(AnnotationAccessor)]
-  @Deprecated(since = "3.1.0")
-  public static List<String> getComments(Field field) {
-    Objects.requireNonNull(field, "field");
-    return getComments(AnnotationAccessor.createFromField(field), false);
-  }
-
-  /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor], and does
-  /// not apply placeholders.
-  ///
-  /// @param annotationAccessor the annotation accessor for which the comments to get
-  /// @return comments, either an empty list or a list with comments
-  /// @since 3.1.0
-  public static List<String> getComments(AnnotationAccessor annotationAccessor) {
-    return getComments(annotationAccessor, false);
-  }
-
-  /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor].
-  ///
-  /// @param annotationAccessor the annotation accessor for which the comments to get
-  /// @param applyPlaceholders whether to apply placeholders
-  /// @return comments, either an empty list or a list with comments
-  /// @since 3.1.0
-  public static List<String> getComments(
-      AnnotationAccessor annotationAccessor, boolean applyPlaceholders) {
-    Objects.requireNonNull(annotationAccessor, "annotationAccessor");
-    // one @Comment is held as itself, several as their @Comments container
-    Comment comment = annotationAccessor.getAnnotation(Comment.class).orElse(null);
-    if (comment != null) {
-      return List.of(
-          applyPlaceholders
-              ? CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comment)
-              : comment.value());
+    /// Returns whether the specified [Field] is ignored upon generation.
+    ///
+    /// @param field the field you want to check if ignored
+    /// @return true or false
+    public static boolean isIgnored(Field field) {
+        Objects.requireNonNull(field, "field");
+        return field.isAnnotationPresent(Ignore.class);
     }
-    Comments comments = annotationAccessor.getAnnotation(Comments.class).orElse(null);
-    if (comments != null) {
-      if (applyPlaceholders) {
-        return CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
-      }
-      Comment[] values = comments.value();
-      String[] lines = new String[values.length];
-      for (int i = 0; i < values.length; i++) {
-        lines[i] = values[i].value();
-      }
-      return List.of(lines);
+
+    /// Returns whether the specified [Field] is a config object.
+    ///
+    /// @param field the field you want to check if config object
+    /// @return true or false
+    public static boolean isConfigObject(Field field) {
+        Objects.requireNonNull(field, "field");
+        return field.isAnnotationPresent(ConfigObject.class);
     }
-    return Collections.emptyList();
-  }
+
+    /// Returns whether the specified [Field] is an accessor of the raw config.
+    ///
+    /// The raw config in the terminology of AnnotationConfig is the raw values, read from the config.
+    ///
+    /// @param field the field you want to check if raw config
+    /// @return true or false
+    public static boolean isRawConfigAccess(Field field) {
+        Objects.requireNonNull(field, "field");
+        return field.isAnnotationPresent(RawConfig.class);
+    }
+
+    /// Returns the comments of the specified [Field], and does not apply placeholders.
+    ///
+    /// @param field the field you want to get the comments of
+    /// @return comments, either an empty list or a list with comments
+    /// @deprecated use [#getComments(AnnotationAccessor)]
+    @Deprecated(since = "3.1.0")
+    public static List<String> getComments(Field field) {
+        Objects.requireNonNull(field, "field");
+        return getComments(AnnotationAccessor.createFromField(field), false);
+    }
+
+    /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor], and does
+    /// not apply placeholders.
+    ///
+    /// @param annotationAccessor the annotation accessor for which the comments to get
+    /// @return comments, either an empty list or a list with comments
+    /// @since 3.1.0
+    public static List<String> getComments(AnnotationAccessor annotationAccessor) {
+        return getComments(annotationAccessor, false);
+    }
+
+    /// Returns the comments of the specified [`annotation accessor`][AnnotationAccessor].
+    ///
+    /// @param annotationAccessor the annotation accessor for which the comments to get
+    /// @param applyPlaceholders whether to apply placeholders
+    /// @return comments, either an empty list or a list with comments
+    /// @since 3.1.0
+    public static List<String> getComments(AnnotationAccessor annotationAccessor, boolean applyPlaceholders) {
+        Objects.requireNonNull(annotationAccessor, "annotationAccessor");
+        // one @Comment is held as itself, several as their @Comments container
+        Comment comment = annotationAccessor.getAnnotation(Comment.class).orElse(null);
+        if (comment != null) {
+            return List.of(
+                    applyPlaceholders
+                            ? CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comment)
+                            : comment.value());
+        }
+        Comments comments = annotationAccessor.getAnnotation(Comments.class).orElse(null);
+        if (comments != null) {
+            if (applyPlaceholders) {
+                return CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
+            }
+            Comment[] values = comments.value();
+            String[] lines = new String[values.length];
+            for (int i = 0; i < values.length; i++) {
+                lines[i] = values[i].value();
+            }
+            return List.of(lines);
+        }
+        return Collections.emptyList();
+    }
 }

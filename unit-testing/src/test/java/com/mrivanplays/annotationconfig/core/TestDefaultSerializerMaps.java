@@ -40,126 +40,116 @@ import org.junit.jupiter.api.Test;
 /// what a registered serializer returns is still copied.
 class TestDefaultSerializerMaps {
 
-  private static FieldTypeSerializer<Object> serializer() {
-    return SerializerRegistry.INSTANCE.getDefaultSerializer();
-  }
-
-  private static DataObject serialize(Object value) {
-    return serializer()
-        .serialize(
-            value,
-            SerializationContext.of(value.getClass(), value.getClass(), null),
-            AnnotationAccessor.EMPTY);
-  }
-
-  @AfterEach
-  void unregister() {
-    if (SerializerRegistry.INSTANCE.hasSerializer(Tagged.class)) {
-      SerializerRegistry.INSTANCE.unregisterSerializer(Tagged.class);
+    private static FieldTypeSerializer<Object> serializer() {
+        return SerializerRegistry.INSTANCE.getDefaultSerializer();
     }
-  }
 
-  @Test
-  void aWrittenObjectCanBeReadAndChanged() {
-    DataObject written = serialize(new Outer());
-    Assertions.assertFalse(written.isImmutable());
-    Assertions.assertEquals(new DataObject(Map.of("a", 1, "b", "two")), written.get("inner"));
-    Assertions.assertEquals(3, written.get("count").getAsInt());
-
-    written.put("extra", "added");
-    written.get("inner").put("c", 4);
-    Assertions.assertEquals(
-        Map.of("inner", Map.of("a", 1, "b", "two", "c", 4), "count", 3, "extra", "added"),
-        written.getAsMap());
-  }
-
-  @Test
-  void aWrittenObjectEqualsOneMadeFromItsMap() {
-    DataObject written = serialize(new Outer());
-    DataObject made = new DataObject(Map.of("inner", Map.of("a", 1, "b", "two"), "count", 3));
-    Assertions.assertEquals(made, written);
-    Assertions.assertEquals(made.hashCode(), written.hashCode());
-  }
-
-  @Test
-  void aWrittenMapIsACopy() {
-    Map<Object, Object> inner = new LinkedHashMap<>(Map.of("x", 1));
-    Map<Object, Object> map = new LinkedHashMap<>();
-    map.put(5, inner);
-    DataObject written = serialize(map);
-
-    // keys are text, as a data object made from the map has them
-    Assertions.assertEquals(Map.of("5", Map.of("x", 1)), written.getAsMap());
-    // the map it was written from is not changed through the data object, nor the other way
-    written.get("5").put("y", 2);
-    inner.put("z", 3);
-    Assertions.assertEquals(Map.of("x", 1, "z", 3), inner);
-    Assertions.assertEquals(Map.of("5", Map.of("x", 1, "y", 2)), written.getAsMap());
-  }
-
-  @Test
-  void getAsMapOfAWrittenObjectIsACopy() {
-    DataObject written = serialize(new Outer());
-    Map<String, @Nullable Object> map = written.getAsMap();
-    map.put("count", 4);
-    Assertions.assertEquals(3, written.get("count").getAsInt());
-  }
-
-  @Test
-  void whatARegisteredSerializerChangesIsWritten() {
-    // a serializer that delegates to the default one and changes what it returns
-    SerializerRegistry.INSTANCE.registerSerializer(
-        Tagged.class,
-        new FieldTypeSerializer<Tagged>() {
-          @Override
-          public @Nullable Tagged deserialize(
-              DataObject data,
-              SerializationContext<Tagged> context,
-              AnnotationAccessor annotations) {
-            throw new UnsupportedOperationException();
-          }
-
-          @Override
-          public DataObject serialize(
-              Tagged value, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
-            DataObject written =
-                serializer()
-                    .serialize(
+    private static DataObject serialize(Object value) {
+        return serializer()
+                .serialize(
                         value,
-                        SerializationContext.of(Tagged.class, Tagged.class, null),
-                        annotations);
-            written.put("tag", "added");
-            return written;
-          }
+                        SerializationContext.of(value.getClass(), value.getClass(), null),
+                        AnnotationAccessor.EMPTY);
+    }
+
+    @AfterEach
+    void unregister() {
+        if (SerializerRegistry.INSTANCE.hasSerializer(Tagged.class)) {
+            SerializerRegistry.INSTANCE.unregisterSerializer(Tagged.class);
+        }
+    }
+
+    @Test
+    void aWrittenObjectCanBeReadAndChanged() {
+        DataObject written = serialize(new Outer());
+        Assertions.assertFalse(written.isImmutable());
+        Assertions.assertEquals(new DataObject(Map.of("a", 1, "b", "two")), written.get("inner"));
+        Assertions.assertEquals(3, written.get("count").getAsInt());
+
+        written.put("extra", "added");
+        written.get("inner").put("c", 4);
+        Assertions.assertEquals(
+                Map.of("inner", Map.of("a", 1, "b", "two", "c", 4), "count", 3, "extra", "added"), written.getAsMap());
+    }
+
+    @Test
+    void aWrittenObjectEqualsOneMadeFromItsMap() {
+        DataObject written = serialize(new Outer());
+        DataObject made = new DataObject(Map.of("inner", Map.of("a", 1, "b", "two"), "count", 3));
+        Assertions.assertEquals(made, written);
+        Assertions.assertEquals(made.hashCode(), written.hashCode());
+    }
+
+    @Test
+    void aWrittenMapIsACopy() {
+        Map<Object, Object> inner = new LinkedHashMap<>(Map.of("x", 1));
+        Map<Object, Object> map = new LinkedHashMap<>();
+        map.put(5, inner);
+        DataObject written = serialize(map);
+
+        // keys are text, as a data object made from the map has them
+        Assertions.assertEquals(Map.of("5", Map.of("x", 1)), written.getAsMap());
+        // the map it was written from is not changed through the data object, nor the other way
+        written.get("5").put("y", 2);
+        inner.put("z", 3);
+        Assertions.assertEquals(Map.of("x", 1, "z", 3), inner);
+        Assertions.assertEquals(Map.of("5", Map.of("x", 1, "y", 2)), written.getAsMap());
+    }
+
+    @Test
+    void getAsMapOfAWrittenObjectIsACopy() {
+        DataObject written = serialize(new Outer());
+        Map<String, @Nullable Object> map = written.getAsMap();
+        map.put("count", 4);
+        Assertions.assertEquals(3, written.get("count").getAsInt());
+    }
+
+    @Test
+    void whatARegisteredSerializerChangesIsWritten() {
+        // a serializer that delegates to the default one and changes what it returns
+        SerializerRegistry.INSTANCE.registerSerializer(Tagged.class, new FieldTypeSerializer<Tagged>() {
+            @Override
+            public @Nullable Tagged deserialize(
+                    DataObject data, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public DataObject serialize(
+                    Tagged value, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                DataObject written = serializer()
+                        .serialize(value, SerializationContext.of(Tagged.class, Tagged.class, null), annotations);
+                written.put("tag", "added");
+                return written;
+            }
         });
 
-    DataObject written = serialize(new HoldsTagged());
-    Map<String, Object> tagged = Map.of("name", "n", "size", 1, "tag", "added");
-    Assertions.assertEquals(
-        Map.of("one", tagged, "list", List.of(tagged, tagged)), written.getAsMap());
-  }
+        DataObject written = serialize(new HoldsTagged());
+        Map<String, Object> tagged = Map.of("name", "n", "size", 1, "tag", "added");
+        Assertions.assertEquals(Map.of("one", tagged, "list", List.of(tagged, tagged)), written.getAsMap());
+    }
 
-  static class Outer {
+    static class Outer {
 
-    Inner inner = new Inner();
-    int count = 3;
-  }
+        Inner inner = new Inner();
+        int count = 3;
+    }
 
-  static class Inner {
+    static class Inner {
 
-    int a = 1;
-    String b = "two";
-  }
+        int a = 1;
+        String b = "two";
+    }
 
-  static class Tagged {
+    static class Tagged {
 
-    String name = "n";
-    int size = 1;
-  }
+        String name = "n";
+        int size = 1;
+    }
 
-  static class HoldsTagged {
+    static class HoldsTagged {
 
-    Tagged one = new Tagged();
-    List<Tagged> list = List.of(new Tagged(), new Tagged());
-  }
+        Tagged one = new Tagged();
+        List<Tagged> list = List.of(new Tagged(), new Tagged());
+    }
 }

@@ -40,66 +40,66 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestScalarCollections extends Scenario {
 
-  TestScalarCollections(Format format) {
-    super(format, "collections");
-  }
-
-  @Test
-  void scalarCollectionsAreWrittenAndReadBack() {
-    final String written = assertDump("scalar-collections", new ScalarCollections());
-    ScalarCollections read = new ScalarCollections();
-    read.names = List.of("other");
-    read.ports = Set.of();
-    read.units = new TimeUnit[0];
-    read.unitList = List.of();
-    read.empty = List.of("not", "empty");
-    read.emptyArray = new String[] {"not", "empty"};
-    read.noNumbers = new int[] {1};
-    loadText(read, written);
-    Assertions.assertEquals(List.of("a", "b"), read.names);
-    Assertions.assertEquals(LinkedHashSet.class, read.ports.getClass());
-    Assertions.assertEquals(List.of(80, 443), List.copyOf(read.ports));
-    Assertions.assertArrayEquals(new TimeUnit[] {TimeUnit.SECONDS, TimeUnit.MINUTES}, read.units);
-    Assertions.assertEquals(List.of(TimeUnit.HOURS), read.unitList);
-    Assertions.assertEquals(List.of(), read.empty);
-    Assertions.assertArrayEquals(new String[0], read.emptyArray);
-    Assertions.assertArrayEquals(new int[0], read.noNumbers);
-  }
-
-  @Test
-  void anEmptyTextIsNoElementsOnlyInProperties() {
-    ScalarCollections config = load(new ScalarCollections(), "empty-texts");
-    if (format == Format.PROPERTIES) {
-      // .properties writes an empty list or array as an empty value; see TestProperties
-      Assertions.assertEquals(List.of(), config.names);
-      Assertions.assertArrayEquals(new String[0], config.emptyArray);
-    } else {
-      // an empty string is a value, also as the one element of a list, as in 3.1.0
-      Assertions.assertEquals(List.of(""), config.names);
-      Assertions.assertArrayEquals(new String[] {""}, config.emptyArray);
+    TestScalarCollections(Format format) {
+        super(format, "collections");
     }
-  }
 
-  @Test
-  void aSingleEnumIsReadAsOneElement() {
-    ScalarCollections config = load(new ScalarCollections(), "single-enums");
-    Assertions.assertArrayEquals(new TimeUnit[] {TimeUnit.DAYS}, config.units);
-    // a single value of a type that isn't scalar failed to load into a list
-    Assertions.assertEquals(List.of(TimeUnit.DAYS), config.unitList);
-  }
+    @Test
+    void scalarCollectionsAreWrittenAndReadBack() {
+        final String written = assertDump("scalar-collections", new ScalarCollections());
+        ScalarCollections read = new ScalarCollections();
+        read.names = List.of("other");
+        read.ports = Set.of();
+        read.units = new TimeUnit[0];
+        read.unitList = List.of();
+        read.empty = List.of("not", "empty");
+        read.emptyArray = new String[] {"not", "empty"};
+        read.noNumbers = new int[] {1};
+        loadText(read, written);
+        Assertions.assertEquals(List.of("a", "b"), read.names);
+        Assertions.assertEquals(LinkedHashSet.class, read.ports.getClass());
+        Assertions.assertEquals(List.of(80, 443), List.copyOf(read.ports));
+        Assertions.assertArrayEquals(new TimeUnit[] {TimeUnit.SECONDS, TimeUnit.MINUTES}, read.units);
+        Assertions.assertEquals(List.of(TimeUnit.HOURS), read.unitList);
+        Assertions.assertEquals(List.of(), read.empty);
+        Assertions.assertArrayEquals(new String[0], read.emptyArray);
+        Assertions.assertArrayEquals(new int[0], read.noNumbers);
+    }
 
-  // <editor-fold desc="subjects">
+    @Test
+    void anEmptyTextIsNoElementsOnlyInProperties() {
+        ScalarCollections config = load(new ScalarCollections(), "empty-texts");
+        if (format == Format.PROPERTIES) {
+            // .properties writes an empty list or array as an empty value; see TestProperties
+            Assertions.assertEquals(List.of(), config.names);
+            Assertions.assertArrayEquals(new String[0], config.emptyArray);
+        } else {
+            // an empty string is a value, also as the one element of a list, as in 3.1.0
+            Assertions.assertEquals(List.of(""), config.names);
+            Assertions.assertArrayEquals(new String[] {""}, config.emptyArray);
+        }
+    }
 
-  static class ScalarCollections {
+    @Test
+    void aSingleEnumIsReadAsOneElement() {
+        ScalarCollections config = load(new ScalarCollections(), "single-enums");
+        Assertions.assertArrayEquals(new TimeUnit[] {TimeUnit.DAYS}, config.units);
+        // a single value of a type that isn't scalar failed to load into a list
+        Assertions.assertEquals(List.of(TimeUnit.DAYS), config.unitList);
+    }
 
-    public List<String> names = List.of("a", "b");
-    public Set<Integer> ports = new LinkedHashSet<>(List.of(80, 443));
-    public TimeUnit[] units = {TimeUnit.SECONDS, TimeUnit.MINUTES};
-    public List<TimeUnit> unitList = List.of(TimeUnit.HOURS);
-    public List<String> empty = List.of();
-    public String[] emptyArray = {};
-    public int[] noNumbers = {};
-  }
+    // <editor-fold desc="subjects">
 
-  // </editor-fold>
+    static class ScalarCollections {
+
+        public List<String> names = List.of("a", "b");
+        public Set<Integer> ports = new LinkedHashSet<>(List.of(80, 443));
+        public TimeUnit[] units = {TimeUnit.SECONDS, TimeUnit.MINUTES};
+        public List<TimeUnit> unitList = List.of(TimeUnit.HOURS);
+        public List<String> empty = List.of();
+        public String[] emptyArray = {};
+        public int[] noNumbers = {};
+    }
+
+    // </editor-fold>
 }

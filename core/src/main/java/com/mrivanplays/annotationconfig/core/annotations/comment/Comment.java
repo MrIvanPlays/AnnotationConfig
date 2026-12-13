@@ -39,8 +39,8 @@ import java.lang.annotation.Target;
 @Target({ElementType.FIELD, ElementType.TYPE})
 public @interface Comment {
 
-  /// The comment you want to specify.
-  ///
-  /// @return comment
-  String value();
+    /// The comment you want to specify.
+    ///
+    /// @return comment
+    String value();
 }

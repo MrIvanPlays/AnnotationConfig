@@ -46,223 +46,222 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class ExampleConfig {
 
-  @Comment("A boolean value, whether to allow stuff")
-  private boolean allowOption = true;
+    @Comment("A boolean value, whether to allow stuff")
+    private boolean allowOption = true;
 
-  @Comment("This value can only be between 1 and 3 (1 and 3 included)")
-  @Min(minInt = 1)
-  @Max(maxInt = 3)
-  private int foo = 2;
+    @Comment("This value can only be between 1 and 3 (1 and 3 included)")
+    @Min(minInt = 1)
+    @Max(maxInt = 3)
+    private int foo = 2;
 
-  @Comment("This string cannot be longer than 20 characters (spaces are included)")
-  @Max(maxInt = 20)
-  private String bar = "This is some string";
+    @Comment("This string cannot be longer than 20 characters (spaces are included)")
+    @Max(maxInt = 20)
+    private String bar = "This is some string";
 
-  @Comment("This can only be one of: survival, creative, adventure")
-  @Comment("An enum field works too; @OneOf keeps the option a plain String")
-  @OneOf({"survival", "creative", "adventure"})
-  private String gamemode = "survival";
+    @Comment("This can only be one of: survival, creative, adventure")
+    @Comment("An enum field works too; @OneOf keeps the option a plain String")
+    @OneOf({"survival", "creative", "adventure"})
+    private String gamemode = "survival";
 
-  @Comment("@OneOf on an element type restricts every element of a list, map or array")
-  private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
+    @Comment("@OneOf on an element type restricts every element of a list, map or array")
+    private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
 
-  @Comment("@Matches checks the whole value against a regular expression")
-  @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
-  private String color = "#ffaa00";
+    @Comment("@Matches checks the whole value against a regular expression")
+    @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
+    private String color = "#ffaa00";
 
-  @ConfigObject private MessagesSection messages = new MessagesSection();
-  @Ignore private String importantClass = "com.mrivanplays.something.Important"; // this is ignored
+    @ConfigObject
+    private MessagesSection messages = new MessagesSection();
 
-  @Comment("This is also going to be serialized as a config object,")
-  @Comment("but it is much more controllable than @ConfigObject")
-  private SomethingToSerialize serialize = new SomethingToSerialize("foo", 1, (byte) 0x2);
+    @Ignore
+    private String importantClass = "com.mrivanplays.something.Important"; // this is ignored
 
-  @Comment("This cannot have a negative value")
-  @Min(minDouble = 0)
-  @Key("barxtwo") // you can also apply @Key to regular fields, not just in config objects
-  private double baz = 0.2;
+    @Comment("This is also going to be serialized as a config object,")
+    @Comment("but it is much more controllable than @ConfigObject")
+    private SomethingToSerialize serialize = new SomethingToSerialize("foo", 1, (byte) 0x2);
 
-  @Comment("AnnotationConfig can also read & write lists")
-  @Key("foo-list")
-  private List<String> fooList = List.of("This is", "a lore", "as an example", "for list");
+    @Comment("This cannot have a negative value")
+    @Min(minDouble = 0)
+    @Key("barxtwo") // you can also apply @Key to regular fields, not just in config objects
+    private double baz = 0.2;
 
-  @Comment("Lists can be of all primitive types")
-  @Key("bar-list")
-  private List<Integer> barList = List.of(1, 2, 3, 4);
+    @Comment("AnnotationConfig can also read & write lists")
+    @Key("foo-list")
+    private List<String> fooList = List.of("This is", "a lore", "as an example", "for list");
 
-  @Comment("And of non primitive types, which also include records")
-  private List<Foo> foosList = List.of(new Foo("baz", 1), new Foo("lorem", 3));
+    @Comment("Lists can be of all primitive types")
+    @Key("bar-list")
+    private List<Integer> barList = List.of(1, 2, 3, 4);
 
-  @Comment("Same for maps, but a map can only be Map<String, Object>")
-  @Comment("otherwise you will need another object")
-  @Key("foo-map")
-  private Map<String, Object> fooMap = defaultFooMap();
+    @Comment("And of non primitive types, which also include records")
+    private List<Foo> foosList = List.of(new Foo("baz", 1), new Foo("lorem", 3));
 
-  @Comment("This doesn't have a serializer registered")
-  @Comment("so it gets serialized by the default serializer")
-  @Key("default-serializer-example")
-  private DefaultSerializationExample defaultSerExample =
-      new DefaultSerializationExample("bar", 1, 5.6);
+    @Comment("Same for maps, but a map can only be Map<String, Object>")
+    @Comment("otherwise you will need another object")
+    @Key("foo-map")
+    private Map<String, Object> fooMap = defaultFooMap();
 
-  @Comment("You can create sections like this too")
-  @Key("inside.section.foo")
-  private String fooInsideSection = "foo";
+    @Comment("This doesn't have a serializer registered")
+    @Comment("so it gets serialized by the default serializer")
+    @Key("default-serializer-example")
+    private DefaultSerializationExample defaultSerExample = new DefaultSerializationExample("bar", 1, 5.6);
 
-  @ConfigObject
-  @Key("section-inside-section")
-  private SectionInsideSection insideSection = new SectionInsideSection();
+    @Comment("You can create sections like this too")
+    @Key("inside.section.foo")
+    private String fooInsideSection = "foo";
 
-  @Comment("The 'type' key chooses the implementation of this section")
-  @Polymorphic({
-    @Polymorphic.Subtype(name = "sqlite", type = SqliteStorage.class),
-    @Polymorphic.Subtype(name = "mysql", type = MysqlStorage.class)
-  })
-  private Storage storage = new SqliteStorage();
+    @ConfigObject
+    @Key("section-inside-section")
+    private SectionInsideSection insideSection = new SectionInsideSection();
 
-  @Comment("@Polymorphic on a sealed type applies wherever the type is used, lists included")
-  private List<Reward> rewards = List.of(new MoneyReward(100), new ItemReward("diamond", 3));
+    @Comment("The 'type' key chooses the implementation of this section")
+    @Polymorphic({
+        @Polymorphic.Subtype(name = "sqlite", type = SqliteStorage.class),
+        @Polymorphic.Subtype(name = "mysql", type = MysqlStorage.class)
+    })
+    private Storage storage = new SqliteStorage();
 
-  @Comment("This will be converted to.dotted")
-  @Key.ToDotted
-  private String toDotted = "This is 'dotted'";
+    @Comment("@Polymorphic on a sealed type applies wherever the type is used, lists included")
+    private List<Reward> rewards = List.of(new MoneyReward(100), new ItemReward("diamond", 3));
 
-  private static Map<String, Object> defaultFooMap() {
-    // a LinkedHashMap keeps the order of the entries in the file
-    Map<String, Object> map = new LinkedHashMap<>();
-    map.put("foo", 1);
-    map.put("bar", "This is a section value");
-    map.put("baz", 3);
-    return map;
-  }
+    @Comment("This will be converted to.dotted")
+    @Key.ToDotted
+    private String toDotted = "This is 'dotted'";
 
-  /// Where the application stores its data; the config chooses the implementation.
-  public interface Storage {}
-
-  /// A reward. Its permitted subclasses are its implementations, so [Polymorphic] doesn't list
-  /// them; the 'kind' key names them.
-  @Polymorphic(discriminator = "kind")
-  public sealed interface Reward permits MoneyReward, ItemReward {}
-
-  /// A config object: its fields are options of their own, in a section.
-  @Comment("All configurable messages")
-  public static final class MessagesSection {
-
-    @Comment("The no permission message")
-    @Key("no-permission")
-    private String noPermission = "You don't have permission to perform this command";
-
-    @Comment("The no spamming message")
-    @Key("no-spamming")
-    private String noSpamming = "You can't spam this";
-
-    // getters would go here
-  }
-
-  /// Records are supported too, since 3.1.0.
-  public record SomethingToSerialize(String foo, int bar, byte baz) {}
-
-  /// This should be registered before calling the dump method for this annotated config using the
-  /// SerializerRegistry. This is purely optional to implement, records are by default supported,
-  /// only implement if you have custom logic.
-  public static final class SomethingToSerializeSerializer
-      implements FieldTypeSerializer<SomethingToSerialize> {
-
-    private static DataObject value(DataObject data, String key) {
-      DataObject value = data.get(key);
-      if (value == null) {
-        throw new IllegalArgumentException("Missing '" + key + "' in " + data);
-      }
-      return value;
+    private static Map<String, Object> defaultFooMap() {
+        // a LinkedHashMap keeps the order of the entries in the file
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("foo", 1);
+        map.put("bar", "This is a section value");
+        map.put("baz", 3);
+        return map;
     }
 
-    @Override
-    public SomethingToSerialize deserialize(
-        DataObject data,
-        SerializationContext<SomethingToSerialize> context,
-        AnnotationAccessor annotations) {
-      return new SomethingToSerialize(
-          value(data, "foo").getAsString(),
-          value(data, "bar").getAsInt(),
-          value(data, "baz").getAsByte());
+    /// Where the application stores its data; the config chooses the implementation.
+    public interface Storage {}
+
+    /// A reward. Its permitted subclasses are its implementations, so [Polymorphic] doesn't list
+    /// them; the 'kind' key names them.
+    @Polymorphic(discriminator = "kind")
+    public sealed interface Reward permits MoneyReward, ItemReward {}
+
+    /// A config object: its fields are options of their own, in a section.
+    @Comment("All configurable messages")
+    public static final class MessagesSection {
+
+        @Comment("The no permission message")
+        @Key("no-permission")
+        private String noPermission = "You don't have permission to perform this command";
+
+        @Comment("The no spamming message")
+        @Key("no-spamming")
+        private String noSpamming = "You can't spam this";
+
+        // getters would go here
     }
 
-    @Override
-    public DataObject serialize(
-        SomethingToSerialize value,
-        SerializationContext<SomethingToSerialize> context,
-        AnnotationAccessor annotations) {
-      DataObject ret = new DataObject();
-      ret.put("foo", value.foo());
-      ret.put("bar", value.bar());
-      ret.put("baz", value.baz());
-      return ret;
+    /// Records are supported too, since 3.1.0.
+    public record SomethingToSerialize(String foo, int bar, byte baz) {}
+
+    /// This should be registered before calling the dump method for this annotated config using the
+    /// SerializerRegistry. This is purely optional to implement, records are by default supported,
+    /// only implement if you have custom logic.
+    public static final class SomethingToSerializeSerializer implements FieldTypeSerializer<SomethingToSerialize> {
+
+        private static DataObject value(DataObject data, String key) {
+            DataObject value = data.get(key);
+            if (value == null) {
+                throw new IllegalArgumentException("Missing '" + key + "' in " + data);
+            }
+            return value;
+        }
+
+        @Override
+        public SomethingToSerialize deserialize(
+                DataObject data, SerializationContext<SomethingToSerialize> context, AnnotationAccessor annotations) {
+            return new SomethingToSerialize(
+                    value(data, "foo").getAsString(),
+                    value(data, "bar").getAsInt(),
+                    value(data, "baz").getAsByte());
+        }
+
+        @Override
+        public DataObject serialize(
+                SomethingToSerialize value,
+                SerializationContext<SomethingToSerialize> context,
+                AnnotationAccessor annotations) {
+            DataObject ret = new DataObject();
+            ret.put("foo", value.foo());
+            ret.put("bar", value.bar());
+            ret.put("baz", value.baz());
+            return ret;
+        }
     }
-  }
 
-  record Foo(String bar, int baz) {}
+    record Foo(String bar, int baz) {}
 
-  /// A class without a serializer of its own, read and written by the default serializer. It needs
-  /// an empty constructor.
-  public static final class DefaultSerializationExample {
+    /// A class without a serializer of its own, read and written by the default serializer. It needs
+    /// an empty constructor.
+    public static final class DefaultSerializationExample {
 
-    private String foo = "";
-    private int bar;
-    private double baz;
+        private String foo = "";
+        private int bar;
+        private double baz;
 
-    public DefaultSerializationExample() {}
+        public DefaultSerializationExample() {}
 
-    /// Creates the default value of the option.
-    public DefaultSerializationExample(String foo, int bar, double baz) {
-      this.foo = foo;
-      this.bar = bar;
-      this.baz = baz;
+        /// Creates the default value of the option.
+        public DefaultSerializationExample(String foo, int bar, double baz) {
+            this.foo = foo;
+            this.bar = bar;
+            this.baz = baz;
+        }
+
+        // getters would go here
     }
 
+    /// A config object whose dotted keys make sections inside its section.
+    @Comment("This is a section inside a section example")
+    public static class SectionInsideSection {
+
+        @Comment("Comments are supported here too!")
+        @Key("pp.baz")
+        private int baz = 69420;
+
+        @Comment("And here!")
+        @Key("pp.foo")
+        private double foo = 3.3;
+
+        // getters would go here
+    }
+
+    /// An element of the section object list; see [ExampleLoadConfig] for its serializer.
+    public record SectionObject(int aabb, String ccdd) {}
+
+    /// A storage in a file.
+    public static final class SqliteStorage implements Storage {
+
+        @Comment("The database file")
+        private String file = "data.db";
+
+        // getters would go here
+    }
+
+    /// A storage on a database server.
+    public static final class MysqlStorage implements Storage {
+
+        private String host = "localhost";
+        private int port = 3306;
+
+        // getters would go here
+    }
+
+    /// Named "MoneyReward" in the config, after its simple class name.
+    public record MoneyReward(int amount) implements Reward {}
+
+    /// Named "item" in the config: the name stays the same if the class is renamed or obfuscated.
+    @Polymorphic.Name("item")
+    public record ItemReward(String item, int count) implements Reward {}
+
     // getters would go here
-  }
-
-  /// A config object whose dotted keys make sections inside its section.
-  @Comment("This is a section inside a section example")
-  public static class SectionInsideSection {
-
-    @Comment("Comments are supported here too!")
-    @Key("pp.baz")
-    private int baz = 69420;
-
-    @Comment("And here!")
-    @Key("pp.foo")
-    private double foo = 3.3;
-
-    // getters would go here
-  }
-
-  /// An element of the section object list; see [ExampleLoadConfig] for its serializer.
-  public record SectionObject(int aabb, String ccdd) {}
-
-  /// A storage in a file.
-  public static final class SqliteStorage implements Storage {
-
-    @Comment("The database file")
-    private String file = "data.db";
-
-    // getters would go here
-  }
-
-  /// A storage on a database server.
-  public static final class MysqlStorage implements Storage {
-
-    private String host = "localhost";
-    private int port = 3306;
-
-    // getters would go here
-  }
-
-  /// Named "MoneyReward" in the config, after its simple class name.
-  public record MoneyReward(int amount) implements Reward {}
-
-  /// Named "item" in the config: the name stays the same if the class is renamed or obfuscated.
-  @Polymorphic.Name("item")
-  public record ItemReward(String item, int count) implements Reward {}
-
-  // getters would go here
 }

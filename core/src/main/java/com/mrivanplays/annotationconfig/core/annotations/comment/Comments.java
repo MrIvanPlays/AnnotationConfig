@@ -37,8 +37,8 @@ import java.lang.annotation.Target;
 @Target({ElementType.TYPE, ElementType.FIELD})
 public @interface Comments {
 
-  /// The repeated [Comment] annotations, in the order they are declared.
-  ///
-  /// @return the comments
-  Comment[] value() default {};
+    /// The repeated [Comment] annotations, in the order they are declared.
+    ///
+    /// @return the comments
+    Comment[] value() default {};
 }

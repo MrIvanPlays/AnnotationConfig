@@ -34,7 +34,6 @@ import java.io.PrintWriter;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
-import java.io.Writer;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -108,877 +107,866 @@ import org.yaml.snakeyaml.resolver.Resolver;
 @NullMarked
 public final class YamlHandler implements ValueReader, ValueWriter {
 
-  /// Used when no instance is configured. Created on first use, then reused for every write.
-  @Nullable private DefaultInstance defaultInstance;
+    /// Used when no instance is configured. Created on first use, then reused for every write.
+    @Nullable
+    private DefaultInstance defaultInstance;
 
-  @Override
-  public Map<String, @Nullable Object> read(Reader reader, Settings settings) {
-    Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
-    if (configured != null) {
-      synchronized (configured) {
-        return load(configured, reader);
-      }
-    }
-    DefaultInstance instance = defaultInstance();
-    // read whole, so that a document EventReader leaves to SnakeYAML can be read a second time
-    String text = readAll(reader);
-    // a constructor is not thread safe (the timestamp constructor keeps a Calendar)
-    synchronized (instance.yaml()) {
-      // Not decided from the text: `&`, `*` and `!` in strings and comments ("people & mobs",
-      // "&aHello", "Welcome!") are common, and only the parser tells them from anchors, aliases
-      // and tags. What EventReader leaves to SnakeYAML is read twice, which only rare documents
-      // need.
-      Map<String, @Nullable Object> values = new EventReader(instance).read(text);
-      return values != null ? values : load(instance.yaml(), new StringReader(text));
-    }
-  }
-
-  /// What `EventReader` reads from the text with the default instance, or `null` if it leaves the
-  /// text to SnakeYAML; for tests.
-  @Nullable Map<String, @Nullable Object> readEvents(String text) {
-    DefaultInstance instance = defaultInstance();
-    synchronized (instance.yaml()) {
-      return new EventReader(instance).read(text);
-    }
-  }
-
-  /// What the default instance's [Yaml#loadAs(Reader,Class)] reads from the text; for tests.
-  Map<String, @Nullable Object> readWithSnakeYaml(String text) {
-    DefaultInstance instance = defaultInstance();
-    synchronized (instance.yaml()) {
-      return load(instance.yaml(), new StringReader(text));
-    }
-  }
-
-  private static Map<String, @Nullable Object> load(Yaml yaml, Reader reader) {
-    //noinspection unchecked: SnakeYAML returns a raw map
-    return Objects.requireNonNullElse(
-        yaml.loadAs(reader, LinkedHashMap.class), Collections.emptyMap());
-  }
-
-  private static String readAll(Reader reader) {
-    StringBuilder text = new StringBuilder();
-    // the size of SnakeYAML's StreamReader buffer: a larger one costs small configs more
-    // allocation than the whole load saves
-    char[] buffer = new char[1024];
-    try {
-      for (int read = reader.read(buffer); read != -1; read = reader.read(buffer)) {
-        text.append(buffer, 0, read);
-      }
-    } catch (IOException e) {
-      // what SnakeYAML's StreamReader throws when its reader fails
-      throw new YAMLException(e);
-    }
-    return text.toString();
-  }
-
-  /// The modeline of the YAML language server, which VS Code's YAML extension and others use.
-  @Override
-  public String schemaComment(String schema) {
-    return "# yaml-language-server: $schema=" + schema;
-  }
-
-  @Override
-  public void write(
-      Map<String, @Nullable Object> values,
-      Map<String, List<String>> fieldComments,
-      PrintWriter writer,
-      Settings settings)
-      throws IOException {
-    Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
-    // SnakeYAML emits token by token; collecting the output and writing it once avoids thousands
-    // of small writes through the PrintWriter, each of which takes its lock
-    StringBuilderWriter output = new StringBuilderWriter();
-    // without comments there is nothing to look up, so no dotted paths are built
-    String rootPath = fieldComments.isEmpty() ? null : "";
-    // options without comments have an empty list, which MapUtils#parentPaths skips
-    Set<String> sections = MapUtils.parentPaths(fieldComments);
-    if (configured == null) {
-      // Numbers and booleans are built by hand, so the instance's representer isn't used, and its
-      // options and resolver are only read: no lock is needed.
-      DefaultInstance instance = defaultInstance();
-      MappingNode root =
-          new TreeBuilder(instance.yaml(), fieldComments, sections, true)
-              .mapping(values, rootPath, true);
-      if (root.getValue().isEmpty()) {
-        return;
-      }
-      DumperOptions options = instance.options();
-      new NodeEmitter(new Emitter(output, options), instance.resolver(), options).emit(root);
-    } else {
-      // A YAML instance is not thread safe (its representer keeps state while converting values),
-      // so only one thread may use it at a time. Numbers and booleans go through its representer,
-      // which may represent them differently.
-      synchronized (configured) {
-        MappingNode root =
-            new TreeBuilder(configured, fieldComments, sections, false)
-                .mapping(values, rootPath, true);
-        if (root.getValue().isEmpty()) {
-          return;
-        }
-        // uses the instance's own options and resolver
-        configured.serialize(root, output);
-      }
-    }
-    output.writeTo(writer);
-  }
-
-  private synchronized DefaultInstance defaultInstance() {
-    DefaultInstance instance = this.defaultInstance;
-    if (instance == null) {
-      DumperOptions options = new DumperOptions();
-      // required, otherwise comments are silently dropped
-      options.setProcessComments(true);
-      options.setDefaultFlowStyle(FlowStyle.BLOCK);
-      options.setIndent(2);
-      // list items are indented under their key
-      options.setIndicatorIndent(2);
-      options.setIndentWithIndicator(true);
-      // don't wrap long strings
-      options.setSplitLines(false);
-      // what new Yaml(options) creates, but decimals are read exactly
-      LoaderOptions loaderOptions = new LoaderOptions();
-      Resolver resolver = new Resolver();
-      ExactDecimalConstructor constructor = new ExactDecimalConstructor(loaderOptions);
-      Yaml yaml = new Yaml(constructor, new Representer(options), options, loaderOptions, resolver);
-      instance = new DefaultInstance(yaml, options, resolver, loaderOptions, constructor);
-      this.defaultInstance = instance;
-    }
-    return instance;
-  }
-
-  /// The default instance with the options, resolver and constructor it was created with, which
-  /// [Yaml] doesn't give out: `NodeEmitter` and `EventReader` need them.
-  private record DefaultInstance(
-      Yaml yaml,
-      DumperOptions options,
-      Resolver resolver,
-      LoaderOptions loaderOptions,
-      ExactDecimalConstructor constructor) {}
-
-  /// Reads a document into the maps, lists and values the default instance's
-  /// [Yaml#loadAs(Reader,Class)] gives, straight from the parser's events: SnakeYAML's `Composer`
-  /// builds a node tree first, which its `Constructor` then walks, tracking every node in identity
-  /// maps for anchors and recursion. Skipping both makes loads 12 to 26% faster (`BENCHMARKS.md`).
-  ///
-  /// Each scalar is still resolved by the instance's [Resolver] and built by its constructor, so
-  /// values are the same. Anchors, aliases, the standard scalar tags (`!!str`, `!!binary`, ...) and
-  /// merge keys of aliased maps (`<<: *base`, `<<: [*a, *b]`) are read as SnakeYAML reads them; an
-  /// alias gives the same object as its anchor. The rest is left to SnakeYAML: [#read(String)]
-  /// returns `null`, and the document is loaded again with [Yaml#loadAs(Reader,Class)]. That is an
-  /// invalid document (so SnakeYAML throws its own exception), a root that is not a map, a list or
-  /// map as a key, a tag on a list or map, a custom tag, a list or map that holds an alias of
-  /// itself, an inline map as a merge key's value, and nesting or aliases beyond SnakeYAML's
-  /// limits.
-  private static final class EventReader {
-
-    /// Thrown to leave a document to SnakeYAML; without a stack trace, as it is never shown.
-    private static final RuntimeException UNSUPPORTED =
-        new RuntimeException("left to SnakeYAML", null, false, false) {};
-
-    /// Stands for a merge key (`<<`) where a mapping's keys are collected.
-    private static final Object MERGE = new Object();
-
-    /// The tags of scalars that the default constructor builds from a scalar.
-    private static final Set<Tag> SCALAR_TAGS =
-        Set.of(Tag.STR, Tag.NULL, Tag.BOOL, Tag.INT, Tag.FLOAT, Tag.BINARY, Tag.TIMESTAMP);
-
-    private final Resolver resolver;
-    private final ExactDecimalConstructor constructor;
-    private final LoaderOptions options;
-
-    /// The anchors read so far, created by the first one.
-    @Nullable private Map<String, Anchor> anchors;
-
-    private int depth;
-    private int collectionAliases;
-
-    EventReader(DefaultInstance instance) {
-      this.resolver = instance.resolver();
-      this.constructor = instance.constructor();
-      this.options = instance.loaderOptions();
-    }
-
-    /// @return the values, or `null` if the document is left to SnakeYAML
-    @Nullable Map<String, @Nullable Object> read(String text) {
-      // as Yaml#loadAs(Reader, Class) creates it
-      Parser parser = new ParserImpl(new StreamReader(new StringReader(text)), options);
-      try {
-        expect(parser.getEvent(), Event.ID.StreamStart);
-        expect(parser.getEvent(), Event.ID.DocumentStart);
-        // Yaml#loadAs with a map type fails for any other document, and reads a null as no map
-        if (!(parser.getEvent() instanceof MappingStartEvent start)) {
-          return null;
-        }
-        Map<@Nullable Object, @Nullable Object> root = mapping(parser, start);
-        expect(parser.getEvent(), Event.ID.DocumentEnd);
-        // another document fails in SnakeYAML
-        expect(parser.getEvent(), Event.ID.StreamEnd);
-        //noinspection unchecked,rawtypes: a key can be a number, which DataObject reads as text
-        return (Map) root;
-      } catch (RuntimeException e) {
-        // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
-        return null;
-      }
-    }
-
-    private static void expect(Event event, Event.ID id) {
-      if (!event.is(id)) {
-        throw UNSUPPORTED;
-      }
-    }
-
-    private @Nullable Object node(Parser parser, Event event) {
-      return switch (event) {
-        case ScalarEvent scalar -> scalar(scalar, tag(scalar));
-        case MappingStartEvent start -> mapping(parser, start);
-        case SequenceStartEvent start -> sequence(parser, start);
-        case AliasEvent alias -> alias(alias, true);
-        // a comment event, which the default LoaderOptions don't create
-        default -> throw UNSUPPORTED;
-      };
-    }
-
-    private Map<@Nullable Object, @Nullable Object> mapping(
-        Parser parser, MappingStartEvent start) {
-      Anchor pending = enter(start);
-      Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
-      // the keys and values in order once a merge key is read, MERGE followed by the merged maps
-      List<@Nullable Object> tuples = null;
-      for (Event event = parser.getEvent();
-          !(event instanceof MappingEndEvent);
-          event = parser.getEvent()) {
-        Object key = key(event);
-        if (key == MERGE) {
-          if (tuples == null) {
-            tuples = new ArrayList<>();
-            for (Entry<@Nullable Object, @Nullable Object> entry : map.entrySet()) {
-              tuples.add(entry.getKey());
-              tuples.add(entry.getValue());
+    @Override
+    public Map<String, @Nullable Object> read(Reader reader, Settings settings) {
+        Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
+        if (configured != null) {
+            synchronized (configured) {
+                return load(configured, reader);
             }
-          }
-          tuples.add(MERGE);
-          tuples.add(merged(parser, parser.getEvent()));
-          continue;
         }
-        Object value = node(parser, parser.getEvent());
-        if (tuples != null) {
-          tuples.add(key);
-          tuples.add(value);
-          continue;
+        DefaultInstance instance = defaultInstance();
+        // read whole, so that a document EventReader leaves to SnakeYAML can be read a second time
+        String text = readAll(reader);
+        // a constructor is not thread safe (the timestamp constructor keeps a Calendar)
+        synchronized (instance.yaml()) {
+            // Not decided from the text: `&`, `*` and `!` in strings and comments ("people & mobs",
+            // "&aHello", "Welcome!") are common, and only the parser tells them from anchors, aliases
+            // and tags. What EventReader leaves to SnakeYAML is read twice, which only rare documents
+            // need.
+            Map<String, @Nullable Object> values = new EventReader(instance).read(text);
+            return values != null ? values : load(instance.yaml(), new StringReader(text));
         }
-        int size = map.size();
-        map.put(key, value);
-        if (map.size() == size) {
-          // SnakeYAML drops the earlier one of two equal keys, so the key moves to where it was
-          // last written
-          map.remove(key);
-          map.put(key, value);
+    }
+
+    /// What `EventReader` reads from the text with the default instance, or `null` if it leaves the
+    /// text to SnakeYAML; for tests.
+    @Nullable
+    Map<String, @Nullable Object> readEvents(String text) {
+        DefaultInstance instance = defaultInstance();
+        synchronized (instance.yaml()) {
+            return new EventReader(instance).read(text);
         }
-      }
-      if (tuples != null) {
-        map = merge(tuples);
-      }
-      exit(start, pending, map);
-      return map;
     }
 
-    private List<@Nullable Object> sequence(Parser parser, SequenceStartEvent start) {
-      Anchor pending = enter(start);
-      List<@Nullable Object> list = new ArrayList<>();
-      for (Event event = parser.getEvent();
-          !(event instanceof SequenceEndEvent);
-          event = parser.getEvent()) {
-        list.add(node(parser, event));
-      }
-      exit(start, pending, list);
-      return list;
-    }
-
-    /// Checks what SnakeYAML's `Composer` checks for a collection, and registers its anchor as
-    /// pending until the collection is read.
-    ///
-    /// @return the pending anchor, or `null` if the collection has none
-    private @Nullable Anchor enter(CollectionStartEvent start) {
-      // a tag such as !!set or !!omap builds another type; nesting deeper than SnakeYAML allows
-      // fails there
-      if (!untagged(start.getTag()) || ++depth >= options.getNestingDepthLimit()) {
-        throw UNSUPPORTED;
-      }
-      String name = start.getAnchor();
-      if (name == null) {
-        return null;
-      }
-      Anchor pending = new Anchor(null, true, false);
-      anchors().put(name, pending);
-      return pending;
-    }
-
-    private void exit(CollectionStartEvent start, @Nullable Anchor pending, Object value) {
-      depth--;
-      // unless an anchor of the same name inside it replaced it, as in SnakeYAML
-      if (pending != null && anchors().get(start.getAnchor()) == pending) {
-        anchors().put(start.getAnchor(), new Anchor(value, true, true));
-      }
-    }
-
-    /// `!` is a non-specific tag, which SnakeYAML resolves as if there were none.
-    private static boolean untagged(@Nullable String tag) {
-      return tag == null || tag.equals("!");
-    }
-
-    /// @return a key, or `MERGE` for a merge key
-    private @Nullable Object key(Event event) {
-      if (event instanceof ScalarEvent scalar) {
-        Tag tag = tag(scalar);
-        if (Tag.MERGE.equals(tag)) {
-          return MERGE;
+    /// What the default instance's [Yaml#loadAs(Reader,Class)] reads from the text; for tests.
+    Map<String, @Nullable Object> readWithSnakeYaml(String text) {
+        DefaultInstance instance = defaultInstance();
+        synchronized (instance.yaml()) {
+            return load(instance.yaml(), new StringReader(text));
         }
-        return scalar(scalar, tag);
-      }
-      if (event instanceof AliasEvent alias) {
-        return alias(alias, false);
-      }
-      // a list or map, which SnakeYAML hashes first to find recursion
-      throw UNSUPPORTED;
     }
 
-    /// The tag SnakeYAML's `Composer` gives a scalar.
-    private Tag tag(ScalarEvent event) {
-      String tag = event.getTag();
-      Tag resolved =
-          untagged(tag)
-              ? resolver.resolve(
-                  NodeId.scalar, event.getValue(), event.getImplicit().canOmitTagInPlainScalar())
-              : new Tag(tag);
-      // a custom tag, which SnakeYAML checks with its TagInspector, a tag that builds a list or
-      // map, and a merge key, which only some places allow
-      if (!SCALAR_TAGS.contains(resolved) && !(Tag.MERGE.equals(resolved) && tag == null)) {
-        throw UNSUPPORTED;
-      }
-      // a merge key that SnakeYAML would also merge where an alias of it is used
-      if (Tag.MERGE.equals(resolved) && event.getAnchor() != null) {
-        throw UNSUPPORTED;
-      }
-      return resolved;
+    private static Map<String, @Nullable Object> load(Yaml yaml, Reader reader) {
+        //noinspection unchecked: SnakeYAML returns a raw map
+        return Objects.requireNonNullElse(yaml.loadAs(reader, LinkedHashMap.class), Collections.emptyMap());
     }
 
-    private @Nullable Object scalar(ScalarEvent event, Tag tag) {
-      if (Tag.MERGE.equals(tag)) {
-        // a merge key as a value or a list element: what SnakeYAML builds there is left to it
-        throw UNSUPPORTED;
-      }
-      // what SnakeYAML's string constructor returns
-      Object value =
-          Tag.STR.equals(tag)
-              ? event.getValue()
-              : constructor.scalar(
-                  new ScalarNode(
-                      tag,
-                      untagged(event.getTag()),
-                      event.getValue(),
-                      event.getStartMark(),
-                      event.getEndMark(),
-                      event.getScalarStyle()));
-      if (event.getAnchor() != null) {
-        anchors().put(event.getAnchor(), new Anchor(value, false, true));
-      }
-      return value;
-    }
-
-    /// The object of an alias's anchor, the same one SnakeYAML gives.
-    ///
-    /// @param collections whether the anchor may be a list or map
-    private @Nullable Object alias(AliasEvent event, boolean collections) {
-      Anchor anchor = anchors == null ? null : anchors.get(event.getAnchor());
-      // an undefined anchor fails in SnakeYAML; a collection that holds an alias of itself is
-      // built in two steps there
-      if (anchor == null || !anchor.read() || (anchor.collection() && !collections)) {
-        throw UNSUPPORTED;
-      }
-      // SnakeYAML rejects more aliases of collections than its limit
-      if (anchor.collection() && ++collectionAliases > options.getMaxAliasesForCollections()) {
-        throw UNSUPPORTED;
-      }
-      return anchor.value();
-    }
-
-    /// The maps a merge key's value names: an alias of a map, or a list of them. An inline map is
-    /// left to SnakeYAML, which merges its tuples before removing its duplicate keys; anything else
-    /// fails there.
-    private List<Map<?, ?>> merged(Parser parser, Event event) {
-      if (event instanceof AliasEvent alias) {
-        return List.of(mergedMap(alias));
-      }
-      if (event instanceof SequenceStartEvent start
-          && start.getAnchor() == null
-          && untagged(start.getTag())
-          && depth + 1 < options.getNestingDepthLimit()) {
-        List<Map<?, ?>> maps = new ArrayList<>();
-        for (Event element = parser.getEvent();
-            !(element instanceof SequenceEndEvent);
-            element = parser.getEvent()) {
-          if (!(element instanceof AliasEvent alias)) {
-            throw UNSUPPORTED;
-          }
-          maps.add(mergedMap(alias));
-        }
-        return maps;
-      }
-      throw UNSUPPORTED;
-    }
-
-    private Map<?, ?> mergedMap(AliasEvent alias) {
-      if (!(alias(alias, true) instanceof Map<?, ?> map)) {
-        throw UNSUPPORTED;
-      }
-      return map;
-    }
-
-    /// The map SnakeYAML's `SafeConstructor#flattenMapping` makes of a mapping with merge keys. Of
-    /// two equal keys of the mapping's own only the last counts. A merged key is added where it is
-    /// first merged, unless the mapping has it already; the mapping's own key replaces the value of
-    /// a merged one, where that is.
-    ///
-    /// @param tuples the keys and values in order, `MERGE` followed by the merged maps
-    private static Map<@Nullable Object, @Nullable Object> merge(List<@Nullable Object> tuples) {
-      Map<@Nullable Object, Integer> last = new HashMap<>();
-      for (int i = 0; i < tuples.size(); i += 2) {
-        if (tuples.get(i) != MERGE) {
-          last.put(tuples.get(i), i);
-        }
-      }
-      Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
-      for (int i = 0; i < tuples.size(); i += 2) {
-        Object key = tuples.get(i);
-        Object value = tuples.get(i + 1);
-        if (key != MERGE) {
-          if (last.get(key) == i) {
-            map.put(key, value);
-          }
-          continue;
-        }
-        // the merged maps, a list that merged() made
-        for (Object merged : (List<?>) Objects.requireNonNull(value)) {
-          for (Entry<?, ?> entry : ((Map<?, ?>) merged).entrySet()) {
-            if (!map.containsKey(entry.getKey())) {
-              map.put(entry.getKey(), entry.getValue());
-            }
-          }
-        }
-      }
-      return map;
-    }
-
-    private Map<String, Anchor> anchors() {
-      Map<String, Anchor> anchors = this.anchors;
-      if (anchors == null) {
-        anchors = new HashMap<>();
-        this.anchors = anchors;
-      }
-      return anchors;
-    }
-
-    /// An anchor's object; a collection's isn't `read` until its end.
-    private record Anchor(@Nullable Object value, boolean collection, boolean read) {}
-  }
-
-  /// Gives the events of a node tree built by `TreeBuilder` for the default instance straight to
-  /// the [Emitter]: the events SnakeYAML's `Serializer` gives for the same tree, at less than half
-  /// its cost. The `Serializer` walks the tree once more to find nodes that appear twice, which
-  /// need an anchor, and tracks each node it writes in two sets; `TreeBuilder` creates a new node
-  /// for every value, so there are none. It also resolves the implicit tag of every scalar twice (a
-  /// few regular expressions each), which is only needed where it can change the output:
-  ///
-  /// - The emitter reads the first flag of an [ImplicitTuple] (whether the tag can be left out of a
-  ///   plain scalar) only for a scalar whose style is plain. The second flag (whether it can be
-  ///   left out of a quoted scalar) is whether the tag is `str`, the tag every scalar resolves to
-  ///   without looking at its text.
-  /// - Integers, booleans and `null` are built in `TreeBuilder#scalar` and `TreeBuilder#item` from
-  ///   values whose text always resolves to their own tag.
-  /// - Decimals as `Double#toString` writes them (`isDecimal`) always resolve to `float`. Other
-  ///   decimals (whose text may resolve to another tag, as a `BigDecimal`'s `10` does) and plain
-  ///   strings (keys and enums: `yes` must be quoted) are resolved. Plain strings are mostly keys
-  ///   that repeat in every element of a list, so their result is kept for the write.
-  ///
-  /// Strings are given to the emitter without their tag, as it never writes it for them: either
-  /// flag lets it leave the tag out. Given the tag, it would format it (`!!str`) for every key only
-  /// to count its length when it decides whether the key fits on one line, so a key that the tag
-  /// would make too long still gets it.
-  ///
-  /// The default instance's options write no explicit document start or end, version directive or
-  /// tag directives, so the `Serializer` gives no other events for them.
-  private static final class NodeEmitter {
-
-    /// Integers, booleans and `null`, and decimals that resolve to `float`: their text resolves to
-    /// their tag, which is not `str`.
-    private static final ImplicitTuple TYPED = new ImplicitTuple(true, false);
-
-    /// A decimal whose text resolves to another tag, which the emitter then writes.
-    private static final ImplicitTuple TAGGED = new ImplicitTuple(false, false);
-
-    /// A plain string whose text resolves to `str`, and every quoted or block string.
-    private static final ImplicitTuple STRING = new ImplicitTuple(true, true);
-
-    /// A plain string whose text resolves to another tag, which the emitter then quotes.
-    private static final ImplicitTuple QUOTED_STRING = new ImplicitTuple(false, true);
-
-    /// The length the emitter adds for the tag of a string, `!!str`, to the length of a key.
-    private static final int STRING_TAG_LENGTH = "!!str".length();
-
-    private final Emitter emitter;
-    private final Resolver resolver;
-
-    /// Strings at least this long are given with their tag: as keys, the tag's length could change
-    /// whether they fit on one line.
-    private final int taggedStringLength;
-
-    private final Map<String, ImplicitTuple> plainStrings = new HashMap<>();
-
-    NodeEmitter(Emitter emitter, Resolver resolver, DumperOptions options) {
-      this.emitter = emitter;
-      this.resolver = resolver;
-      this.taggedStringLength = options.getMaxSimpleKeyLength() - STRING_TAG_LENGTH;
-    }
-
-    void emit(Node root) {
-      try {
-        emitter.emit(new StreamStartEvent(null, null));
-        emitter.emit(new DocumentStartEvent(null, null, false, null, null));
-        node(root);
-        emitter.emit(new DocumentEndEvent(null, null, false));
-        emitter.emit(new StreamEndEvent(null, null));
-      } catch (IOException e) {
-        // the emitter writes to a StringBuilder, which never fails
-        throw new UncheckedIOException(e);
-      }
-    }
-
-    private void node(Node node) throws IOException {
-      List<CommentLine> comments = node.getBlockComments();
-      if (comments != null) {
-        for (CommentLine line : comments) {
-          emitter.emit(new CommentEvent(line.getCommentType(), line.getValue(), null, null));
-        }
-      }
-      switch (node) {
-        case ScalarNode scalar -> {
-          Tag tag = scalar.getTag();
-          String value = scalar.getValue();
-          ScalarStyle style = scalar.getScalarStyle();
-          String tagValue =
-              tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
-          emitter.emit(
-              new ScalarEvent(
-                  null, tagValue, implicit(tag, value, style), value, null, null, style));
-        }
-        case SequenceNode sequence -> {
-          emitter.emit(
-              new SequenceStartEvent(
-                  null, Tag.SEQ.getValue(), true, null, null, sequence.getFlowStyle()));
-          for (Node item : sequence.getValue()) {
-            node(item);
-          }
-          emitter.emit(new SequenceEndEvent(null, null));
-        }
-        case MappingNode mapping -> {
-          emitter.emit(
-              new MappingStartEvent(
-                  null, Tag.MAP.getValue(), true, null, null, mapping.getFlowStyle()));
-          for (NodeTuple tuple : mapping.getValue()) {
-            node(tuple.getKeyNode());
-            node(tuple.getValueNode());
-          }
-          emitter.emit(new MappingEndEvent(null, null));
-        }
-        default -> throw new IllegalStateException("Unexpected node " + node);
-      }
-    }
-
-    private ImplicitTuple implicit(Tag tag, String value, ScalarStyle style) {
-      if (tag.equals(Tag.STR)) {
-        if (style != ScalarStyle.PLAIN) {
-          return STRING;
-        }
-        ImplicitTuple tuple = plainStrings.get(value);
-        if (tuple == null) {
-          tuple = resolves(value, Tag.STR) ? STRING : QUOTED_STRING;
-          plainStrings.put(value, tuple);
-        }
-        return tuple;
-      }
-      if (tag.equals(Tag.FLOAT)) {
-        return isDecimal(value) || resolves(value, Tag.FLOAT) ? TYPED : TAGGED;
-      }
-      return TYPED;
-    }
-
-    private boolean resolves(String value, Tag tag) {
-      return resolver.resolve(NodeId.scalar, value, true).equals(tag);
-    }
-
-    /// Whether `text` is a decimal as [Double#toString(double)] and [Float#toString(float)] write
-    /// it (`-1.5`, `1.0E-5`), or `.NaN`, `.inf` or `-.inf`, which the resolver reads as `float`: no
-    /// expression it tries before (`int`) matches text with a `.`, and its `float` expression
-    /// matches these. It runs both for every decimal, which took a seventh of a write.
-    private static boolean isDecimal(String text) {
-      if (text.equals(".NaN") || text.equals(".inf") || text.equals("-.inf")) {
-        return true;
-      }
-      int length = text.length();
-      int start = !text.isEmpty() && text.charAt(0) == '-' ? 1 : 0;
-      int point = digits(text, start);
-      if (point == start || point == length || text.charAt(point) != '.') {
-        return false;
-      }
-      int end = digits(text, point + 1);
-      if (end == point + 1) {
-        return false;
-      }
-      if (end == length) {
-        return true;
-      }
-      if (text.charAt(end) != 'E') {
-        return false;
-      }
-      int exponent = end + 1 < length && text.charAt(end + 1) == '-' ? end + 2 : end + 1;
-      int exponentEnd = digits(text, exponent);
-      return exponentEnd != exponent && exponentEnd == length;
-    }
-
-    /// The index of the first character at or after `from` that is not a digit.
-    private static int digits(String text, int from) {
-      int index = from;
-      while (index < text.length() && text.charAt(index) >= '0' && text.charAt(index) <= '9') {
-        index++;
-      }
-      return index;
-    }
-  }
-
-  /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as
-  /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
-  /// `double`, so a `BigDecimal` field didn't read back what was written. Other decimals are still
-  /// read as `Double`.
-  private static final class ExactDecimalConstructor extends Constructor {
-
-    ExactDecimalConstructor(LoaderOptions options) {
-      super(options);
-      this.yamlConstructors.put(Tag.FLOAT, new ExactFloat());
-    }
-
-    /// Builds a scalar with an implicit tag as [#constructObject(Node)] does, without its
-    /// bookkeeping for anchors and recursion, which a scalar without an anchor doesn't need.
-    ///
-    /// @throws RuntimeException `EventReader.UNSUPPORTED` if the tag has no constructor
-    @Nullable Object scalar(ScalarNode node) {
-      Construct construct = yamlConstructors.get(node.getTag());
-      if (construct == null) {
-        throw EventReader.UNSUPPORTED;
-      }
-      return construct.construct(node);
-    }
-
-    private final class ExactFloat extends ConstructYamlFloat {
-
-      @Override
-      public Object construct(Node node) {
-        Object value = super.construct(node);
-        if (!(value instanceof Double read) || read.isNaN() || read.isInfinite()) {
-          return value;
-        }
-        BigDecimal exact;
+    private static String readAll(Reader reader) {
+        StringBuilder text = new StringBuilder();
+        // the size of SnakeYAML's StreamReader buffer: a larger one costs small configs more
+        // allocation than the whole load saves
+        char[] buffer = new char[1024];
         try {
-          exact = new BigDecimal(constructScalar((ScalarNode) node).replace("_", ""));
-        } catch (NumberFormatException e) {
-          // a YAML 1.1 form BigDecimal doesn't read, such as 190:20:30.15
-          return value;
+            for (int read = reader.read(buffer); read != -1; read = reader.read(buffer)) {
+                text.append(buffer, 0, read);
+            }
+        } catch (IOException e) {
+            // what SnakeYAML's StreamReader throws when its reader fails
+            throw new YAMLException(e);
         }
-        // BigDecimal.valueOf gives the shortest decimal that is the double
-        return exact.compareTo(BigDecimal.valueOf(read)) == 0 ? value : exact;
-      }
-    }
-  }
-
-  /// Converts plain Java values into a SnakeYAML node tree. Created once per write call.
-  ///
-  /// @param sections the dotted paths of the maps that hold a commented key, at any depth (`a` and
-  ///   `a.b` for `a.b.c`): in other maps the dotted paths of the keys aren't built, as nothing is
-  ///   found under them
-  /// @param fastScalars whether numbers and booleans may be built directly instead of through
-  ///   [Yaml#represent(Object)], which is only correct for the default instance
-  private record TreeBuilder(
-      Yaml yaml, Map<String, List<String>> comments, Set<String> sections, boolean fastScalars) {
-
-    /// The node the default instance's representer would create for a number or boolean (see
-    /// SnakeYAML's `SafeRepresenter.RepresentNumber` and `RepresentBoolean`), without its per-call
-    /// bookkeeping: [Yaml#represent(Object)] clears an identity map every time.
-    private static ScalarNode scalar(Object value) {
-      if (value instanceof Boolean bool) {
-        return new ScalarNode(Tag.BOOL, bool.toString(), null, null, ScalarStyle.PLAIN);
-      }
-      if (value instanceof Byte
-          || value instanceof Short
-          || value instanceof Integer
-          || value instanceof Long
-          || value instanceof BigInteger) {
-        return new ScalarNode(Tag.INT, value.toString(), null, null, ScalarStyle.PLAIN);
-      }
-      Number number = (Number) value;
-      String text;
-      // the same checks as SnakeYAML: a Float NaN is not equal to Double.NaN, so it is written as
-      // Float.toString writes it
-      if (number.equals(Double.NaN)) {
-        text = ".NaN";
-      } else if (number.equals(Double.POSITIVE_INFINITY)) {
-        text = ".inf";
-      } else if (number.equals(Double.NEGATIVE_INFINITY)) {
-        text = "-.inf";
-      } else {
-        text = number.toString();
-      }
-      return new ScalarNode(Tag.FLOAT, text, null, null, ScalarStyle.PLAIN);
+        return text.toString();
     }
 
-    private static ScalarNode multiline(MultilineString multiline) {
-      String text = multiline.getString();
-      char marker = multiline.getMarkerChar();
-      ScalarStyle style;
-      if (text.indexOf('\n') < 0) {
-        // single line: nothing to fold or keep
-        style = ScalarStyle.DOUBLE_QUOTED;
-      } else {
-        style =
-            switch (marker) {
-              case '|' -> ScalarStyle.LITERAL;
-              case '>' -> ScalarStyle.FOLDED;
-              case '"' -> ScalarStyle.DOUBLE_QUOTED;
-              default ->
-                  throw new IllegalArgumentException(
-                      "Invalid multiline string character '" + marker + "' for YAML");
-            };
-      }
-      return new ScalarNode(Tag.STR, text, null, null, style);
+    /// The modeline of the YAML language server, which VS Code's YAML extension and others use.
+    @Override
+    public String schemaComment(String schema) {
+        return "# yaml-language-server: $schema=" + schema;
     }
 
-    /// Builds the node of `map`, with the comments of its keys.
+    @Override
+    public void write(
+            Map<String, @Nullable Object> values,
+            Map<String, List<String>> fieldComments,
+            PrintWriter writer,
+            Settings settings)
+            throws IOException {
+        Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
+        // SnakeYAML emits token by token; collecting the output and writing it once avoids thousands
+        // of small writes through the PrintWriter, each of which takes its lock
+        StringBuilderWriter output = new StringBuilderWriter();
+        // without comments there is nothing to look up, so no dotted paths are built
+        String rootPath = fieldComments.isEmpty() ? null : "";
+        // options without comments have an empty list, which MapUtils#parentPaths skips
+        Set<String> sections = MapUtils.parentPaths(fieldComments);
+        if (configured == null) {
+            // Numbers and booleans are built by hand, so the instance's representer isn't used, and its
+            // options and resolver are only read: no lock is needed.
+            DefaultInstance instance = defaultInstance();
+            MappingNode root =
+                    new TreeBuilder(instance.yaml(), fieldComments, sections, true).mapping(values, rootPath, true);
+            if (root.getValue().isEmpty()) {
+                return;
+            }
+            DumperOptions options = instance.options();
+            new NodeEmitter(new Emitter(output, options), instance.resolver(), options).emit(root);
+        } else {
+            // A YAML instance is not thread safe (its representer keeps state while converting values),
+            // so only one thread may use it at a time. Numbers and booleans go through its representer,
+            // which may represent them differently.
+            synchronized (configured) {
+                MappingNode root =
+                        new TreeBuilder(configured, fieldComments, sections, false).mapping(values, rootPath, true);
+                if (root.getValue().isEmpty()) {
+                    return;
+                }
+                // uses the instance's own options and resolver
+                configured.serialize(root, output);
+            }
+        }
+        output.writeTo(writer);
+    }
+
+    private synchronized DefaultInstance defaultInstance() {
+        DefaultInstance instance = this.defaultInstance;
+        if (instance == null) {
+            DumperOptions options = new DumperOptions();
+            // required, otherwise comments are silently dropped
+            options.setProcessComments(true);
+            options.setDefaultFlowStyle(FlowStyle.BLOCK);
+            options.setIndent(2);
+            // list items are indented under their key
+            options.setIndicatorIndent(2);
+            options.setIndentWithIndicator(true);
+            // don't wrap long strings
+            options.setSplitLines(false);
+            // what new Yaml(options) creates, but decimals are read exactly
+            LoaderOptions loaderOptions = new LoaderOptions();
+            Resolver resolver = new Resolver();
+            ExactDecimalConstructor constructor = new ExactDecimalConstructor(loaderOptions);
+            Yaml yaml = new Yaml(constructor, new Representer(options), options, loaderOptions, resolver);
+            instance = new DefaultInstance(yaml, options, resolver, loaderOptions, constructor);
+            this.defaultInstance = instance;
+        }
+        return instance;
+    }
+
+    /// The default instance with the options, resolver and constructor it was created with, which
+    /// [Yaml] doesn't give out: `NodeEmitter` and `EventReader` need them.
+    private record DefaultInstance(
+            Yaml yaml,
+            DumperOptions options,
+            Resolver resolver,
+            LoaderOptions loaderOptions,
+            ExactDecimalConstructor constructor) {}
+
+    /// Reads a document into the maps, lists and values the default instance's
+    /// [Yaml#loadAs(Reader,Class)] gives, straight from the parser's events: SnakeYAML's `Composer`
+    /// builds a node tree first, which its `Constructor` then walks, tracking every node in identity
+    /// maps for anchors and recursion. Skipping both makes loads 12 to 26% faster (`BENCHMARKS.md`).
     ///
-    /// @param path dotted path of this map ("" for the root), or null to write no comments below it
-    /// @param topLevel true for the root map: a blank line is added between its entries
-    MappingNode mapping(Map<?, ?> map, @Nullable String path, boolean topLevel) {
-      // No commented key below this map: no dotted paths are built. A key that holds a map is
-      // still looked up by its plain key, which commentLines falls back to, so the path given to
-      // the maps below stays one that isn't in sections.
-      boolean pruned = path != null && !path.isEmpty() && !sections.contains(path);
-      List<NodeTuple> tuples = new ArrayList<>(map.size());
-      boolean first = true;
-      for (Entry<?, ?> entry : map.entrySet()) {
-        Object entryValue = entry.getValue();
-        if (entryValue == null) {
-          // YAML has no "absent" value, so null entries are skipped
-          continue;
-        }
-        String key = String.valueOf(entry.getKey());
-        String childPath = null;
-        if (path != null && !pruned) {
-          childPath = path.isEmpty() ? key : path + "." + key;
-        }
-        Node value = node(entryValue, pruned ? path : childPath);
+    /// Each scalar is still resolved by the instance's [Resolver] and built by its constructor, so
+    /// values are the same. Anchors, aliases, the standard scalar tags (`!!str`, `!!binary`, ...) and
+    /// merge keys of aliased maps (`<<: *base`, `<<: [*a, *b]`) are read as SnakeYAML reads them; an
+    /// alias gives the same object as its anchor. The rest is left to SnakeYAML: [#read(String)]
+    /// returns `null`, and the document is loaded again with [Yaml#loadAs(Reader,Class)]. That is an
+    /// invalid document (so SnakeYAML throws its own exception), a root that is not a map, a list or
+    /// map as a key, a tag on a list or map, a custom tag, a list or map that holds an alias of
+    /// itself, an inline map as a merge key's value, and nesting or aliases beyond SnakeYAML's
+    /// limits.
+    private static final class EventReader {
 
-        // most keys have neither a blank line nor comments, so the list is only made when needed
-        List<CommentLine> lines = null;
-        if (topLevel && !first) {
-          lines = new ArrayList<>();
-          lines.add(new CommentLine(null, null, "", CommentType.BLANK_LINE));
+        /// Thrown to leave a document to SnakeYAML; without a stack trace, as it is never shown.
+        private static final RuntimeException UNSUPPORTED =
+                new RuntimeException("left to SnakeYAML", null, false, false) {};
+
+        /// Stands for a merge key (`<<`) where a mapping's keys are collected.
+        private static final Object MERGE = new Object();
+
+        /// The tags of scalars that the default constructor builds from a scalar.
+        private static final Set<Tag> SCALAR_TAGS =
+                Set.of(Tag.STR, Tag.NULL, Tag.BOOL, Tag.INT, Tag.FLOAT, Tag.BINARY, Tag.TIMESTAMP);
+
+        private final Resolver resolver;
+        private final ExactDecimalConstructor constructor;
+        private final LoaderOptions options;
+
+        /// The anchors read so far, created by the first one.
+        @Nullable
+        private Map<String, Anchor> anchors;
+
+        private int depth;
+        private int collectionAliases;
+
+        EventReader(DefaultInstance instance) {
+            this.resolver = instance.resolver();
+            this.constructor = instance.constructor();
+            this.options = instance.loaderOptions();
         }
-        List<CommentLine> found = List.of();
-        if (childPath != null) {
-          found = commentLines(childPath, key, value instanceof MappingNode);
-        } else if (pruned && value instanceof MappingNode) {
-          found = commentLines(comments.get(key));
+
+        /// @return the values, or `null` if the document is left to SnakeYAML
+        @Nullable
+        Map<String, @Nullable Object> read(String text) {
+            // as Yaml#loadAs(Reader, Class) creates it
+            Parser parser = new ParserImpl(new StreamReader(new StringReader(text)), options);
+            try {
+                expect(parser.getEvent(), Event.ID.StreamStart);
+                expect(parser.getEvent(), Event.ID.DocumentStart);
+                // Yaml#loadAs with a map type fails for any other document, and reads a null as no map
+                if (!(parser.getEvent() instanceof MappingStartEvent start)) {
+                    return null;
+                }
+                Map<@Nullable Object, @Nullable Object> root = mapping(parser, start);
+                expect(parser.getEvent(), Event.ID.DocumentEnd);
+                // another document fails in SnakeYAML
+                expect(parser.getEvent(), Event.ID.StreamEnd);
+                //noinspection unchecked,rawtypes: a key can be a number, which DataObject reads as text
+                return (Map) root;
+            } catch (RuntimeException e) {
+                // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
+                return null;
+            }
         }
-        if (!found.isEmpty()) {
-          if (lines == null) {
-            lines = new ArrayList<>(found.size());
-          }
-          lines.addAll(found);
+
+        private static void expect(Event event, Event.ID id) {
+            if (!event.is(id)) {
+                throw UNSUPPORTED;
+            }
         }
-        //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
-        ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
-        if (lines != null) {
-          keyNode.setBlockComments(lines);
+
+        private @Nullable Object node(Parser parser, Event event) {
+            return switch (event) {
+                case ScalarEvent scalar -> scalar(scalar, tag(scalar));
+                case MappingStartEvent start -> mapping(parser, start);
+                case SequenceStartEvent start -> sequence(parser, start);
+                case AliasEvent alias -> alias(alias, true);
+                // a comment event, which the default LoaderOptions don't create
+                default -> throw UNSUPPORTED;
+            };
         }
-        tuples.add(new NodeTuple(keyNode, value));
-        first = false;
-      }
-      return new MappingNode(Tag.MAP, tuples, FlowStyle.BLOCK);
+
+        private Map<@Nullable Object, @Nullable Object> mapping(Parser parser, MappingStartEvent start) {
+            Anchor pending = enter(start);
+            Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
+            // the keys and values in order once a merge key is read, MERGE followed by the merged maps
+            List<@Nullable Object> tuples = null;
+            for (Event event = parser.getEvent(); !(event instanceof MappingEndEvent); event = parser.getEvent()) {
+                Object key = key(event);
+                if (key == MERGE) {
+                    if (tuples == null) {
+                        tuples = new ArrayList<>();
+                        for (Entry<@Nullable Object, @Nullable Object> entry : map.entrySet()) {
+                            tuples.add(entry.getKey());
+                            tuples.add(entry.getValue());
+                        }
+                    }
+                    tuples.add(MERGE);
+                    tuples.add(merged(parser, parser.getEvent()));
+                    continue;
+                }
+                Object value = node(parser, parser.getEvent());
+                if (tuples != null) {
+                    tuples.add(key);
+                    tuples.add(value);
+                    continue;
+                }
+                int size = map.size();
+                map.put(key, value);
+                if (map.size() == size) {
+                    // SnakeYAML drops the earlier one of two equal keys, so the key moves to where it was
+                    // last written
+                    map.remove(key);
+                    map.put(key, value);
+                }
+            }
+            if (tuples != null) {
+                map = merge(tuples);
+            }
+            exit(start, pending, map);
+            return map;
+        }
+
+        private List<@Nullable Object> sequence(Parser parser, SequenceStartEvent start) {
+            Anchor pending = enter(start);
+            List<@Nullable Object> list = new ArrayList<>();
+            for (Event event = parser.getEvent(); !(event instanceof SequenceEndEvent); event = parser.getEvent()) {
+                list.add(node(parser, event));
+            }
+            exit(start, pending, list);
+            return list;
+        }
+
+        /// Checks what SnakeYAML's `Composer` checks for a collection, and registers its anchor as
+        /// pending until the collection is read.
+        ///
+        /// @return the pending anchor, or `null` if the collection has none
+        private @Nullable Anchor enter(CollectionStartEvent start) {
+            // a tag such as !!set or !!omap builds another type; nesting deeper than SnakeYAML allows
+            // fails there
+            if (!untagged(start.getTag()) || ++depth >= options.getNestingDepthLimit()) {
+                throw UNSUPPORTED;
+            }
+            String name = start.getAnchor();
+            if (name == null) {
+                return null;
+            }
+            Anchor pending = new Anchor(null, true, false);
+            anchors().put(name, pending);
+            return pending;
+        }
+
+        private void exit(CollectionStartEvent start, @Nullable Anchor pending, Object value) {
+            depth--;
+            // unless an anchor of the same name inside it replaced it, as in SnakeYAML
+            if (pending != null && anchors().get(start.getAnchor()) == pending) {
+                anchors().put(start.getAnchor(), new Anchor(value, true, true));
+            }
+        }
+
+        /// `!` is a non-specific tag, which SnakeYAML resolves as if there were none.
+        private static boolean untagged(@Nullable String tag) {
+            return tag == null || tag.equals("!");
+        }
+
+        /// @return a key, or `MERGE` for a merge key
+        private @Nullable Object key(Event event) {
+            if (event instanceof ScalarEvent scalar) {
+                Tag tag = tag(scalar);
+                if (Tag.MERGE.equals(tag)) {
+                    return MERGE;
+                }
+                return scalar(scalar, tag);
+            }
+            if (event instanceof AliasEvent alias) {
+                return alias(alias, false);
+            }
+            // a list or map, which SnakeYAML hashes first to find recursion
+            throw UNSUPPORTED;
+        }
+
+        /// The tag SnakeYAML's `Composer` gives a scalar.
+        private Tag tag(ScalarEvent event) {
+            String tag = event.getTag();
+            Tag resolved = untagged(tag)
+                    ? resolver.resolve(
+                            NodeId.scalar, event.getValue(), event.getImplicit().canOmitTagInPlainScalar())
+                    : new Tag(tag);
+            // a custom tag, which SnakeYAML checks with its TagInspector, a tag that builds a list or
+            // map, and a merge key, which only some places allow
+            if (!SCALAR_TAGS.contains(resolved) && !(Tag.MERGE.equals(resolved) && tag == null)) {
+                throw UNSUPPORTED;
+            }
+            // a merge key that SnakeYAML would also merge where an alias of it is used
+            if (Tag.MERGE.equals(resolved) && event.getAnchor() != null) {
+                throw UNSUPPORTED;
+            }
+            return resolved;
+        }
+
+        private @Nullable Object scalar(ScalarEvent event, Tag tag) {
+            if (Tag.MERGE.equals(tag)) {
+                // a merge key as a value or a list element: what SnakeYAML builds there is left to it
+                throw UNSUPPORTED;
+            }
+            // what SnakeYAML's string constructor returns
+            Object value = Tag.STR.equals(tag)
+                    ? event.getValue()
+                    : constructor.scalar(new ScalarNode(
+                            tag,
+                            untagged(event.getTag()),
+                            event.getValue(),
+                            event.getStartMark(),
+                            event.getEndMark(),
+                            event.getScalarStyle()));
+            if (event.getAnchor() != null) {
+                anchors().put(event.getAnchor(), new Anchor(value, false, true));
+            }
+            return value;
+        }
+
+        /// The object of an alias's anchor, the same one SnakeYAML gives.
+        ///
+        /// @param collections whether the anchor may be a list or map
+        private @Nullable Object alias(AliasEvent event, boolean collections) {
+            Anchor anchor = anchors == null ? null : anchors.get(event.getAnchor());
+            // an undefined anchor fails in SnakeYAML; a collection that holds an alias of itself is
+            // built in two steps there
+            if (anchor == null || !anchor.read() || (anchor.collection() && !collections)) {
+                throw UNSUPPORTED;
+            }
+            // SnakeYAML rejects more aliases of collections than its limit
+            if (anchor.collection() && ++collectionAliases > options.getMaxAliasesForCollections()) {
+                throw UNSUPPORTED;
+            }
+            return anchor.value();
+        }
+
+        /// The maps a merge key's value names: an alias of a map, or a list of them. An inline map is
+        /// left to SnakeYAML, which merges its tuples before removing its duplicate keys; anything else
+        /// fails there.
+        private List<Map<?, ?>> merged(Parser parser, Event event) {
+            if (event instanceof AliasEvent alias) {
+                return List.of(mergedMap(alias));
+            }
+            if (event instanceof SequenceStartEvent start
+                    && start.getAnchor() == null
+                    && untagged(start.getTag())
+                    && depth + 1 < options.getNestingDepthLimit()) {
+                List<Map<?, ?>> maps = new ArrayList<>();
+                for (Event element = parser.getEvent();
+                        !(element instanceof SequenceEndEvent);
+                        element = parser.getEvent()) {
+                    if (!(element instanceof AliasEvent alias)) {
+                        throw UNSUPPORTED;
+                    }
+                    maps.add(mergedMap(alias));
+                }
+                return maps;
+            }
+            throw UNSUPPORTED;
+        }
+
+        private Map<?, ?> mergedMap(AliasEvent alias) {
+            if (!(alias(alias, true) instanceof Map<?, ?> map)) {
+                throw UNSUPPORTED;
+            }
+            return map;
+        }
+
+        /// The map SnakeYAML's `SafeConstructor#flattenMapping` makes of a mapping with merge keys. Of
+        /// two equal keys of the mapping's own only the last counts. A merged key is added where it is
+        /// first merged, unless the mapping has it already; the mapping's own key replaces the value of
+        /// a merged one, where that is.
+        ///
+        /// @param tuples the keys and values in order, `MERGE` followed by the merged maps
+        private static Map<@Nullable Object, @Nullable Object> merge(List<@Nullable Object> tuples) {
+            Map<@Nullable Object, Integer> last = new HashMap<>();
+            for (int i = 0; i < tuples.size(); i += 2) {
+                if (tuples.get(i) != MERGE) {
+                    last.put(tuples.get(i), i);
+                }
+            }
+            Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
+            for (int i = 0; i < tuples.size(); i += 2) {
+                Object key = tuples.get(i);
+                Object value = tuples.get(i + 1);
+                if (key != MERGE) {
+                    if (last.get(key) == i) {
+                        map.put(key, value);
+                    }
+                    continue;
+                }
+                // the merged maps, a list that merged() made
+                for (Object merged : (List<?>) Objects.requireNonNull(value)) {
+                    for (Entry<?, ?> entry : ((Map<?, ?>) merged).entrySet()) {
+                        if (!map.containsKey(entry.getKey())) {
+                            map.put(entry.getKey(), entry.getValue());
+                        }
+                    }
+                }
+            }
+            return map;
+        }
+
+        private Map<String, Anchor> anchors() {
+            Map<String, Anchor> anchors = this.anchors;
+            if (anchors == null) {
+                anchors = new HashMap<>();
+                this.anchors = anchors;
+            }
+            return anchors;
+        }
+
+        /// An anchor's object; a collection's isn't `read` until its end.
+        private record Anchor(@Nullable Object value, boolean collection, boolean read) {}
     }
 
-    private Node node(Object value, @Nullable String path) {
-      if (value instanceof Map<?, ?> map) {
-        return mapping(map, path, false);
-      }
-      if (value instanceof Collection<?> collection) {
-        List<Node> items = new ArrayList<>(collection.size());
-        for (Object item : collection) {
-          items.add(item(item));
+    /// Gives the events of a node tree built by `TreeBuilder` for the default instance straight to
+    /// the [Emitter]: the events SnakeYAML's `Serializer` gives for the same tree, at less than half
+    /// its cost. The `Serializer` walks the tree once more to find nodes that appear twice, which
+    /// need an anchor, and tracks each node it writes in two sets; `TreeBuilder` creates a new node
+    /// for every value, so there are none. It also resolves the implicit tag of every scalar twice (a
+    /// few regular expressions each), which is only needed where it can change the output:
+    ///
+    /// - The emitter reads the first flag of an [ImplicitTuple] (whether the tag can be left out of a
+    ///   plain scalar) only for a scalar whose style is plain. The second flag (whether it can be
+    ///   left out of a quoted scalar) is whether the tag is `str`, the tag every scalar resolves to
+    ///   without looking at its text.
+    /// - Integers, booleans and `null` are built in `TreeBuilder#scalar` and `TreeBuilder#item` from
+    ///   values whose text always resolves to their own tag.
+    /// - Decimals as `Double#toString` writes them (`isDecimal`) always resolve to `float`. Other
+    ///   decimals (whose text may resolve to another tag, as a `BigDecimal`'s `10` does) and plain
+    ///   strings (keys and enums: `yes` must be quoted) are resolved. Plain strings are mostly keys
+    ///   that repeat in every element of a list, so their result is kept for the write.
+    ///
+    /// Strings are given to the emitter without their tag, as it never writes it for them: either
+    /// flag lets it leave the tag out. Given the tag, it would format it (`!!str`) for every key only
+    /// to count its length when it decides whether the key fits on one line, so a key that the tag
+    /// would make too long still gets it.
+    ///
+    /// The default instance's options write no explicit document start or end, version directive or
+    /// tag directives, so the `Serializer` gives no other events for them.
+    private static final class NodeEmitter {
+
+        /// Integers, booleans and `null`, and decimals that resolve to `float`: their text resolves to
+        /// their tag, which is not `str`.
+        private static final ImplicitTuple TYPED = new ImplicitTuple(true, false);
+
+        /// A decimal whose text resolves to another tag, which the emitter then writes.
+        private static final ImplicitTuple TAGGED = new ImplicitTuple(false, false);
+
+        /// A plain string whose text resolves to `str`, and every quoted or block string.
+        private static final ImplicitTuple STRING = new ImplicitTuple(true, true);
+
+        /// A plain string whose text resolves to another tag, which the emitter then quotes.
+        private static final ImplicitTuple QUOTED_STRING = new ImplicitTuple(false, true);
+
+        /// The length the emitter adds for the tag of a string, `!!str`, to the length of a key.
+        private static final int STRING_TAG_LENGTH = "!!str".length();
+
+        private final Emitter emitter;
+        private final Resolver resolver;
+
+        /// Strings at least this long are given with their tag: as keys, the tag's length could change
+        /// whether they fit on one line.
+        private final int taggedStringLength;
+
+        private final Map<String, ImplicitTuple> plainStrings = new HashMap<>();
+
+        NodeEmitter(Emitter emitter, Resolver resolver, DumperOptions options) {
+            this.emitter = emitter;
+            this.resolver = resolver;
+            this.taggedStringLength = options.getMaxSimpleKeyLength() - STRING_TAG_LENGTH;
         }
-        return new SequenceNode(Tag.SEQ, items, FlowStyle.BLOCK);
-      }
-      // primitive and object arrays, written as [a, b, c]
-      if (value.getClass().isArray()) {
-        int length = Array.getLength(value);
-        List<Node> items = new ArrayList<>(length);
-        for (int i = 0; i < length; i++) {
-          items.add(item(Array.get(value, i)));
+
+        void emit(Node root) {
+            try {
+                emitter.emit(new StreamStartEvent(null, null));
+                emitter.emit(new DocumentStartEvent(null, null, false, null, null));
+                node(root);
+                emitter.emit(new DocumentEndEvent(null, null, false));
+                emitter.emit(new StreamEndEvent(null, null));
+            } catch (IOException e) {
+                // the emitter writes to a StringBuilder, which never fails
+                throw new UncheckedIOException(e);
+            }
         }
-        return new SequenceNode(Tag.SEQ, items, FlowStyle.FLOW);
-      }
-      if (value instanceof MultilineString multiline) {
-        return multiline(multiline);
-      }
-      // a character is written as text: in plain style SnakeYAML's emitter would write NEL
-      // (U+0085) single-quoted as a raw line break, which reads back as a space
-      if (value instanceof String || value instanceof Character) {
-        return new ScalarNode(Tag.STR, value.toString(), null, null, ScalarStyle.DOUBLE_QUOTED);
-      }
-      if (value instanceof Number || value instanceof Boolean) {
-        // correct tag and formatting (.nan, .inf, ...)
-        return fastScalars ? scalar(value) : yaml.represent(value);
-      }
-      // enums and anything else: plain text, SnakeYAML quotes it if it would be ambiguous
-      return new ScalarNode(Tag.STR, String.valueOf(value), null, null, ScalarStyle.PLAIN);
+
+        private void node(Node node) throws IOException {
+            List<CommentLine> comments = node.getBlockComments();
+            if (comments != null) {
+                for (CommentLine line : comments) {
+                    emitter.emit(new CommentEvent(line.getCommentType(), line.getValue(), null, null));
+                }
+            }
+            switch (node) {
+                case ScalarNode scalar -> {
+                    Tag tag = scalar.getTag();
+                    String value = scalar.getValue();
+                    ScalarStyle style = scalar.getScalarStyle();
+                    String tagValue =
+                            tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
+                    emitter.emit(
+                            new ScalarEvent(null, tagValue, implicit(tag, value, style), value, null, null, style));
+                }
+                case SequenceNode sequence -> {
+                    emitter.emit(new SequenceStartEvent(
+                            null, Tag.SEQ.getValue(), true, null, null, sequence.getFlowStyle()));
+                    for (Node item : sequence.getValue()) {
+                        node(item);
+                    }
+                    emitter.emit(new SequenceEndEvent(null, null));
+                }
+                case MappingNode mapping -> {
+                    emitter.emit(
+                            new MappingStartEvent(null, Tag.MAP.getValue(), true, null, null, mapping.getFlowStyle()));
+                    for (NodeTuple tuple : mapping.getValue()) {
+                        node(tuple.getKeyNode());
+                        node(tuple.getValueNode());
+                    }
+                    emitter.emit(new MappingEndEvent(null, null));
+                }
+                default -> throw new IllegalStateException("Unexpected node " + node);
+            }
+        }
+
+        private ImplicitTuple implicit(Tag tag, String value, ScalarStyle style) {
+            if (tag.equals(Tag.STR)) {
+                if (style != ScalarStyle.PLAIN) {
+                    return STRING;
+                }
+                ImplicitTuple tuple = plainStrings.get(value);
+                if (tuple == null) {
+                    tuple = resolves(value, Tag.STR) ? STRING : QUOTED_STRING;
+                    plainStrings.put(value, tuple);
+                }
+                return tuple;
+            }
+            if (tag.equals(Tag.FLOAT)) {
+                return isDecimal(value) || resolves(value, Tag.FLOAT) ? TYPED : TAGGED;
+            }
+            return TYPED;
+        }
+
+        private boolean resolves(String value, Tag tag) {
+            return resolver.resolve(NodeId.scalar, value, true).equals(tag);
+        }
+
+        /// Whether `text` is a decimal as [Double#toString(double)] and [Float#toString(float)] write
+        /// it (`-1.5`, `1.0E-5`), or `.NaN`, `.inf` or `-.inf`, which the resolver reads as `float`: no
+        /// expression it tries before (`int`) matches text with a `.`, and its `float` expression
+        /// matches these. It runs both for every decimal, which took a seventh of a write.
+        private static boolean isDecimal(String text) {
+            if (text.equals(".NaN") || text.equals(".inf") || text.equals("-.inf")) {
+                return true;
+            }
+            int length = text.length();
+            int start = !text.isEmpty() && text.charAt(0) == '-' ? 1 : 0;
+            int point = digits(text, start);
+            if (point == start || point == length || text.charAt(point) != '.') {
+                return false;
+            }
+            int end = digits(text, point + 1);
+            if (end == point + 1) {
+                return false;
+            }
+            if (end == length) {
+                return true;
+            }
+            if (text.charAt(end) != 'E') {
+                return false;
+            }
+            int exponent = end + 1 < length && text.charAt(end + 1) == '-' ? end + 2 : end + 1;
+            int exponentEnd = digits(text, exponent);
+            return exponentEnd != exponent && exponentEnd == length;
+        }
+
+        /// The index of the first character at or after `from` that is not a digit.
+        private static int digits(String text, int from) {
+            int index = from;
+            while (index < text.length() && text.charAt(index) >= '0' && text.charAt(index) <= '9') {
+                index++;
+            }
+            return index;
+        }
     }
 
-    /// List and array elements: no comments, and null is written as an explicit null.
-    private Node item(@Nullable Object value) {
-      if (value == null) {
-        return new ScalarNode(Tag.NULL, "null", null, null, ScalarStyle.PLAIN);
-      }
-      return node(value, null);
-    }
+    /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as
+    /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
+    /// `double`, so a `BigDecimal` field didn't read back what was written. Other decimals are still
+    /// read as `Double`.
+    private static final class ExactDecimalConstructor extends Constructor {
 
-    private List<CommentLine> commentLines(String path, String key, boolean isMap) {
-      List<String> found = comments.get(path);
-      if ((found == null || found.isEmpty()) && isMap && !path.equals(key)) {
-        found = comments.get(key);
-      }
-      return commentLines(found);
-    }
-
-    private static List<CommentLine> commentLines(@Nullable List<String> found) {
-      if (found == null || found.isEmpty()) {
-        return List.of();
-      }
-      List<CommentLine> lines = new ArrayList<>(found.size());
-      for (String comment : found) {
-        // one '#' per line
-        for (String line : LinesHelper.split(comment)) {
-          lines.add(
-              new CommentLine(null, null, line.isEmpty() ? "" : " " + line, CommentType.BLOCK));
+        ExactDecimalConstructor(LoaderOptions options) {
+            super(options);
+            this.yamlConstructors.put(Tag.FLOAT, new ExactFloat());
         }
-      }
-      return lines;
+
+        /// Builds a scalar with an implicit tag as [#constructObject(Node)] does, without its
+        /// bookkeeping for anchors and recursion, which a scalar without an anchor doesn't need.
+        ///
+        /// @throws RuntimeException `EventReader.UNSUPPORTED` if the tag has no constructor
+        @Nullable
+        Object scalar(ScalarNode node) {
+            Construct construct = yamlConstructors.get(node.getTag());
+            if (construct == null) {
+                throw EventReader.UNSUPPORTED;
+            }
+            return construct.construct(node);
+        }
+
+        private final class ExactFloat extends ConstructYamlFloat {
+
+            @Override
+            public Object construct(Node node) {
+                Object value = super.construct(node);
+                if (!(value instanceof Double read) || read.isNaN() || read.isInfinite()) {
+                    return value;
+                }
+                BigDecimal exact;
+                try {
+                    exact = new BigDecimal(constructScalar((ScalarNode) node).replace("_", ""));
+                } catch (NumberFormatException e) {
+                    // a YAML 1.1 form BigDecimal doesn't read, such as 190:20:30.15
+                    return value;
+                }
+                // BigDecimal.valueOf gives the shortest decimal that is the double
+                return exact.compareTo(BigDecimal.valueOf(read)) == 0 ? value : exact;
+            }
+        }
     }
-  }
+
+    /// Converts plain Java values into a SnakeYAML node tree. Created once per write call.
+    ///
+    /// @param sections the dotted paths of the maps that hold a commented key, at any depth (`a` and
+    ///   `a.b` for `a.b.c`): in other maps the dotted paths of the keys aren't built, as nothing is
+    ///   found under them
+    /// @param fastScalars whether numbers and booleans may be built directly instead of through
+    ///   [Yaml#represent(Object)], which is only correct for the default instance
+    private record TreeBuilder(
+            Yaml yaml, Map<String, List<String>> comments, Set<String> sections, boolean fastScalars) {
+
+        /// The node the default instance's representer would create for a number or boolean (see
+        /// SnakeYAML's `SafeRepresenter.RepresentNumber` and `RepresentBoolean`), without its per-call
+        /// bookkeeping: [Yaml#represent(Object)] clears an identity map every time.
+        private static ScalarNode scalar(Object value) {
+            if (value instanceof Boolean bool) {
+                return new ScalarNode(Tag.BOOL, bool.toString(), null, null, ScalarStyle.PLAIN);
+            }
+            if (value instanceof Byte
+                    || value instanceof Short
+                    || value instanceof Integer
+                    || value instanceof Long
+                    || value instanceof BigInteger) {
+                return new ScalarNode(Tag.INT, value.toString(), null, null, ScalarStyle.PLAIN);
+            }
+            Number number = (Number) value;
+            String text;
+            // the same checks as SnakeYAML: a Float NaN is not equal to Double.NaN, so it is written as
+            // Float.toString writes it
+            if (number.equals(Double.NaN)) {
+                text = ".NaN";
+            } else if (number.equals(Double.POSITIVE_INFINITY)) {
+                text = ".inf";
+            } else if (number.equals(Double.NEGATIVE_INFINITY)) {
+                text = "-.inf";
+            } else {
+                text = number.toString();
+            }
+            return new ScalarNode(Tag.FLOAT, text, null, null, ScalarStyle.PLAIN);
+        }
+
+        private static ScalarNode multiline(MultilineString multiline) {
+            String text = multiline.getString();
+            char marker = multiline.getMarkerChar();
+            ScalarStyle style;
+            if (text.indexOf('\n') < 0) {
+                // single line: nothing to fold or keep
+                style = ScalarStyle.DOUBLE_QUOTED;
+            } else {
+                style = switch (marker) {
+                    case '|' -> ScalarStyle.LITERAL;
+                    case '>' -> ScalarStyle.FOLDED;
+                    case '"' -> ScalarStyle.DOUBLE_QUOTED;
+                    default ->
+                        throw new IllegalArgumentException(
+                                "Invalid multiline string character '" + marker + "' for YAML");
+                };
+            }
+            return new ScalarNode(Tag.STR, text, null, null, style);
+        }
+
+        /// Builds the node of `map`, with the comments of its keys.
+        ///
+        /// @param path dotted path of this map ("" for the root), or null to write no comments below it
+        /// @param topLevel true for the root map: a blank line is added between its entries
+        MappingNode mapping(Map<?, ?> map, @Nullable String path, boolean topLevel) {
+            // No commented key below this map: no dotted paths are built. A key that holds a map is
+            // still looked up by its plain key, which commentLines falls back to, so the path given to
+            // the maps below stays one that isn't in sections.
+            boolean pruned = path != null && !path.isEmpty() && !sections.contains(path);
+            List<NodeTuple> tuples = new ArrayList<>(map.size());
+            boolean first = true;
+            for (Entry<?, ?> entry : map.entrySet()) {
+                Object entryValue = entry.getValue();
+                if (entryValue == null) {
+                    // YAML has no "absent" value, so null entries are skipped
+                    continue;
+                }
+                String key = String.valueOf(entry.getKey());
+                String childPath = null;
+                if (path != null && !pruned) {
+                    childPath = path.isEmpty() ? key : path + "." + key;
+                }
+                Node value = node(entryValue, pruned ? path : childPath);
+
+                // most keys have neither a blank line nor comments, so the list is only made when needed
+                List<CommentLine> lines = null;
+                if (topLevel && !first) {
+                    lines = new ArrayList<>();
+                    lines.add(new CommentLine(null, null, "", CommentType.BLANK_LINE));
+                }
+                List<CommentLine> found = List.of();
+                if (childPath != null) {
+                    found = commentLines(childPath, key, value instanceof MappingNode);
+                } else if (pruned && value instanceof MappingNode) {
+                    found = commentLines(comments.get(key));
+                }
+                if (!found.isEmpty()) {
+                    if (lines == null) {
+                        lines = new ArrayList<>(found.size());
+                    }
+                    lines.addAll(found);
+                }
+                //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
+                ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+                if (lines != null) {
+                    keyNode.setBlockComments(lines);
+                }
+                tuples.add(new NodeTuple(keyNode, value));
+                first = false;
+            }
+            return new MappingNode(Tag.MAP, tuples, FlowStyle.BLOCK);
+        }
+
+        private Node node(Object value, @Nullable String path) {
+            if (value instanceof Map<?, ?> map) {
+                return mapping(map, path, false);
+            }
+            if (value instanceof Collection<?> collection) {
+                List<Node> items = new ArrayList<>(collection.size());
+                for (Object item : collection) {
+                    items.add(item(item));
+                }
+                return new SequenceNode(Tag.SEQ, items, FlowStyle.BLOCK);
+            }
+            // primitive and object arrays, written as [a, b, c]
+            if (value.getClass().isArray()) {
+                int length = Array.getLength(value);
+                List<Node> items = new ArrayList<>(length);
+                for (int i = 0; i < length; i++) {
+                    items.add(item(Array.get(value, i)));
+                }
+                return new SequenceNode(Tag.SEQ, items, FlowStyle.FLOW);
+            }
+            if (value instanceof MultilineString multiline) {
+                return multiline(multiline);
+            }
+            // a character is written as text: in plain style SnakeYAML's emitter would write NEL
+            // (U+0085) single-quoted as a raw line break, which reads back as a space
+            if (value instanceof String || value instanceof Character) {
+                return new ScalarNode(Tag.STR, value.toString(), null, null, ScalarStyle.DOUBLE_QUOTED);
+            }
+            if (value instanceof Number || value instanceof Boolean) {
+                // correct tag and formatting (.nan, .inf, ...)
+                return fastScalars ? scalar(value) : yaml.represent(value);
+            }
+            // enums and anything else: plain text, SnakeYAML quotes it if it would be ambiguous
+            return new ScalarNode(Tag.STR, String.valueOf(value), null, null, ScalarStyle.PLAIN);
+        }
+
+        /// List and array elements: no comments, and null is written as an explicit null.
+        private Node item(@Nullable Object value) {
+            if (value == null) {
+                return new ScalarNode(Tag.NULL, "null", null, null, ScalarStyle.PLAIN);
+            }
+            return node(value, null);
+        }
+
+        private List<CommentLine> commentLines(String path, String key, boolean isMap) {
+            List<String> found = comments.get(path);
+            if ((found == null || found.isEmpty()) && isMap && !path.equals(key)) {
+                found = comments.get(key);
+            }
+            return commentLines(found);
+        }
+
+        private static List<CommentLine> commentLines(@Nullable List<String> found) {
+            if (found == null || found.isEmpty()) {
+                return List.of();
+            }
+            List<CommentLine> lines = new ArrayList<>(found.size());
+            for (String comment : found) {
+                // one '#' per line
+                for (String line : LinesHelper.split(comment)) {
+                    lines.add(new CommentLine(null, null, line.isEmpty() ? "" : " " + line, CommentType.BLOCK));
+                }
+            }
+            return lines;
+        }
+    }
 }

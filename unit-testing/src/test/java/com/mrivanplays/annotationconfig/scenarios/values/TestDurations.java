@@ -42,60 +42,59 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestDurations extends Scenario {
 
-  TestDurations(Format format) {
-    super(format, "values");
-  }
-
-  @BeforeAll
-  static void registerSerializer() {
-    SerializerRegistry.INSTANCE.registerSerializer(
-        Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
-  }
-
-  @AfterAll
-  static void unregisterSerializer() {
-    SerializerRegistry.INSTANCE.unregisterSerializer(Duration.class);
-  }
-
-  // <editor-fold desc="Durations">
-
-  @Test
-  void durationsAreWrittenExactlyAndReadBack() {
-    final String written = assertDump("durations", new Durations());
-    Durations read = loadText(Durations.zero(), written);
-    Durations expected = new Durations();
-    Assertions.assertEquals(expected.timeout, read.timeout);
-    Assertions.assertEquals(expected.retry, read.retry);
-    Assertions.assertEquals(expected.precise, read.precise);
-  }
-
-  @Test
-  void everyUnitAndIso8601AreRead() {
-    Durations read = load(Durations.zero(), "durations-read");
-    Assertions.assertEquals(Duration.ofHours(2), read.timeout);
-    Assertions.assertEquals(Duration.ofDays(1), read.retry);
-    Assertions.assertEquals(Duration.ofMinutes(90), read.precise);
-  }
-
-  // </editor-fold>
-
-  // <editor-fold desc="Durations: subjects">
-
-  static class Durations {
-
-    public Duration timeout = Duration.ofMinutes(5);
-    // not a whole number of minutes, so written in seconds
-    public Duration retry = Duration.ofSeconds(90);
-    public Duration precise = Duration.ofMillis(1500);
-
-    static Durations zero() {
-      Durations durations = new Durations();
-      durations.timeout = Duration.ZERO;
-      durations.retry = Duration.ZERO;
-      durations.precise = Duration.ZERO;
-      return durations;
+    TestDurations(Format format) {
+        super(format, "values");
     }
-  }
 
-  // </editor-fold>
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
+    }
+
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(Duration.class);
+    }
+
+    // <editor-fold desc="Durations">
+
+    @Test
+    void durationsAreWrittenExactlyAndReadBack() {
+        final String written = assertDump("durations", new Durations());
+        Durations read = loadText(Durations.zero(), written);
+        Durations expected = new Durations();
+        Assertions.assertEquals(expected.timeout, read.timeout);
+        Assertions.assertEquals(expected.retry, read.retry);
+        Assertions.assertEquals(expected.precise, read.precise);
+    }
+
+    @Test
+    void everyUnitAndIso8601AreRead() {
+        Durations read = load(Durations.zero(), "durations-read");
+        Assertions.assertEquals(Duration.ofHours(2), read.timeout);
+        Assertions.assertEquals(Duration.ofDays(1), read.retry);
+        Assertions.assertEquals(Duration.ofMinutes(90), read.precise);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Durations: subjects">
+
+    static class Durations {
+
+        public Duration timeout = Duration.ofMinutes(5);
+        // not a whole number of minutes, so written in seconds
+        public Duration retry = Duration.ofSeconds(90);
+        public Duration precise = Duration.ofMillis(1500);
+
+        static Durations zero() {
+            Durations durations = new Durations();
+            durations.timeout = Duration.ZERO;
+            durations.retry = Duration.ZERO;
+            durations.precise = Duration.ZERO;
+            return durations;
+        }
+    }
+
+    // </editor-fold>
 }

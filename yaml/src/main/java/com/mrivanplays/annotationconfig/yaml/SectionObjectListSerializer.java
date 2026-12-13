@@ -40,82 +40,73 @@ import org.jspecify.annotations.Nullable;
 /// @since 2.1.1
 /// @see SectionObjectList
 @NullMarked
-public final class SectionObjectListSerializer<T>
-    implements FieldTypeSerializer<SectionObjectList<T>> {
+public final class SectionObjectListSerializer<T> implements FieldTypeSerializer<SectionObjectList<T>> {
 
-  /// {@inheritDoc}
-  @Override
-  public SectionObjectList<T> deserialize(
-      DataObject data,
-      SerializationContext<SectionObjectList<T>> context,
-      AnnotationAccessor annotations) {
-    SectionObjectList<T> def =
-        context
-            .getDefaultValue()
-            .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "Illegal field to deserialize: null default SectionObjectList"));
-    // a copy of the read maps, so they can be read without being copied again
-    Map<String, @Nullable Object> map = data.getAsMap();
-    Map<String, T> deserialized = new LinkedHashMap<>();
-    FieldTypeSerializer<Object> serializer = serializerFor(def.getObjectsType());
-    for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
-      if (!(entry.getValue() instanceof Map)) {
-        throw new IllegalArgumentException("Invalid SectionObjectList: " + data);
-      }
-      Object obj =
-          serializer.deserialize(
-              new DataObject(entry.getValue(), true),
-              SerializationContext.of(
-                  null,
-                  def.get(entry.getKey()),
-                  def.getObjectsType(),
-                  def.getObjectsType(),
-                  def.getObjectsType().isRecord() ? null : context.getAnnotatedConfig(),
-                  context.getSettings()),
-              AnnotationAccessor.EMPTY);
-      if (obj != null) {
-        deserialized.put(entry.getKey(), def.getObjectsType().cast(obj));
-      }
+    /// {@inheritDoc}
+    @Override
+    public SectionObjectList<T> deserialize(
+            DataObject data, SerializationContext<SectionObjectList<T>> context, AnnotationAccessor annotations) {
+        SectionObjectList<T> def = context.getDefaultValue()
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Illegal field to deserialize: null default SectionObjectList"));
+        // a copy of the read maps, so they can be read without being copied again
+        Map<String, @Nullable Object> map = data.getAsMap();
+        Map<String, T> deserialized = new LinkedHashMap<>();
+        FieldTypeSerializer<Object> serializer = serializerFor(def.getObjectsType());
+        for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
+            if (!(entry.getValue() instanceof Map)) {
+                throw new IllegalArgumentException("Invalid SectionObjectList: " + data);
+            }
+            Object obj = serializer.deserialize(
+                    new DataObject(entry.getValue(), true),
+                    SerializationContext.of(
+                            null,
+                            def.get(entry.getKey()),
+                            def.getObjectsType(),
+                            def.getObjectsType(),
+                            def.getObjectsType().isRecord() ? null : context.getAnnotatedConfig(),
+                            context.getSettings()),
+                    AnnotationAccessor.EMPTY);
+            if (obj != null) {
+                deserialized.put(entry.getKey(), def.getObjectsType().cast(obj));
+            }
+        }
+        return new SectionObjectList<>(def.getObjectsType(), deserialized);
     }
-    return new SectionObjectList<>(def.getObjectsType(), deserialized);
-  }
 
-  /// {@inheritDoc}
-  @Override
-  public DataObject serialize(
-      SectionObjectList<T> value,
-      SerializationContext<SectionObjectList<T>> context,
-      AnnotationAccessor annotations) {
-    DataObject ret = new DataObject();
-    if (value.isEmpty()) {
-      return ret;
+    /// {@inheritDoc}
+    @Override
+    public DataObject serialize(
+            SectionObjectList<T> value,
+            SerializationContext<SectionObjectList<T>> context,
+            AnnotationAccessor annotations) {
+        DataObject ret = new DataObject();
+        if (value.isEmpty()) {
+            return ret;
+        }
+        FieldTypeSerializer<Object> serializer = serializerFor(value.getObjectsType());
+        for (Map.Entry<String, T> entry : value) {
+            T object = value.getObjectsType().cast(entry.getValue());
+            DataObject serialized = serializer.serialize(
+                    object,
+                    SerializationContext.of(
+                            object,
+                            value.getObjectsType(),
+                            value.getObjectsType(),
+                            context.getAnnotatedConfig(),
+                            context.getSettings()),
+                    AnnotationAccessor.EMPTY);
+            Objects.requireNonNull(
+                    serialized, "Expected DataObject, got null ; SectionObjectList key: " + entry.getKey());
+            ret.putAll(entry.getKey(), serialized);
+        }
+        return ret;
     }
-    FieldTypeSerializer<Object> serializer = serializerFor(value.getObjectsType());
-    for (Map.Entry<String, T> entry : value) {
-      T object = value.getObjectsType().cast(entry.getValue());
-      DataObject serialized =
-          serializer.serialize(
-              object,
-              SerializationContext.of(
-                  object,
-                  value.getObjectsType(),
-                  value.getObjectsType(),
-                  context.getAnnotatedConfig(),
-                  context.getSettings()),
-              AnnotationAccessor.EMPTY);
-      Objects.requireNonNull(
-          serialized, "Expected DataObject, got null ; SectionObjectList key: " + entry.getKey());
-      ret.putAll(entry.getKey(), serialized);
-    }
-    return ret;
-  }
 
-  /// The serializer registered for `type`, else the default serializer.
-  @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-  private static FieldTypeSerializer<Object> serializerFor(Class<?> type) {
-    SerializerRegistry registry = SerializerRegistry.INSTANCE;
-    return (FieldTypeSerializer<Object>)
-        registry.getSerializer(type).orElse(registry.getDefaultSerializer());
-  }
+    /// The serializer registered for `type`, else the default serializer.
+    @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+    private static FieldTypeSerializer<Object> serializerFor(Class<?> type) {
+        SerializerRegistry registry = SerializerRegistry.INSTANCE;
+        return (FieldTypeSerializer<Object>) registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+    }
 }

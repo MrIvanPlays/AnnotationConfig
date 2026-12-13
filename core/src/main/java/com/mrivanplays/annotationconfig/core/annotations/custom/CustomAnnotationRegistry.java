@@ -37,63 +37,60 @@ import org.jspecify.annotations.NullMarked;
 /// @since 2.0.0
 @NullMarked
 public enum CustomAnnotationRegistry {
-  INSTANCE;
+    INSTANCE;
 
-  private final Map<Class<? extends Annotation>, AnnotationValidator<? extends Annotation>>
-      registry = new ConcurrentHashMap<>();
+    private final Map<Class<? extends Annotation>, AnnotationValidator<? extends Annotation>> registry =
+            new ConcurrentHashMap<>();
 
-  /// Binds the specified [AnnotationValidator] `validator` to the specified `annotation`.
-  ///
-  /// @param annotation the annotation you want this validator to be bound to
-  /// @param validator the bind validator
-  /// @param <T> annotation type
-  /// @throws IllegalArgumentException if the annotation already has a validator.
-  public <T extends Annotation> void register(
-      Class<T> annotation, AnnotationValidator<T> validator) {
-    Objects.requireNonNull(annotation, "annotation");
-    Objects.requireNonNull(validator, "validator");
-    // putIfAbsent: checking and registering in one step, so two threads can't both register
-    if (registry.putIfAbsent(annotation, validator) != null) {
-      throw new IllegalArgumentException(
-          "Custom annotation " + annotation.getName() + " already registered.");
+    /// Binds the specified [AnnotationValidator] `validator` to the specified `annotation`.
+    ///
+    /// @param annotation the annotation you want this validator to be bound to
+    /// @param validator the bind validator
+    /// @param <T> annotation type
+    /// @throws IllegalArgumentException if the annotation already has a validator.
+    public <T extends Annotation> void register(Class<T> annotation, AnnotationValidator<T> validator) {
+        Objects.requireNonNull(annotation, "annotation");
+        Objects.requireNonNull(validator, "validator");
+        // putIfAbsent: checking and registering in one step, so two threads can't both register
+        if (registry.putIfAbsent(annotation, validator) != null) {
+            throw new IllegalArgumentException("Custom annotation " + annotation.getName() + " already registered.");
+        }
     }
-  }
 
-  /// Removes the bound to the specified `annotation` [AnnotationValidator] if there is any.
-  ///
-  /// @param annotation the annotation you want to remove the validator of
-  /// @throws IllegalArgumentException if no validator was present for the specified annotation
-  public void unregister(Class<? extends Annotation> annotation) {
-    Objects.requireNonNull(annotation, "annotation");
-    if (registry.remove(annotation) == null) {
-      throw new IllegalArgumentException(
-          "Custom annotation " + annotation.getName() + " is not registered.");
+    /// Removes the bound to the specified `annotation` [AnnotationValidator] if there is any.
+    ///
+    /// @param annotation the annotation you want to remove the validator of
+    /// @throws IllegalArgumentException if no validator was present for the specified annotation
+    public void unregister(Class<? extends Annotation> annotation) {
+        Objects.requireNonNull(annotation, "annotation");
+        if (registry.remove(annotation) == null) {
+            throw new IllegalArgumentException("Custom annotation " + annotation.getName() + " is not registered.");
+        }
     }
-  }
 
-  /// Returns whether the specified `annotation` has a validator.
-  ///
-  /// @param annotation the annotation you want to check for validator
-  /// @return true if there is a validator, false otherwise
-  public boolean hasValidator(Class<? extends Annotation> annotation) {
-    Objects.requireNonNull(annotation, "annotation");
-    return registry.containsKey(annotation);
-  }
+    /// Returns whether the specified `annotation` has a validator.
+    ///
+    /// @param annotation the annotation you want to check for validator
+    /// @return true if there is a validator, false otherwise
+    public boolean hasValidator(Class<? extends Annotation> annotation) {
+        Objects.requireNonNull(annotation, "annotation");
+        return registry.containsKey(annotation);
+    }
 
-  /// Returns whether the registry contains any validators.
-  ///
-  /// @return true if empty, false otherwise.
-  public boolean isEmpty() {
-    return registry.isEmpty();
-  }
+    /// Returns whether the registry contains any validators.
+    ///
+    /// @return true if empty, false otherwise.
+    public boolean isEmpty() {
+        return registry.isEmpty();
+    }
 
-  /// Returns the [AnnotationValidator] bound to the specified `annotationClass`.
-  ///
-  /// @param annotationClass the annotation of which you want the validator
-  /// @return annotation validator optional, which can be empty
-  public Optional<AnnotationValidator<? extends Annotation>> getValidator(
-      Class<? extends Annotation> annotationClass) {
-    Objects.requireNonNull(annotationClass, "annotationClass");
-    return Optional.ofNullable(registry.get(annotationClass));
-  }
+    /// Returns the [AnnotationValidator] bound to the specified `annotationClass`.
+    ///
+    /// @param annotationClass the annotation of which you want the validator
+    /// @return annotation validator optional, which can be empty
+    public Optional<AnnotationValidator<? extends Annotation>> getValidator(
+            Class<? extends Annotation> annotationClass) {
+        Objects.requireNonNull(annotationClass, "annotationClass");
+        return Optional.ofNullable(registry.get(annotationClass));
+    }
 }

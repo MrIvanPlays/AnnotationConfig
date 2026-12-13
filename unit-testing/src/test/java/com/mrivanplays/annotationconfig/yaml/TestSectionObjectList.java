@@ -37,26 +37,23 @@ import org.junit.jupiter.api.Test;
 
 class TestSectionObjectList {
 
-  private static final Type LIST_TYPE =
-      new TypeToken<SectionObjectList<SerializedObject>>() {}.getType();
-  private static final ConfigResolver resolver = YamlConfig.getConfigResolver();
+    private static final Type LIST_TYPE = new TypeToken<SectionObjectList<SerializedObject>>() {}.getType();
+    private static final ConfigResolver resolver = YamlConfig.getConfigResolver();
 
-  @BeforeAll
-  static void registerSerializer() {
-    SerializerRegistry.INSTANCE.registerSerializer(
-        LIST_TYPE, new SectionObjectListSerializer<SerializedObject>());
-  }
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(LIST_TYPE, new SectionObjectListSerializer<SerializedObject>());
+    }
 
-  @AfterAll
-  static void unregisterSerializer() {
-    SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
-  }
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
+    }
 
-  @Test
-  void testDump() {
-    String written = resolver.dumpToString(new Subject());
-    String expected =
-        """
+    @Test
+    void testDump() {
+        String written = resolver.dumpToString(new Subject());
+        String expected = """
         list:
           foo:
             foo: 1
@@ -65,14 +62,13 @@ class TestSectionObjectList {
             foo: 2
             baz: "ipsum"
         """;
-    Assertions.assertEquals(expected, written);
-  }
+        Assertions.assertEquals(expected, written);
+    }
 
-  @Test
-  void testLoad() {
-    Subject subject = new Subject();
-    String input =
-        """
+    @Test
+    void testLoad() {
+        Subject subject = new Subject();
+        String input = """
         list:
           baz:
             foo: 3
@@ -81,82 +77,81 @@ class TestSectionObjectList {
             foo: 69
             baz: "sit"
         """;
-    resolver.loadFromString(subject, input);
+        resolver.loadFromString(subject, input);
 
-    Map<String, SerializedObject> serialized = subject.list.getAsMap();
-    Assertions.assertEquals(3, serialized.get("baz").getFoo());
-    Assertions.assertEquals("dolor", serialized.get("baz").getBaz());
-    Assertions.assertEquals(69, serialized.get("foo").getFoo());
-    Assertions.assertEquals("sit", serialized.get("foo").getBaz());
-  }
-
-  @Test
-  void streamFollowsInsertionOrder() {
-    SectionObjectList<SerializedObject> list = new Subject().list;
-    Assertions.assertEquals(List.of("foo", "bar"), list.stream().map(Map.Entry::getKey).toList());
-    Assertions.assertEquals(
-        List.of("foo", "bar"), list.stream().parallel().map(Map.Entry::getKey).toList());
-    Assertions.assertEquals(2, list.stream().count());
-  }
-
-  @Test
-  void spliteratorIsOrderedAndSized() {
-    Spliterator<Map.Entry<String, SerializedObject>> spliterator = new Subject().list.spliterator();
-    Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.ORDERED));
-    Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.SIZED));
-    Assertions.assertEquals(2, spliterator.estimateSize());
-  }
-
-  @Test
-  void streamEntriesCantChangeTheList() {
-    SectionObjectList<SerializedObject> list = new Subject().list;
-    Map.Entry<String, SerializedObject> entry = list.stream().findFirst().orElseThrow();
-    Assertions.assertThrows(
-        UnsupportedOperationException.class,
-        () -> entry.setValue(new SerializedObject(3, "dolor")));
-    Assertions.assertEquals(1, Objects.requireNonNull(list.get("foo")).getFoo());
-  }
-
-  @Test
-  void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
-    // threw a ConcurrentModificationException before 3.1.2
-    SectionObjectList<SerializedObject> list = new Subject().list;
-    List<String> streamed =
-        list.stream()
-            .peek(_ -> list.update("baz", new SerializedObject(3, "dolor")))
-            .map(Map.Entry::getKey)
-            .toList();
-    Assertions.assertEquals(List.of("foo", "bar"), streamed);
-    Assertions.assertTrue(list.contains("baz"));
-  }
-
-  static class SerializedObject {
-
-    private int foo;
-    private String baz;
-
-    public SerializedObject() {}
-
-    public SerializedObject(int foo, String baz) {
-      this.foo = foo;
-      this.baz = baz;
+        Map<String, SerializedObject> serialized = subject.list.getAsMap();
+        Assertions.assertEquals(3, serialized.get("baz").getFoo());
+        Assertions.assertEquals("dolor", serialized.get("baz").getBaz());
+        Assertions.assertEquals(69, serialized.get("foo").getFoo());
+        Assertions.assertEquals("sit", serialized.get("foo").getBaz());
     }
 
-    public int getFoo() {
-      return foo;
+    @Test
+    void streamFollowsInsertionOrder() {
+        SectionObjectList<SerializedObject> list = new Subject().list;
+        Assertions.assertEquals(
+                List.of("foo", "bar"), list.stream().map(Map.Entry::getKey).toList());
+        Assertions.assertEquals(
+                List.of("foo", "bar"),
+                list.stream().parallel().map(Map.Entry::getKey).toList());
+        Assertions.assertEquals(2, list.stream().count());
     }
 
-    public String getBaz() {
-      return baz;
+    @Test
+    void spliteratorIsOrderedAndSized() {
+        Spliterator<Map.Entry<String, SerializedObject>> spliterator = new Subject().list.spliterator();
+        Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.ORDERED));
+        Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.SIZED));
+        Assertions.assertEquals(2, spliterator.estimateSize());
     }
-  }
 
-  static class Subject {
+    @Test
+    void streamEntriesCantChangeTheList() {
+        SectionObjectList<SerializedObject> list = new Subject().list;
+        Map.Entry<String, SerializedObject> entry = list.stream().findFirst().orElseThrow();
+        Assertions.assertThrows(
+                UnsupportedOperationException.class, () -> entry.setValue(new SerializedObject(3, "dolor")));
+        Assertions.assertEquals(1, Objects.requireNonNull(list.get("foo")).getFoo());
+    }
 
-    public SectionObjectList<SerializedObject> list =
-        SectionObjectList.newBuilderForType(SerializedObject.class)
-            .defaultValue("foo", new SerializedObject(1, "lorem"))
-            .defaultValue("bar", new SerializedObject(2, "ipsum"))
-            .build();
-  }
+    @Test
+    void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
+        // threw a ConcurrentModificationException before 3.1.2
+        SectionObjectList<SerializedObject> list = new Subject().list;
+        List<String> streamed = list.stream()
+                .peek(_ -> list.update("baz", new SerializedObject(3, "dolor")))
+                .map(Map.Entry::getKey)
+                .toList();
+        Assertions.assertEquals(List.of("foo", "bar"), streamed);
+        Assertions.assertTrue(list.contains("baz"));
+    }
+
+    static class SerializedObject {
+
+        private int foo;
+        private String baz;
+
+        public SerializedObject() {}
+
+        public SerializedObject(int foo, String baz) {
+            this.foo = foo;
+            this.baz = baz;
+        }
+
+        public int getFoo() {
+            return foo;
+        }
+
+        public String getBaz() {
+            return baz;
+        }
+    }
+
+    static class Subject {
+
+        public SectionObjectList<SerializedObject> list = SectionObjectList.newBuilderForType(SerializedObject.class)
+                .defaultValue("foo", new SerializedObject(1, "lorem"))
+                .defaultValue("bar", new SerializedObject(2, "ipsum"))
+                .build();
+    }
 }
