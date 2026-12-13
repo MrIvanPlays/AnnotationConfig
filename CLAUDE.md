@@ -15,11 +15,11 @@ Java 25, Maven multi-module build.
   version does is described in its own section, not as a change or a fix.
 - Decisions made on purpose, don't change them without asking:
   - An empty string in a config is read as `""`, not as no value; empty numbers are no value.
-    Only `.properties`' empty value is no elements in a list, set or array field, as it writes an
-    empty one that way: `PropertyConfig` reads it as `core.internal.EmptyPropertiesValue#VALUE`, a
-    `String` of its own that `DefaultSerializer` recognizes by identity (`==`). Everywhere else it
-    is a normal `""`, and `''` in other formats is still one element, as in 3.1.0. Not a setting:
-    users could see one in `ConfigResolver#settings()` and set or copy it to other formats.
+    Read into a list, set, array or map field it is no elements or entries, in every format
+    (`DefaultSerializer#asList`, `#readValue`), so `.properties` reads back the empty list it writes
+    as `names=`. An empty element stays one (`- ''` is `[""]`), and so does blank text. Until 3.1.2
+    only `.properties` did this, through an identity-checked marker string; 3.2.0 made it general
+    (a breaking change) and removed the marker.
   - Static fields are skipped unless `ACDefaultSettings.FIND_STATIC_FIELDS` is set.
   - TOML keeps `GENERATE_NEW_OPTIONS` off. Dotted `@Key`s are nested in every format except
     `.properties`: YAML and JSON use `DottedResolver`, TOML a key resolver in `TomlConfig` that
@@ -139,7 +139,7 @@ Java 25, Maven multi-module build.
   that every writer writes itself; others, such as `UUID` and `Duration`, get a serializer in
   `serialization.helpers` (`UuidToStringSerializer`, `DurationSerializer`) that users register.
 - `DefaultSerializer`'s private `deserialize(DataObject, SerializationContext, AnnotationAccessor,
-  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`; it is 247). Only
+  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`; it is 229). Only
   then does the JIT inline it into `setFields` and the loops over fields and elements, and leave out
   the `DataObject` and `SerializationContext` they create for every value: at 330 bytes every load
   allocated 72 bytes more per field. Nothing checks it: after changing the method, read its size
@@ -170,13 +170,17 @@ Java 25, Maven multi-module build.
   `double` / `float` field is converted with `doubleValue()` / `floatValue()`, which are correctly
   rounded since Java 21 and were checked to equal parsing the text; other numbers go through their
   text (so `3.11f` stays `3.11` in a `double` field).
-- `.properties` splits every value that holds a comma into an array when reading
-  (`PropertyConfig#parseValue`), as 3.0.x did, so a string with a comma does not read back. This
-  is kept on purpose: telling them apart needs the field's type, which the reader doesn't have,
-  and a setting for the default serializer was tried and dropped. The array is read into list,
-  set and array fields alike, and `PropertiesDumper` writes lists (also those `DefaultSerializer`
-  makes of sets and of arrays that aren't scalar arrays) as it writes arrays, joined with `, `.
-  Nested lists, arrays and maps fail to write.
+- `.properties` lists are in brackets since 3.2.0: `PropertiesDumper` writes lists, sets and
+  arrays as `[a, b]` (`[]` when empty), and `PropertyConfig#parseValue` reads only a value in
+  brackets as a list (a `List` of strings), so text with a comma reads back. Until 3.1.2 every
+  value with a comma was split, as 3.0.x did, and lists had no brackets; such files now read a
+  list as one element (a breaking change). Telling lists and text apart by the field's type isn't
+  possible: the reader doesn't have it, and a setting for the default serializer was tried and
+  dropped. Inside the brackets a backslash escapes `,`, `]`, `\` and whitespace at either end of an
+  element; text that starts with backslashes and `[` gets one more backslash, which reading drops.
+  These escapes are below `.properties`' own, so the file holds each of their backslashes twice.
+  A list of one empty element is written as `[]` and reads back as no elements. Nested lists,
+  arrays and maps fail to write.
 - Writing: `.properties` by `PropertiesDumper`, YAML by `YamlHandler` (a SnakeYAML node tree; for
   the default `Yaml` instance numbers and booleans are built by hand exactly as SnakeYAML's
   representer would, and `NodeEmitter` gives the tree's events straight to SnakeYAML's `Emitter`

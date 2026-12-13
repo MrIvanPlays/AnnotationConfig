@@ -40,26 +40,84 @@ class TestProperties {
     // <editor-fold desc="Lists">
 
     @Test
-    void aValueWithACommaIsReadIntoAList() {
-        // the array read from it used to become one element, "[Ljava.lang.Object;@..."
-        WithList read = new WithList();
-        resolver.loadFromString(read, "allowed-users=a, b\n");
-        Assertions.assertEquals(List.of("a", "b"), read.users);
-    }
-
-    @Test
-    void aCommaInAnElementSplitsIt() {
-        // .properties has no quoting: an element with a comma is read as two
-        String written = resolver.dumpToString(new WithList(List.of("a,b")));
-        Assertions.assertEquals("allowed-users=a,b\n", written);
+    void aListIsWrittenAndReadInBrackets() {
+        String written = resolver.dumpToString(new WithList(List.of("a", "b")));
+        Assertions.assertEquals("allowed-users=[a, b]\n", written);
         WithList read = new WithList();
         resolver.loadFromString(read, written);
         Assertions.assertEquals(List.of("a", "b"), read.users);
     }
 
     @Test
+    void aValueWithoutBracketsIsOneElement() {
+        // 3.1.x wrote lists without brackets and split every value at its commas; since 3.2.0 only
+        // a value in brackets is a list
+        WithList read = new WithList();
+        resolver.loadFromString(read, "allowed-users=a, b\n");
+        Assertions.assertEquals(List.of("a, b"), read.users);
+    }
+
+    @Test
+    void elementsAreEscaped() {
+        // a comma, a closing bracket, a backslash and whitespace at either end are kept; until 3.2.0
+        // an element with a comma was read as two, and elements were trimmed
+        List<String> users = List.of("a,b", "c]", "back\\slash", " padded ", "", "x");
+        String written = resolver.dumpToString(new WithList(users));
+        // a backslash in the file is written as two, as .properties itself escapes it
+        Assertions.assertEquals("allowed-users=[a\\\\,b, c\\\\], back\\\\\\\\slash, \\\\ padded\\\\ , , x]\n", written);
+        WithList read = new WithList();
+        resolver.loadFromString(read, written);
+        Assertions.assertEquals(users, read.users);
+    }
+
+    @Test
+    void whitespaceAroundElementsIsIgnored() {
+        WithList read = new WithList();
+        resolver.loadFromString(read, "allowed-users=[ a ,b,  c d  ]  \n");
+        Assertions.assertEquals(List.of("a", "b", "c d"), read.users);
+        resolver.loadFromString(read, "allowed-users=[ ]\n");
+        Assertions.assertEquals(List.of(), read.users);
+    }
+
+    @Test
+    void textWithACommaIsReadBack() {
+        // it was read as a list, which a text field got as "[Ljava.lang.Object;@..."
+        String written = resolver.dumpToString(new WithText("Hello, world"));
+        Assertions.assertEquals("text=Hello, world\n", written);
+        WithText read = new WithText("x");
+        resolver.loadFromString(read, written);
+        Assertions.assertEquals("Hello, world", read.text);
+    }
+
+    @Test
+    void textThatStartsWithABracketIsEscaped() {
+        assertTextReadBack("[not a list]", "text=\\\\[not a list]\n");
+        // backslashes before the bracket get one more, which reading drops
+        assertTextReadBack("\\[x]", "text=\\\\\\\\[x]\n");
+        // other backslashes are left as they are
+        assertTextReadBack("\\x[]", "text=\\\\x[]\n");
+    }
+
+    @Test
+    void aListReadIntoTextIsItsText() {
+        // as a file written by 3.1.x can hold text in brackets
+        WithText read = new WithText("x");
+        resolver.loadFromString(read, "text=[a, b]\n");
+        Assertions.assertEquals("[a, b]", read.text);
+    }
+
+    private void assertTextReadBack(String text, String expected) {
+        String written = resolver.dumpToString(new WithText(text));
+        Assertions.assertEquals(expected, written);
+        WithText read = new WithText("x");
+        resolver.loadFromString(read, written);
+        Assertions.assertEquals(text, read.text);
+    }
+
+    @Test
     void anEmptyValueIsNoElements() {
-        // as an empty list, set or array is written; every other format reads '' as one element
+        // as an empty list, set or array is written, and as every format reads ''; here also into arrays
+        // of primitives and enums
         EmptyValues read = new EmptyValues();
         resolver.loadFromString(read, "ports=\nunits=\nunitArray=\nnumbers=\n");
         Assertions.assertEquals(List.of(), read.ports);
@@ -120,6 +178,15 @@ class TestProperties {
 
         WithList(List<String> users) {
             this.users = users;
+        }
+    }
+
+    static class WithText {
+
+        String text;
+
+        WithText(String text) {
+            this.text = text;
         }
     }
 

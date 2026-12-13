@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "Generated using AnnotationConfig v3.1.1",
+  "description": "Generated using AnnotationConfig v3.2.0",
   "type": "object",
   "properties": {
     "allowOption": {
@@ -289,6 +289,16 @@
           "count": 3
         }
       ]
+    },
+    "to": {
+      "type": "object",
+      "properties": {
+        "dotted": {
+          "description": "This will be converted to.dotted",
+          "type": "string",
+          "default": "This is 'dotted'"
+        }
+      }
     }
   }
 }

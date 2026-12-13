@@ -89,12 +89,6 @@
         <Bug pattern="EI_EXPOSE_REP"/>
     </Match>
 
-    <!-- A String of its own, recognized by identity (see its documentation) -->
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue"/>
-        <Bug pattern="DM_STRING_CTOR,ES_COMPARING_STRINGS_WITH_EQ"/>
-    </Match>
-
     <!-- Fails fast when a subclass gives no type argument; documented with @throws -->
     <Match>
         <Class name="com.mrivanplays.annotationconfig.core.utils.TypeToken"/>

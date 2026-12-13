@@ -220,7 +220,8 @@
 // --- empty-texts
 {
   "names": "",
-  "emptyArray": ""
+  "emptyArray": "",
+  "ports": ""
 }
 
 // --- single-enums
@@ -246,5 +247,17 @@
   "empty": [],
   "emptyArray": [],
   "noNumbers": []
+}
+
+// --- empty-map-text
+{
+  "limits": ""
+}
+
+// --- empty-elements
+{
+  "names": [""],
+  "array": [""],
+  "texts": {"a": ""}
 }
 

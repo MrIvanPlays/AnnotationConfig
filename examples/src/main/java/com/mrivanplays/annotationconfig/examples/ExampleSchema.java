@@ -42,7 +42,7 @@ public class ExampleSchema {
         // writes, and the comments are the descriptions
         SerializerRegistry.INSTANCE.registerSerializer(
                 SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
-        CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
+        CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
 
         // the schema of the files this resolver writes; the config's values are the defaults
         ConfigSchema schema = JsonConfig.getConfigResolver().schema(new ExampleConfig());

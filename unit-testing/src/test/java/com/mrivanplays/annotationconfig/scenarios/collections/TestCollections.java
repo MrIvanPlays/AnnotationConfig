@@ -264,6 +264,26 @@ class TestCollections extends Scenario {
 
     // </editor-fold>
 
+    // <editor-fold desc="Empty texts">
+
+    @Test
+    void anEmptyTextIsNoEntries() {
+        // as it is no elements in a list, set or array (TestScalarCollections); it failed to load
+        EmptyTexts config = load(new EmptyTexts(), "empty-map-text");
+        Assertions.assertEquals(Map.of(), config.limits);
+        config.limits.put("added", 1);
+    }
+
+    @Test
+    void anEmptyElementIsStillAnEmptyString() {
+        EmptyTexts config = load(new EmptyTexts(), "empty-elements");
+        Assertions.assertEquals(List.of(""), config.names);
+        Assertions.assertArrayEquals(new String[] {""}, config.array);
+        Assertions.assertEquals(Map.of("a", ""), config.texts);
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Arrays and lists: subjects">
 
     static class Arrays {
@@ -460,6 +480,18 @@ class TestCollections extends Scenario {
             entries.add(second);
             return entries;
         }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Empty texts: subjects">
+
+    static class EmptyTexts {
+
+        public Map<String, Integer> limits = new LinkedHashMap<>(Map.of("max", 1));
+        public List<String> names = List.of("a");
+        public String[] array = {"a"};
+        public Map<String, String> texts = Map.of("a", "b");
     }
 
     // </editor-fold>

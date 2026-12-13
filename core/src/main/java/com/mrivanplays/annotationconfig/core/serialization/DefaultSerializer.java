@@ -24,7 +24,6 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.internal.ClassInfo;
-import com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue;
 import com.mrivanplays.annotationconfig.core.internal.FieldInfo;
 import com.mrivanplays.annotationconfig.core.internal.FieldValidation;
 import com.mrivanplays.annotationconfig.core.internal.PolymorphicInfo;
@@ -375,8 +374,13 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         };
     }
 
-    /// A list or array read from a config as a list; any other single value as a 1 element list.
+    /// A list or array read from a config as a list, an empty string as an empty list (so that
+    /// `names: ''` is no elements, and `.properties` reads back the empty list it writes as `names=`),
+    /// and any other single value as a 1 element list.
     private static List<?> asList(Object source) {
+        if (isEmptyText(source)) {
+            return List.of();
+        }
         if (source instanceof List<?> list) {
             return list;
         }
@@ -392,6 +396,12 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return list;
         }
         return Collections.singletonList(source);
+    }
+
+    /// Whether `value`, read for a list, set, array or map field, is an empty string, which is no
+    /// elements or entries in every format. Not blank text: `' '` is one element.
+    private static boolean isEmptyText(@Nullable Object value) {
+        return value instanceof String text && text.isEmpty();
     }
 
     /// Whether `type` is an array of a scalar type, which is read and written as a whole.
@@ -518,10 +528,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 return this.readList(list, fieldType, context, annotations);
             }
             if (fieldType.isAssignableFrom(List.class) || isSet(fieldType)) {
-                // .properties reads a value with a comma as an array; any other single value is read as
-                // a list of that one element, and .properties' empty value as an empty list
-                List<?> read = EmptyPropertiesValue.is(dataRaw) ? List.of() : asList(dataRaw);
-                return this.readList(read, fieldType, context, annotations);
+                // an empty string is no elements, any other single value a list of that one element
+                return this.readList(asList(dataRaw), fieldType, context, annotations);
             }
         }
         if (checkPolymorphic) {
@@ -548,6 +556,10 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         // read only: the maps in it are the read maps themselves, not copies
         Map<String, @Nullable Object> dataMap = data.mapView();
         if (dataMap.isEmpty()) {
+            if (isEmptyText(data.getAsObject()) && fieldType.isAssignableFrom(Map.class)) {
+                // an empty string is no entries, as it is no elements in a list, set or array
+                return new LinkedHashMap<String, @Nullable Object>();
+            }
             return fieldType.isEnum()
                     ? deserializeEnum(fieldType, data.getAsString())
                     : this.readOneFieldType(data, context);
@@ -566,9 +578,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return castArray(fieldType, dataRaw);
         }
         Class<?> type = fieldType.getComponentType();
-        // SnakeYAML (and others) return a list instead of an array for all types; .properties' empty
-        // value is an empty array, as it writes one
-        List<?> read = EmptyPropertiesValue.is(dataRaw) ? List.of() : asList(dataRaw);
+        // SnakeYAML (and others) return a list instead of an array for all types
+        List<?> read = asList(dataRaw);
         Object arr = Array.newInstance(type, read.size());
         if (read.isEmpty()) {
             return arr;

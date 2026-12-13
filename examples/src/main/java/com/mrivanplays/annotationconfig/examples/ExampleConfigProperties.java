@@ -75,9 +75,10 @@ public class ExampleConfigProperties {
     private double baz = 0.2;
 
     @Comment("AnnotationConfig can also read & write lists")
-    @Comment("Every comma separates two elements, so the elements can't contain one")
+    @Comment("A list is written in brackets; a backslash keeps a comma in an element")
+    @Comment("(two in the file, as .properties itself escapes a backslash)")
     @Key("foo-list")
-    private List<String> fooList = List.of("This is", "a lore", "as an example", "for list");
+    private List<String> fooList = List.of("This is", "a lore, with a comma", "as an example", "for list");
 
     @Comment("Lists can be of all primitive types")
     @Key("bar-list")

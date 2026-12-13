@@ -51,7 +51,7 @@ public class ExampleLoadConfig {
         serializers.registerSerializer(SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
 
         // register a custom placeholder; a real application would put its own version here
-        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.1.1"));
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
 
         // loads if the file exists, otherwise writes the defaults to it
         ExampleConfig config = new ExampleConfig();

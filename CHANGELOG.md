@@ -26,6 +26,61 @@ The API that is deprecated without being marked for removal stays:
 `CommentPlaceholderRegistry#registerPlaceholder(String, String)` and
 `AnnotationUtils#getComments(Field)`.
 
+#### An empty string is an empty list, set, array or map
+
+An empty string read into a list, set, array or map field is no elements or entries, in every
+format:
+
+```yaml
+names: ''     # an empty list; it was a list of one empty string
+limits: ''    # an empty map; it failed to load
+```
+
+- Until now only `.properties` read its empty value (`names=`) this way, as it wrote an empty
+  list, set or array like that (it now writes `names=[]`, see below, and still reads `names=`). In
+  YAML, JSON, JSON5 and TOML, an empty string was read into a list, set or array as one empty
+  element, and failed to load into a map.
+- An empty element is still one: `names: ['']` is a list of one empty string. So is blank text:
+  `names: ' '` is a list of one space.
+- Into any other field, an empty string is still `""` (or no value for a number). Migrations and
+  `DataObject` still see the empty string itself.
+
+#### `.properties` lists are in brackets
+
+`.properties` writes a list, set or array in brackets, and reads only a value in brackets as one,
+so text with a comma is read back as it was written:
+
+```properties
+names=[a, b]
+empty=[]
+greeting=Hello, world
+```
+
+- **Files written by 3.1.x and earlier** hold lists without brackets (`names=a, b`). They are now
+  read as text: into a list, set or array field, as one element (`["a, b"]`); into a list of
+  numbers or enums, they fail to load. Put the brackets around them by hand, or let a
+  `@ConfigVersion` migration split such a value at its commas and put the list in its place; the
+  migrated file is then written with brackets. A strategy gets the value as read, so adding the
+  brackets to the text there doesn't make it a list.
+- Text with a comma was read as a list until now, and so failed to load back into a `String`
+  field. It is now text, and a list's elements can hold a comma too.
+- Inside the brackets, whitespace around an element is dropped, and a backslash keeps the next
+  character as part of the element: `\,`, `\]`, `\\`, and whitespace at the start or end of an
+  element. `.properties` itself reads a backslash as an escape, so the file holds two:
+  `names=[a\\, b, c]` is the list `["a, b", "c"]`. The writer escapes elements this way, so every
+  element is read back as written; until now elements were trimmed, and an element with a comma
+  was read as two.
+- Text that starts with `[` is written with a backslash before it (`greeting=\\[hi]`), so that it
+  isn't read as a list, and so is text that starts with backslashes and then `[`. Reading drops
+  that one backslash. Other text is written as before.
+- A value in brackets read into a `String` field is the list's text (`[a, b]`), as a file written
+  by 3.1.x may hold text in brackets.
+- An empty value (`names=`) is still no elements, and `[]` is too. A list of one empty element
+  is written as `[]`, so it is read back as no elements.
+- A value read into a `Map<String, Object>` field, a migration or a `DataObject` is a `List` of
+  strings for a value in brackets, and the text for any other value; it was an array of strings
+  for a value with a comma.
+
 ## Version 3.1.2
 
 ### New features

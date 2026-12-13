@@ -22,9 +22,10 @@
 
 package com.mrivanplays.annotationconfig.core;
 
-import com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.jspecify.annotations.NullMarked;
@@ -68,21 +69,66 @@ public final class PropertyConfig {
                 .build();
     }
 
+    /// A value in brackets (`[a, b]`) is a list; any other value is text, also one with a comma, and
+    /// an empty value, which is no elements in a list, set or array field, as in every format. A
+    /// backslash before a leading `[` keeps text from being read as a list: `\[a]` is the text `[a]`
+    /// (`\\[a]` in the file, as `.properties` itself reads a backslash as an escape).
     private static Object parseValue(String s) {
         if (s.isEmpty()) {
-            // "" everywhere, and no elements in a list, set or array field
-            return EmptyPropertiesValue.VALUE;
-        }
-        if (s.indexOf(',') < 0) {
             return s;
         }
-        // -1 keeps trailing empty elements
-        String[] parts = s.split(",", -1);
-        Object[] result = new Object[parts.length];
-        for (int i = 0; i < parts.length; i++) {
-            result[i] = parts[i].trim();
+        char first = s.charAt(0);
+        if (first == '[') {
+            // java.util.Properties drops leading whitespace, but keeps trailing whitespace
+            int end = s.length() - 1;
+            while (end > 0 && s.charAt(end) <= ' ') {
+                end--;
+            }
+            return end > 0 && s.charAt(end) == ']' ? parseList(s, 1, end) : s;
         }
-        return result;
+        if (first == '\\') {
+            int i = 1;
+            while (i < s.length() && s.charAt(i) == '\\') {
+                i++;
+            }
+            if (i < s.length() && s.charAt(i) == '[') {
+                // backslashes before a leading '[': the writer added one
+                return s.substring(1);
+            }
+        }
+        return s;
+    }
+
+    /// The elements of the list `s` holds between `from` and `to`, separated by commas. Whitespace
+    /// around an element is dropped, and a backslash escapes the next character (`\,`, `\]`, `\\`,
+    /// whitespace at either end of an element). Nothing but whitespace is no elements.
+    private static List<String> parseList(String s, int from, int to) {
+        List<String> elements = new ArrayList<>();
+        StringBuilder element = new StringBuilder();
+        // the length of the element without its trailing whitespace that was not escaped
+        int kept = 0;
+        for (int i = from; i < to; i++) {
+            char c = s.charAt(i);
+            if (c == ',') {
+                elements.add(element.substring(0, kept));
+                element.setLength(0);
+                kept = 0;
+            } else if (c == '\\' && i + 1 < to) {
+                element.append(s.charAt(++i));
+                kept = element.length();
+            } else if (c > ' ') {
+                element.append(c);
+                kept = element.length();
+            } else if (!element.isEmpty()) {
+                // whitespace inside an element, kept if more of it follows
+                element.append(c);
+            }
+        }
+        if (elements.isEmpty() && element.isEmpty()) {
+            return elements;
+        }
+        elements.add(element.substring(0, kept));
+        return elements;
     }
 
     /// Builds the resolver on first use; class initialisation makes that happen exactly once.

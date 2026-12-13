@@ -67,17 +67,13 @@ class TestScalarCollections extends Scenario {
     }
 
     @Test
-    void anEmptyTextIsNoElementsOnlyInProperties() {
+    void anEmptyTextIsNoElements() {
+        // in every format, as .properties writes an empty list, set or array; until 3.2.0 every other
+        // format read it as one empty element
         ScalarCollections config = load(new ScalarCollections(), "empty-texts");
-        if (format == Format.PROPERTIES) {
-            // .properties writes an empty list or array as an empty value; see TestProperties
-            Assertions.assertEquals(List.of(), config.names);
-            Assertions.assertArrayEquals(new String[0], config.emptyArray);
-        } else {
-            // an empty string is a value, also as the one element of a list, as in 3.1.0
-            Assertions.assertEquals(List.of(""), config.names);
-            Assertions.assertArrayEquals(new String[] {""}, config.emptyArray);
-        }
+        Assertions.assertEquals(List.of(), config.names);
+        Assertions.assertEquals(Set.of(), config.ports);
+        Assertions.assertArrayEquals(new String[0], config.emptyArray);
     }
 
     @Test

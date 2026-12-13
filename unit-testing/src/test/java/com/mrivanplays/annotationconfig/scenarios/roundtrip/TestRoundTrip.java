@@ -144,13 +144,11 @@ class TestRoundTrip {
 
     @Property
     void textIsReadBack(@ForAll Format format, @ForAll("text") String value) {
-        assumeNoComma(format, value);
         assertRoundTrip(format, value, Text::new, (config, v) -> config.value = v, c -> c.value);
     }
 
     @Property
     void charactersAreReadBack(@ForAll Format format, @ForAll("characters") char value) {
-        assumeNoComma(format, String.valueOf(value));
         assertRoundTrip(format, value, CharValue::new, (config, v) -> config.value = v, c -> c.value);
     }
 
@@ -260,23 +258,15 @@ class TestRoundTrip {
 
     // <editor-fold desc="Format limits">
 
-    /// `.properties` splits every value with a comma into a list when reading (kept on purpose).
-    private static void assumeNoComma(Format format, String value) {
-        Assume.that(format != Format.PROPERTIES || value.indexOf(',') < 0);
-    }
-
     /// JSON has no NaN and infinities.
     private static void assumeFinite(Format format, boolean finite) {
         Assume.that(finite || format.has(Feature.SPECIAL_FLOATS));
     }
 
-    /// `.properties` joins elements with `, `, splits them at commas and trims them, and reads an
-    /// empty value as no elements (all on purpose): its elements hold no comma, start and end with no
-    /// whitespace or control character, and a list of one empty element is no list.
+    /// `.properties` writes a list of one empty element as `[]`, which is no elements: nothing tells
+    /// the two apart.
     private static void assumeListOfText(Format format, Collection<String> value) {
         if (format == Format.PROPERTIES) {
-            Assume.that(value.stream().noneMatch(s -> s.indexOf(',') >= 0));
-            Assume.that(value.stream().allMatch(s -> s.trim().equals(s)));
             Assume.that(!value.equals(List.of("")) && !value.equals(Set.of("")));
         }
     }

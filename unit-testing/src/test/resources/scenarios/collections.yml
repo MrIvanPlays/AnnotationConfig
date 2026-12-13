@@ -156,6 +156,7 @@ empty: []
 # --- empty-texts
 names: ""
 emptyArray: ""
+ports: ""
 
 # --- single-enums
 units: days
@@ -182,4 +183,13 @@ empty: []
 emptyArray: []
 
 noNumbers: []
+
+# --- empty-map-text
+limits: ''
+
+# --- empty-elements
+names: ['']
+array: ['']
+texts:
+  a: ''
 

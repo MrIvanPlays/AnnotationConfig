@@ -109,33 +109,46 @@ final class PropertiesDumper {
             case Map<?, ?> _ -> throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
             // a list, set or array of a type that isn't scalar, written as an array is
             case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
-            case MultilineString multilineString -> appendEscaped(out, multilineString.getString(), false, true);
+            case MultilineString multilineString ->
+                appendEscaped(out, escapeText(multilineString.getString()), false, true);
             default -> {
-                String text = value.getClass().isArray() ? arrayToString(key, value) : String.valueOf(value);
+                String text =
+                        value.getClass().isArray() ? arrayToString(key, value) : escapeText(String.valueOf(value));
                 appendEscaped(out, text, false, false);
             }
         }
     }
 
-    /// Works for primitive and object arrays. Elements are joined with ", " (not escaped).
+    /// Text that isn't a list, with a backslash before the backslashes and `[` it starts with, so that
+    /// it isn't read as a list: `PropertyConfig` drops that backslash again.
+    private static String escapeText(String text) {
+        int i = 0;
+        while (i < text.length() && text.charAt(i) == '\\') {
+            i++;
+        }
+        return i < text.length() && text.charAt(i) == '[' ? '\\' + text : text;
+    }
+
+    /// Works for primitive and object arrays: `[a, b]`, each element escaped as `PropertyConfig` reads
+    /// it.
     private static String arrayToString(String key, Object array) {
         int length = Array.getLength(array);
-        StringBuilder joined = new StringBuilder(length * 8);
+        StringBuilder joined = new StringBuilder(length * 8 + 2).append('[');
         for (int i = 0; i < length; i++) {
             appendElement(joined, key, Array.get(array, i), i == 0);
         }
-        return joined.toString();
+        return joined.append(']').toString();
     }
 
     /// As [#arrayToString], for a list.
     private static String listToString(String key, List<?> list) {
-        StringBuilder joined = new StringBuilder(list.size() * 8);
+        StringBuilder joined = new StringBuilder(list.size() * 8 + 2).append('[');
         boolean first = true;
         for (Object element : list) {
             appendElement(joined, key, element, first);
             first = false;
         }
-        return joined.toString();
+        return joined.append(']').toString();
     }
 
     private static void appendElement(StringBuilder joined, String key, @Nullable Object element, boolean first) {
@@ -150,7 +163,17 @@ final class PropertiesDumper {
         if (!first) {
             joined.append(", ");
         }
-        joined.append(element);
+        // a backslash before the characters that would end the element or the list, and before
+        // whitespace at either end of the element, which reading drops otherwise
+        String text = element.toString();
+        int last = text.length() - 1;
+        for (int i = 0; i <= last; i++) {
+            char c = text.charAt(i);
+            if (c == '\\' || c == ',' || c == ']' || (c <= ' ' && (i == 0 || i == last))) {
+                joined.append('\\');
+            }
+            joined.append(c);
+        }
     }
 
     /// Appends text escaped for the key or value side of a .properties line.
