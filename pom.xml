@@ -153,7 +153,7 @@
                  and formatJavadoc off (doc comments are kept as written) are Spotless' defaults. -->
             <palantirJavaFormat>
               <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
-              <version>21.1.2</version>
+              <version>21.1.4</version>
             </palantirJavaFormat>
             <licenseHeader>
               <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>

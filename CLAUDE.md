@@ -268,12 +268,12 @@ Java 25, Maven multi-module build.
 - Java sources are formatted with open-java-format (a fork of palantir-java-format: 120 columns,
   4-space indents, 8 for a continued line; its IntelliJ plugin is enabled in `.idea`, and the
   project uses the matching global IDE code style `open-java-format` for the IDE's formatter).
-  It keeps doc comments as written, so wrap `///` lines at 120 columns by hand. Write references without
-  spaces anyway, `[#load(Object,Path)]`, not `[#load(Object, Path)]` (it renders as
+  It keeps doc comments as written, so wrap `///` lines at 120 columns by hand. Write references
+  without spaces anyway, `[#load(Object,Path)]`, not `[#load(Object, Path)]` (it renders as
   `load(Object,Path)`): IntelliJ's formatter breaks lines at any space, also inside a link, and
   javadoc then shows a broken reference as raw text.
 - Spotless checks the format and the license header of every Java source during `verify`, and
-  `mvn -o spotless:apply` fixes both. It runs open-java-format 21.1.2 through its
+  `mvn -o spotless:apply` fixes both. It runs open-java-format 21.1.4 through its
   `palantirJavaFormat` step (`groupArtifact` `dev.openjavaformat:open-java-format`), the version of
   the IntelliJ plugin; keep the two in step. Unlike open-java-format's own Maven plugin, Spotless
   doesn't reflow long strings. The header is `license-header.txt`, followed by a blank line before
