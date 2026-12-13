@@ -1,5 +1,5 @@
-# Editor settings following Google Java Style, as google-java-format formats it:
-# https://google.github.io/styleguide/javaguide.html
+# Editor settings. Java follows open-java-format (https://openjavaformat.dev/style/): 120 columns,
+# 4 spaces per level and 8 for a continued line. Other files keep 2-space indents.
 root = true
 
 [*]
@@ -11,18 +11,20 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 
 [*.java]
-max_line_length = 100
-# The ij_ settings are read by IntelliJ IDEA only.
-# Continuation lines are indented by at least +4 (4.5.2)
-ij_continuation_indent_size = 4
-ij_visual_guides = 100
-# Don't wrap or reflow comments: IntelliJ breaks lines at the spaces inside a Markdown doc comment
-# link ([#method(A, B)]), and javadoc then shows the reference as raw text. Its JavaDoc formatter
-# reflows doc comments to the right margin whatever ij_java_wrap_comments says, so it is off too.
-# Checkstyle still fails the build on lines over 100 columns, so wrap them by hand.
+indent_size = 4
+max_line_length = 120
+# The ij_ settings are read by IntelliJ IDEA only, and win over its code style (.idea/codeStyles).
+ij_continuation_indent_size = 8
+ij_visual_guides = 120
+# Don't wrap or reflow comments: open-java-format keeps doc comments as written, and IntelliJ
+# breaks lines at the spaces inside a Markdown doc comment link ([#method(A, B)]), which javadoc
+# then shows as raw text. Its JavaDoc formatter reflows doc comments to the right margin whatever
+# ij_java_wrap_comments says, so it is off too. Checkstyle fails the build on lines over 120
+# columns, so wrap them by hand.
 ij_java_wrap_comments = false
 ij_java_doc_enable_formatting = false
-# All static imports in one block, then all other imports, never wildcards (3.3)
+# All static imports in one block, then all other imports, never wildcards, as open-java-format
+# sorts them
 ij_java_imports_layout = $*, |, *
 ij_java_class_count_to_use_import_on_demand = 999
 ij_java_names_count_to_use_import_on_demand = 999

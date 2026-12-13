@@ -148,10 +148,13 @@
         </executions>
         <configuration>
           <java>
-            <!-- the version of the google-java-format IntelliJ plugin -->
-            <googleJavaFormat>
-              <version>2.0.0</version>
-            </googleJavaFormat>
+            <!-- open-java-format, a fork of palantir-java-format, through Spotless' palantir step,
+                 in the version of the open-java-format IntelliJ plugin. Its one style (PALANTIR)
+                 and formatJavadoc off (doc comments are kept as written) are Spotless' defaults. -->
+            <palantirJavaFormat>
+              <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
+              <version>21.1.2</version>
+            </palantirJavaFormat>
             <licenseHeader>
               <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>
             </licenseHeader>

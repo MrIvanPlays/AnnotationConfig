@@ -242,7 +242,8 @@ Java 25, Maven multi-module build.
   (`-am` builds the changed sources of the other modules; the flag stops it from failing in them,
   as they have no tests). Without `-am`, `unit-testing` uses the installed jars of the other
   modules, so run `mvn -o install -DskipTests` after changing them.
-- Checkstyle (Google style, `checkstyle.xml`) runs during `process-classes` on main and test
+- Checkstyle (Google style with open-java-format's layout, `checkstyle.xml`; its `Indentation`
+  check is left out, as Spotless checks the layout) runs during `process-classes` on main and test
   sources, and any violation fails the build: `checkstyle.xml` reports them as warnings, and
   `violationSeverity` in `pom.xml` makes warnings fail. It caches the files that passed in
   `target/checkstyle-cachefile`, so after changing `checkstyle.xml` run `clean` to check every
@@ -262,18 +263,25 @@ Java 25, Maven multi-module build.
   `core.internal` and on deprecated code. javac's `-Xdoclint` in the normal build was tried and
   dropped: in process it drops "reference not found" for Markdown links, and forking it cost time.
 - In Markdown doc comments a backslash in a code span is literal: write `` `\n` ``, not `` `\\n` ``.
-  A fully qualified link that doesn't fit in 100 columns goes without a label (`[a.b.Foo]`
+  A fully qualified link that doesn't fit in 120 columns goes without a label (`[a.b.Foo]`
   renders as `Foo`).
-- Java sources are formatted with google-java-format (its IntelliJ plugin is enabled in `.idea`;
-  it ignores `.editorconfig`, whose `ij_` settings apply only with the plugin off). It reflows
-  `///` paragraphs and breaks lines at any space, also inside a link, and javadoc then shows a
-  broken reference as raw text. So write references without spaces: `[#load(Object,Path)]`, not
-  `[#load(Object, Path)]` (it renders as `load(Object,Path)`).
+- Java sources are formatted with open-java-format (a fork of palantir-java-format: 120 columns,
+  4-space indents, 8 for a continued line; its IntelliJ plugin is enabled in `.idea`, and
+  `.idea/codeStyles` holds a matching project code style for the IDE's own formatter). It keeps
+  doc comments as written, so wrap `///` lines at 120 columns by hand. Write references without
+  spaces anyway, `[#load(Object,Path)]`, not `[#load(Object, Path)]` (it renders as
+  `load(Object,Path)`): IntelliJ's formatter breaks lines at any space, also inside a link, and
+  javadoc then shows a broken reference as raw text.
 - Spotless checks the format and the license header of every Java source during `verify`, and
-  `mvn -o spotless:apply` fixes both. It runs google-java-format 2.0.0, the version of the IntelliJ
-  plugin; keep the two in step. The header is `license-header.txt`, followed by a blank line before
+  `mvn -o spotless:apply` fixes both. It runs open-java-format 21.1.2 through its
+  `palantirJavaFormat` step (`groupArtifact` `dev.openjavaformat:open-java-format`), the version of
+  the IntelliJ plugin; keep the two in step. Unlike open-java-format's own Maven plugin, Spotless
+  doesn't reflow long strings. The header is `license-header.txt`, followed by a blank line before
   `package`. Its years are written out: Spotless allows only one `$YEAR` token, and the header has
   two copyright lines.
+- `.git-blame-ignore-revs` lists commits that only reformat (the switch to open-java-format). GitHub
+  reads it; locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once. A future
+  reformat-only commit goes there too, committed on its own.
 - SpotBugs (`effort` Max, `threshold` Low) checks the main classes during `verify` and fails on any
   finding. `spotbugs-exclude.xml` leaves out what the code does on purpose (each with the reason)
   and deprecated API; add a deprecated method there when deprecating it. `examples` is skipped
