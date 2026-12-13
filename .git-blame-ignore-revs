@@ -6,3 +6,6 @@ d663a36ce2a60c0c1daf41265819fb5a75f5c51c
 
 # style: indent XML files by 4 spaces
 ba8cc819a78c4b5cb711cc87d2551e1832fae4e7
+
+# style: reformat with IntelliJ's formatter and the open-java-format plugin
+0837e2202d06c99ffe18a36c84e392708b8408ad
