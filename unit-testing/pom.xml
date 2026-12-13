@@ -2,71 +2,71 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-  <parent>
-    <groupId>com.mrivanplays</groupId>
-    <artifactId>annotationconfig-parent</artifactId>
-    <version>3.1.2-SNAPSHOT</version>
-  </parent>
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.mrivanplays</groupId>
+        <artifactId>annotationconfig-parent</artifactId>
+        <version>3.1.2-SNAPSHOT</version>
+    </parent>
 
-  <artifactId>annotationconfig-unit-testing</artifactId>
+    <artifactId>annotationconfig-unit-testing</artifactId>
 
-  <properties>
-    <maven.deploy.skip>true</maven.deploy.skip>
-    <maven.install.skip>true</maven.install.skip>
-    <maven.javadoc.skip>true</maven.javadoc.skip>
-    <jqwik.version>1.10.2</jqwik.version>
-  </properties>
+    <properties>
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <maven.install.skip>true</maven.install.skip>
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+        <jqwik.version>1.10.2</jqwik.version>
+    </properties>
 
-  <description>The tests of every AnnotationConfig module. Scenarios that every format supports are
-    written once and run for each format
-  </description>
+    <description>The tests of every AnnotationConfig module. Scenarios that every format supports are
+      written once and run for each format
+    </description>
 
-  <dependencyManagement>
+    <dependencyManagement>
+        <dependencies>
+            <!-- jqwik depends on JUnit Platform 1.x: every JUnit artifact in the version Jupiter uses -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
-      <!-- jqwik depends on JUnit Platform 1.x: every JUnit artifact in the version Jupiter uses -->
-      <dependency>
-        <groupId>org.junit</groupId>
-        <artifactId>junit-bom</artifactId>
-        <version>${junit.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
+        <dependency>
+            <groupId>com.mrivanplays</groupId>
+            <artifactId>annotationconfig-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mrivanplays</groupId>
+            <artifactId>annotationconfig-yaml</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mrivanplays</groupId>
+            <artifactId>annotationconfig-json</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mrivanplays</groupId>
+            <artifactId>annotationconfig-toml</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- property-based tests: the round-trip scenarios generate their values with it -->
+        <dependency>
+            <groupId>net.jqwik</groupId>
+            <artifactId>jqwik</artifactId>
+            <version>${jqwik.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
-  </dependencyManagement>
-
-  <dependencies>
-    <dependency>
-      <groupId>com.mrivanplays</groupId>
-      <artifactId>annotationconfig-core</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.mrivanplays</groupId>
-      <artifactId>annotationconfig-yaml</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.mrivanplays</groupId>
-      <artifactId>annotationconfig-json</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.mrivanplays</groupId>
-      <artifactId>annotationconfig-toml</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <!-- property-based tests: the round-trip scenarios generate their values with it -->
-    <dependency>
-      <groupId>net.jqwik</groupId>
-      <artifactId>jqwik</artifactId>
-      <version>${jqwik.version}</version>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
 
 </project>

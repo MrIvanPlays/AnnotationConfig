@@ -2,60 +2,60 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <parent>
-    <artifactId>annotationconfig-parent</artifactId>
-    <groupId>com.mrivanplays</groupId>
-    <version>3.1.2-SNAPSHOT</version>
-  </parent>
-  <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>annotationconfig-parent</artifactId>
+        <groupId>com.mrivanplays</groupId>
+        <version>3.1.2-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
 
-  <artifactId>annotationconfig-toml</artifactId>
+    <artifactId>annotationconfig-toml</artifactId>
 
-  <name>AnnotationConfig-TOML</name>
-  <description>TOML implementation of the AnnotationConfig</description>
+    <name>AnnotationConfig-TOML</name>
+    <description>TOML implementation of the AnnotationConfig</description>
 
-  <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-
-  <properties>
-    <jackson.version>2.23.0</jackson.version>
-  </properties>
-
-  <developers>
-    <developer>
-      <id>MrIvanPlays</id>
-      <name>Ivan Pekov</name>
-      <email>pekov.ivan@abv.bg</email>
-    </developer>
-  </developers>
-
-  <licenses>
-    <license>
-      <name>MIT License</name>
-      <url>https://www.opensource.org/licenses/mit-license.php</url>
-      <distribution>repo</distribution>
-    </license>
-  </licenses>
-
-  <scm>
-    <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
-    <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
-    </developerConnection>
     <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-  </scm>
 
-  <dependencies>
-    <dependency>
-      <groupId>com.mrivanplays</groupId>
-      <artifactId>annotationconfig-core</artifactId>
-      <version>${project.version}</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.fasterxml.jackson.dataformat</groupId>
-      <artifactId>jackson-dataformat-toml</artifactId>
-      <version>${jackson.version}</version>
-    </dependency>
-  </dependencies>
+    <properties>
+        <jackson.version>2.23.0</jackson.version>
+    </properties>
+
+    <developers>
+        <developer>
+            <id>MrIvanPlays</id>
+            <name>Ivan Pekov</name>
+            <email>pekov.ivan@abv.bg</email>
+        </developer>
+    </developers>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://www.opensource.org/licenses/mit-license.php</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
+        <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
+        </developerConnection>
+        <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
+    </scm>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.mrivanplays</groupId>
+            <artifactId>annotationconfig-core</artifactId>
+            <version>${project.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-toml</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+    </dependencies>
 
 
 </project>

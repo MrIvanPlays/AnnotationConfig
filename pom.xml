@@ -2,261 +2,261 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
+    <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.mrivanplays</groupId>
-  <artifactId>annotationconfig-parent</artifactId>
-  <version>3.1.2-SNAPSHOT</version>
-  <modules>
-    <module>core</module>
-    <module>toml</module>
-    <module>yaml</module>
-    <module>json</module>
-    <module>unit-testing</module>
-    <module>examples</module>
-  </modules>
-  <packaging>pom</packaging>
+    <groupId>com.mrivanplays</groupId>
+    <artifactId>annotationconfig-parent</artifactId>
+    <version>3.1.2-SNAPSHOT</version>
+    <modules>
+        <module>core</module>
+        <module>toml</module>
+        <module>yaml</module>
+        <module>json</module>
+        <module>unit-testing</module>
+        <module>examples</module>
+    </modules>
+    <packaging>pom</packaging>
 
-  <name>AnnotationConfig-Parent</name>
-  <description>A reflection-based Java object-to-configuration mapping library with extensible
-    serialization and format-specific resolution.
-  </description>
-  <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-
-  <inceptionYear>2020</inceptionYear>
-
-  <properties>
-    <maven.compiler.source>25</maven.compiler.source>
-    <maven.compiler.target>25</maven.compiler.target>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <junit.version>6.1.3</junit.version>
-    <jspecify.version>1.0.1</jspecify.version>
-    <!-- Test JVMs live a few seconds: C1 alone starts them faster than full tiered JIT -->
-    <argLine>-XX:TieredStopAtLevel=1</argLine>
-  </properties>
-
-  <developers>
-    <developer>
-      <id>MrIvanPlays</id>
-      <name>Ivan Pekov</name>
-      <email>pekov.ivan@abv.bg</email>
-    </developer>
-  </developers>
-
-  <licenses>
-    <license>
-      <name>MIT License</name>
-      <url>https://www.opensource.org/licenses/mit-license.php</url>
-      <distribution>repo</distribution>
-    </license>
-  </licenses>
-
-  <distributionManagement>
-    <snapshotRepository>
-      <id>central-portal-snapshots</id>
-      <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-    </snapshotRepository>
-    <repository>
-      <id>ossrh-staging-api</id>
-      <url>https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/</url>
-    </repository>
-  </distributionManagement>
-
-  <scm>
-    <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
-    <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
-    </developerConnection>
+    <name>AnnotationConfig-Parent</name>
+    <description>A reflection-based Java object-to-configuration mapping library with extensible
+      serialization and format-specific resolution.
+    </description>
     <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-  </scm>
 
-  <dependencies>
-    <dependency>
-      <groupId>org.jspecify</groupId>
-      <artifactId>jspecify</artifactId>
-      <version>${jspecify.version}</version>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter</artifactId>
-      <version>${junit.version}</version>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
+    <inceptionYear>2020</inceptionYear>
 
-  <build>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-checkstyle-plugin</artifactId>
-        <version>3.6.0</version>
-        <executions>
-          <execution>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>check</goal>
-            </goals>
-          </execution>
-        </executions>
-        <configuration>
-          <configLocation>checkstyle.xml</configLocation>
-          <!-- checkstyle.xml reports every violation as a warning; this makes warnings fail -->
-          <violationSeverity>warning</violationSeverity>
-          <includeResources>false</includeResources>
-          <includeTestSourceDirectory>true</includeTestSourceDirectory>
-        </configuration>
-        <dependencies>
-          <dependency>
-            <groupId>com.puppycrawl.tools</groupId>
-            <artifactId>checkstyle</artifactId>
-            <version>14.4.0</version>
-          </dependency>
-        </dependencies>
-      </plugin>
-      <plugin>
-        <groupId>com.github.spotbugs</groupId>
-        <artifactId>spotbugs-maven-plugin</artifactId>
-        <version>4.10.5.0</version>
-        <executions>
-          <execution>
-            <!-- check is bound to verify by default: install runs it, test doesn't -->
-            <goals>
-              <goal>check</goal>
-            </goals>
-          </execution>
-        </executions>
-        <configuration>
-          <effort>Max</effort>
-          <threshold>Low</threshold>
-          <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
-          <!-- SpotBugs forks a JVM per module: C1 alone made it ~2x faster; running it in Maven's
-               JVM (fork false), a CDS archive or the serial GC gave nothing more -->
-          <jvmArgs>-XX:TieredStopAtLevel=1</jvmArgs>
-        </configuration>
-      </plugin>
-      <plugin>
-        <groupId>com.diffplug.spotless</groupId>
-        <artifactId>spotless-maven-plugin</artifactId>
-        <version>3.12.0</version>
-        <executions>
-          <execution>
-            <!-- check is bound to verify by default; mvn spotless:apply fixes what it reports -->
-            <goals>
-              <goal>check</goal>
-            </goals>
-          </execution>
-        </executions>
-        <configuration>
-          <java>
-            <!-- open-java-format, a fork of palantir-java-format, through Spotless' palantir step,
-                 in the version of the open-java-format IntelliJ plugin. Its one style (PALANTIR)
-                 and formatJavadoc off (doc comments are kept as written) are Spotless' defaults. -->
-            <palantirJavaFormat>
-              <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
-              <version>21.1.4</version>
-            </palantirJavaFormat>
-            <licenseHeader>
-              <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>
-            </licenseHeader>
-          </java>
-        </configuration>
-      </plugin>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
-        <configuration>
-          <properties>
-            <configurationParameters>
-              junit.jupiter.execution.parallel.enabled = true
-              junit.jupiter.execution.parallel.mode.default = same_thread
-              junit.jupiter.execution.parallel.mode.classes.default = concurrent
-            </configurationParameters>
-          </properties>
-        </configuration>
-      </plugin>
-    </plugins>
-  </build>
+    <properties>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <junit.version>6.1.3</junit.version>
+        <jspecify.version>1.0.1</jspecify.version>
+        <!-- Test JVMs live a few seconds: C1 alone starts them faster than full tiered JIT -->
+        <argLine>-XX:TieredStopAtLevel=1</argLine>
+    </properties>
 
-  <profiles>
-    <profile>
-      <id>deployment</id>
-      <properties>
-        <!-- Checkstyle, SpotBugs and Spotless run in every other build, so a release skips them;
-             -Dcheckstyle.skip=false (spotbugs.skip, spotless.check.skip) runs them -->
-        <checkstyle.skip>true</checkstyle.skip>
-        <spotbugs.skip>true</spotbugs.skip>
-        <spotless.check.skip>true</spotless.check.skip>
-      </properties>
-      <build>
-        <defaultGoal>clean package</defaultGoal>
+    <developers>
+        <developer>
+            <id>MrIvanPlays</id>
+            <name>Ivan Pekov</name>
+            <email>pekov.ivan@abv.bg</email>
+        </developer>
+    </developers>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://www.opensource.org/licenses/mit-license.php</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <distributionManagement>
+        <snapshotRepository>
+            <id>central-portal-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        </snapshotRepository>
+        <repository>
+            <id>ossrh-staging-api</id>
+            <url>https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/</url>
+        </repository>
+    </distributionManagement>
+
+    <scm>
+        <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
+        <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
+        </developerConnection>
+        <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
+    </scm>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
         <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-source-plugin</artifactId>
-            <version>3.4.0</version>
-            <executions>
-              <execution>
-                <phase>package</phase>
-                <goals>
-                  <goal>jar-no-fork</goal>
-                </goals>
-              </execution>
-            </executions>
-          </plugin>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-gpg-plugin</artifactId>
-            <version>3.2.8</version>
-            <executions>
-              <execution>
-                <phase>verify</phase>
-                <goals>
-                  <goal>sign</goal>
-                </goals>
-              </execution>
-            </executions>
-          </plugin>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-javadoc-plugin</artifactId>
-            <version>3.12.0</version>
-            <executions>
-              <execution>
-                <phase>package</phase>
-                <goals>
-                  <goal>jar</goal>
-                </goals>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
                 <configuration>
-                  <doclint>-missing</doclint>
+                    <configLocation>checkstyle.xml</configLocation>
+                    <!-- checkstyle.xml reports every violation as a warning; this makes warnings fail -->
+                    <violationSeverity>warning</violationSeverity>
+                    <includeResources>false</includeResources>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
                 </configuration>
-              </execution>
-            </executions>
-            <configuration>
-              <quiet>true</quiet>
-              <failOnWarnings>true</failOnWarnings>
-              <!-- Not API; javadoc doesn't allow @hidden on a package, only on its classes -->
-              <excludePackageNames>com.mrivanplays.annotationconfig.core.internal</excludePackageNames>
-            </configuration>
-          </plugin>
-          <plugin>
-            <groupId>org.sonatype.central</groupId>
-            <artifactId>central-publishing-maven-plugin</artifactId>
-            <version>0.12.0</version>
-            <extensions>true</extensions>
-            <configuration>
-              <publishingServerId>central</publishingServerId>
-              <!-- The bundle holds every module of the build; maven.deploy.skip doesn't apply -->
-              <excludeArtifacts>
-                <excludeArtifact>annotationconfig-examples</excludeArtifact>
-                <excludeArtifact>annotationconfig-unit-testing</excludeArtifact>
-              </excludeArtifacts>
-            </configuration>
-          </plugin>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>14.4.0</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <executions>
+                    <execution>
+                        <!-- check is bound to verify by default: install runs it, test doesn't -->
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Low</threshold>
+                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
+                    <!-- SpotBugs forks a JVM per module: C1 alone made it ~2x faster; running it in Maven's
+                         JVM (fork false), a CDS archive or the serial GC gave nothing more -->
+                    <jvmArgs>-XX:TieredStopAtLevel=1</jvmArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.12.0</version>
+                <executions>
+                    <execution>
+                        <!-- check is bound to verify by default; mvn spotless:apply fixes what it reports -->
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <java>
+                        <!-- open-java-format, a fork of palantir-java-format, through Spotless' palantir step,
+                             in the version of the open-java-format IntelliJ plugin. Its one style (PALANTIR)
+                             and formatJavadoc off (doc comments are kept as written) are Spotless' defaults. -->
+                        <palantirJavaFormat>
+                            <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
+                            <version>21.1.4</version>
+                        </palantirJavaFormat>
+                        <licenseHeader>
+                            <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>
+                        </licenseHeader>
+                    </java>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <properties>
+                        <configurationParameters>
+                          junit.jupiter.execution.parallel.enabled = true
+                          junit.jupiter.execution.parallel.mode.default = same_thread
+                          junit.jupiter.execution.parallel.mode.classes.default = concurrent
+                        </configurationParameters>
+                    </properties>
+                </configuration>
+            </plugin>
         </plugins>
-      </build>
-    </profile>
-  </profiles>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>deployment</id>
+            <properties>
+                <!-- Checkstyle, SpotBugs and Spotless run in every other build, so a release skips them;
+                     -Dcheckstyle.skip=false (spotbugs.skip, spotless.check.skip) runs them -->
+                <checkstyle.skip>true</checkstyle.skip>
+                <spotbugs.skip>true</spotbugs.skip>
+                <spotless.check.skip>true</spotless.check.skip>
+            </properties>
+            <build>
+                <defaultGoal>clean package</defaultGoal>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.4.0</version>
+                        <executions>
+                            <execution>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <executions>
+                            <execution>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                                <configuration>
+                                    <doclint>-missing</doclint>
+                                </configuration>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <quiet>true</quiet>
+                            <failOnWarnings>true</failOnWarnings>
+                            <!-- Not API; javadoc doesn't allow @hidden on a package, only on its classes -->
+                            <excludePackageNames>com.mrivanplays.annotationconfig.core.internal</excludePackageNames>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <!-- The bundle holds every module of the build; maven.deploy.skip doesn't apply -->
+                            <excludeArtifacts>
+                                <excludeArtifact>annotationconfig-examples</excludeArtifact>
+                                <excludeArtifact>annotationconfig-unit-testing</excludeArtifact>
+                            </excludeArtifacts>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 
 </project>

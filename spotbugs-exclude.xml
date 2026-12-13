@@ -7,190 +7,190 @@
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
 
-  <!-- They rethrow what a validator or a value's reader threw, whatever its type -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.FieldValidation"/>
-    <Method name="validate"/>
-    <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
-    <Method name="report"/>
-    <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
-  </Match>
+    <!-- They rethrow what a validator or a value's reader threw, whatever its type -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.FieldValidation"/>
+        <Method name="validate"/>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
+        <Method name="report"/>
+        <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
+    </Match>
 
-  <!-- Objects are shared, not copied. The error a validation response was made with is the one it
-       throws -->
-  <Match>
-    <Class
-      name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
-    <Method name="throwError"/>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <!-- Internal classes hand their state to each other: reflection objects and the resolver's
-       writer -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.ClassInfo$RecordInfo"/>
-    <Or>
-      <Method name="components"/>
-      <Method name="constructor"/>
-    </Or>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
-    <Method name="valueWriter"/>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
-    <Method name="&lt;init&gt;"/>
-    <Bug pattern="EI_EXPOSE_REP2"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.FieldInfo"/>
-    <Or>
-      <Method name="ensureAccessible"/>
-      <Method name="field"/>
-    </Or>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <!-- Builders and exceptions keep what they are given -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
-    <Method name="cause"/>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
-    <Method name="&lt;init&gt;"/>
-    <Bug pattern="EI_EXPOSE_REP2"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
-    <Method name="withValueWriter"/>
-    <Bug pattern="EI_EXPOSE_REP2"/>
-  </Match>
-  <!-- The schema's own map, which can't be modified -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigSchema"/>
-    <Method name="asMap"/>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
-  <!-- DataObject wraps a map lazily on purpose, and its builder hands over the one it built -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObject"/>
-    <Method name="&lt;init&gt;"/>
-    <Bug pattern="EI_EXPOSE_REP2"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObjectBuilder"/>
-    <Method name="build"/>
-    <Bug pattern="EI_EXPOSE_REP"/>
-  </Match>
+    <!-- Objects are shared, not copied. The error a validation response was made with is the one it
+         throws -->
+    <Match>
+        <Class
+          name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
+        <Method name="throwError"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <!-- Internal classes hand their state to each other: reflection objects and the resolver's
+         writer -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.ClassInfo$RecordInfo"/>
+        <Or>
+            <Method name="components"/>
+            <Method name="constructor"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
+        <Method name="valueWriter"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.FieldInfo"/>
+        <Or>
+            <Method name="ensureAccessible"/>
+            <Method name="field"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <!-- Builders and exceptions keep what they are given -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
+        <Method name="cause"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException$Problem"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
+        <Method name="withValueWriter"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- The schema's own map, which can't be modified -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigSchema"/>
+        <Method name="asMap"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <!-- DataObject wraps a map lazily on purpose, and its builder hands over the one it built -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObject"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.serialization.DataObjectBuilder"/>
+        <Method name="build"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
 
-  <!-- A String of its own, recognized by identity (see its documentation) -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue"/>
-    <Bug pattern="DM_STRING_CTOR,ES_COMPARING_STRINGS_WITH_EQ"/>
-  </Match>
+    <!-- A String of its own, recognized by identity (see its documentation) -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.EmptyPropertiesValue"/>
+        <Bug pattern="DM_STRING_CTOR,ES_COMPARING_STRINGS_WITH_EQ"/>
+    </Match>
 
-  <!-- Fails fast when a subclass gives no type argument; documented with @throws -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.utils.TypeToken"/>
-    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
-  </Match>
+    <!-- Fails fast when a subclass gives no type argument; documented with @throws -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.utils.TypeToken"/>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
 
-  <!-- The problems are not serialized on purpose; problems() gives an empty list then -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException"/>
-    <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED"/>
-  </Match>
+    <!-- The problems are not serialized on purpose; problems() gives an empty list then -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException"/>
+        <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED"/>
+    </Match>
 
-  <!-- The set constructors throw it for a null element, which is reported as such -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.serialization.DefaultSerializer"/>
-    <Method name="toSet"/>
-    <Bug pattern="DCN_NULLPOINTER_EXCEPTION"/>
-  </Match>
+    <!-- The set constructors throw it for a null element, which is reported as such -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.serialization.DefaultSerializer"/>
+        <Method name="toSet"/>
+        <Bug pattern="DCN_NULLPOINTER_EXCEPTION"/>
+    </Match>
 
-  <!-- A collector with state of its own, not a class of static methods -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
-    <Bug pattern="ISC_INSTANTIATE_STATIC_CLASS"/>
-  </Match>
+    <!-- A collector with state of its own, not a class of static methods -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
+        <Bug pattern="ISC_INSTANTIATE_STATIC_CLASS"/>
+    </Match>
 
-  <!-- A class with a version always has the class that declares it -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigMigrator"/>
-    <Method name="migrate"/>
-    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
-  </Match>
+    <!-- A class with a version always has the class that declares it -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigMigrator"/>
+        <Method name="migrate"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
 
-  <!-- A false positive: the comments are read twice from a record, after a null check -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.AnnotatedConfigResolver"/>
-    <Method name="values"/>
-    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
-  </Match>
+    <!-- A false positive: the comments are read twice from a record, after a null check -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.AnnotatedConfigResolver"/>
+        <Method name="values"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
 
-  <!-- The array is never changed once cached: volatile only publishes the reference, and two
-       threads that fill it at once store equal copies of the same annotation's values -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.internal.ElementTypes$Node"/>
-    <Field name="allowed"/>
-    <Bug pattern="VO_VOLATILE_REFERENCE_TO_ARRAY"/>
-  </Match>
+    <!-- The array is never changed once cached: volatile only publishes the reference, and two
+         threads that fill it at once store equal copies of the same annotation's values -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.ElementTypes$Node"/>
+        <Field name="allowed"/>
+        <Bug pattern="VO_VOLATILE_REFERENCE_TO_ARRAY"/>
+    </Match>
 
-  <!-- EMPTY must be an instance of the only implementation. Without default methods in the
-       interface, initializing the implementation doesn't initialize the interface, so there is no
-       cycle; TestAnnotationAccessorInit checks both orders -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor"/>
-    <Bug pattern="IC_SUPERCLASS_USES_SUBCLASS_DURING_INITIALIZATION"/>
-  </Match>
+    <!-- EMPTY must be an instance of the only implementation. Without default methods in the
+         interface, initializing the implementation doesn't initialize the interface, so there is no
+         cycle; TestAnnotationAccessorInit checks both orders -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor"/>
+        <Bug pattern="IC_SUPERCLASS_USES_SUBCLASS_DURING_INITIALIZATION"/>
+    </Match>
 
-  <!-- SnakeYAML calls a float constructor with scalar nodes only -->
-  <Match>
-    <Class
-      name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
-    <Bug pattern="BC_UNCONFIRMED_CAST"/>
-  </Match>
+    <!-- SnakeYAML calls a float constructor with scalar nodes only -->
+    <Match>
+        <Class
+          name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
+        <Bug pattern="BC_UNCONFIRMED_CAST"/>
+    </Match>
 
-  <!-- TomlMapper.Builder#build() returns a TomlMapper, declared as its ObjectMapper supertype -->
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.toml.TomlConfig"/>
-    <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
-  </Match>
+    <!-- TomlMapper.Builder#build() returns a TomlMapper, declared as its ObjectMapper supertype -->
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.toml.TomlConfig"/>
+        <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
+    </Match>
 
-  <!-- Deprecated API -->
-  <Match>
-    <Class name="~com\.mrivanplays\.annotationconfig\.core\.utils\.ReflectionUtils(\$.*)?"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.yaml.YamlValueWriter"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.toml.TomlValueWriter"/>
-    <Method name="&lt;init&gt;" params="com.fasterxml.jackson.dataformat.toml.TomlMapper"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry"/>
-    <Method name="registerPlaceholder" params="java.lang.String,java.lang.String"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
-    <Or>
-      <Method name="withKeyResolver"/>
-      <Method name="shouldReverseFields"/>
-    </Or>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.utils.AnnotationUtils"/>
-    <Method name="getComments" params="java.lang.reflect.Field"/>
-  </Match>
-  <Match>
-    <Class name="com.mrivanplays.annotationconfig.core.utils.MapUtils"/>
-    <Method name="getLastCommonMap"/>
-  </Match>
+    <!-- Deprecated API -->
+    <Match>
+        <Class name="~com\.mrivanplays\.annotationconfig\.core\.utils\.ReflectionUtils(\$.*)?"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.yaml.YamlValueWriter"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.toml.TomlValueWriter"/>
+        <Method name="&lt;init&gt;" params="com.fasterxml.jackson.dataformat.toml.TomlMapper"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry"/>
+        <Method name="registerPlaceholder" params="java.lang.String,java.lang.String"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
+        <Or>
+            <Method name="withKeyResolver"/>
+            <Method name="shouldReverseFields"/>
+        </Or>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.utils.AnnotationUtils"/>
+        <Method name="getComments" params="java.lang.reflect.Field"/>
+    </Match>
+    <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.utils.MapUtils"/>
+        <Method name="getLastCommonMap"/>
+    </Match>
 </FindBugsFilter>

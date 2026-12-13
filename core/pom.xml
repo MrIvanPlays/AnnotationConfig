@@ -2,42 +2,42 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <parent>
-    <artifactId>annotationconfig-parent</artifactId>
-    <groupId>com.mrivanplays</groupId>
-    <version>3.1.2-SNAPSHOT</version>
-  </parent>
-  <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <artifactId>annotationconfig-parent</artifactId>
+        <groupId>com.mrivanplays</groupId>
+        <version>3.1.2-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
 
-  <artifactId>annotationconfig-core</artifactId>
+    <artifactId>annotationconfig-core</artifactId>
 
-  <name>AnnotationConfig-Core</name>
-  <description>Core part of the AnnotationConfig framework.</description>
+    <name>AnnotationConfig-Core</name>
+    <description>Core part of the AnnotationConfig framework.</description>
 
-  <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-
-  <developers>
-    <developer>
-      <id>MrIvanPlays</id>
-      <name>Ivan Pekov</name>
-      <email>pekov.ivan@abv.bg</email>
-    </developer>
-  </developers>
-
-  <licenses>
-    <license>
-      <name>MIT License</name>
-      <url>https://www.opensource.org/licenses/mit-license.php</url>
-      <distribution>repo</distribution>
-    </license>
-  </licenses>
-
-  <scm>
-    <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
-    <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
-    </developerConnection>
     <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
-  </scm>
+
+    <developers>
+        <developer>
+            <id>MrIvanPlays</id>
+            <name>Ivan Pekov</name>
+            <email>pekov.ivan@abv.bg</email>
+        </developer>
+    </developers>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://www.opensource.org/licenses/mit-license.php</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/MrIvanPlays/AnnotationConfig.git</connection>
+        <developerConnection>scm:git:git@github.com:MrIvanPlays/AnnotationConfig.git
+        </developerConnection>
+        <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
+    </scm>
 
 
 </project>
