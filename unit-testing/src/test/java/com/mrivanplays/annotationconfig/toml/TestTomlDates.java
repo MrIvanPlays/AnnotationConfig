@@ -49,16 +49,16 @@ class TestTomlDates {
     void datesAreTomlDateTimes() {
         // seconds are always written: TOML requires them, though toString() leaves out ":00"
         String expected = """
-        offsetDateTime = 2021-11-10T17:31:00+02:00
+            offsetDateTime = 2021-11-10T17:31:00+02:00
 
-        localDateTime = 2021-11-10T17:31:48.5
+            localDateTime = 2021-11-10T17:31:48.5
 
-        localDate = 2021-11-10
+            localDate = 2021-11-10
 
-        localTime = 17:31:00
+            localTime = 17:31:00
 
-        dates = [2000-01-01]
-        """;
+            dates = [2000-01-01]
+            """;
         String toml = dump(new Dates());
         Assertions.assertEquals(expected, toml);
         Assertions.assertInstanceOf(OffsetDateTime.class, parse(toml).get("offsetDateTime"));

@@ -62,22 +62,22 @@ class TestJson5Config {
         // the class comment uses the resolver's "// " prefix; fields are in declaration order and
         // dotted keys are nested
         String expected = """
-        // Server config
+            // Server config
 
-        {
-          // Where to listen
-          host: "localhost",
-          "max-players": 20,
-          motd: {
-            text: "Hello"
-          },
-          // Database
-          database: {
-            // Seconds
-            timeout: 30
-          }
-        }
-        """;
+            {
+              // Where to listen
+              host: "localhost",
+              "max-players": 20,
+              motd: {
+                text: "Hello"
+              },
+              // Database
+              database: {
+                // Seconds
+                timeout: 30
+              }
+            }
+            """;
         Assertions.assertEquals(expected, dump(JSON5, new Server()));
     }
 
@@ -86,17 +86,17 @@ class TestJson5Config {
         // creating the JSON5 resolver must not change the JSON one
         JsonConfig.getJson5ConfigResolver();
         String expected = """
-        {
-          "host": "localhost",
-          "max-players": 20,
-          "motd": {
-            "text": "Hello"
-          },
-          "database": {
-            "timeout": 30
-          }
-        }
-        """;
+            {
+              "host": "localhost",
+              "max-players": 20,
+              "motd": {
+                "text": "Hello"
+              },
+              "database": {
+                "timeout": 30
+              }
+            }
+            """;
         Assertions.assertEquals(expected, dump(JsonConfig.getConfigResolver(), new Server()));
     }
 

@@ -61,14 +61,14 @@ class TestSectionListRecord {
         Subj s = new Subj();
         String written = YamlConfig.getConfigResolver().dumpToString(s);
         String expected = """
-        list:
-          foo:
-            key: "bar"
-            value: "baz"
-          bar:
-            key: "lorem"
-            value: "ipsum"
-        """;
+            list:
+              foo:
+                key: "bar"
+                value: "baz"
+              bar:
+                key: "lorem"
+                value: "ipsum"
+            """;
 
         Assertions.assertEquals(expected, written);
     }
@@ -76,14 +76,14 @@ class TestSectionListRecord {
     @Test
     void testLoad() {
         String payload = """
-        list:
-          foo:
-            key: "foo"
-            value: "bar"
-          bar:
-            key: "dolor"
-            value: "sit"
-        """;
+            list:
+              foo:
+                key: "foo"
+                value: "bar"
+              bar:
+                key: "dolor"
+                value: "sit"
+            """;
         Subj s = new Subj();
         YamlConfig.getConfigResolver().loadFromString(s, payload);
 
@@ -98,14 +98,14 @@ class TestSectionListRecord {
     @Test
     void testLoadDifferentCtor() {
         String payload = """
-        list:
-          aaa:
-            key: "bbb"
-            value: 5
-          ccc:
-            key: "ddd"
-            value: 6
-        """;
+            list:
+              aaa:
+                key: "bbb"
+                value: 5
+              ccc:
+                key: "ddd"
+                value: 6
+            """;
 
         Subj2 s = new Subj2();
         YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -124,16 +124,16 @@ class TestSectionListRecord {
         String written = YamlConfig.getConfigResolver().dumpToString(s);
 
         String expected = """
-        list:
-          pump:
-            super-cool-key: "JAVA"
-            num: 25
-            persist: true
-          llll:
-            super-cool-key: "wh"
-            num: 34
-            persist: false
-        """;
+            list:
+              pump:
+                super-cool-key: "JAVA"
+                num: 25
+                persist: true
+              llll:
+                super-cool-key: "wh"
+                num: 34
+                persist: false
+            """;
 
         Assertions.assertEquals(expected, written);
     }
@@ -141,13 +141,13 @@ class TestSectionListRecord {
     @Test
     void testEvenDifferentCtorLoad() {
         String payload = """
-        list:
-          foo:
-            super-cool-key: "Lepa"
-            num: -5
-            persist: false
+            list:
+              foo:
+                super-cool-key: "Lepa"
+                num: -5
+                persist: false
 
-        """;
+            """;
 
         Subj3 s = new Subj3();
         YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -162,12 +162,12 @@ class TestSectionListRecord {
     @Test
     void testNullReadKey() {
         String payload = """
-        list:
-          foo:
-            num: -5
-            persist: false
+            list:
+              foo:
+                num: -5
+                persist: false
 
-        """;
+            """;
 
         Subj3 s = new Subj3();
         YamlConfig.getConfigResolver().loadFromString(s, payload);
@@ -182,12 +182,12 @@ class TestSectionListRecord {
     @Test
     void testNullReadPersistsValue() {
         String payload = """
-        list:
-          pump:
-            num: -5
-            persist: false
+            list:
+              pump:
+                num: -5
+                persist: false
 
-        """;
+            """;
 
         Subj3 s = new Subj3();
         YamlConfig.getConfigResolver()

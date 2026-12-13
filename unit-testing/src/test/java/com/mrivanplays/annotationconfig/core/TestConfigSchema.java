@@ -76,14 +76,14 @@ class TestConfigSchema {
                 new BigInteger("123456789012345678901234567890")));
 
         Assertions.assertEquals("""
-        {
-          "int": 1,
-          "float": 0.1,
-          "double": 2.5,
-          "decimal": 0.10000000000000000001,
-          "big": 123456789012345678901234567890
-        }
-        """, schema.toJson());
+            {
+              "int": 1,
+              "float": 0.1,
+              "double": 2.5,
+              "decimal": 0.10000000000000000001,
+              "big": 123456789012345678901234567890
+            }
+            """, schema.toJson());
     }
 
     @Test
@@ -98,14 +98,14 @@ class TestConfigSchema {
         ConfigSchema schema = new ConfigSchema(map("map", Map.of(), "list", List.of(), "nested", List.of(List.of())));
 
         Assertions.assertEquals("""
-        {
-          "map": {},
-          "list": [],
-          "nested": [
-            []
-          ]
-        }
-        """, schema.toJson());
+            {
+              "map": {},
+              "list": [],
+              "nested": [
+                []
+              ]
+            }
+            """, schema.toJson());
         Assertions.assertEquals("{}\n", new ConfigSchema(Map.of()).toJson());
     }
 

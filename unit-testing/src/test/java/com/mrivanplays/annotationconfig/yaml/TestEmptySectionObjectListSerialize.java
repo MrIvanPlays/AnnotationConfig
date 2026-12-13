@@ -52,13 +52,13 @@ class TestEmptySectionObjectListSerialize {
     void emptiedListIsLeftOut() {
         SubjectConfig config = new SubjectConfig();
         String expected = """
-        list:
-          baz:
-            foo: "lorem ipsum"
-            bar: "dolor sit amet"
+            list:
+              baz:
+                foo: "lorem ipsum"
+                bar: "dolor sit amet"
 
-        controlInteger: 1
-        """;
+            controlInteger: 1
+            """;
         Assertions.assertEquals(expected, dump(config));
 
         config.list.update("baz", null);

@@ -44,15 +44,15 @@ class TestTomlStructure {
     void tablesWithOnlyTablesGetAHeaderOnlyForTheirComment() {
         // [plain] and [plain.inner] would be empty: [plain.inner.deeper] defines them already
         String expected = """
-        # outer comment
-        [outer]
+            # outer comment
+            [outer]
 
-        [outer.inner]
-        value = 1
+            [outer.inner]
+            value = 1
 
-        [plain.inner.deeper]
-        value = 2
-        """;
+            [plain.inner.deeper]
+            value = 2
+            """;
         String toml = dump(new TablesOnly());
         Assertions.assertEquals(expected, toml);
         Assertions.assertEquals(

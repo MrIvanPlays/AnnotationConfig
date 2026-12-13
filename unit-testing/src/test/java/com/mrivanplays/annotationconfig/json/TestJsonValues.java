@@ -50,24 +50,24 @@ class TestJsonValues {
         // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
         // as doubles, or as strings beyond the long range
         String json = """
-        {
-          "map": {
-            "whole": 1,
-            "decimal": 0.12345678901234567890,
-            "big": 123456789012345678901234567890
-          },
-          "objects": [
-            1,
-            2.5
-          ],
-          "decimals": [
-            0.12345678901234567890
-          ],
-          "integers": [
-            123456789012345678901234567890
-          ]
-        }
-        """;
+            {
+              "map": {
+                "whole": 1,
+                "decimal": 0.12345678901234567890,
+                "big": 123456789012345678901234567890
+              },
+              "objects": [
+                1,
+                2.5
+              ],
+              "decimals": [
+                0.12345678901234567890
+              ],
+              "integers": [
+                123456789012345678901234567890
+              ]
+            }
+            """;
         UntypedNumbers config = load(new UntypedNumbers(), json);
         Assertions.assertEquals(new BigDecimal("1"), config.map.get("whole"));
         Assertions.assertEquals(new BigDecimal("0.12345678901234567890"), config.map.get("decimal"));

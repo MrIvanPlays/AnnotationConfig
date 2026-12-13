@@ -51,18 +51,18 @@ class TestJson5ValueWriter {
     @Test
     void identifierKeysAreUnquoted() {
         String expected = """
-        {
-          identifier_1: 1,
-          $dollar: 2,
-          "world-name": 3,
-          "has space": 4,
-          "1st": 5,
-          "quo\\"te": 6,
-          dotted: {
-            key: 7
-          }
-        }
-        """;
+            {
+              identifier_1: 1,
+              $dollar: 2,
+              "world-name": 3,
+              "has space": 4,
+              "1st": 5,
+              "quo\\"te": 6,
+              dotted: {
+                key: 7
+              }
+            }
+            """;
         String json5 = dump(new Keys());
         Assertions.assertEquals(expected, json5);
 
@@ -83,27 +83,27 @@ class TestJson5ValueWriter {
     void valuesUseJson5Syntax() {
         // a line separator (U+2028) is escaped: JSON5 reads it as a line break in a string
         String expected = """
-        {
-          plain: "Hello",
-          escaped: "say \\"hi\\" \\\\ back",
-          control: "line1\\nline2\\ttab\\rcr\\u0007bell\\u2028sep",
-          unicode: "caf\u00e9 \u2603",
-          empty: "",
-          character: "x",
-          multiline: "first\\nsecond",
-          flag: true,
-          mode: "fast",
-          integer: -42,
-          longValue: 9223372036854775807,
-          decimal: 2.5,
-          single: 3.11,
-          notANumber: NaN,
-          positiveInfinity: Infinity,
-          negativeInfinity: -Infinity,
-          bigDecimal: 0.12345678901234567890,
-          bigInteger: 123456789012345678901234567890
-        }
-        """;
+            {
+              plain: "Hello",
+              escaped: "say \\"hi\\" \\\\ back",
+              control: "line1\\nline2\\ttab\\rcr\\u0007bell\\u2028sep",
+              unicode: "caf\u00e9 \u2603",
+              empty: "",
+              character: "x",
+              multiline: "first\\nsecond",
+              flag: true,
+              mode: "fast",
+              integer: -42,
+              longValue: 9223372036854775807,
+              decimal: 2.5,
+              single: 3.11,
+              notANumber: NaN,
+              positiveInfinity: Infinity,
+              negativeInfinity: -Infinity,
+              bigDecimal: 0.12345678901234567890,
+              bigInteger: 123456789012345678901234567890
+            }
+            """;
         Assertions.assertEquals(expected, dump(new Values()));
     }
 

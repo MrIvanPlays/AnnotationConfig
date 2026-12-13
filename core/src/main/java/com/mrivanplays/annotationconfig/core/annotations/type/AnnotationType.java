@@ -115,6 +115,6 @@ public enum AnnotationType {
 
     @Override
     public String toString() {
-        return "AnnotationType{" + "rawType=" + annotationType.getSimpleName() + '}';
+        return "AnnotationType{rawType=" + annotationType.getSimpleName() + '}';
     }
 }

@@ -63,13 +63,13 @@ class TestYamlEventReader {
                 "a: \"\\u00e9 \\t escaped\"\nb: 'it''s'\n",
                 // &, * and ! in text are not anchors, aliases or tags
                 """
-        msg: '&aHello & bye!'
-        plain: people & mobs
-        star: 5 * 3
-        bang: Welcome!
-        # a comment with & and *
-        list: ['*bold*', "&c!"]
-        """,
+                msg: '&aHello & bye!'
+                plain: people & mobs
+                star: 5 * 3
+                bang: Welcome!
+                # a comment with & and *
+                list: ['*bold*', "&c!"]
+                """,
                 // anchors and aliases
                 "a: &x 1\nb: *x\n",
                 "a: &x [1, 2]\nb: *x\nc: &x 3\nd: *x\n",
@@ -85,15 +85,15 @@ class TestYamlEventReader {
                 "'<<': 1\n",
                 // standard tags
                 """
-        a: !!str 1
-        b: !!int '7'
-        c: !!binary aGk=
-        d: !!float 1
-        e: ! 12
-        f: !!null ''
-        g: !!bool yes
-        h: !!timestamp 2002-12-14
-        """,
+                a: !!str 1
+                b: !!int '7'
+                c: !!binary aGk=
+                d: !!float 1
+                e: ! 12
+                f: !!null ''
+                g: !!bool yes
+                h: !!timestamp 2002-12-14
+                """,
                 "a: ! [1]\nb: ! {c: 1}\n",
             })
     void readsAsSnakeYaml(String text) {

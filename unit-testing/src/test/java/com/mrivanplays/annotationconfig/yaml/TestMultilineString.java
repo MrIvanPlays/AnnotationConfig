@@ -37,11 +37,11 @@ class TestMultilineString {
         String written = YamlConfig.getConfigResolver().dumpToString(config);
 
         String expectedMultiline = """
-          Look at ma!
-          I am a multiline string!
-        """;
+              Look at ma!
+              I am a multiline string!
+            """;
 
-        String expected = "control-field: -1\n" + "\n" + "multiline: |\n" + expectedMultiline;
+        String expected = "control-field: -1\n\nmultiline: |\n" + expectedMultiline;
 
         Assertions.assertEquals(expected, written);
     }
@@ -50,23 +50,23 @@ class TestMultilineString {
     void testLoad() {
         Subject config = new Subject();
         String yaml = """
-        multiline: "
-        Hello! \\n
-        My name is Ivan! \\n
-        I like to code! \\n
-        "
+            multiline: "
+            Hello! \\n
+            My name is Ivan! \\n
+            I like to code! \\n
+            "
 
-        control-field: -2
-        """;
+            control-field: -2
+            """;
         YamlConfig.getConfigResolver().loadFromString(config, yaml);
 
         // every line starts and ends with a space, and the last one is only a space
         String expected = """
-         Hello!\s
-         My name is Ivan!\s
-         I like to code!\s
-         \
-        """;
+             Hello!\s
+             My name is Ivan!\s
+             I like to code!\s
+             \
+            """;
 
         Assertions.assertEquals(expected, config.multiline);
         Assertions.assertEquals(-2, config.controlField);
@@ -79,8 +79,8 @@ class TestMultilineString {
 
         @Multiline('|')
         public String multiline = """
-        Look at ma!
-        I am a multiline string!
-        """;
+            Look at ma!
+            I am a multiline string!
+            """;
     }
 }

@@ -34,349 +34,349 @@ import org.yaml.snakeyaml.Yaml;
 /// version measured; only API that 3.1.0 has too is used.
 public class Bench {
 
-  static volatile Object sink;
+    static volatile Object sink;
 
-  // <editor-fold desc="Configs">
+    // <editor-fold desc="Configs">
 
-  public static class Flat {
-    @Comment("The server's name")
-    public String name = "My server";
+    public static class Flat {
+        @Comment("The server's name")
+        public String name = "My server";
 
-    public String motd = "Welcome to the server";
-    public String host = "localhost";
+        public String motd = "Welcome to the server";
+        public String host = "localhost";
 
-    @Comment("The port to listen on")
-    public int port = 25565;
+        @Comment("The port to listen on")
+        public int port = 25565;
 
-    public int maxPlayers = 100;
-    public int viewDistance = 10;
-    public long seed = 1234567890123L;
-    public double spawnX = 12.5;
-    public double spawnZ = -40.25;
-    public boolean pvp = true;
-    public boolean whitelist = false;
-    public String difficulty = "normal";
-  }
-
-  public static class Item {
-    public String name = "item";
-    public int amount = 1;
-    public double price = 9.99;
-    public boolean enabled = true;
-
-    public Item() {}
-
-    Item(int i) {
-      this.name = "item-" + i;
-      this.amount = i;
-      this.price = i * 1.5;
-      this.enabled = i % 2 == 0;
-    }
-  }
-
-  public static class Nested {
-    @Comment("The server's name")
-    public String name = "My server";
-
-    @Comment("Network settings")
-    @ConfigObject
-    public Network network = new Network();
-
-    @Comment("World settings")
-    @ConfigObject
-    public World world = new World();
-
-    public List<String> admins = List.of("alice", "bob", "carol", "dave");
-    public List<Item> items = items(5);
-    public Map<String, Integer> limits = map(10);
-
-    public static class Network {
-      @Comment("The port to listen on")
-      public int port = 25565;
-
-      public String host = "0.0.0.0";
-      public int timeout = 30;
+        public int maxPlayers = 100;
+        public int viewDistance = 10;
+        public long seed = 1234567890123L;
+        public double spawnX = 12.5;
+        public double spawnZ = -40.25;
+        public boolean pvp = true;
+        public boolean whitelist = false;
+        public String difficulty = "normal";
     }
 
-    public static class World {
-      public String name = "world";
-      public long seed = 42L;
+    public static class Item {
+        public String name = "item";
+        public int amount = 1;
+        public double price = 9.99;
+        public boolean enabled = true;
 
-      @Comment("Spawn position")
-      @ConfigObject
-      public Spawn spawn = new Spawn();
+        public Item() {}
 
-      public static class Spawn {
-        public double x = 0.5;
-        public double y = 64.0;
-        public double z = -0.5;
-      }
+        Item(int i) {
+            this.name = "item-" + i;
+            this.amount = i;
+            this.price = i * 1.5;
+            this.enabled = i % 2 == 0;
+        }
     }
-  }
 
-  public static class Large {
-    public List<Item> items = items(1000);
-    public Map<String, Integer> counts = map(200);
-    public int[] numbers = numbers(1000);
-  }
+    public static class Nested {
+        @Comment("The server's name")
+        public String name = "My server";
 
-  public static class Dotted {
-    @Comment("The server's name")
-    public String name = "My server";
+        @Comment("Network settings")
+        @ConfigObject
+        public Network network = new Network();
 
-    @Key("server.ip")
-    public String ip = "127.0.0.1";
+        @Comment("World settings")
+        @ConfigObject
+        public World world = new World();
 
-    @Comment("The port to listen on")
-    @Key("server.port")
-    public int port = 25565;
+        public List<String> admins = List.of("alice", "bob", "carol", "dave");
+        public List<Item> items = items(5);
+        public Map<String, Integer> limits = map(10);
 
-    @Key("server.motd")
-    public String motd = "Welcome";
+        public static class Network {
+            @Comment("The port to listen on")
+            public int port = 25565;
 
-    @Key("limits.players.max")
-    public int maxPlayers = 100;
+            public String host = "0.0.0.0";
+            public int timeout = 30;
+        }
 
-    @Key("limits.players.min")
-    public int minPlayers = 1;
+        public static class World {
+            public String name = "world";
+            public long seed = 42L;
 
-    @Key("limits.view-distance")
-    public int viewDistance = 10;
+            @Comment("Spawn position")
+            @ConfigObject
+            public Spawn spawn = new Spawn();
 
-    @Key("world.name")
-    public String world = "world";
-
-    @Key("world.seed")
-    public long seed = 1234567890123L;
-
-    @Key("world.spawn.x")
-    public double spawnX = 12.5;
-
-    @Key("world.spawn.z")
-    public double spawnZ = -40.25;
-
-    @Key("world.pvp")
-    public boolean pvp = true;
-  }
-
-  public enum Mode {
-    SURVIVAL,
-    CREATIVE,
-    ADVENTURE,
-    SPECTATOR
-  }
-
-  public record Spawn(String world, double x, double z, int radius) {}
-
-  /// Validated values, enums and records, which the other configs don't have.
-  public static class Validated {
-    @Max(maxInt = 1000)
-    public int maxPlayers = 100;
-
-    public Mode mode = Mode.SURVIVAL;
-    public List<Mode> modes = modes(20);
-    public List<@Min(minInt = 0) @Max(maxInt = 1000) Integer> scores = scores(100);
-    public Map<String, @OneOf({"low", "medium", "high"}) String> levels = levels(20);
-    public List<@Matches("[a-z][a-z0-9_]*") String> names = names(20);
-    public List<Spawn> spawns = spawns(20);
-  }
-
-  static List<Item> items(int n) {
-    List<Item> list = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      list.add(new Item(i));
-    }
-    return list;
-  }
-
-  static Map<String, Integer> map(int n) {
-    Map<String, Integer> map = new LinkedHashMap<>();
-    for (int i = 0; i < n; i++) {
-      map.put("key-" + i, i * 7);
-    }
-    return map;
-  }
-
-  static List<Mode> modes(int n) {
-    List<Mode> list = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      list.add(Mode.values()[i % 4]);
-    }
-    return list;
-  }
-
-  static List<Integer> scores(int n) {
-    List<Integer> list = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      list.add(i * 37 % 1000);
-    }
-    return list;
-  }
-
-  static Map<String, String> levels(int n) {
-    String[] levels = {"low", "medium", "high"};
-    Map<String, String> map = new LinkedHashMap<>();
-    for (int i = 0; i < n; i++) {
-      map.put("zone-" + i, levels[i % 3]);
-    }
-    return map;
-  }
-
-  static List<String> names(int n) {
-    List<String> list = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      list.add("player_" + i);
-    }
-    return list;
-  }
-
-  static List<Spawn> spawns(int n) {
-    List<Spawn> list = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      list.add(new Spawn("world-" + i, i * 1.5, -i * 2.25, i % 8));
-    }
-    return list;
-  }
-
-  static int[] numbers(int n) {
-    int[] numbers = new int[n];
-    for (int i = 0; i < n; i++) {
-      numbers[i] = i * 31 % 1000;
-    }
-    return numbers;
-  }
-
-  // </editor-fold>
-
-  static ConfigResolver resolver(String format) {
-    return switch (format) {
-      case "properties" -> PropertyConfig.getConfigResolver();
-      case "yaml" -> YamlConfig.getConfigResolver();
-      case "json" -> JsonConfig.getConfigResolver();
-      case "json5" -> JsonConfig.getJson5ConfigResolver();
-      case "toml" -> TomlConfig.getConfigResolver();
-      default -> throw new IllegalArgumentException(format);
-    };
-  }
-
-  static Supplier<Object> config(String config) {
-    return switch (config) {
-      case "flat" -> Flat::new;
-      case "nested" -> Nested::new;
-      case "large" -> Large::new;
-      case "dotted" -> Dotted::new;
-      case "validated" -> Validated::new;
-      default -> throw new IllegalArgumentException(config);
-    };
-  }
-
-  static String dump(ConfigResolver resolver, Object config) {
-    StringWriter writer = new StringWriter();
-    resolver.dump(config, writer);
-    return writer.toString();
-  }
-
-  static Runnable parser(String format, String text) {
-    Gson gson = new GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL).create();
-    TomlMapper toml = new TomlMapper();
-    // reused, as YamlHandler reuses its own: creating one is not parsing
-    Yaml yaml = new Yaml();
-    return switch (format) {
-      case "properties" ->
-          () -> {
-            Properties properties = new Properties();
-            try {
-              properties.load(new StringReader(text));
-            } catch (java.io.IOException e) {
-              throw new RuntimeException(e);
+            public static class Spawn {
+                public double x = 0.5;
+                public double y = 64.0;
+                public double z = -0.5;
             }
-            sink = properties;
-          };
-      case "yaml" -> () -> sink = yaml.load(text);
-      case "json" -> () -> sink = gson.fromJson(text, Map.class);
-      case "json5" ->
-          () -> {
-            JsonReader reader = new JsonReader(new StringReader(text));
-            reader.setStrictness(Strictness.LENIENT);
-            sink = gson.fromJson(reader, Map.class);
-          };
-      case "toml" ->
-          () -> {
-            try {
-              sink = toml.readValue(text, Map.class);
-            } catch (Exception e) {
-              throw new RuntimeException(e);
-            }
-          };
-      default -> throw new IllegalArgumentException(format);
-    };
-  }
+        }
+    }
 
-  public static void main(String[] args) {
-    String format = args[0];
-    String configName = args[1];
-    String operation = args[2];
-    ConfigResolver resolver = resolver(format);
-    Supplier<Object> config = config(configName);
-    Object defaults = config.get();
-    String text = dump(resolver, defaults);
-    Runnable op =
-        switch (operation) {
-          case "dump" -> () -> sink = dump(resolver, defaults);
-          case "load" ->
-              () -> {
-                Object read = config.get();
-                resolver.load(read, new StringReader(text));
-                sink = read;
-              };
-          case "parser" -> parser(format, text);
-          default -> throw new IllegalArgumentException(operation);
+    public static class Large {
+        public List<Item> items = items(1000);
+        public Map<String, Integer> counts = map(200);
+        public int[] numbers = numbers(1000);
+    }
+
+    public static class Dotted {
+        @Comment("The server's name")
+        public String name = "My server";
+
+        @Key("server.ip")
+        public String ip = "127.0.0.1";
+
+        @Comment("The port to listen on")
+        @Key("server.port")
+        public int port = 25565;
+
+        @Key("server.motd")
+        public String motd = "Welcome";
+
+        @Key("limits.players.max")
+        public int maxPlayers = 100;
+
+        @Key("limits.players.min")
+        public int minPlayers = 1;
+
+        @Key("limits.view-distance")
+        public int viewDistance = 10;
+
+        @Key("world.name")
+        public String world = "world";
+
+        @Key("world.seed")
+        public long seed = 1234567890123L;
+
+        @Key("world.spawn.x")
+        public double spawnX = 12.5;
+
+        @Key("world.spawn.z")
+        public double spawnZ = -40.25;
+
+        @Key("world.pvp")
+        public boolean pvp = true;
+    }
+
+    public enum Mode {
+        SURVIVAL,
+        CREATIVE,
+        ADVENTURE,
+        SPECTATOR
+    }
+
+    public record Spawn(String world, double x, double z, int radius) {}
+
+    /// Validated values, enums and records, which the other configs don't have.
+    public static class Validated {
+        @Max(maxInt = 1000)
+        public int maxPlayers = 100;
+
+        public Mode mode = Mode.SURVIVAL;
+        public List<Mode> modes = modes(20);
+        public List<@Min(minInt = 0) @Max(maxInt = 1000) Integer> scores = scores(100);
+        public Map<String, @OneOf({"low", "medium", "high"}) String> levels = levels(20);
+        public List<@Matches("[a-z][a-z0-9_]*") String> names = names(20);
+        public List<Spawn> spawns = spawns(20);
+    }
+
+    static List<Item> items(int n) {
+        List<Item> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(new Item(i));
+        }
+        return list;
+    }
+
+    static Map<String, Integer> map(int n) {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            map.put("key-" + i, i * 7);
+        }
+        return map;
+    }
+
+    static List<Mode> modes(int n) {
+        List<Mode> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(Mode.values()[i % 4]);
+        }
+        return list;
+    }
+
+    static List<Integer> scores(int n) {
+        List<Integer> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(i * 37 % 1000);
+        }
+        return list;
+    }
+
+    static Map<String, String> levels(int n) {
+        String[] levels = {"low", "medium", "high"};
+        Map<String, String> map = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            map.put("zone-" + i, levels[i % 3]);
+        }
+        return map;
+    }
+
+    static List<String> names(int n) {
+        List<String> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add("player_" + i);
+        }
+        return list;
+    }
+
+    static List<Spawn> spawns(int n) {
+        List<Spawn> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(new Spawn("world-" + i, i * 1.5, -i * 2.25, i % 8));
+        }
+        return list;
+    }
+
+    static int[] numbers(int n) {
+        int[] numbers = new int[n];
+        for (int i = 0; i < n; i++) {
+            numbers[i] = i * 31 % 1000;
+        }
+        return numbers;
+    }
+
+    // </editor-fold>
+
+    static ConfigResolver resolver(String format) {
+        return switch (format) {
+            case "properties" -> PropertyConfig.getConfigResolver();
+            case "yaml" -> YamlConfig.getConfigResolver();
+            case "json" -> JsonConfig.getConfigResolver();
+            case "json5" -> JsonConfig.getJson5ConfigResolver();
+            case "toml" -> TomlConfig.getConfigResolver();
+            default -> throw new IllegalArgumentException(format);
+        };
+    }
+
+    static Supplier<Object> config(String config) {
+        return switch (config) {
+            case "flat" -> Flat::new;
+            case "nested" -> Nested::new;
+            case "large" -> Large::new;
+            case "dotted" -> Dotted::new;
+            case "validated" -> Validated::new;
+            default -> throw new IllegalArgumentException(config);
+        };
+    }
+
+    static String dump(ConfigResolver resolver, Object config) {
+        StringWriter writer = new StringWriter();
+        resolver.dump(config, writer);
+        return writer.toString();
+    }
+
+    static Runnable parser(String format, String text) {
+        Gson gson = new GsonBuilder()
+                .setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)
+                .create();
+        TomlMapper toml = new TomlMapper();
+        // reused, as YamlHandler reuses its own: creating one is not parsing
+        Yaml yaml = new Yaml();
+        return switch (format) {
+            case "properties" ->
+                () -> {
+                    Properties properties = new Properties();
+                    try {
+                        properties.load(new StringReader(text));
+                    } catch (java.io.IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    sink = properties;
+                };
+            case "yaml" -> () -> sink = yaml.load(text);
+            case "json" -> () -> sink = gson.fromJson(text, Map.class);
+            case "json5" ->
+                () -> {
+                    JsonReader reader = new JsonReader(new StringReader(text));
+                    reader.setStrictness(Strictness.LENIENT);
+                    sink = gson.fromJson(reader, Map.class);
+                };
+            case "toml" ->
+                () -> {
+                    try {
+                        sink = toml.readValue(text, Map.class);
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                };
+            default -> throw new IllegalArgumentException(format);
+        };
+    }
+
+    public static void main(String[] args) {
+        String format = args[0];
+        String configName = args[1];
+        String operation = args[2];
+        ConfigResolver resolver = resolver(format);
+        Supplier<Object> config = config(configName);
+        Object defaults = config.get();
+        String text = dump(resolver, defaults);
+        Runnable op = switch (operation) {
+            case "dump" -> () -> sink = dump(resolver, defaults);
+            case "load" ->
+                () -> {
+                    Object read = config.get();
+                    resolver.load(read, new StringReader(text));
+                    sink = read;
+                };
+            case "parser" -> parser(format, text);
+            default -> throw new IllegalArgumentException(operation);
         };
 
-    com.sun.management.ThreadMXBean threads =
-        (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-    long warmupStart = System.nanoTime();
-    long warmupEnd = warmupStart + 3_000_000_000L;
-    long warmupOps = 0;
-    long now;
-    do {
-      op.run();
-      warmupOps++;
-      now = System.nanoTime();
-    } while (now < warmupEnd);
-    // the clock is read once per batch of about 1 ms: reading it after every operation cost ~1% of
-    // the fastest ones
-    long batch = Math.max(1, warmupOps * 1_000_000L / (now - warmupStart));
+        com.sun.management.ThreadMXBean threads = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long warmupStart = System.nanoTime();
+        long warmupEnd = warmupStart + 3_000_000_000L;
+        long warmupOps = 0;
+        long now;
+        do {
+            op.run();
+            warmupOps++;
+            now = System.nanoTime();
+        } while (now < warmupEnd);
+        // the clock is read once per batch of about 1 ms: reading it after every operation cost ~1% of
+        // the fastest ones
+        long batch = Math.max(1, warmupOps * 1_000_000L / (now - warmupStart));
 
-    double[] rounds = new double[10];
-    long allocated = 0;
-    long ops = 0;
-    for (int r = 0; r < rounds.length; r++) {
-      long allocatedBefore = threads.getCurrentThreadAllocatedBytes();
-      long start = System.nanoTime();
-      long end = start + 100_000_000L;
-      long n = 0;
-      do {
-        for (long i = 0; i < batch; i++) {
-          op.run();
+        double[] rounds = new double[10];
+        long allocated = 0;
+        long ops = 0;
+        for (int r = 0; r < rounds.length; r++) {
+            long allocatedBefore = threads.getCurrentThreadAllocatedBytes();
+            long start = System.nanoTime();
+            long end = start + 100_000_000L;
+            long n = 0;
+            do {
+                for (long i = 0; i < batch; i++) {
+                    op.run();
+                }
+                n += batch;
+                now = System.nanoTime();
+            } while (now < end);
+            allocated += threads.getCurrentThreadAllocatedBytes() - allocatedBefore;
+            ops += n;
+            rounds[r] = (double) (now - start) / n;
         }
-        n += batch;
-        now = System.nanoTime();
-      } while (now < end);
-      allocated += threads.getCurrentThreadAllocatedBytes() - allocatedBefore;
-      ops += n;
-      rounds[r] = (double) (now - start) / n;
+        Arrays.sort(rounds);
+        double median = (rounds[4] + rounds[5]) / 2;
+        // median, allocation and output first: summary.sh reads them by position
+        System.out.printf(
+                java.util.Locale.ROOT,
+                "%.1f %.0f %d %.1f %.1f%n",
+                median,
+                (double) allocated / ops,
+                text.length(),
+                rounds[0],
+                rounds[rounds.length - 1]);
     }
-    Arrays.sort(rounds);
-    double median = (rounds[4] + rounds[5]) / 2;
-    // median, allocation and output first: summary.sh reads them by position
-    System.out.printf(
-        java.util.Locale.ROOT,
-        "%.1f %.0f %d %.1f %.1f%n",
-        median,
-        (double) allocated / ops,
-        text.length(),
-        rounds[0],
-        rounds[rounds.length - 1]);
-  }
 }

@@ -54,14 +54,14 @@ class TestSectionObjectList {
     void testDump() {
         String written = resolver.dumpToString(new Subject());
         String expected = """
-        list:
-          foo:
-            foo: 1
-            baz: "lorem"
-          bar:
-            foo: 2
-            baz: "ipsum"
-        """;
+            list:
+              foo:
+                foo: 1
+                baz: "lorem"
+              bar:
+                foo: 2
+                baz: "ipsum"
+            """;
         Assertions.assertEquals(expected, written);
     }
 
@@ -69,14 +69,14 @@ class TestSectionObjectList {
     void testLoad() {
         Subject subject = new Subject();
         String input = """
-        list:
-          baz:
-            foo: 3
-            baz: "dolor"
-          foo:
-            foo: 69
-            baz: "sit"
-        """;
+            list:
+              baz:
+                foo: 3
+                baz: "dolor"
+              foo:
+                foo: 69
+                baz: "sit"
+            """;
         resolver.loadFromString(subject, input);
 
         Map<String, SerializedObject> serialized = subject.list.getAsMap();
