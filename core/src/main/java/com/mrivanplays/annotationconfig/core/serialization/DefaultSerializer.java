@@ -467,13 +467,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 AnnotationAccessor.EMPTY, AnnotationAccessorImpl.element(annotations, 1));
         FieldTypeSerializer<Object> serializer = this.mapValueSerializer(valueType, valueAnnotations);
         if (serializer != null) {
-            ElementReader reader = new ElementReader(
-                    // a value type with a serializer of its own is read by it, also a scalar
-                    serializer != this ? Kind.NONE : Scalars.kind(valueClass),
-                    serializer,
-                    SerializationContext.of(valueClass, valueType, context.getAnnotatedConfig(), context.getSettings()),
-                    valueAnnotations);
-            map.replaceAll((_, value) -> reader.read(value));
+            // in a method of its own, so that this one stays small enough for the JIT to inline it
+            this.readMapValues(map, valueType, serializer, valueAnnotations, context);
             return;
         }
         if (valueClass == Object.class) {
@@ -816,6 +811,24 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             own = Serializers.declared(type);
         }
         return own == null ? null : Serializers.polymorphic(polymorphic(type, annotations), own);
+    }
+
+    /// The values of a `Map<K, V>` field, of `valueType`, read in place by `serializer` (see
+    /// [#mapValueSerializer]).
+    private void readMapValues(
+            Map<String, @Nullable Object> map,
+            Type valueType,
+            FieldTypeSerializer<Object> serializer,
+            AnnotationAccessor valueAnnotations,
+            SerializationContext<?> context) {
+        Class<?> valueClass = rawClass(valueType);
+        ElementReader reader = new ElementReader(
+                // a value type with a serializer of its own is read by it, also a scalar
+                serializer != this ? Kind.NONE : Scalars.kind(valueClass),
+                serializer,
+                SerializationContext.of(valueClass, valueType, context.getAnnotatedConfig(), context.getSettings()),
+                valueAnnotations);
+        map.replaceAll((_, value) -> reader.read(value));
     }
 
     /// The type of the values of the context's `Map<K, V>`, `null` for a raw map.
