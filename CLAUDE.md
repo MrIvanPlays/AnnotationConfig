@@ -254,7 +254,7 @@ Java 25, Maven multi-module build.
   and test sources are exempt from the naming checks for methods, fields and abbreviations
   (`aMissingOptionKeepsItsValue`, fields `a`, `b`, `TestYAML`). `@Deprecated` code is exempt
   from `LocalVariableName`.
-- Doc comments are Markdown (`///`, JEP 467), which Checkstyle 14.4 can't read, so `checkstyle.xml`
+- Doc comments are Markdown (`///`, JEP 467), which Checkstyle (14.5) can't read, so `checkstyle.xml`
   has no Javadoc checks. They are verified only when the javadoc jar is built, in the `deployment`
   profile: doclint without `missing`, and warnings fail, so a broken reference (`[Foo]`) fails the
   release. It checks the API that javadoc shows (not `@hidden` or private code); to check it
