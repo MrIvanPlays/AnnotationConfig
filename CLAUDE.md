@@ -5,14 +5,11 @@ Java 25, Maven multi-module build.
 
 ## Project state
 
-- The version is `3.1.2-SNAPSHOT` and not released yet. The last release is 3.1.1 (on Maven
-  Central, tag `3.1.1`). The next release may become 3.2.0 instead of 3.1.2 if it gets rich
-  enough features (new APIs or settings, such as the ones planned for 3.2.0); the maintainer
-  decides, so propose the bump rather than making it. Either way: no breaking changes. Every
-  user-visible change goes into a section of `CHANGELOG.md` for the next version (add it with the
-  first one, and rename it with the version). Changes are compared with 3.1.1
-  (`git show 3.1.1:<path>`), not with earlier commits since then: what something new in the next
-  version does is described in its own section, not as a change or a fix.
+- The version is `3.2.0-SNAPSHOT` and not released yet. The last release is 3.1.2 (on Maven
+  Central, tag `3.1.2`). No breaking changes. Every user-visible change goes into a section of
+  `CHANGELOG.md` for the next version (add it with the first one). Changes are compared with
+  3.1.2 (`git show 3.1.2:<path>`), not with earlier commits since then: what something new in the
+  next version does is described in its own section, not as a change or a fix.
 - Decisions made on purpose, don't change them without asking:
   - An empty string in a config is read as `""`, not as no value; empty numbers are no value.
     Only `.properties`' empty value is no elements in a list, set or array field, as it writes an
@@ -317,10 +314,11 @@ Java 25, Maven multi-module build.
   noise.
 - Then update `BENCHMARKS.md` by re-measuring the current version and replacing the numbers in the
   result tables and notes. Don't add a note about the change on top of old numbers.
-- The comparison is with the last release (3.1.1), built from its tag and measured with the same
+- The comparison is with the last release (3.1.2), built from its tag and measured with the same
   copy of the harness on the same machine: numbers from another copy of the harness are not
-  comparable (the first harness was lost, and its rebuilt configs differ). 3.1.1's numbers are
-  already in `results.txt`; don't measure it again for each change. Re-measure only the current
+  comparable (the first harness was lost, and its rebuilt configs differ). `results.txt` still
+  holds 3.1.1 as `old`; measure 3.1.2 from its tag once (`benchmarks/setup.sh 3.1.2`) before the
+  first comparison, and then don't measure it again for each change. Re-measure only the current
   version's affected benchmarks (replace their `cur` lines in `results.txt`, run each as `run.sh`
   does, twice, and twice more if the passes differ by more than 10%) and note in `BENCHMARKS.md`
   which ones were measured later.
