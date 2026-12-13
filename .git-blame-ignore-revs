@@ -1,0 +1,5 @@
+# Commits that only reformat code, left out of git blame.
+# GitHub reads this file; locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: reformat all sources with open-java-format
+d663a36ce2a60c0c1daf41265819fb5a75f5c51c
