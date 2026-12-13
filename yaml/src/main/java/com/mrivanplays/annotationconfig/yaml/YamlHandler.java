@@ -95,8 +95,8 @@ import org.yaml.snakeyaml.resolver.Resolver;
 /// must be created with `DumperOptions.setProcessComments(true)`, otherwise SnakeYAML drops the
 /// comments. Without a configured instance, one default instance is created on first use and
 /// reused. The node tree of the default instance goes straight to SnakeYAML's [Emitter] (see
-/// `NodeEmitter`); a configured instance writes it with [Yaml#serialize(Node,Writer)], which uses
-/// its own options and resolver.
+/// `NodeEmitter`); a configured instance writes it with [Yaml#serialize(Node,java.io.Writer)],
+/// which uses its own options and resolver.
 ///
 /// Comment lookup uses the dotted path of the key from the root (`database.pool.max`). For keys
 /// that hold a map, the plain key (`pool`) is used as a fallback when the dotted path has no

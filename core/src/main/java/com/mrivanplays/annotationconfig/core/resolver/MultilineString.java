@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 /// dumped as a multiline string, if the configuration type used supports them, otherwise should be
 /// dumped as a regular `String`.
 ///
-/// If a [Field] is annotated with `Multiline`, then this object will be put into the map which a
+/// If a [java.lang.reflect.Field] is annotated with `Multiline`, then this object will be put into the map which a
 /// [ValueWriter] would receive. Example of handling this:
 ///
 /// ```java

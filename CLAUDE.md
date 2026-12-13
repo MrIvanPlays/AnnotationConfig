@@ -265,6 +265,10 @@ Java 25, Maven multi-module build.
 - In Markdown doc comments a backslash in a code span is literal: write `` `\n` ``, not `` `\\n` ``.
   A fully qualified link that doesn't fit in 120 columns goes without a label (`[a.b.Foo]`
   renders as `Foo`).
+- A type that only `///` doc comments use is linked fully qualified, not imported:
+  open-java-format (Spotless, the IntelliJ plugin) doesn't see Markdown links as uses and deletes
+  such imports, which the normal build accepts but the javadoc check of a release fails on
+  ("reference not found"). The reformat to open-java-format deleted five that way.
 - Java sources are formatted with open-java-format (a fork of palantir-java-format: 120 columns,
   4-space indents, 8 for a continued line; its IntelliJ plugin is enabled in `.idea`, and the
   project uses the matching global IDE code style `open-java-format` for the IDE's formatter).

@@ -36,9 +36,10 @@ import org.yaml.snakeyaml.Yaml;
 @NullMarked
 public final class YamlConfig {
 
-    /// The [Setting] with which the [Yaml] instance is referenced in the [Settings]. A configured
-    /// instance is used for reading and writing, and has to be created with
-    /// `DumperOptions.setProcessComments(true)`, otherwise comments are dropped.
+    /// The [Setting] with which the [Yaml] instance is referenced in the
+    /// [com.mrivanplays.annotationconfig.core.resolver.settings.Settings]. A configured instance is used for
+    /// reading and writing, and has to be created with `DumperOptions.setProcessComments(true)`, otherwise
+    /// comments are dropped.
     public static final Setting<Yaml> YAML_INSTANCE = Setting.of("yaml", Yaml.class);
 
     static final YamlHandler HANDLER = new YamlHandler();
