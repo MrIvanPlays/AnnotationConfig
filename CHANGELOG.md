@@ -2,6 +2,30 @@
 
 This file summarises the notable changes of each version.
 
+## Version 3.2.0
+
+This version contains breaking changes. Read [Breaking changes](#breaking-changes) before
+upgrading.
+
+### Breaking changes
+
+#### Removed deprecated API
+
+The API that was deprecated for removal is removed. Code that still uses it no longer compiles:
+
+| Removed                                           | Use instead                                                       |
+|---------------------------------------------------|-------------------------------------------------------------------|
+| `ConfigResolver.Builder#withKeyResolver(...)`     | `withSetting(ACDefaultSettings.KEY_RESOLVER, resolver)`           |
+| `ConfigResolver.Builder#shouldReverseFields(...)` | `withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, value)`     |
+| `MapUtils#getLastCommonMap`                       | nothing: AnnotationConfig no longer used it                       |
+| `ReflectionUtils`, with `PrimitiveNameTypes`      | nothing: AnnotationConfig no longer used it                       |
+| `TomlValueWriter(TomlMapper)`                     | `new TomlValueWriter()`: the mapper was not used                  |
+| `YamlValueWriter`                                 | `YamlHandler`, the reader and writer `YamlConfig`'s resolver uses |
+
+The API that is deprecated without being marked for removal stays:
+`CommentPlaceholderRegistry#registerPlaceholder(String, String)` and
+`AnnotationUtils#getComments(Field)`.
+
 ## Version 3.1.2
 
 ### New features
@@ -547,7 +571,7 @@ with its iterator, the entries can't change the list.
 ## Version 3.1.0
 
 This version was developed as 3.0.4, which was never released. Because it contains breaking
-changes, it is released as 3.1.0. Read [Breaking changes](#breaking-changes) before upgrading.
+changes, it is released as 3.1.0. Read [Breaking changes](#breaking-changes-1) before upgrading.
 
 ### Breaking changes
 

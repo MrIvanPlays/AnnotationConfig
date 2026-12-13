@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.core.resolver;
 
 import com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl;
-import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -646,18 +645,6 @@ public interface ConfigResolver {
             return this;
         }
 
-        /// Sets the [KeyResolver] for the config type you want to generate configs. Without one,
-        /// [KeyResolver#DEFAULT] is used.
-        ///
-        /// @param resolver the resolver you want to set
-        /// @return this instance for chaining
-        /// @deprecated use [#withSetting(Setting,Object)] with the [ACDefaultSettings#KEY_RESOLVER]
-        ///   setting.
-        @Deprecated(since = "3.1.0", forRemoval = true)
-        public Builder withKeyResolver(KeyResolver resolver) {
-            return withSetting(ACDefaultSettings.KEY_RESOLVER, resolver);
-        }
-
         /// Sets a file extension for the config type you want to generate configs for.
         ///
         /// A config file can have multiple extensions, so calling this method multiple times with
@@ -675,19 +662,6 @@ public interface ConfigResolver {
                 this.fileExtensions.add(fileExtension);
             }
             return this;
-        }
-
-        /// Sets whether to reverse fields when generating options. This is needed for some config types
-        /// so the generated options are chronological with the annotated config's fields. The default
-        /// value here is `false`.
-        ///
-        /// @param val whether to reverse fields
-        /// @return this instance for chaining
-        /// @deprecated use [#withSetting(Setting,Object)] with the
-        ///   [ACDefaultSettings#SHOULD_REVERSE_FIELDS] setting.
-        @Deprecated(since = "3.0.2", forRemoval = true)
-        public Builder shouldReverseFields(boolean val) {
-            return withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, val);
         }
 
         /// Builds a new [ConfigResolver] ready for use.

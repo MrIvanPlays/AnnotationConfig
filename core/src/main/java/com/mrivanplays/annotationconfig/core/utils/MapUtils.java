@@ -59,23 +59,6 @@ public final class MapUtils {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// @deprecated not used by AnnotationConfig anymore
-    @Deprecated(since = "3.1.0", forRemoval = true)
-    @SuppressWarnings("unchecked")
-    public static Map<String, @Nullable Object> getLastCommonMap(
-            Map<String, @Nullable Object> map1, Map<String, @Nullable Object> map2) {
-        Map<String, @Nullable Object> ret = map2;
-        for (Map.Entry<String, @Nullable Object> entry : map1.entrySet()) {
-            if (map2.containsKey(entry.getKey())) {
-                Object val = map2.get(entry.getKey());
-                if (val instanceof Map) {
-                    ret = (Map<String, @Nullable Object>) val;
-                }
-            }
-        }
-        return ret;
-    }
-
     /// Merges `map2` into `map1`, at any depth, changing `map1` and the maps in it. Used to merge the
     /// values of dotted keys that share their first parts: `server.ip` and `server.port` give
     /// `{ip=...}` and `{port=...}`, merged into one `server` section.

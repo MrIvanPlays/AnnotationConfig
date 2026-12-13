@@ -3,9 +3,9 @@
      which is kept as it is until it is removed. Each match names the class, and the method where
      it can, so that new code is still checked. -->
 <FindBugsFilter
-  xmlns="https://github.com/spotbugs/filter/3.0.0"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+    xmlns="https://github.com/spotbugs/filter/3.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
 
     <!-- They rethrow what a validator or a value's reader threw, whatever its type -->
     <Match>
@@ -23,7 +23,7 @@
          throws -->
     <Match>
         <Class
-          name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
+            name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
         <Method name="throwError"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </Match>
@@ -153,7 +153,7 @@
     <!-- SnakeYAML calls a float constructor with scalar nodes only -->
     <Match>
         <Class
-          name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
+            name="com.mrivanplays.annotationconfig.yaml.YamlHandler$ExactDecimalConstructor$ExactFloat"/>
         <Bug pattern="BC_UNCONFIRMED_CAST"/>
     </Match>
 
@@ -165,32 +165,11 @@
 
     <!-- Deprecated API -->
     <Match>
-        <Class name="~com\.mrivanplays\.annotationconfig\.core\.utils\.ReflectionUtils(\$.*)?"/>
-    </Match>
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.yaml.YamlValueWriter"/>
-    </Match>
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.toml.TomlValueWriter"/>
-        <Method name="&lt;init&gt;" params="com.fasterxml.jackson.dataformat.toml.TomlMapper"/>
-    </Match>
-    <Match>
         <Class name="com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry"/>
         <Method name="registerPlaceholder" params="java.lang.String,java.lang.String"/>
     </Match>
     <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.resolver.ConfigResolver$Builder"/>
-        <Or>
-            <Method name="withKeyResolver"/>
-            <Method name="shouldReverseFields"/>
-        </Or>
-    </Match>
-    <Match>
         <Class name="com.mrivanplays.annotationconfig.core.utils.AnnotationUtils"/>
         <Method name="getComments" params="java.lang.reflect.Field"/>
-    </Match>
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.utils.MapUtils"/>
-        <Method name="getLastCommonMap"/>
     </Match>
 </FindBugsFilter>

@@ -22,7 +22,6 @@
 
 package com.mrivanplays.annotationconfig.toml;
 
-import com.fasterxml.jackson.dataformat.toml.TomlMapper;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -81,16 +80,6 @@ public final class TomlValueWriter implements ValueWriter {
 
     /// Creates a new value writer.
     public TomlValueWriter() {}
-
-    /// Creates a new value writer.
-    ///
-    /// @param defaultMapper not used: values are written by this writer, the mapper is only used for
-    ///   reading
-    /// @deprecated use [#TomlValueWriter()]
-    @Deprecated(since = "3.1.0", forRemoval = true)
-    public TomlValueWriter(TomlMapper defaultMapper) {
-        Objects.requireNonNull(defaultMapper, "defaultMapper");
-    }
 
     /// Writes one table: its header, the values that are not tables, then each table inside it.
     ///

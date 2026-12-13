@@ -6,10 +6,13 @@ Java 25, Maven multi-module build.
 ## Project state
 
 - The version is `3.2.0-SNAPSHOT` and not released yet. The last release is 3.1.2 (on Maven
-  Central, tag `3.1.2`). No breaking changes. Every user-visible change goes into a section of
-  `CHANGELOG.md` for the next version (add it with the first one). Changes are compared with
-  3.1.2 (`git show 3.1.2:<path>`), not with earlier commits since then: what something new in the
-  next version does is described in its own section, not as a change or a fix.
+  Central, tag `3.1.2`). 3.2.0 may make breaking changes that the maintainer decided on; propose
+  any other one rather than making it. They are listed under a `### Breaking changes` heading of
+  the version's `CHANGELOG.md` section, as 3.1.0 did, and their commits are marked with `!` and a
+  `BREAKING CHANGE:` footer. Every user-visible change goes into a section of `CHANGELOG.md` for
+  the next version (add it with the first one). Changes are compared with 3.1.2
+  (`git show 3.1.2:<path>`), not with earlier commits since then: what something new in the next
+  version does is described in its own section, not as a change or a fix.
 - Decisions made on purpose, don't change them without asking:
   - An empty string in a config is read as `""`, not as no value; empty numbers are no value.
     Only `.properties`' empty value is no elements in a list, set or array field, as it writes an
@@ -352,7 +355,8 @@ Java 25, Maven multi-module build.
   `resolver` includes `WritableObject` and `MultilineString`, which `ValueWriter`s use.
 - `utils` is in between: helpers the library uses, exposed on purpose for users who find them
   useful. Keep them while the library uses them; deprecate one only once it no longer does
-  (as was done with `ReflectionUtils` and `MapUtils#getLastCommonMap`). `TypeToken` is the
+  (as was done with `ReflectionUtils` and `MapUtils#getLastCommonMap`, deprecated for removal in
+  3.1.0 and removed in 3.2.0). `TypeToken` is the
   exception: it is API proper that lives in `utils`.
 
 ## Tests
