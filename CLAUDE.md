@@ -266,9 +266,9 @@ Java 25, Maven multi-module build.
   A fully qualified link that doesn't fit in 120 columns goes without a label (`[a.b.Foo]`
   renders as `Foo`).
 - Java sources are formatted with open-java-format (a fork of palantir-java-format: 120 columns,
-  4-space indents, 8 for a continued line; its IntelliJ plugin is enabled in `.idea`, and
-  `.idea/codeStyles` holds a matching project code style for the IDE's own formatter). It keeps
-  doc comments as written, so wrap `///` lines at 120 columns by hand. Write references without
+  4-space indents, 8 for a continued line; its IntelliJ plugin is enabled in `.idea`, and the
+  project uses the matching global IDE code style `open-java-format` for the IDE's formatter).
+  It keeps doc comments as written, so wrap `///` lines at 120 columns by hand. Write references without
   spaces anyway, `[#load(Object,Path)]`, not `[#load(Object, Path)]` (it renders as
   `load(Object,Path)`): IntelliJ's formatter breaks lines at any space, also inside a link, and
   javadoc then shows a broken reference as raw text.
