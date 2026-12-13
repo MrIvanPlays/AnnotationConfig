@@ -3,3 +3,6 @@
 
 # style: reformat all sources with open-java-format
 d663a36ce2a60c0c1daf41265819fb5a75f5c51c
+
+# style: indent XML files by 4 spaces
+ba8cc819a78c4b5cb711cc87d2551e1832fae4e7

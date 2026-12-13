@@ -1,5 +1,6 @@
 # Editor settings. Java follows open-java-format (https://openjavaformat.dev/style/): 120 columns,
-# 4 spaces per level and 8 for a continued line. Other files keep 2-space indents.
+# 4 spaces per level and 8 for a continued line. XML and shell scripts are indented by 4 too;
+# other files keep 2-space indents.
 root = true
 
 [*]
@@ -33,7 +34,7 @@ ij_java_names_count_to_use_import_on_demand = 999
 # Two trailing spaces are a line break in Markdown
 trim_trailing_whitespace = false
 
-[*.sh]
+[*.{xml,sh}]
 indent_size = 4
 
 # Test fixtures are read as they are, and some end without a line break: leave them unchanged
