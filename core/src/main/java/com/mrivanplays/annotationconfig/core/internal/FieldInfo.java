@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
@@ -93,6 +94,8 @@ public final class FieldInfo {
     private final Serializers.@Nullable Lazy serializer;
     // a @ConfigObject with @Serializer: a section its serializer writes and reads whole
     private final boolean serializedSection;
+    // a record @ConfigObject, which a registered serializer writes and reads as one value, see configObject()
+    private final boolean recordSection;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
@@ -123,6 +126,7 @@ public final class FieldInfo {
         // a field with a serializer is one value, written by it, also a @ConfigObject's section
         this.serializedSection = this.serializer != null && AnnotationUtils.isConfigObject(field);
         this.configObject = this.serializer == null && (AnnotationUtils.isConfigObject(field) || polymorphic != null);
+        this.recordSection = this.configObject && type.isRecord();
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
         this.validationType = new ElementTypes.Node(annotatedType);
@@ -209,8 +213,15 @@ public final class FieldInfo {
         return this.ignored;
     }
 
+    /// Whether the field is a section, read and written field by field: a `@ConfigObject` or a
+    /// `@Polymorphic` value without a serializer. A record's registered serializer is looked up on
+    /// every call, as the registry can change at runtime; with one, the record is one value.
     public boolean configObject() {
-        return this.configObject;
+        return this.configObject
+                && !(this.recordSection
+                        && SerializerRegistry.INSTANCE
+                                .getSerializer(this.genericType)
+                                .isPresent());
     }
 
     /// The implementations the field's value can have, if it is a `@Polymorphic` section: the

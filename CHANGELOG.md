@@ -147,6 +147,12 @@ A serializer registered in the `SerializerRegistry` now also writes and reads:
   were written field by field, and a record in a config section was read by its registered
   serializer with the discriminator in its section, but written field by field.
 
+### Fixes
+
+- A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by
+  field, as a section, but read by its serializer, which got the section instead of what it writes.
+  It is now one value, written and read by its serializer, as with `@Serializer` on the field.
+
 ## Version 3.1.2
 
 ### New features

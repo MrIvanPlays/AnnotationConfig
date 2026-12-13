@@ -175,3 +175,6 @@ square:
   type: "Square"
   side: "3cm"
 
+# --- registered-record
+pair: "a|b"
+

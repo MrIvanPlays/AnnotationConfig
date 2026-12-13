@@ -151,3 +151,6 @@ seats = '2 seats'
 type = 'Square'
 side = '3cm'
 
+# --- registered-record
+pair = 'a|b'
+

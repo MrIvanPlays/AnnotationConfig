@@ -163,3 +163,8 @@
   }
 }
 
+// --- registered-record
+{
+  pair: "a|b"
+}
+

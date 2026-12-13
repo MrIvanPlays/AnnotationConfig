@@ -49,8 +49,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestFieldSerializerInObjects extends Scenario {
 
-    // the formats run in parallel, and register the same serializer
-    private static final String COIN_SERIALIZER = "TestFieldSerializerInObjects.Coin";
+    // the formats run in parallel, and register the same serializers
+    private static final String REGISTERED = "TestFieldSerializerInObjects.registered";
 
     TestFieldSerializerInObjects(Format format) {
         super(format, "serializer");
@@ -108,7 +108,24 @@ class TestFieldSerializerInObjects extends Scenario {
     }
 
     @Test
-    @ResourceLock(COIN_SERIALIZER)
+    @ResourceLock(REGISTERED)
+    void aRecordConfigObjectIsWrittenAndReadByItsRegisteredSerializer() {
+        SerializerRegistry registry = SerializerRegistry.INSTANCE;
+        registry.registerSerializer(Pair.class, new Pair.Joined());
+        try {
+            // it was written field by field, but read by the serializer, which failed on the section
+            String written = assertDump("registered-record", new Pairs());
+            Pairs read = new Pairs();
+            read.pair = new Pair("", "");
+            loadText(read, written);
+            Assertions.assertEquals(new Pair("a", "b"), read.pair);
+        } finally {
+            registry.unregisterSerializer(Pair.class);
+        }
+    }
+
+    @Test
+    @ResourceLock(REGISTERED)
     void registeredSerializersWriteTheValuesOfMaps() {
         SerializerRegistry registry = SerializerRegistry.INSTANCE;
         registry.registerSerializer(Coin.class, new Coin.Registered());
@@ -199,6 +216,32 @@ class TestFieldSerializerInObjects extends Scenario {
 
         // by the serializer the declaration of Tag names
         Map<String, TestSerializerOnTypes.Tag> declaredValues = Map.of("g", new TestSerializerOnTypes.Tag("h"));
+    }
+
+    static class Pairs {
+
+        @ConfigObject
+        Pair pair = new Pair("a", "b");
+    }
+
+    record Pair(String left, String right) {
+
+        /// Writes both as one text, `left|right`.
+        @NullMarked
+        static final class Joined implements ContextFreeFieldTypeSerializer<Pair> {
+
+            @Override
+            public Pair deserializeSimple(DataObject data) {
+                String text = data.getAsString();
+                int bar = text.indexOf('|');
+                return new Pair(text.substring(0, bar), text.substring(bar + 1));
+            }
+
+            @Override
+            public DataObject serializeSimple(Pair value) {
+                return new DataObject(value.left() + "|" + value.right());
+            }
+        }
     }
 
     static class Purse {
