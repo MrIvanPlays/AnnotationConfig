@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
+import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.util.Objects;
@@ -39,9 +40,19 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
 
     // both methods look at the declared annotations only, so they always agree
     private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
+    // the Serializers on the element types of the value these are the annotations of, null if none
+    @Nullable
+    private final SerializerNode elements;
+
+    private AnnotationAccessorImpl(
+            Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc,
+            @Nullable SerializerNode elements) {
+        this.getAnnotationFunc = getAnnotationFunc;
+        this.elements = elements;
+    }
 
     private AnnotationAccessorImpl(Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc) {
-        this.getAnnotationFunc = getAnnotationFunc;
+        this(getAnnotationFunc, null);
     }
 
     AnnotationAccessorImpl(Field field) {
@@ -56,6 +67,26 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
     static AnnotationAccessorImpl only(Annotation annotation) {
         Class<? extends Annotation> type = annotation.annotationType();
         return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null);
+    }
+
+    /// These annotations, with `elements`, the tree of the Serializers on the element types of the
+    /// value they are passed with; `null` for none.
+    static AnnotationAccessor withElements(AnnotationAccessor annotations, @Nullable SerializerNode elements) {
+        AnnotationAccessorImpl impl = (AnnotationAccessorImpl) annotations;
+        return impl.elements == elements ? impl : new AnnotationAccessorImpl(impl.getAnnotationFunc, elements);
+    }
+
+    /// The tree of the Serializers on the type of the value `annotations` are passed with, `null` if
+    /// it has none.
+    static @Nullable SerializerNode node(AnnotationAccessor annotations) {
+        return ((AnnotationAccessorImpl) annotations).elements;
+    }
+
+    /// The tree of the element type `index` of the value `annotations` are passed with: `0` for the
+    /// elements of a list, set or array, `1` for the values of a map. `null` if it has no Serializer.
+    static @Nullable SerializerNode element(AnnotationAccessor annotations, int index) {
+        SerializerNode node = node(annotations);
+        return node == null ? null : node.element(index);
     }
 
     @Override

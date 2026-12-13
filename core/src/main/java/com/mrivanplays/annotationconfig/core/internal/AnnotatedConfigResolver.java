@@ -33,7 +33,6 @@ import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
@@ -309,11 +308,14 @@ final class AnnotatedConfigResolver {
         return serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
     }
 
+    /// The serializer of the field, see [Serializers#of(FieldInfo,FieldTypeSerializer)].
+    private static FieldTypeSerializer<Object> serializerFor(FieldInfo info) {
+        return Serializers.of(info, SerializerRegistry.INSTANCE.getDefaultSerializer());
+    }
+
     /// The registered serializer of `type`, or the default serializer.
-    @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
     private static FieldTypeSerializer<Object> serializerFor(Type type) {
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        return (FieldTypeSerializer<Object>) registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+        return Serializers.registered(type, SerializerRegistry.INSTANCE.getDefaultSerializer());
     }
 
     /// `value`, a section: a map whose keys are strings, as the readers and the key resolver make
@@ -398,14 +400,17 @@ final class AnnotatedConfigResolver {
         Class<?> type = polymorphic.typeOf(section, current, () -> describe(info, annotatedConfig));
         boolean missingOptions = polymorphic.lacksDiscriminator(section);
         boolean sameType = current != null && current.getClass() == type;
-        if (type.isRecord()) {
+        FieldTypeSerializer<Object> own = Serializers.implementation(type);
+        if (own == null && type.isRecord()) {
             // as a record @ConfigObject: read whole, the components missing from the section taking
             // their values from the record the field holds if it is of that type
-            Object read = serializerFor(type)
-                    .deserialize(
-                            new DataObject(section, true),
-                            SerializationContext.of(sameType ? current : null, type, type, annotatedConfig, settings),
-                            AnnotationAccessor.EMPTY);
+            own = SerializerRegistry.INSTANCE.getDefaultSerializer();
+        }
+        if (own != null) {
+            // read from the section without the discriminator; an empty section keeps the field's value
+            Object read = section.isEmpty()
+                    ? null
+                    : PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
             if (read != null) {
                 setField(field, annotatedConfig, read);
             }
@@ -443,16 +448,36 @@ final class AnnotatedConfigResolver {
                         + annotatedConfig.getClass().getSimpleName()
                         + "'");
             }
-            Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
             PolymorphicInfo polymorphic = info.polymorphic();
+            Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
+            // an implementation with a serializer (declared or registered) is written by it, below the
+            // discriminator, instead of field by field
+            FieldTypeSerializer<Object> own = null;
             if (polymorphic != null) {
                 polymorphic.checkStaticFields(context.settings()
                         .get(ACDefaultSettings.FIND_STATIC_FIELDS)
                         .orElseThrow());
-                // first, so that it is the first key of the section
-                sectionValues.put(
-                        polymorphic.discriminator(),
-                        polymorphic.nameOf(cfgObject.getClass(), () -> describe(info, annotatedConfig)));
+                own = Serializers.implementation(cfgObject.getClass());
+                if (own != null) {
+                    sectionValues.putAll(PolymorphicSerializer.write(
+                                    polymorphic,
+                                    own,
+                                    cfgObject,
+                                    SerializationContext.of(
+                                            field.getName(),
+                                            cfgObject,
+                                            field.getType(),
+                                            info.genericType(),
+                                            annotatedConfig,
+                                            context.settings()),
+                                    info.accessor())
+                            .getAsMap());
+                } else {
+                    // first, so that it is the first key of the section
+                    sectionValues.put(
+                            polymorphic.discriminator(),
+                            polymorphic.nameOf(cfgObject.getClass(), () -> describe(info, annotatedConfig)));
+                }
             }
             // the comments of the section's classes, used when the field itself has none
             List<String> classComments = null;
@@ -472,7 +497,9 @@ final class AnnotatedConfigResolver {
                     }
                     continue;
                 }
-                writeField(cfgObject, child.getInfo(), context, sectionValues, sectionPath);
+                if (own == null) {
+                    writeField(cfgObject, child.getInfo(), context, sectionValues, sectionPath);
+                }
             }
             // boxed as an option is, so that a dotted key is nested as loading reads it
             boxInto(context, toWrite, keyName, sectionValues);
@@ -491,7 +518,7 @@ final class AnnotatedConfigResolver {
         if (defaultsToValueObject == null) {
             throw new IllegalArgumentException("No default value for field '" + field.getName() + "'");
         }
-        FieldTypeSerializer<Object> serializer = serializerFor(info.genericType());
+        FieldTypeSerializer<Object> serializer = serializerFor(info);
         DataObject serialized = requireSerialized(
                 serializer.serialize(
                         defaultsToValueObject,
@@ -544,7 +571,7 @@ final class AnnotatedConfigResolver {
                     if (foundWriteAnnotation == null) {
                         // the context describes val, which is what is serialized now
                         DataObject newSerialized = requireSerialized(
-                                serializerFor(val.getClass())
+                                Serializers.of(val.getClass(), SerializerRegistry.INSTANCE.getDefaultSerializer())
                                         .serialize(
                                                 val,
                                                 SerializationContext.of(
@@ -707,9 +734,10 @@ final class AnnotatedConfigResolver {
                         path + keyName + ".");
                 continue;
             }
+            // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
+            FieldTypeSerializer<Object> serializer = serializerFor(info);
             Object deserialized;
             try {
-                FieldTypeSerializer<Object> serializer = serializerFor(info.genericType());
                 // a scalar read by the default serializer is read without the data object and context
                 deserialized = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
                         ? SerializationAccess.readScalar(value, field.getType())

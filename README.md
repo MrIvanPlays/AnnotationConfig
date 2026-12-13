@@ -75,6 +75,10 @@ in the changelog.
 and [its migrations](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleMigrateConfig.java)
 ([output (YAML)](examples/versioned-config.yaml))
 
+[Example of `@Serializer`](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleSerializerConfig.java)
+([output (YAML)](examples/serializer-config.yaml)): values written by serializers named on fields,
+element types, type declarations, sections and polymorphic types, without registering them
+
 [Example JSON Schema of a config](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleSchema.java)
 ([output](examples/application-config.schema.json)), which editors use to complete and check it
 

@@ -33,6 +33,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
 import java.lang.annotation.Annotation;
@@ -61,7 +62,8 @@ public enum AnnotationType {
     CONFIG_VERSION(ConfigVersion.class),
     ONE_OF(OneOf.class),
     MATCHES(Matches.class),
-    TO_DOTTED(Key.ToDotted.class);
+    TO_DOTTED(Key.ToDotted.class),
+    SERIALIZER(Serializer.class);
 
     private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS = new HashMap<>();
 

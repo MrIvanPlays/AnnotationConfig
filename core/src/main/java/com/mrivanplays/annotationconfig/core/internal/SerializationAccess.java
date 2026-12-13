@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
@@ -53,6 +54,9 @@ public final class SerializationAccess {
         /// See [SerializationAccess#readScalar(Object,Class)].
         @Nullable
         Object readScalar(@Nullable Object raw, Class<?> type);
+
+        /// See [SerializationAccess#withElements(AnnotationAccessor,SerializerNode)].
+        AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements);
     }
 
     /// Called once, by [DataObject] itself.
@@ -94,5 +98,11 @@ public final class SerializationAccess {
     /// `deserialize` takes, and gives the same value or failure.
     public static @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
         return access().readScalar(raw, type);
+    }
+
+    /// `annotations`, the annotations of a field, carrying `elements`, the `@Serializer`s on the
+    /// element types of its type, to the default serializer, which reads and writes the elements.
+    public static AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
+        return access().withElements(annotations, elements);
     }
 }

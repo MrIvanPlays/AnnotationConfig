@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
+import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.math.BigDecimal;
@@ -54,6 +55,11 @@ public final class DataObject {
             @Override
             public @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
                 return DefaultSerializer.readScalarField(raw, type);
+            }
+
+            @Override
+            public AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
+                return AnnotationAccessorImpl.withElements(annotations, elements);
             }
         });
     }

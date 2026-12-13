@@ -81,6 +81,72 @@ greeting=Hello, world
   strings for a value in brackets, and the text for any other value; it was an array of strings
   for a value with a comma.
 
+### New features
+
+#### `@Serializer`
+
+`@Serializer` names the serializer that writes and reads values, instead of the one registered for
+their type or the default serializer. It can be put where a type is used, or on the declaration of
+a type:
+
+```java
+@Serializer(TagSerializer.class) // every Tag
+class Tag { ... }
+
+class Subject {
+  @Serializer(UuidToStringSerializer.class)
+  UUID id = UUID.randomUUID();
+  List<@Serializer(UuidToStringSerializer.class) UUID> friends = List.of();
+  Tag tag = new Tag("java");
+}
+```
+
+- On a field: the field's value, for config fields, the fields of custom data types and record
+  components. On a list, set or map field, the serializer gets the whole value. On an array field,
+  Java puts `@Serializer(...) Foo[]` on the element type, so there it applies to the elements;
+  `Foo @Serializer(...) []` is the whole array.
+- On an element type, at any depth: the elements of lists, sets and arrays
+  (`List<@Serializer(...) Foo>`, `List<List<@Serializer(...) Foo>>`) and the values of maps
+  (`Map<String, @Serializer(...) Foo>`).
+- On the declaration of a type: every value of that type, wherever it is, the values of maps
+  included.
+- A value gets the serializer named where its type is used, else the one named on its type's
+  declaration, else the one registered for its type.
+- The serializer is created with its empty constructor, which may be private, once per place where
+  the annotation is. A serializer that takes parameters, such as `DurationSerializer`, still has to
+  be registered in the `SerializerRegistry`. One instance serves every load and dump, also from
+  several threads at once, so it must be thread-safe.
+- On a `@ConfigObject` (or for a field of a type whose declaration has it), the serializer writes
+  and reads the whole section, instead of each of its fields: what it writes is the section, and it
+  gets the section as read. The comments of the field, or else of its type, are
+  written above the section.
+- With `@Polymorphic` (on the field or element type, or on the declaration of the type), the
+  discriminator still names the implementation, and the serializer writes and reads the rest of
+  the section: it gets the implementation's class in its context, and must write a section without
+  the discriminator's key. On the declaration of an implementation, it writes and reads the section
+  of that implementation only, as a serializer registered for it does.
+- A value whose serializer can't be created fails when it is first loaded or dumped; an ignored
+  field is never checked.
+- The JSON Schema of such a value holds only its default: only the serializer knows what it writes.
+
+#### Registered serializers write map values and polymorphic implementations
+
+A serializer registered in the `SerializerRegistry` now also writes and reads:
+
+- the values of maps of its type, as it does for fields, elements and record components. They were
+  handed to the writer as they were, whatever was registered:
+
+  ```java
+  SerializerRegistry.INSTANCE.registerSerializer(UUID.class, new UuidToStringSerializer());
+  Map<String, UUID> owners = Map.of("lobby", UUID.randomUUID()); // written as text now
+  ```
+
+  Map keys are always text.
+- the sections of implementations of a `@Polymorphic` type, below the discriminator, as
+  `@Serializer` on the implementation's declaration does (which wins over a registered one). They
+  were written field by field, and a record in a config section was read by its registered
+  serializer with the discriminator in its section, but written field by field.
+
 ## Version 3.1.2
 
 ### New features

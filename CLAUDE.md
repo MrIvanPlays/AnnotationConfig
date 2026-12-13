@@ -85,6 +85,33 @@ Java 25, Maven multi-module build.
   `ClassInfo` reads the class, so an invalid one on an ignored field breaks nothing. On a `List`
   or array field, the annotation applies to the elements: reading passes the elements only the
   field's `@Polymorphic` (writing already passed them all its annotations).
+- `@Serializer` is found in three places, and `core.internal.Serializers` picks the serializer:
+  where the type is used (`FieldInfo#serializer()`, an element type's `SerializerNode`), else the
+  type's declaration (`Serializers#declared`, a `ClassValue`), else the registry. Every serializer
+  lookup of `AnnotatedConfigResolver` and `DefaultSerializer` goes through it. A serializer is
+  created on first use (`Serializers.Lazy`), like `@Polymorphic` is checked, so an invalid one on an
+  ignored field breaks nothing. A field with a `@Serializer` of its own or on its type's declaration
+  is one value: `FieldInfo` clears `configObject`. On a `@ConfigObject`
+  (`FieldInfo#serializedSection`) the serializer writes the whole section, which still takes its
+  type's class comments when the field has none (`FieldInfo#comments()`).
+- With `@Polymorphic`, a `@Serializer` writes the section below the discriminator:
+  `PolymorphicSerializer` wraps the serializer of a polymorphic value (a field's, an element type's,
+  the base type's declaration; `Serializers#polymorphic`), and an implementation whose declaration
+  has `@Serializer` is written by it where the default serializer (`serialize`,
+  `deserializePolymorphic`) or the resolver (`writeField`, `setPolymorphic`) handles the
+  `@Polymorphic`, and so is one registered for it (`Serializers#implementation`; until 3.1.2 it
+  was written field by field). A record implementation without one is read by the default
+  serializer through `PolymorphicSerializer#read` too.
+- Registered serializers also write map values and polymorphic implementations since 3.2.0: these
+  are features, not breaking changes (the maintainer's call).
+- `@Serializer` on element types (`TYPE_USE`) is a `SerializerNode` tree that `FieldInfo` builds
+  only for a field that has one. `AnnotationAccessor` is sealed, so the tree rides in
+  `AnnotationAccessorImpl` (`withElements`, reached from `core.internal` through
+  `SerializationAccess`), and `DefaultSerializer` passes each element type's subtree on with the
+  elements' annotations: lists, sets, arrays (`elementReader`, `serializeElements`) and map values
+  (`convertMapValues`, `serializeMapValues`), which also use registered serializers. An element type
+  with its own serializer skips the scalar shortcuts (`Kind.NONE`, `writesAsIs`, `castArray`).
+  `SchemaGenerator` gives such values only their default.
 - `Set`s are read like lists and then put in a set of the field's type (`DefaultSerializer#toSet`),
   and written as lists. The elements of lists, sets and arrays are read by one
   `DefaultSerializer.ElementReader` and written by one `serializeElements`, so they behave the
@@ -312,10 +339,14 @@ Java 25, Maven multi-module build.
   and its jars, builds and `results.txt` are gitignored. `Bench` is a standalone class compiled
   against the module jars of each version, with only API the baseline has too; one JVM per
   benchmark, 3 s warm-up, 10 measured rounds, median per operation, allocation per thread. It
-  dumps and loads five configs (flat, nested, large, dotted, validated; `.properties` only flat)
-  per format, plus the format's parser alone (one reused instance, as the handlers reuse theirs; a
-  `new Yaml()` per operation measures its constructor). Every benchmark runs in two passes; one
+  dumps and loads seven configs (flat, nested, large, dotted, validated, serialized, annotated;
+  `.properties` only flat) per format, plus the format's parser alone (one reused instance, as the
+  handlers reuse theirs; a `new Yaml()` per operation measures its constructor). Every benchmark runs in two passes; one
   whose passes differ by more than 10% runs twice more, and the median of all runs counts.
+- `serialized` has registered serializers (`Bench#register`), as most applications do;
+  `annotated` is the same config with `@Serializer` and writes the same text. It is in
+  `Annotated.java`, compiled and measured only for the current version, as the baseline lacks the
+  annotation. Check that both versions write the same text with `java Bench <format> <config> print`.
 - When a change can affect a writer's or reader's speed, measure the affected benchmarks the same
   way against the previous commit before calling it an improvement. Differences below ~10% are
   noise.
@@ -323,9 +354,9 @@ Java 25, Maven multi-module build.
   result tables and notes. Don't add a note about the change on top of old numbers.
 - The comparison is with the last release (3.1.2), built from its tag and measured with the same
   copy of the harness on the same machine: numbers from another copy of the harness are not
-  comparable (the first harness was lost, and its rebuilt configs differ). `results.txt` still
-  holds 3.1.1 as `old`; measure 3.1.2 from its tag once (`benchmarks/setup.sh 3.1.2`) before the
-  first comparison, and then don't measure it again for each change. Re-measure only the current
+  comparable (the first harness was lost, and its rebuilt configs differ). `results.txt` holds
+  3.1.2 as `old`, measured from its tag (`benchmarks/setup.sh 3.1.2`) in the run of `c3271a6` with
+  `@Serializer`: don't measure it again for each change. Re-measure only the current
   version's affected benchmarks (replace their `cur` lines in `results.txt`, run each as `run.sh`
   does, twice, and twice more if the passes differ by more than 10%) and note in `BENCHMARKS.md`
   which ones were measured later.
@@ -371,7 +402,7 @@ Java 25, Maven multi-module build.
 - What the formats share is tested once, by the scenarios in `scenarios`: one package per topic
   (`sections`, `collections`, `values`, `objects`, `comments`, `bounds`, `validation`, `fields`,
   `files`, `fullconfig`, `polymorphic`, `resolver`, `lineendings`, `commentpaths`,
-  `threadsafety`, `migration`, `schema`, `roundtrip`). Every test that loads or dumps a config goes there, also when it tests `core`
+  `threadsafety`, `migration`, `schema`, `serializer`, `roundtrip`). Every test that loads or dumps a config goes there, also when it tests `core`
   logic: each parser hands values on as types of its own, which a test through `.properties` alone
   doesn't see. A scenario class is a
   `@ParameterizedClass` that extends `Scenario` and runs once per format that has the features it

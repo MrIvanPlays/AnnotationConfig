@@ -1,0 +1,16 @@
+
+    @Test
+    void aConfigObjectIsWrittenAndReadWholeByItsSerializer() {
+        // the section takes the class comments when the field has none, as any section does
+        String written = assertDump("config-object", new Sections());
+        Sections read = loadText(new Sections(), written);
+        Assertions.assertEquals(List.of("x", "y", "p", "q"), List.of(read.foo.a, read.foo.b, read.commented.a, read.commented.b));
+
+        Sections config = load(new Sections(), "config-object-read");
+        Assertions.assertEquals(List.of("1", "2", "3", "4"), List.of(config.foo.a, config.foo.b, config.commented.a, config.commented.b));
+
+        Map<String, Object> properties = TestFieldSerializer.properties(this.resolver.schema(new Sections()).asMap());
+        Assertions.assertEquals(
+                Map.of("description", "Written by FooSerializer", "default", Map.of("both", "x|y")),
+                properties.get("foo"));
+    }

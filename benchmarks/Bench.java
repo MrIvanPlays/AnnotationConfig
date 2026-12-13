@@ -11,27 +11,38 @@ import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import com.mrivanplays.annotationconfig.json.JsonConfig;
 import com.mrivanplays.annotationconfig.toml.TomlConfig;
 import com.mrivanplays.annotationconfig.yaml.YamlConfig;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.lang.management.ManagementFactory;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.function.Supplier;
 import org.yaml.snakeyaml.Yaml;
 
 /// Benchmark harness: `java Bench <format> <config> <dump|load|parser>` runs one benchmark (3 s
 /// warm-up, 10 rounds of at least 100 ms) and prints `median-ns-per-op allocated-bytes-per-op
 /// output-chars fastest-round-ns slowest-round-ns`. Compiled against the module jars of the
-/// version measured; only API that 3.1.0 has too is used.
+/// version measured; only API that 3.1.2 has too is used. The `annotated` config, which uses
+/// `@Serializer` (3.2.0), is in `Annotated.java`, compiled only for the current version.
 public class Bench {
 
     static volatile Object sink;
@@ -181,6 +192,147 @@ public class Bench {
         public List<Spawn> spawns = spawns(20);
     }
 
+
+    /// Written as `x,z` by [PointSerializer].
+    public static final class Point {
+        final int x;
+        final int z;
+
+        public Point(int x, int z) {
+            this.x = x;
+            this.z = z;
+        }
+    }
+
+    public static final class PointSerializer implements ContextFreeFieldTypeSerializer<Point> {
+        @Override
+        public Point deserializeSimple(DataObject data) {
+            String text = data.getAsString();
+            int comma = text.indexOf(',');
+            return new Point(Integer.parseInt(text.substring(0, comma)), Integer.parseInt(text.substring(comma + 1)));
+        }
+
+        @Override
+        public DataObject serializeSimple(Point value) {
+            return new DataObject(value.x + "," + value.z);
+        }
+    }
+
+    /// Written as a section of its world and two corners by [RegionSerializer].
+    public static final class Region {
+        final String world;
+        final Point from;
+        final Point to;
+
+        public Region(String world, Point from, Point to) {
+            this.world = world;
+            this.from = from;
+            this.to = to;
+        }
+    }
+
+    public static final class RegionSerializer implements ContextFreeFieldTypeSerializer<Region> {
+        private static final PointSerializer POINTS = new PointSerializer();
+
+        @Override
+        public Region deserializeSimple(DataObject data) {
+            return new Region(
+                    Objects.requireNonNull(data.get("world")).getAsString(),
+                    POINTS.deserializeSimple(Objects.requireNonNull(data.get("from"))),
+                    POINTS.deserializeSimple(Objects.requireNonNull(data.get("to"))));
+        }
+
+        @Override
+        public DataObject serializeSimple(Region value) {
+            DataObject data = new DataObject();
+            data.put("world", value.world);
+            data.put("from", POINTS.serializeSimple(value.from).getAsString());
+            data.put("to", POINTS.serializeSimple(value.to).getAsString());
+            return data;
+        }
+    }
+
+    @Polymorphic
+    public sealed interface Shape permits Circle {}
+
+    public record Circle(int radius) implements Shape {}
+
+    /// Values written by serializers registered in the `SerializerRegistry` (see [#register]), as
+    /// most applications have them: text (`UUID`, `Point`), numbers (`Duration`), sections
+    /// (`Region`), alone and in lists, plus polymorphic values and a map of text. `Annotated` is the
+    /// same config with `@Serializer` instead, and writes the same text.
+    public static class Serialized {
+        @Comment("The owner of the server")
+        public UUID owner = uuid(0);
+
+        public Duration timeout = Duration.ofSeconds(30);
+        public Duration cooldown = Duration.ofSeconds(300);
+        public List<UUID> members = uuids(20);
+        public List<Point> waypoints = points(20);
+
+        @Comment("The protected area")
+        public Region spawn = region(0);
+
+        public List<Region> regions = regions(5);
+        public List<Shape> shapes = shapes(10);
+        public Map<String, String> markers = markers(20);
+    }
+
+    static void register() {
+        SerializerRegistry registry = SerializerRegistry.INSTANCE;
+        registry.registerSerializer(UUID.class, new UuidToStringSerializer());
+        registry.registerSerializer(Duration.class, new DurationSerializer(ChronoUnit.SECONDS));
+        registry.registerSerializer(Point.class, new PointSerializer());
+        registry.registerSerializer(Region.class, new RegionSerializer());
+    }
+
+    public static UUID uuid(int i) {
+        return new UUID(0x1234_5678_9abc_def0L + i, 0x0fed_cba9_8765_4321L * (i + 1));
+    }
+
+    static List<UUID> uuids(int n) {
+        List<UUID> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(uuid(i));
+        }
+        return list;
+    }
+
+    static List<Point> points(int n) {
+        List<Point> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(new Point(i * 16, -i * 8));
+        }
+        return list;
+    }
+
+    public static Region region(int i) {
+        return new Region("world-" + i, new Point(-i * 100, -i * 50), new Point(i * 100 + 64, i * 50 + 64));
+    }
+
+    static List<Region> regions(int n) {
+        List<Region> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(region(i));
+        }
+        return list;
+    }
+
+    static List<Shape> shapes(int n) {
+        List<Shape> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            list.add(new Circle(i + 1));
+        }
+        return list;
+    }
+
+    static Map<String, String> markers(int n) {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            map.put("marker-" + i, i * 16 + "," + -i * 8);
+        }
+        return map;
+    }
     static List<Item> items(int n) {
         List<Item> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
@@ -266,8 +418,22 @@ public class Bench {
             case "large" -> Large::new;
             case "dotted" -> Dotted::new;
             case "validated" -> Validated::new;
+            case "serialized" -> Serialized::new;
+            case "annotated" -> annotated();
             default -> throw new IllegalArgumentException(config);
         };
+    }
+
+    /// The `annotated` config, from `Annotated.java`: compiled only for the current version, so this
+    /// class doesn't refer to it.
+    @SuppressWarnings("unchecked")
+    static Supplier<Object> annotated() {
+        try {
+            return (Supplier<Object>)
+                    Class.forName("Annotated$Factory").getConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The annotated config is only compiled for the current version", e);
+        }
     }
 
     static String dump(ConfigResolver resolver, Object config) {
@@ -318,10 +484,18 @@ public class Bench {
         String format = args[0];
         String configName = args[1];
         String operation = args[2];
+        if (configName.equals("serialized")) {
+            register();
+        }
         ConfigResolver resolver = resolver(format);
         Supplier<Object> config = config(configName);
         Object defaults = config.get();
         String text = dump(resolver, defaults);
+        if (operation.equals("print")) {
+            // the text a benchmark reads, to compare the versions
+            System.out.print(text);
+            return;
+        }
         Runnable op = switch (operation) {
             case "dump" -> () -> sink = dump(resolver, defaults);
             case "load" ->

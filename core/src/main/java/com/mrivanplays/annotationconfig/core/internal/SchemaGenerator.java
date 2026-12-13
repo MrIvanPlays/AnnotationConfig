@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
@@ -404,6 +405,10 @@ final class SchemaGenerator {
 
     /// The schema of the value of a field that isn't a section, with its default.
     private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
+        if (info.serializer() != null) {
+            // only the serializer knows what it writes
+            return withDefault(new LinkedHashMap<>(), written);
+        }
         // on a list, set or array field, @Polymorphic is the elements'
         Polymorphic elements = info.type().isArray()
                         || List.class.isAssignableFrom(info.type())
@@ -430,7 +435,9 @@ final class SchemaGenerator {
         Map<String, Object> node = new LinkedHashMap<>();
         SerializerRegistry registry = SerializerRegistry.INSTANCE;
         if (registry.getSerializer(type).isPresent()
-                || registry.getSerializer(raw).isPresent()) {
+                || registry.getSerializer(raw).isPresent()
+                || annotated.isAnnotationPresent(Serializer.class)
+                || Serializers.declaration(raw) != null) {
             // only the serializer knows what it writes
             return withDefault(node, written);
         }
@@ -602,7 +609,11 @@ final class SchemaGenerator {
             Map<String, Object> name = new LinkedHashMap<>();
             name.put("const", entry.getKey());
             branchProperties.put(discriminator, name);
-            if (section && !type.isRecord()) {
+            if (Serializers.implementation(type) != null) {
+                // written by the serializer its declaration names or registered for it: only it
+                // knows the rest
+                describe(branch, ClassInfo.of(type).comments());
+            } else if (section && !type.isRecord()) {
                 List<AnnotationHolder> holders = this.holders(type);
                 describe(branch, classComments(holders));
                 this.putFields(null, holders, branchValues, branchProperties);

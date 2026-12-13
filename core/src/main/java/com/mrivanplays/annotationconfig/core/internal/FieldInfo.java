@@ -28,10 +28,14 @@ import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedArrayType;
+import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
@@ -85,6 +89,10 @@ public final class FieldInfo {
     private final AnnotationAccessor accessor;
     // without placeholders: the placeholders that are registered can change between dumps
     private final List<String> comments;
+    // the field's own @Serializer, else the one on the declaration of its type; see serializer()
+    private final Serializers.@Nullable Lazy serializer;
+    // a @ConfigObject with @Serializer: a section its serializer writes and reads whole
+    private final boolean serializedSection;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
@@ -97,16 +105,27 @@ public final class FieldInfo {
         this.genericType = field.getGenericType();
         this.ignored = AnnotationUtils.isIgnored(field);
         Class<?> type = field.getType();
+        AnnotatedType annotatedType = field.getAnnotatedType();
+        Polymorphic fieldPolymorphic = field.getDeclaredAnnotation(Polymorphic.class);
+        Polymorphic polymorphic;
         if (type.isArray() || List.class.isAssignableFrom(type) || Set.class.isAssignableFrom(type)) {
-            this.polymorphic = null;
+            polymorphic = null;
         } else {
-            Polymorphic polymorphic = field.getDeclaredAnnotation(Polymorphic.class);
-            this.polymorphic = polymorphic != null ? polymorphic : type.getDeclaredAnnotation(Polymorphic.class);
+            polymorphic = fieldPolymorphic != null ? fieldPolymorphic : type.getDeclaredAnnotation(Polymorphic.class);
         }
-        this.configObject = AnnotationUtils.isConfigObject(field) || this.polymorphic != null;
+        Serializer serializer = ownSerializer(field, annotatedType);
+        this.serializer = serializer != null
+                ? new Serializers.Lazy(serializer.value(), this.describe())
+                : Serializers.declaration(type);
+        // with @Polymorphic, a serializer writes the section of the implementation, see
+        // PolymorphicSerializer
+        this.polymorphic = polymorphic;
+        // a field with a serializer is one value, written by it, also a @ConfigObject's section
+        this.serializedSection = this.serializer != null && AnnotationUtils.isConfigObject(field);
+        this.configObject = this.serializer == null && (AnnotationUtils.isConfigObject(field) || polymorphic != null);
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
-        this.validationType = new ElementTypes.Node(field.getAnnotatedType());
+        this.validationType = new ElementTypes.Node(annotatedType);
         this.min = field.getDeclaredAnnotation(Min.class);
         this.max = field.getDeclaredAnnotation(Max.class);
         this.elementBounds = MinMaxValidator.hasElementBounds(this.validationType);
@@ -118,10 +137,42 @@ public final class FieldInfo {
         this.elementMatches = MatchesValidator.hasElementMatches(this.validationType);
         this.multiline = field.getDeclaredAnnotation(Multiline.class);
         this.annotations = List.of(field.getDeclaredAnnotations());
-        this.accessor = AnnotationAccessor.createFromField(field);
+        AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
+        SerializerNode elements = SerializerNode.of(null, annotatedType, this.describe());
+        // the annotations carry the Serializers of the element types to the default serializer
+        this.accessor = elements == null ? accessor : SerializationAccess.withElements(accessor, elements);
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         // an inaccessible field fails with the reason in ensureAccessible(), when it is used
         this.accessible = field.trySetAccessible();
+    }
+
+    /// The field's own [Serializer]: on its type (`@Serializer(...) Foo foo`, where Java puts it on
+    /// both the field and its type), else on the field alone, where Java can't put it on the type
+    /// (`@Serializer(...) Map.Entry<...> entry`). On an array field, Java puts `@Serializer(...)
+    /// Foo[]` on the element type, so there it is the elements', not the field's.
+    private static @Nullable Serializer ownSerializer(Field field, AnnotatedType type) {
+        Serializer serializer = type.getAnnotation(Serializer.class);
+        if (serializer != null) {
+            return serializer;
+        }
+        serializer = field.getDeclaredAnnotation(Serializer.class);
+        if (serializer == null) {
+            return null;
+        }
+        AnnotatedType element = type;
+        while (element instanceof AnnotatedArrayType array) {
+            element = array.getAnnotatedGenericComponentType();
+        }
+        return element != type && serializer.equals(element.getAnnotation(Serializer.class)) ? null : serializer;
+    }
+
+    private String describe() {
+        return "Field '" + this.field.getName() + "' of "
+                + this.field.getDeclaringClass().getName();
+    }
+
+    private IllegalArgumentException invalid(String reason, @Nullable Throwable cause) {
+        return new IllegalArgumentException(this.describe() + ": " + reason, cause);
     }
 
     static List<String> applyPlaceholders(List<String> comments) {
@@ -176,14 +227,7 @@ public final class FieldInfo {
             try {
                 info = PolymorphicInfo.of(annotation, this.field.getType());
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException(
-                        "Field '"
-                                + this.field.getName()
-                                + "' of "
-                                + this.field.getDeclaringClass().getName()
-                                + ": "
-                                + e.getMessage(),
-                        e);
+                throw this.invalid(e.getMessage(), e);
             }
             // two threads may both compute it; the results are equal
             this.polymorphicInfo = info;
@@ -231,9 +275,12 @@ public final class FieldInfo {
         return this.accessor;
     }
 
-    /// The comments with the registered placeholders applied.
+    /// The comments with the registered placeholders applied; for a `@ConfigObject` written by its
+    /// `@Serializer` without comments of its own, the comments of its type, as a section takes them.
     public List<String> comments() {
-        return applyPlaceholders(this.comments);
+        return this.serializedSection && this.comments.isEmpty()
+                ? ClassInfo.of(this.field.getType()).comments()
+                : applyPlaceholders(this.comments);
     }
 
     /// Makes the field accessible, throwing the reason if it can't be.
@@ -271,5 +318,17 @@ public final class FieldInfo {
 
     public @Nullable Matches matches() {
         return this.matches;
+    }
+
+    /// The serializer of the field's own `@Serializer`, else of the one on the declaration of its type;
+    /// `null` if neither applies. With `@Polymorphic` on the field or its type, it writes and reads the
+    /// section of the implementation, see [PolymorphicSerializer]. It is created on first use, so that
+    /// an invalid annotation doesn't break a field that is ignored or skipped.
+    ///
+    /// @throws IllegalArgumentException if the serializer can't be created, or the `@Polymorphic` is
+    ///   invalid
+    public @Nullable FieldTypeSerializer<Object> serializer() {
+        Serializers.Lazy serializer = this.serializer;
+        return serializer == null ? null : Serializers.polymorphic(this.polymorphic(), serializer.get());
     }
 }

@@ -1,0 +1,153 @@
+# --- greetings-read
+greeting = "HI THERE"
+plain = "Hi There"
+id = "00000000-0000-0000-0000-000000000001"
+name = "BOB"
+
+# --- objects-read
+[profile]
+nick = "BOB"
+level = 5
+[account]
+owner = "ALICE"
+id = "00000000-0000-0000-0000-000000000001"
+
+# --- greetings
+greeting = 'HELLO'
+
+plain = 'hello'
+
+id = '123e4567-e89b-12d3-a456-426614174000'
+
+name = 'IVAN'
+
+# --- registered
+shouted = 'HI'
+
+plain = 'registered:hi'
+
+# --- objects
+[profile]
+nick = 'IVAN'
+level = 3
+
+[account]
+owner = 'IVAN'
+id = '123e4567-e89b-12d3-a456-426614174000'
+
+# --- config-object-read
+[foo]
+both = "1|2"
+[commented]
+both = "3|4"
+
+# --- config-object
+# Written by FooSerializer
+[foo]
+both = 'x|y'
+
+# The field's own comment
+[commented]
+both = 'p|q'
+
+# --- declared-read
+tag = "#kotlin"
+tags = ["#x", "#y"]
+plain = "mine"
+array = ["#z"]
+
+# --- elements-read
+list = ["P", "Q"]
+set = ["R"]
+array = ["S", "T"]
+whole = "u+v"
+wildcard = ["W"]
+
+# --- nested-read
+lists = [["I"], ["J"]]
+[values]
+k = "L"
+[listValues]
+m = ["N", "O"]
+[declaredValues]
+p = "#q"
+
+# --- nested
+lists = [['A', 'B']]
+
+[values]
+c = 'D'
+
+[listValues]
+e = ['F']
+
+[declaredValues]
+g = '#h'
+
+# --- declared-registered
+label = 'declared:x'
+
+# --- declared
+tag = '#java'
+
+tags = ['#a', '#b']
+
+plain = 'own'
+
+array = ['#c']
+
+# --- elements
+list = ['A', 'B']
+
+set = ['C']
+
+array = ['D', 'E']
+
+whole = 'f+g'
+
+wildcard = ['H']
+
+# --- polymorphic-read
+sized = {type = "Square", size = 12}
+declared = {type = "Square", side = "13cm"}
+plain = {type = "Square", side = "11cm"}
+list = [{type = "Square", side = "14cm"}, {type = "Circle", radius = 15}]
+sizedList = [{type = "Square", size = 16}]
+pet = {type = "Cat", called = "tom"}
+
+# --- registered-map-values
+[coins]
+gold = 'coin:5'
+
+# --- polymorphic
+list = [{type = 'Circle', radius = 4}, {type = 'Square', side = '5cm'}]
+
+sizedList = [{type = 'Circle', size = 6}, {type = 'Square', size = 7}]
+
+[sized]
+type = 'Circle'
+size = 2
+
+[declared]
+type = 'Square'
+side = '3cm'
+
+[plain]
+type = 'Circle'
+radius = 1
+
+[pet]
+type = 'Dog'
+called = 'rex'
+
+# --- polymorphic-registered
+vehicles = [{type = 'Car', seats = '5 seats'}, {type = 'Bike', gears = 21}]
+
+[vehicle]
+type = 'Car'
+seats = '2 seats'
+
+[square]
+type = 'Square'
+side = '3cm'
+

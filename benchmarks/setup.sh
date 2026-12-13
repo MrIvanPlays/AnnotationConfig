@@ -3,10 +3,10 @@
 # `mvn -o install -DskipTests`), builds the baseline version from its tag into old/, copies the
 # libraries from the local Maven repository to libs/ and compiles Bench against both versions.
 #
-# Usage: benchmarks/setup.sh [baseline-tag]    (default: 3.1.0)
+# Usage: benchmarks/setup.sh [baseline-tag]    (default: 3.1.2)
 set -euo pipefail
 cd "$(dirname "$0")"
-tag=${1:-3.1.0}
+tag=${1:-3.1.2}
 m2=${M2_REPO:-$HOME/.m2/repository}
 sep=':'
 case "${OSTYPE:-}" in msys* | cygwin* | win*) sep=';' ;; esac
@@ -53,6 +53,9 @@ done
 
 libs=$(ls libs/*.jar | tr '\n' "$sep")
 for version in old cur; do
-  javac -d "out-$version" -cp "$libs$(ls $version/*.jar | tr '\n' "$sep")" Bench.java
+  sources=Bench.java
+  # Annotated uses @Serializer (3.2.0), which the baseline doesn't have
+  if [ "$version" = cur ]; then sources="$sources Annotated.java"; fi
+  javac -d "out-$version" -cp "$libs$(ls $version/*.jar | tr '\n' "$sep")" $sources
 done
 echo "Ready: benchmarks/run.sh 1 && benchmarks/run.sh 2"
