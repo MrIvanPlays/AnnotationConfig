@@ -49,7 +49,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -184,8 +183,10 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// What the elements of a list or array read of the field's annotations: only its [Polymorphic],
     /// which applies to them. Writing passes the elements all of them.
     private static AnnotationAccessor elementAnnotations(AnnotationAccessor annotations) {
-        Optional<Polymorphic> polymorphic = annotations.getAnnotation(Polymorphic.class);
-        return polymorphic.isPresent() ? AnnotationAccessorImpl.only(polymorphic.get()) : AnnotationAccessor.EMPTY;
+        return annotations
+                .getAnnotation(Polymorphic.class)
+                .<AnnotationAccessor>map(AnnotationAccessorImpl::only)
+                .orElse(AnnotationAccessor.EMPTY);
     }
 
     /// The value's place in the config, for error messages.
@@ -852,7 +853,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             // the caller copied it again out of the data object
             return DataObject.owning(MapUtils.deepCopyWithStringKeys(map));
         }
-        if (writesAsIs(value)) {
+        if (Scalars.isType(value.getClass())) {
             return new DataObject(value);
         }
         if (value instanceof DataObject data) {
@@ -885,20 +886,11 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         boolean findStaticFields = findStaticFields(context);
         List<FieldInfo> fields = ClassInfo.of(value.getClass()).dataFields(findStaticFields);
         PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
-        if (polymorphic != null) {
-            polymorphic.checkStaticFields(findStaticFields);
-            // always a section, also for a class with one field or none: the discriminator, first, and
-            // the fields
-            Map<String, @Nullable Object> section = LinkedHashMap.newLinkedHashMap(fields.size() + 1);
-            section.put(polymorphic.discriminator(), polymorphic.nameOf(value.getClass(), () -> describe(context)));
-            this.serializeFields(value, fields, context, section);
-            return DataObject.owning(section);
-        }
-        if (fields.isEmpty()) {
+        if (polymorphic == null && fields.isEmpty()) {
             throw new IllegalArgumentException(
                     "Can't serialize a " + value.getClass().getName() + ": it has no fields");
         }
-        if (fields.size() == 1) {
+        if (polymorphic == null && fields.size() == 1) {
             FieldInfo info = fields.getFirst();
             Field desField = info.ensureAccessible();
             if (info.ignored()) {
@@ -916,7 +908,15 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 throw new IllegalArgumentException(INACCESSIBLE, e);
             }
         }
-        Map<String, @Nullable Object> section = LinkedHashMap.newLinkedHashMap(fields.size());
+        if (polymorphic != null) {
+            polymorphic.checkStaticFields(findStaticFields);
+        }
+        Map<String, @Nullable Object> section =
+                LinkedHashMap.newLinkedHashMap(fields.size() + (polymorphic != null ? 1 : 0));
+        if (polymorphic != null) {
+            // always a section, also for a class with one field or none: the discriminator, first
+            section.put(polymorphic.discriminator(), polymorphic.nameOf(value.getClass(), () -> describe(context)));
+        }
         this.serializeFields(value, fields, context, section);
         return DataObject.owning(section);
     }
@@ -1015,9 +1015,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         // the kind of each scalar type, boxed and primitive
         private static final Map<Class<?>, Kind> KINDS_BY_CLASS = new HashMap<>();
 
-        // the boxed classes, which are the classes of the values
-        private static final Set<Class<?>> VALUE_CLASSES = new HashSet<>();
-
         // the kind of every class, computed once per class
         private static final ClassValue<Kind> KINDS = new ClassValue<>() {
             @Override
@@ -1029,7 +1026,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 if (type.isPrimitive()) {
                     return Kind.AS_READ;
                 }
-                for (Class<?> valueClass : VALUE_CLASSES) {
+                for (Class<?> valueClass : KINDS_BY_CLASS.keySet()) {
                     if (type.isAssignableFrom(valueClass)) {
                         return Kind.AS_READ;
                     }
@@ -1070,7 +1067,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
         /// Registers `kind` for `type` and for its primitive type, if it has one.
         private static void register(Class<?> type, @Nullable Class<?> primitive, Kind kind) {
-            VALUE_CLASSES.add(type);
             KINDS_BY_CLASS.put(type, kind);
             if (primitive != null) {
                 KINDS_BY_CLASS.put(primitive, kind);
