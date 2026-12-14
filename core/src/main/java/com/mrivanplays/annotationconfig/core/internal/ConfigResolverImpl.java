@@ -107,6 +107,17 @@ public final class ConfigResolverImpl implements ConfigResolver {
         return missingOptions;
     }
 
+    /// Reads `values`, migrated, into `annotatedConfig`; nothing is written back, as there is no file.
+    private static void setMigrated(Object annotatedConfig, Map<String, @Nullable Object> values, Settings passed) {
+        String source = "the configuration";
+        setFields(
+                annotatedConfig,
+                ConfigMigrator.migrate(annotatedConfig, values, passed, source).values(),
+                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
+                passed,
+                source);
+    }
+
     @Override
     public ValueReader valueReader() {
         return this.valueReader;
@@ -244,14 +255,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(values, "values");
         Objects.requireNonNull(settings, "settings");
         // empty values are read as every option missing, as from a file or a reader
-        Settings passed = this.passSettings(settings);
-        setFields(
-                annotatedConfig,
-                ConfigMigrator.migrate(annotatedConfig, values, passed, "the configuration")
-                        .values(),
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
-                passed,
-                "the configuration");
+        setMigrated(annotatedConfig, values, this.passSettings(settings));
     }
 
     @Override
@@ -271,14 +275,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the configuration", e);
         }
-        // migrated, but not written back: there is no file to write to
-        setFields(
-                annotatedConfig,
-                ConfigMigrator.migrate(annotatedConfig, values, passed, "the configuration")
-                        .values(),
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
-                passed,
-                "the configuration");
+        setMigrated(annotatedConfig, values, passed);
     }
 
     @Override
@@ -417,16 +414,15 @@ public final class ConfigResolverImpl implements ConfigResolver {
         // written: setFields throws first
         boolean missingOptions =
                 setFields(annotatedConfig, migration.values(), holders, settings, source) || migration.versionMissing();
-        if (migration.migrated()) {
-            // a migrated file is always rewritten in the current version, also in formats that keep
-            // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off)
-            if (settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()) {
-                ConfigMigrator.backup(path, migration.fromVersion());
-            }
-            AnnotatedConfigResolver.dump(
-                    annotatedConfig, holders, path, settings, this.commentPrefix, this.valueWriter);
-        } else if (missingOptions
-                && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow()) {
+        // a migrated file is always rewritten in the current version, also in formats that keep
+        // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off)
+        if (migration.migrated()
+                && settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()) {
+            ConfigMigrator.backup(path, migration.fromVersion());
+        }
+        if (migration.migrated()
+                || (missingOptions
+                        && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow())) {
             AnnotatedConfigResolver.dump(
                     annotatedConfig, holders, path, settings, this.commentPrefix, this.valueWriter);
         }

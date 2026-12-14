@@ -67,8 +67,9 @@ public final class PolymorphicInfo {
     // in the order they are declared, for error messages
     private final Map<String, Class<?>> types;
     private final Map<Class<?>, String> names;
-    // why a static field clashes with the discriminator, see checkStaticFields
-    private final @Nullable String staticClash;
+    // why the first static field that clashes with the discriminator does, see checkStaticFields;
+    // set while the implementations are added
+    private @Nullable String staticClash;
 
     private PolymorphicInfo(Polymorphic annotation, Class<?> baseType) {
         this.baseType = baseType;
@@ -96,7 +97,6 @@ public final class PolymorphicInfo {
         }
         this.types = types;
         this.names = names;
-        this.staticClash = findStaticClash(types.values());
     }
 
     /// The info of the [Polymorphic] on the declaration of `type`, `null` if it has none.
@@ -176,23 +176,17 @@ public final class PolymorphicInfo {
     // a field with the discriminator's key would be written twice and never read
     private void checkDiscriminatorIsFree(Class<?> type) {
         for (FieldInfo field : optionFields(type)) {
+            if (!field.key().equals(this.discriminator)) {
+                continue;
+            }
             // static fields are only options with FIND_STATIC_FIELDS, see checkStaticFields
-            if (!field.isStatic() && field.key().equals(this.discriminator)) {
+            if (!field.isStatic()) {
                 throw invalid(clash(field));
             }
-        }
-    }
-
-    // why a static field of one of `types` clashes with the discriminator, null if none does
-    private @Nullable String findStaticClash(Iterable<Class<?>> types) {
-        for (Class<?> type : types) {
-            for (FieldInfo field : optionFields(type)) {
-                if (field.isStatic() && field.key().equals(this.discriminator)) {
-                    return clash(field);
-                }
+            if (this.staticClash == null) {
+                this.staticClash = clash(field);
             }
         }
-        return null;
     }
 
     // the fields of `type` that can be options, static ones included

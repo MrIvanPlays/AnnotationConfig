@@ -68,16 +68,16 @@ Java 25, Maven multi-module build.
 - `core.internal.FieldValidation` applies `@Min`, `@Max`, `@OneOf`, `@Matches` and custom annotation
   validators to a read value. Every path that sets a value uses it: config fields and `@ConfigObject` sections
   (`AnnotatedConfigResolver#setFields`), the fields of custom data types (also of a type with one
-  field, read from the bare value) and record components (`DefaultSerializer`). `@Min` / `@Max`
-  also target `TYPE_USE`: `MinMaxValidator` walks the field's `AnnotatedType` next to the value
-  for bounds on element types (`List<@Max(...) Integer>`, map keys and values, nested types,
-  wildcard bounds). On an array field Java puts `@Max(...) int[]` on the element type, so there
-  it bounds the elements, not the array. `@OneOf` (`OneOfValidator`) and `@Matches`
-  (`MatchesValidator`, which caches compiled expressions by text and flag) work the same way; all
-  walk element types with `ElementTypes`, over the tree of `ElementTypes.Node`s that `FieldInfo`
-  builds once per field. A node holds its type's annotations and caches what the validators
-  compute from them (bounds, allowed values, the expression) on first use. It is checked when a value is validated, not when `ClassInfo`
-  reads the class.
+  field, read from the bare value) and record components (`DefaultSerializer`). The four built-in
+  annotations also target `TYPE_USE`, for element types (`List<@Max(...) Integer>`, map keys and
+  values, nested types, wildcard bounds). Each is a `FieldValidation.Rule` that checks the value
+  and walks the field's `AnnotatedType` next to it, over the tree of `FieldValidation.Node`s that
+  `FieldInfo` builds once per field, with the field's own annotations at its root; `FieldInfo#rules()`
+  lists the rules that apply. On an array field Java puts `@Max(...) int[]` on the element type, so
+  there it bounds the elements, not the array. `MinMaxValidator` holds the bound checks;
+  `FieldValidation#pattern` caches compiled expressions by text and flag. A node caches what the
+  rules compute from its annotations (bounds, allowed values, the expression) on first use. It is
+  checked when a value is validated, not when `ClassInfo` reads the class.
 - `@Polymorphic` is handled in two places: `AnnotatedConfigResolver` for config fields and
   sections (`FieldInfo#polymorphic()`, the annotation on the field or its type's declaration), and
   `DefaultSerializer` for everything else (list and array elements, fields of custom data types,
@@ -400,7 +400,7 @@ Java 25, Maven multi-module build.
   the Central bundle like `examples`). Tests keep the package of the module they test (`core`,
   `yaml`, `json`, `toml`), so they reach its package-private classes; there are no JPMS modules.
 - What the formats share is tested once, by the scenarios in `scenarios`: one package per topic
-  (`sections`, `collections`, `values`, `objects`, `comments`, `bounds`, `validation`, `fields`,
+  (`sections`, `collections`, `values`, `objects`, `comments`, `validation`, `fields`,
   `files`, `fullconfig`, `polymorphic`, `resolver`, `lineendings`, `commentpaths`,
   `threadsafety`, `migration`, `schema`, `serializer`, `roundtrip`). Every test that loads or dumps a config goes there, also when it tests `core`
   logic: each parser hands values on as types of its own, which a test through `.properties` alone

@@ -68,8 +68,8 @@ public final class Serializers {
     ///
     /// @throws IllegalArgumentException if the declaration's [Serializer] can't be created
     public static FieldTypeSerializer<Object> of(Class<?> type, FieldTypeSerializer<Object> fallback) {
-        FieldTypeSerializer<Object> declared = declared(type);
-        return declared != null ? declared : registered(type, fallback);
+        FieldTypeSerializer<Object> own = implementation(type);
+        return own != null ? own : fallback;
     }
 
     /// The serializer registered for `type`, else `fallback`.

@@ -57,11 +57,31 @@ greeting: "Bye"
 # --- greeting-valid
 greeting: "Hello there"
 
+# --- grid-in-bounds
+grid: [[1, 2], [3]]
+
+# --- grid-out-of-bounds
+grid: [[1], [2, 11]]
+
+# --- in-bounds
+names: {admin: Ivan}
+server: {ports: [80]}
+
+# --- key-in-bounds
+values: {ab: 1}
+
+# --- key-out-of-bounds
+values: {abcdef: 1}
+
 # --- limit-above-max
 limit: 50
 
 # --- limit-in-range
 limit: 5
+
+# --- lists-in-bounds
+ports: [25565, 25566]
+weights: [5]
 
 # --- matches-code
 code: ab-12
@@ -78,14 +98,33 @@ color: '#FFAA00'
 # --- matches-color-name
 color: red
 
+# --- matches-grid
+grid: [[a], [a, b]]
+
+# --- matches-grid-other
+grid: [[a], [a, B]]
+
 # --- matches-ids
 ids: ['1', '23']
 
 # --- matches-ids-other
 ids: ['1', x]
 
+# --- matches-in
+servers: {eu: x1, us: x2}
+region: {zones: [eu]}
+
+# --- matches-key-other
+servers: {EU: x1}
+
+# --- matches-record-other
+region: {zones: [eu, mars]}
+
 # --- matches-value
 value: a
+
+# --- matches-value-other
+servers: {eu: y1}
 
 # --- matches-values
 values: [a]
@@ -93,11 +132,33 @@ values: [a]
 # --- matches-version
 version: 12
 
+# --- matches-worlds
+worlds: [world, the_end]
+
+# --- matches-worlds-other
+worlds: [world, The-End]
+
 # --- misplaced
 value: false
 
+# --- name-too-short
+names: {admin: Iv}
+
+# --- oneof-grid-listed
+grid: [[a], [a, b]]
+
+# --- oneof-grid-unlisted
+grid: [[a], [a, c]]
+
 # --- oneof-ignore-case
 difficulty: HARD
+
+# --- oneof-in
+servers: {eu: small, us: large}
+region: {zones: [eu]}
+
+# --- oneof-key-unlisted
+servers: {asia: small}
 
 # --- oneof-letters-listed
 letters: [a, b]
@@ -107,6 +168,15 @@ letters: [a, c]
 
 # --- oneof-listed
 mode: creative
+
+# --- oneof-permissions-listed
+permissions: [read, write]
+
+# --- oneof-permissions-unlisted
+permissions: [read, delete]
+
+# --- oneof-record-unlisted
+region: {zones: [eu, mars]}
 
 # --- oneof-typed
 version: 2
@@ -118,11 +188,20 @@ mode: hardcore
 # --- oneof-value
 value: a
 
+# --- oneof-value-unlisted
+servers: {eu: medium}
+
 # --- oneof-values
 values: [a]
 
 # --- oneof-wrong-case
 mode: Creative
+
+# --- port-out-of-bounds
+ports: [1, 70000]
+
+# --- record-port-out-of-bounds
+server: {ports: [0]}
 
 # --- string-in-range
 value: "abc"
@@ -132,6 +211,9 @@ value: "This exceeds the max limit set"
 
 # --- string-too-short
 value: "a"
+
+# --- weight-out-of-bounds
+weights: [11]
 
 # --- weights-above-max
 weights: [1, 11]

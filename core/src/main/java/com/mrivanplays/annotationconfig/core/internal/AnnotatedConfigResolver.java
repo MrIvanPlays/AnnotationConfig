@@ -44,7 +44,6 @@ import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
-import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -313,11 +312,6 @@ final class AnnotatedConfigResolver {
         return Serializers.of(info, SerializerRegistry.INSTANCE.getDefaultSerializer());
     }
 
-    /// The registered serializer of `type`, or the default serializer.
-    private static FieldTypeSerializer<Object> serializerFor(Type type) {
-        return Serializers.registered(type, SerializerRegistry.INSTANCE.getDefaultSerializer());
-    }
-
     /// `value`, a section: a map whose keys are strings, as the readers and the key resolver make
     /// them.
     @SuppressWarnings("unchecked")
@@ -336,10 +330,10 @@ final class AnnotatedConfigResolver {
     }
 
     /// The value of the `@ConfigObject` field `field`, which must be initialized.
-    private static Object section(Field field, Object annotatedConfig) {
+    private static Object section(FieldInfo info, Object annotatedConfig) {
         Object section;
         try {
-            section = field.get(annotatedConfig);
+            section = info.ensureAccessible().get(annotatedConfig);
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException(
                     "Could not get config object from annotated config '"
@@ -357,11 +351,11 @@ final class AnnotatedConfigResolver {
 
     /// Puts the read or written values into a `@RawConfig` field.
     private static void setRawConfig(FieldInfo info, Object annotatedConfig, Map<String, @Nullable Object> values) {
-        Field field = info.ensureAccessible();
-        if (!field.getType().isAssignableFrom(DataObject.class)) {
+        info.ensureAccessible();
+        if (!info.type().isAssignableFrom(DataObject.class)) {
             throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
         }
-        setField(field, annotatedConfig, new DataObject(values, true));
+        setField(info, annotatedConfig, new DataObject(values, true));
     }
 
     /// The section of `info` in `annotatedConfig`, for error messages.
@@ -390,10 +384,9 @@ final class AnnotatedConfigResolver {
             Settings settings,
             @Nullable LoadErrors errors,
             String path) {
-        Field field = info.field();
         Object current;
         try {
-            current = field.get(annotatedConfig);
+            current = info.ensureAccessible().get(annotatedConfig);
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException(INACCESSIBLE, e);
         }
@@ -412,7 +405,7 @@ final class AnnotatedConfigResolver {
                     ? null
                     : PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
             if (read != null) {
-                setField(field, annotatedConfig, read);
+                setField(info, annotatedConfig, read);
             }
             return missingOptions;
         }
@@ -420,7 +413,7 @@ final class AnnotatedConfigResolver {
         missingOptions |= setFields(value, section, resolveAnnotationHolders(value, settings), settings, errors, path);
         if (!sameType) {
             // set once it is read, so a failure leaves the field as it was
-            setField(field, annotatedConfig, value);
+            setField(info, annotatedConfig, value);
         }
         return missingOptions;
     }
@@ -694,24 +687,23 @@ final class AnnotatedConfigResolver {
                     }
                     continue;
                 }
-                Object section = section(field, annotatedConfig);
+                Object section = section(info, annotatedConfig);
                 if (!(value instanceof Map)) {
                     // sections not supported, continue on
                     continue;
                 }
-                if (field.getType().isRecord()) {
+                if (info.type().isRecord()) {
                     // directly deserialize the value and set the field, do NOT try to set record fields
-                    Type fieldType = info.genericType();
                     Object deserialized;
                     try {
-                        deserialized = serializerFor(fieldType)
+                        deserialized = serializerFor(info)
                                 .deserialize(
                                         new DataObject(value, true),
                                         SerializationContext.of(
-                                                field.getName(),
+                                                info.name(),
                                                 section,
-                                                field.getType(),
-                                                fieldType,
+                                                info.type(),
+                                                info.genericType(),
                                                 annotatedConfig,
                                                 settings),
                                         info.accessor());
@@ -721,7 +713,7 @@ final class AnnotatedConfigResolver {
                     }
                     // never a missing option: the value is a map
                     if (!skipNull(deserialized, false, nullReadHandler)) {
-                        setField(field, annotatedConfig, deserialized);
+                        setField(info, annotatedConfig, deserialized);
                     }
                     continue;
                 }
@@ -740,7 +732,7 @@ final class AnnotatedConfigResolver {
             try {
                 // a scalar read by the default serializer is read without the data object and context
                 deserialized = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
-                        ? SerializationAccess.readScalar(value, field.getType())
+                        ? SerializationAccess.readScalar(value, info.type())
                         : SerializationAccess.NOT_SCALAR;
                 if (deserialized == SerializationAccess.NOT_SCALAR) {
                     deserialized = serializer.deserialize(
@@ -753,7 +745,7 @@ final class AnnotatedConfigResolver {
                 continue;
             }
             if (skipNull(deserialized, thisMissingOption, nullReadHandler)
-                    || (deserialized == null && field.getType().isPrimitive())) {
+                    || (deserialized == null && info.type().isPrimitive())) {
                 // a primitive field can't hold null, so it keeps its value even with SET_NULL
                 continue;
             }
@@ -766,7 +758,7 @@ final class AnnotatedConfigResolver {
                 LoadErrors.report(errors, path + keyName, value, e);
                 continue;
             }
-            setField(field, annotatedConfig, deserialized);
+            setField(info, annotatedConfig, deserialized);
         }
         return missingOptions;
     }
@@ -778,9 +770,9 @@ final class AnnotatedConfigResolver {
         return deserialized == null && (missingOption || handler == NullReadHandleOption.USE_DEFAULT_VALUE);
     }
 
-    private static void setField(Field field, Object target, @Nullable Object value) {
+    private static void setField(FieldInfo info, Object target, @Nullable Object value) {
         try {
-            field.set(target, value);
+            info.ensureAccessible().set(target, value);
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException(INACCESSIBLE, e);
         }

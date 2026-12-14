@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import org.junit.jupiter.api.Test;
@@ -40,14 +41,15 @@ class TestMinMaxValidator {
 
     private static void ok(String field, Object value) throws Exception {
         FieldInfo f = field(field);
-        assertDoesNotThrow(() -> MinMaxValidator.validate(f, field, value), field + " = " + value);
+        assertDoesNotThrow(
+                () -> FieldValidation.validate(f, field, value, ACDefaultSettings.getDefault()), field + " = " + value);
     }
 
     private static String fails(String field, Object value) throws Exception {
         FieldInfo f = field(field);
         String message = assertThrows(
                         IllegalArgumentException.class,
-                        () -> MinMaxValidator.validate(f, field, value),
+                        () -> FieldValidation.validate(f, field, value, ACDefaultSettings.getDefault()),
                         field + " = " + value)
                 .getMessage();
         assertTrue(message.contains(field), message);

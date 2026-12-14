@@ -28,8 +28,13 @@ import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -129,6 +134,22 @@ public final class ClassInfo {
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException("Type " + type.getName() + " does not have an empty constructor", e);
         }
+    }
+
+    /// The class of `type`, which is not always a `Class` (`List<String>`, `? extends Foo`, `T`,
+    /// `T[]`): a type variable or wildcard is its first bound; `Object` for anything else.
+    public static Class<?> rawClass(Type type) {
+        return switch (type) {
+            case Class<?> clazz -> clazz;
+            case ParameterizedType parameterized -> rawClass(parameterized.getRawType());
+            case GenericArrayType array ->
+                rawClass(array.getGenericComponentType()).arrayType();
+            case WildcardType wildcard ->
+                wildcard.getUpperBounds().length == 0 ? Object.class : rawClass(wildcard.getUpperBounds()[0]);
+            case TypeVariable<?> variable ->
+                variable.getBounds().length == 0 ? Object.class : rawClass(variable.getBounds()[0]);
+            default -> Object.class;
+        };
     }
 
     /// Every declared field that isn't synthetic, in declaration order.

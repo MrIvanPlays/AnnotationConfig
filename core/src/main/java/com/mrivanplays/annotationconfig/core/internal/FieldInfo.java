@@ -22,11 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
-import com.mrivanplays.annotationconfig.core.annotations.Matches;
-import com.mrivanplays.annotationconfig.core.annotations.Max;
-import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
-import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
@@ -40,6 +36,7 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
@@ -53,7 +50,10 @@ import org.jspecify.annotations.Nullable;
 public final class FieldInfo {
 
     private final Field field;
-    private final ElementTypes.Node validationType;
+    // the field's type, with its own annotations at the root, and its element types
+    private final FieldValidation.Node validationType;
+    // the built-in annotations on the field or an element type, which its values are checked against
+    private final List<FieldValidation.Rule> rules;
     private final String key;
     private final Type genericType;
     private final boolean ignored;
@@ -67,25 +67,8 @@ public final class FieldInfo {
     private final boolean isStatic;
 
     @Nullable
-    private final Min min;
-
-    @Nullable
-    private final Max max;
-    // @Min or @Max on an element type: List<@Max(...) Integer>, or @Max(...) int[]
-    private final boolean elementBounds;
-
-    @Nullable
     private final Multiline multiline;
 
-    @Nullable
-    private final OneOf oneOf;
-    // @OneOf on an element type: List<@OneOf(...) String>, or @OneOf(...) String[]
-    private final boolean elementOneOf;
-
-    @Nullable
-    private final Matches matches;
-    // @Matches on an element type: List<@Matches(...) String>, or @Matches(...) String[]
-    private final boolean elementMatches;
     private final List<Annotation> annotations;
     private final AnnotationAccessor accessor;
     // without placeholders: the placeholders that are registered can change between dumps
@@ -129,16 +112,14 @@ public final class FieldInfo {
         this.recordSection = this.configObject && type.isRecord();
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
-        this.validationType = new ElementTypes.Node(annotatedType);
-        this.min = field.getDeclaredAnnotation(Min.class);
-        this.max = field.getDeclaredAnnotation(Max.class);
-        this.elementBounds = MinMaxValidator.hasElementBounds(this.validationType);
-        // checked by OneOfValidator when a value is validated, so an invalid one breaks nothing else
-        this.oneOf = field.getDeclaredAnnotation(OneOf.class);
-        this.elementOneOf = OneOfValidator.hasElementOneOf(this.validationType);
-        // checked by MatchesValidator when a value is validated, as @OneOf is
-        this.matches = field.getDeclaredAnnotation(Matches.class);
-        this.elementMatches = MatchesValidator.hasElementMatches(this.validationType);
+        this.validationType = new FieldValidation.Node(annotatedType, field);
+        List<FieldValidation.Rule> rules = new ArrayList<>();
+        for (FieldValidation.Rule rule : FieldValidation.Rule.values()) {
+            if (rule.on(this.validationType) || rule.onElements(this.validationType)) {
+                rules.add(rule);
+            }
+        }
+        this.rules = List.copyOf(rules);
         this.multiline = field.getDeclaredAnnotation(Multiline.class);
         this.annotations = List.of(field.getDeclaredAnnotations());
         AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
@@ -185,8 +166,14 @@ public final class FieldInfo {
                 : CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
     }
 
-    ElementTypes.Node validationType() {
+    FieldValidation.Node validationType() {
         return this.validationType;
+    }
+
+    /// The built-in annotations the field's values are checked against, on the field or an element
+    /// type, in the order they are checked.
+    List<FieldValidation.Rule> rules() {
+        return this.rules;
     }
 
     public Field field() {
@@ -254,25 +241,6 @@ public final class FieldInfo {
         return this.isStatic;
     }
 
-    /// Whether the field has `@Min` or `@Max`, on itself or on an element type, so its value has to
-    /// be validated.
-    public boolean minOrMax() {
-        return this.min != null || this.max != null || this.elementBounds;
-    }
-
-    /// Whether `@Min` or `@Max` is on an element type of the field's type.
-    public boolean elementBounds() {
-        return this.elementBounds;
-    }
-
-    public @Nullable Min min() {
-        return this.min;
-    }
-
-    public @Nullable Max max() {
-        return this.max;
-    }
-
     public @Nullable Multiline multiline() {
         return this.multiline;
     }
@@ -301,34 +269,6 @@ public final class FieldInfo {
             this.accessible = true;
         }
         return this.field;
-    }
-
-    /// Whether the field has `@OneOf`, on itself or on an element type.
-    public boolean hasOneOf() {
-        return this.oneOf != null || this.elementOneOf;
-    }
-
-    /// Whether `@OneOf` is on an element type of the field's type.
-    public boolean elementOneOf() {
-        return this.elementOneOf;
-    }
-
-    public @Nullable OneOf oneOf() {
-        return this.oneOf;
-    }
-
-    /// Whether the field has `@Matches`, on itself or on an element type.
-    public boolean hasMatches() {
-        return this.matches != null || this.elementMatches;
-    }
-
-    /// Whether `@Matches` is on an element type of the field's type.
-    public boolean elementMatches() {
-        return this.elementMatches;
-    }
-
-    public @Nullable Matches matches() {
-        return this.matches;
     }
 
     /// The serializer of the field's own `@Serializer`, else of the one on the declaration of its type;

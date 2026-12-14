@@ -131,7 +131,7 @@
     <!-- The array is never changed once cached: volatile only publishes the reference, and two
          threads that fill it at once store equal copies of the same annotation's values -->
     <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.internal.ElementTypes$Node"/>
+        <Class name="com.mrivanplays.annotationconfig.core.internal.FieldValidation$Node"/>
         <Field name="allowed"/>
         <Bug pattern="VO_VOLATILE_REFERENCE_TO_ARRAY"/>
     </Match>

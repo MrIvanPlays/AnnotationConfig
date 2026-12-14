@@ -40,12 +40,8 @@ import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
 import java.lang.reflect.Array;
-import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.lang.reflect.TypeVariable;
-import java.lang.reflect.WildcardType;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -75,6 +71,21 @@ final class SchemaGenerator {
 
     // what a key resolver boxes in place of a schema, to find where it puts the key
     private static final Object SLOT = new Object();
+
+    // the types written as JSON Schema integers and numbers
+    private static final Set<Class<?>> INTEGERS = Set.of(
+            int.class,
+            Integer.class,
+            long.class,
+            Long.class,
+            short.class,
+            Short.class,
+            byte.class,
+            Byte.class,
+            BigInteger.class);
+
+    private static final Set<Class<?>> NUMBERS =
+            Set.of(double.class, Double.class, float.class, Float.class, BigDecimal.class, Number.class);
 
     private final Settings settings;
     private final KeyResolver keyResolver;
@@ -185,7 +196,7 @@ final class SchemaGenerator {
             return;
         }
         try {
-            MatchesValidator.pattern(matches);
+            FieldValidation.pattern(matches);
         } catch (PatternSyntaxException e) {
             return;
         }
@@ -284,41 +295,6 @@ final class SchemaGenerator {
     @SuppressWarnings("unchecked")
     private static @Nullable Map<String, @Nullable Object> asMap(@Nullable Object value) {
         return value instanceof Map<?, ?> map ? (Map<String, @Nullable Object>) map : null;
-    }
-
-    private static boolean isInteger(Class<?> type) {
-        return type == int.class
-                || type == Integer.class
-                || type == long.class
-                || type == Long.class
-                || type == short.class
-                || type == Short.class
-                || type == byte.class
-                || type == Byte.class
-                || type == BigInteger.class;
-    }
-
-    private static boolean isNumber(Class<?> type) {
-        return type == double.class
-                || type == Double.class
-                || type == float.class
-                || type == Float.class
-                || type == BigDecimal.class
-                || type == Number.class;
-    }
-
-    private static Class<?> rawClass(Type type) {
-        return switch (type) {
-            case Class<?> c -> c;
-            case ParameterizedType parameterized -> rawClass(parameterized.getRawType());
-            case GenericArrayType array ->
-                Array.newInstance(rawClass(array.getGenericComponentType()), 0).getClass();
-            case WildcardType wildcard ->
-                wildcard.getUpperBounds().length == 0 ? Object.class : rawClass(wildcard.getUpperBounds()[0]);
-            case TypeVariable<?> variable ->
-                variable.getBounds().length == 0 ? Object.class : rawClass(variable.getBounds()[0]);
-            default -> Object.class;
-        };
     }
 
     /// Puts the schemas of the fields `holders` of a config or section into `properties`.
@@ -431,7 +407,7 @@ final class SchemaGenerator {
                     : this.valueSchema(bounds[0], written, elementPolymorphic);
         }
         Type type = annotated.getType();
-        Class<?> raw = rawClass(type);
+        Class<?> raw = ClassInfo.rawClass(type);
         Map<String, Object> node = new LinkedHashMap<>();
         SerializerRegistry registry = SerializerRegistry.INSTANCE;
         if (registry.getSerializer(type).isPresent()
@@ -454,12 +430,12 @@ final class SchemaGenerator {
             node.put("type", "boolean");
             return withDefault(node, written);
         }
-        if (isInteger(raw)) {
+        if (INTEGERS.contains(raw)) {
             node.put("type", "integer");
             bounds(node, annotated, false);
             return withDefault(node, written);
         }
-        if (isNumber(raw)) {
+        if (NUMBERS.contains(raw)) {
             node.put("type", "number");
             bounds(node, annotated, false);
             return withDefault(node, written);
@@ -497,7 +473,7 @@ final class SchemaGenerator {
             if (annotated instanceof AnnotatedParameterizedType parameterized) {
                 AnnotatedType[] arguments = parameterized.getAnnotatedActualTypeArguments();
                 Map<String, Object> keys = this.valueSchema(arguments[0], null, null);
-                if (rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
+                if (ClassInfo.rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
                     // a String key with @OneOf, @Matches or a length
                     node.put("propertyNames", keys);
                 }
@@ -523,7 +499,7 @@ final class SchemaGenerator {
     private Map<String, Object> elementSchema(AnnotatedType element, @Nullable Polymorphic polymorphic) {
         if (polymorphic != null) {
             return this.polymorphicSchema(
-                    PolymorphicInfo.of(polymorphic, rawClass(element.getType())), null, null, false);
+                    PolymorphicInfo.of(polymorphic, ClassInfo.rawClass(element.getType())), null, null, false);
         }
         return this.valueSchema(element, null, null);
     }

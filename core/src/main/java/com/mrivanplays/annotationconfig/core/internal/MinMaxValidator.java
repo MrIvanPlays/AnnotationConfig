@@ -31,13 +31,8 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Validates a deserialized value against the [Min] and [Max] annotations of its field. Numbers are
-/// checked by value, strings by their length.
-///
-/// The annotations can also be put on the element types of the field's type: `List<@Max(maxInt =
-/// 10) Integer>`, `Map<String, @Min(minInt = 0) Integer>`, nested ones (`List<List<@Max(...)
-/// Integer>>`) and arrays. On an array field, `@Max(...) int[]` bounds the elements: Java puts such
-/// an annotation on the field and on the element type `int`, not on the array type.
+/// Checks a deserialized value against [Min] and [Max], for [FieldValidation]. Numbers are checked
+/// by value, strings by their length.
 ///
 /// @hidden
 @NullMarked
@@ -47,45 +42,8 @@ final class MinMaxValidator {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Validates `value`, the deserialized value of `field` read from `key`, and, for a field with
-    /// bounds on its element types, the elements of the value.
-    ///
-    /// @throws IllegalArgumentException if a value is out of bounds, or an annotation is invalid
-    static void validate(FieldInfo field, String key, @Nullable Object value) {
-        if (value == null) {
-            // a value read as null has nothing to compare; it used to be reported as a misplaced @Min
-            return;
-        }
-        Object where = field.genericType().getTypeName() + " " + key;
-        Min min = field.min();
-        Max max = field.max();
-        // On an array field the annotation is the elements' too, and checked with them.
-        boolean forElements = field.elementBounds() && value.getClass().isArray();
-        if ((min != null || max != null) && !forElements) {
-            check(field.validationType(), min, max, where, value);
-        }
-        if (field.elementBounds()) {
-            ElementTypes.forEachAnnotated(
-                    field.validationType(),
-                    value,
-                    where,
-                    MinMaxValidator::hasBounds,
-                    (type, element, elementWhere) -> check(type, type.min, type.max, elementWhere, element));
-        }
-    }
-
-    /// Whether `type` has `@Min` or `@Max` on an element type, at any depth.
-    static boolean hasElementBounds(ElementTypes.Node type) {
-        return ElementTypes.hasAnnotatedElement(type, MinMaxValidator::hasBounds);
-    }
-
-    private static boolean hasBounds(ElementTypes.Node type) {
-        return type.min != null || type.max != null;
-    }
-
-    /// Checks one value, a number or a string, against the bounds; `where` names it.
-    private static void check(
-            ElementTypes.Node node, @Nullable Min min, @Nullable Max max, Object where, Object value) {
+    /// Checks one value, a number or a string, against the bounds of `node`; `where` names it.
+    static void check(FieldValidation.Node node, Object where, Object value) {
         Number compared;
         String subject;
         if (value instanceof Number number) {
@@ -95,7 +53,7 @@ final class MinMaxValidator {
             compared = string.length();
             subject = "String's length";
         } else {
-            String annotation = min != null ? "Min" : "Max";
+            String annotation = node.min != null ? "Min" : "Max";
             String hint = value instanceof Collection<?> || value instanceof Map<?, ?>
                     ? " ; to bound the elements, put it on the element type, e.g. List<@"
                             + annotation
@@ -108,10 +66,10 @@ final class MinMaxValidator {
             // NaN is in no range; Double.compare puts it above every number, so it passed any @Min
             throw new IllegalArgumentException(where + " ; deserialized value is not a number (NaN)");
         }
-        if (min != null) {
+        if (node.min != null) {
             Number bound = node.minBound;
             if (bound == null) {
-                bound = minBound(where, min);
+                bound = minBound(where, node.min);
                 node.minBound = bound;
             }
             if (compare(compared, bound) < 0) {
@@ -124,10 +82,10 @@ final class MinMaxValidator {
                         + compared);
             }
         }
-        if (max != null) {
+        if (node.max != null) {
             Number bound = node.maxBound;
             if (bound == null) {
-                bound = maxBound(where, max);
+                bound = maxBound(where, node.max);
                 node.maxBound = bound;
             }
             if (compare(compared, bound) > 0) {

@@ -79,7 +79,7 @@ public final class SerializationContext<T> {
         this.field = field;
     }
 
-    private static <T> SerializationContext<T> forField(
+    static <T> SerializationContext<T> forField(
             Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings) {
         return new SerializationContext<>(
                 field.getName(), def, field.getType(), field.getGenericType(), annotatedConfig, settings, field);

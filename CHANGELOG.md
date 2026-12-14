@@ -152,6 +152,10 @@ A serializer registered in the `SerializerRegistry` now also writes and reads:
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by
   field, as a section, but read by its serializer, which got the section instead of what it writes.
   It is now one value, written and read by its serializer, as with `@Serializer` on the field.
+- The context a serializer gets when the default serializer writes a field of a custom data type
+  (or the one field of a type written as its bare value) now `originatesFromField()`, as the one it
+  gets when that field is read always did. It was created from the field's name, value and types,
+  but said it didn't come from a field.
 
 ## Version 3.1.2
 
