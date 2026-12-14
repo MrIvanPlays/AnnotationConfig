@@ -22,8 +22,11 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
+import java.lang.reflect.Field;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.NullMarked;
@@ -57,6 +60,10 @@ public final class SerializationAccess {
 
         /// See [SerializationAccess#withElements(AnnotationAccessor,SerializerNode)].
         AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements);
+
+        /// See [SerializationAccess#contextForField(Field,Object,Object,Settings)].
+        <T> SerializationContext<T> contextForField(
+                Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings);
     }
 
     /// Called once, by [DataObject] itself.
@@ -104,5 +111,13 @@ public final class SerializationAccess {
     /// element types of its type, to the default serializer, which reads and writes the elements.
     public static AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
         return access().withElements(annotations, elements);
+    }
+
+    /// A context for `field` whose default value is `def`, as it is (not read from the field), and
+    /// which [SerializationContext#originatesFromField()]: for a value of the field that has
+    /// already been read.
+    public static <T> SerializationContext<T> contextForField(
+            Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings) {
+        return access().contextForField(field, def, annotatedConfig, settings);
     }
 }

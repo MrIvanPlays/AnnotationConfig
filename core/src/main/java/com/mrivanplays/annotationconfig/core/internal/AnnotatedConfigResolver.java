@@ -330,10 +330,10 @@ final class AnnotatedConfigResolver {
     }
 
     /// The value of the `@ConfigObject` field `field`, which must be initialized.
-    private static Object section(FieldInfo info, Object annotatedConfig) {
+    private static Object section(Field field, Object annotatedConfig) {
         Object section;
         try {
-            section = info.ensureAccessible().get(annotatedConfig);
+            section = field.get(annotatedConfig);
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException(
                     "Could not get config object from annotated config '"
@@ -456,13 +456,8 @@ final class AnnotatedConfigResolver {
                                     polymorphic,
                                     own,
                                     cfgObject,
-                                    SerializationContext.of(
-                                            field.getName(),
-                                            cfgObject,
-                                            field.getType(),
-                                            info.genericType(),
-                                            annotatedConfig,
-                                            context.settings()),
+                                    SerializationAccess.contextForField(
+                                            field, cfgObject, annotatedConfig, context.settings()),
                                     info.accessor())
                             .getAsMap());
                 } else {
@@ -515,13 +510,8 @@ final class AnnotatedConfigResolver {
         DataObject serialized = requireSerialized(
                 serializer.serialize(
                         defaultsToValueObject,
-                        SerializationContext.of(
-                                field.getName(),
-                                defaultsToValueObject,
-                                field.getType(),
-                                info.genericType(),
-                                annotatedConfig,
-                                context.settings()),
+                        SerializationAccess.contextForField(
+                                field, defaultsToValueObject, annotatedConfig, context.settings()),
                         info.accessor()),
                 field,
                 field.getType());
@@ -687,7 +677,7 @@ final class AnnotatedConfigResolver {
                     }
                     continue;
                 }
-                Object section = section(info, annotatedConfig);
+                Object section = section(field, annotatedConfig);
                 if (!(value instanceof Map)) {
                     // sections not supported, continue on
                     continue;
@@ -699,13 +689,7 @@ final class AnnotatedConfigResolver {
                         deserialized = serializerFor(info)
                                 .deserialize(
                                         new DataObject(value, true),
-                                        SerializationContext.of(
-                                                info.name(),
-                                                section,
-                                                info.type(),
-                                                info.genericType(),
-                                                annotatedConfig,
-                                                settings),
+                                        SerializationAccess.contextForField(field, section, annotatedConfig, settings),
                                         info.accessor());
                     } catch (RuntimeException e) {
                         LoadErrors.report(errors, path + keyName, value, e);

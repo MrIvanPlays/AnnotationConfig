@@ -25,7 +25,9 @@ package com.mrivanplays.annotationconfig.core.serialization;
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -60,6 +62,12 @@ public final class DataObject {
             @Override
             public AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
                 return AnnotationAccessorImpl.withElements(annotations, elements);
+            }
+
+            @Override
+            public <T> SerializationContext<T> contextForField(
+                    Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings) {
+                return SerializationContext.forField(field, def, annotatedConfig, settings);
             }
         });
     }

@@ -82,6 +82,10 @@ public final class FieldInfo {
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
+
+    // serializer(), created on first use
+    @Nullable
+    private volatile FieldTypeSerializer<Object> ownSerializer;
     // set once the field is accessible; written by any thread, as setAccessible may be repeated
     private volatile boolean accessible;
 
@@ -279,7 +283,16 @@ public final class FieldInfo {
     /// @throws IllegalArgumentException if the serializer can't be created, or the `@Polymorphic` is
     ///   invalid
     public @Nullable FieldTypeSerializer<Object> serializer() {
-        Serializers.Lazy serializer = this.serializer;
-        return serializer == null ? null : Serializers.polymorphic(this.polymorphic(), serializer.get());
+        Serializers.Lazy lazy = this.serializer;
+        if (lazy == null) {
+            return null;
+        }
+        FieldTypeSerializer<Object> serializer = this.ownSerializer;
+        if (serializer == null) {
+            serializer = Serializers.polymorphic(this.polymorphic(), lazy.get());
+            // two threads may both create one; they write and read alike, so either will do
+            this.ownSerializer = serializer;
+        }
+        return serializer;
     }
 }
