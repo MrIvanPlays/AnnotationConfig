@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs every benchmark in its own JVM, after setup.sh. Usage: run.sh <pass> [benchmark-filter]
+# With ONLY=cur (or old), only that version is measured: after a change, the baseline is kept.
 # Appends "pass version format config op ns alloc chars" lines to results.txt.
 cd "$(dirname "$0")"
 sep=':'
@@ -11,7 +12,7 @@ filter=${2:-.}
 benchmarks=()
 for op in dump load parser; do benchmarks+=("properties flat $op"); done
 for f in yaml json json5 toml; do
-  for c in flat nested large dotted validated serialized annotated; do
+  for c in flat nested large dotted validated custom serialized annotated; do
     for op in dump load parser; do
       # annotated writes the same text as serialized: its parser would measure the same
       [ "$c/$op" = annotated/parser ] || benchmarks+=("$f $c $op")
@@ -24,7 +25,9 @@ for b in "${benchmarks[@]}"; do
   set -- $b
   # the parser runs only the format libraries; annotated uses @Serializer, which only the current
   # version has
-  if [ "$3" = parser ] || [ "$2" = annotated ]; then
+  if [ -n "${ONLY:-}" ]; then
+    versions=$ONLY
+  elif [ "$3" = parser ] || [ "$2" = annotated ]; then
     versions="cur"
   elif [ $(( (i + pass) % 2 )) -eq 0 ]; then
     versions="old cur"

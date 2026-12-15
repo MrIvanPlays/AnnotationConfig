@@ -369,14 +369,17 @@ Java 25, Maven multi-module build.
   and its jars, builds and `results.txt` are gitignored. `Bench` is a standalone class compiled
   against the module jars of each version, with only API the baseline has too; one JVM per
   benchmark, 3 s warm-up, 10 measured rounds, median per operation, allocation per thread. It
-  dumps and loads seven configs (flat, nested, large, dotted, validated, serialized, annotated;
-  `.properties` only flat) per format, plus the format's parser alone (one reused instance, as the
+  dumps and loads eight configs (flat, nested, large, dotted, validated, custom, serialized,
+  annotated; `.properties` only flat) per format, plus the format's parser alone (one reused instance, as the
   handlers reuse theirs; a `new Yaml()` per operation measures its constructor). Every benchmark runs in two passes; one
   whose passes differ by more than 10% runs twice more, and the median of all runs counts.
 - `serialized` has registered serializers (`Bench#register`), as most applications do;
   `annotated` is the same config with `@Serializer` and writes the same text. It is in
   `Annotated.java`, compiled and measured only for the current version, as the baseline lacks the
-  annotation. Check that both versions write the same text with `java Bench <format> <config> print`.
+  annotation. `custom` checks its options with custom annotations, through each version's API: it is
+  in `custom/old/Custom.java` (3.1.2's `CustomAnnotationRegistry`) and `custom/cur/Custom.java`
+  (`AnnotationRules`), each compiled only for its version. Check that both versions write the same
+  text with `java Bench <format> <config> print`.
 - When a change can affect a writer's or reader's speed, measure the affected benchmarks the same
   way against the previous commit before calling it an improvement. Differences below ~10% are
   noise.
@@ -386,10 +389,10 @@ Java 25, Maven multi-module build.
   copy of the harness on the same machine: numbers from another copy of the harness are not
   comparable (the first harness was lost, and its rebuilt configs differ). `results.txt` holds
   3.1.2 as `old`, measured from its tag (`benchmarks/setup.sh 3.1.2`) in the run of `c3271a6` with
-  `@Serializer`: don't measure it again for each change. Re-measure only the current
-  version's affected benchmarks (replace their `cur` lines in `results.txt`, run each as `run.sh`
-  does, twice, and twice more if the passes differ by more than 10%) and note in `BENCHMARKS.md`
-  which ones were measured later.
+  `@Serializer`, and its custom config after `63d7a00`, when that config was added: don't measure it
+  again for each change. Re-measure only the current version's affected benchmarks: delete their
+  `cur` lines from `results.txt`, run them with `ONLY=cur benchmarks/run.sh` twice, and twice more
+  if the passes differ by more than 10%, and note in `BENCHMARKS.md` which ones were measured later.
   `benchmarks/tables.sh` prints the result and comparison tables from `results.txt`; the
   comparison shows each version's spread (the range of its runs), `summary.sh` also the widest
   range of rounds within a run. `Bench` reads the clock once per ~1 ms batch of operations.

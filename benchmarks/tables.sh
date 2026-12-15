@@ -12,9 +12,9 @@ function a(b, large) { return large ? sprintf("%.1f", b/1048576) : sprintf("%.1f
 function commas(c,   s, r) { s = c ""; r = ""; while (length(s) > 3) { r = "," substr(s, length(s)-2) r; s = substr(s, 1, length(s)-3) } return s r }
 { v=$1; k=$2" "$3" "$4; ns[v,k]=$5; al[v,k]=$6; ch[$2" "$3]=$7; sp[v,k]=$9 }
 END {
-  nc = split("flat nested large dotted validated serialized annotated", cs, " "); split("properties yaml json json5 toml", fs, " ")
+  nc = split("flat nested large dotted validated custom serialized annotated", cs, " "); split("properties yaml json json5 toml", fs, " ")
   name["properties"]="Properties"; name["yaml"]="YAML"; name["json"]="JSON"; name["json5"]="JSON5"; name["toml"]="TOML"
-  cname["flat"]="Flat"; cname["nested"]="Nested"; cname["large"]="Large"; cname["dotted"]="Dotted"; cname["validated"]="Validated"; cname["serialized"]="Serialized"; cname["annotated"]="Annotated"
+  cname["flat"]="Flat"; cname["nested"]="Nested"; cname["large"]="Large"; cname["dotted"]="Dotted"; cname["validated"]="Validated"; cname["custom"]="Custom"; cname["serialized"]="Serialized"; cname["annotated"]="Annotated"
   for (ci=1; ci<=nc; ci++) { c=cs[ci]; L=(c=="large")
     print "### " cname[c] " config\n"; print "| Format | Dump | Load | Parser | Allocated (dump / load) | Output |"; print "|---|---|---|---|---|---|"
     for (fi=1; fi<=5; fi++) { f=fs[fi]; if (!(("cur",f" "c" dump") in ns)) continue

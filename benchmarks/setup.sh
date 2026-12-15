@@ -53,7 +53,8 @@ done
 
 libs=$(ls libs/*.jar | tr '\n' "$sep")
 for version in old cur; do
-  sources=Bench.java
+  # each version has its own custom config, with its own custom annotation API
+  sources="Bench.java custom/$version/Custom.java"
   # Annotated uses @Serializer (3.2.0), which the baseline doesn't have
   if [ "$version" = cur ]; then sources="$sources Annotated.java"; fi
   javac -d "out-$version" -cp "$libs$(ls $version/*.jar | tr '\n' "$sep")" $sources

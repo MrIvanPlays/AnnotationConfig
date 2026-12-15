@@ -42,7 +42,8 @@ import org.yaml.snakeyaml.Yaml;
 /// warm-up, 10 rounds of at least 100 ms) and prints `median-ns-per-op allocated-bytes-per-op
 /// output-chars fastest-round-ns slowest-round-ns`. Compiled against the module jars of the
 /// version measured; only API that 3.1.2 has too is used. The `annotated` config, which uses
-/// `@Serializer` (3.2.0), is in `Annotated.java`, compiled only for the current version.
+/// `@Serializer` (3.2.0), is in `Annotated.java`, compiled only for the current version. The `custom`
+/// config is in `custom/old/Custom.java` and `custom/cur/Custom.java`, one per custom annotation API.
 public class Bench {
 
     static volatile Object sink;
@@ -420,6 +421,7 @@ public class Bench {
             case "validated" -> Validated::new;
             case "serialized" -> Serialized::new;
             case "annotated" -> annotated();
+            case "custom" -> custom();
             default -> throw new IllegalArgumentException(config);
         };
     }
@@ -433,6 +435,17 @@ public class Bench {
                     Class.forName("Annotated$Factory").getConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("The annotated config is only compiled for the current version", e);
+        }
+    }
+
+    /// The `custom` config, from `custom/<version>/Custom.java`: each version has its own, with its
+    /// own custom annotation API, so this class doesn't refer to it.
+    @SuppressWarnings("unchecked")
+    static Supplier<Object> custom() {
+        try {
+            return (Supplier<Object>) Class.forName("Custom$Factory").getConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The custom config is compiled by setup.sh", e);
         }
     }
 
