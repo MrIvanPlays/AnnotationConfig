@@ -41,6 +41,9 @@
 // --- raw-config-read
 {"foo": "bar", "baz": 2.5}
 
+// --- single-field-empty
+{"port": ""}
+
 // --- single-field-with-constant-read
 {"port": 8080}
 

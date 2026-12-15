@@ -152,6 +152,28 @@ class TestPolymorphicChecks {
         Assertions.assertEquals(5, held.n);
     }
 
+    @Test
+    void anImplementationTwoSealedTypesPermitIsListedOnce() {
+        // Coin is permitted by both Round and Angular, so it was added twice and the annotation was
+        // rejected as listing it twice
+        Diamond config = new Diamond();
+        RESOLVER.load(config, Map.of("value", Map.of("type", "Coin")));
+        Assertions.assertInstanceOf(Coin.class, config.value);
+    }
+
+    @Test
+    void aConcreteSealedClassIsAnImplementationAndSoAreItsSubclasses() {
+        // Plain and Fancy are concrete and sealed: Plain, the base type, was not an implementation,
+        // and Fanciest, which Fancy permits, was not either
+        ConcreteSealed config = new ConcreteSealed();
+        RESOLVER.load(config, Map.of("value", Map.of("type", "Plain")));
+        Assertions.assertEquals(Plain.class, config.value.getClass());
+        RESOLVER.load(config, Map.of("value", Map.of("type", "Fancy")));
+        Assertions.assertEquals(Fancy.class, config.value.getClass());
+        RESOLVER.load(config, Map.of("value", Map.of("type", "Fanciest")));
+        Assertions.assertInstanceOf(Fanciest.class, config.value);
+    }
+
     // <editor-fold desc="subjects">
 
     interface Base {}
@@ -164,6 +186,32 @@ class TestPolymorphicChecks {
     abstract static non-sealed class Unsealed implements Sealed {}
 
     static class Concrete extends Unsealed {}
+
+    sealed interface Round extends Shape permits Coin {}
+
+    sealed interface Angular extends Shape permits Coin {}
+
+    sealed interface Shape permits Round, Angular {}
+
+    static final class Coin implements Round, Angular {}
+
+    static sealed class Plain permits Fancy {}
+
+    static sealed class Fancy extends Plain permits Fanciest {}
+
+    static final class Fanciest extends Fancy {}
+
+    static class Diamond {
+
+        @Polymorphic
+        Shape value = new Coin();
+    }
+
+    static class ConcreteSealed {
+
+        @Polymorphic
+        Plain value = new Fancy();
+    }
 
     static class BlankDiscriminator {
 

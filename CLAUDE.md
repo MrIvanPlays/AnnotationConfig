@@ -61,21 +61,27 @@ Java 25, Maven multi-module build.
 - `examples`: usage examples, compiled as part of the build
 - `unit-testing`: the tests of every module, see [Tests](#tests)
 - Reflection is read once per class: `core.internal.ClassInfo` (a `ClassValue`) holds each class's
-  `FieldInfo`s (key, annotations, generic type, raw comments) and the annotation holders per
-  combination of settings, and `AnnotatedConfigResolver` and `DefaultSerializer` use it. Comment
-  placeholders are applied on every dump, and serializers are looked up on every use, as both
-  registries can change at runtime.
+  `FieldInfo`s (key, annotations, generic type, raw comments) and its `ConfigLayout` (the commented
+  classes and the fields to write and read, in order) per combination of the three settings that
+  shape it, and `AnnotatedConfigResolver`, `SchemaGenerator` and `DefaultSerializer` use it. Its
+  `elementTypes`, `bound` (a wildcard's lower bound, else its upper bound) and `innermostElement`
+  are the one place that walks annotated types for the rules, element serializers and the schema.
+  Comment placeholders are applied on every dump, and serializers are looked up on every use, as
+  both registries can change at runtime.
 - `core.internal.FieldValidation` applies the `AnnotationRule`s of `annotations.custom.AnnotationRules`
   (the public registry) to a read value. They replaced `CustomAnnotationRegistry` and its
   validators, removed in 3.2.0 (a breaking change; `writeValue`'s job is `@Serializer`'s). Every
   path that sets a value uses it: config fields and `@ConfigObject` sections
-  (`AnnotatedConfigResolver#setFields`), the fields of custom data types (also of a type with one
+  (`AnnotatedConfigResolver#setFields`, `#passesRules`; a section is checked as one value with its
+  field's rules once it is read: one filled field by field, `#fill`, records how to set back every
+  field `setField` sets and does so when a rule rejects it or keeps the default), the fields of
+  custom data types (also of a type with one
   field, read from the bare value) and record components (`DefaultSerializer`). `@Min`, `@Max`,
   `@OneOf` and `@Matches` are rules too, the package-private enum `core.internal.BuiltInRule`,
   which `AnnotationRules` holds from its initialization (`FieldValidation#builtInRules`). None of
   AnnotationConfig's own annotations (`AnnotationType`) can be registered or unregistered. Rules
   apply to the field and to element types (`TYPE_USE`: `List<@Max(...) Integer>`, map keys and
-  values, nested types, wildcard bounds). `FieldInfo#checks()` holds a tree of
+  values, nested types, wildcard bounds, `? super` ones too). `FieldInfo#checks()` holds a tree of
   `FieldValidation.Node`s (each type with the `Check`s of its annotations' rules; at the root the
   field's annotations, `FieldValidation#fieldAnnotations`), built from the field again only when
   `AnnotationRules` changed (`FieldValidation#rulesChanged` bumps a version), so a rule registered
@@ -86,7 +92,8 @@ Java 25, Maven multi-module build.
   compute from the annotation (bound, allowed values, expression) in their `Check` on first use,
   so an invalid annotation fails only when a value is checked; other rules get an
   `AnnotationRuleContext`, built only for them. The error is `<where> ; <message>`; `useDefault()`
-  logs a warning and keeps the field's value. `MinMaxValidator` holds the bound checks;
+  logs a warning and keeps the field's value. `MinMaxValidator` holds the bound checks (a String
+  by its length in code points, as JSON Schema's `minLength` counts);
   `FieldValidation#pattern` caches compiled expressions by text and flag. `SchemaGenerator` calls
   every rule's `populateSchema` (the built-ins' too, `BuiltInRule#bound` and so on) in annotation
   order, after `default` (key order isn't kept on purpose), except for a value a serializer writes
@@ -118,13 +125,22 @@ Java 25, Maven multi-module build.
   serializer through `PolymorphicSerializer#read` too.
 - Registered serializers also write map values and polymorphic implementations since 3.2.0: these
   are features, not breaking changes (the maintainer's call).
+- `SerializerRegistry` rejects a serializer for a type that can hold a scalar
+  (`DefaultSerializer#holdsScalars`: `String`, primitives, their boxed types, `BigDecimal`,
+  `BigInteger` and their supertypes, `Number`, `CharSequence`, `Object`, ...; also parameterized)
+  in every `register...` method, before registering anything (a breaking change, the maintainer's
+  call): only the default serializer reads and writes them, so that no registered serializer takes
+  over plain values. A scalar value gets a serializer only through `@Serializer`. Elements and map
+  values use their serializer (`DefaultSerializer#elementSerializer`: their own, else a registered
+  one, else the default) for every value; only the default serializer takes the scalar shortcuts.
 - `@Serializer` on element types (`TYPE_USE`) is a `SerializerNode` tree that `FieldInfo` builds
   only for a field that has one. `AnnotationAccessor` is sealed, so the tree rides in
   `AnnotationAccessorImpl` (`withElements`, reached from `core.internal` through
   `SerializationAccess`), and `DefaultSerializer` passes each element type's subtree on with the
   elements' annotations: lists, sets, arrays (`elementReader`, `serializeElements`) and map values
-  (`convertMapValues`, `serializeMapValues`), which also use registered serializers. An element type
-  with its own serializer skips the scalar shortcuts (`Kind.NONE`, `writesAsIs`, `castArray`).
+  (`convertMapValues`, `serializeMap`), which also use registered serializers. An element type
+  with a serializer of its own or a registered one skips the scalar shortcuts (`Kind.NONE`,
+  `writesAsIs`; `castArray` only for its own, as scalars have no registered one).
   `SchemaGenerator` gives such values only their default.
 - `Set`s are read like lists and then put in a set of the field's type (`DefaultSerializer#toSet`),
   and written as lists. The elements of lists, sets and arrays are read by one
@@ -149,7 +165,7 @@ Java 25, Maven multi-module build.
   incomplete file would be written. Only what reading and validating a value throws is collected;
   `setFields`' own checks (an uninitialized section, an invalid `@Polymorphic`) throw as before.
 - `ConfigResolver#schema` (JSON Schema draft-07) is built by `core.internal.SchemaGenerator`
-  from the holders and settings a dump uses: config fields and sections as
+  from the layout and settings a dump uses: config fields and sections as
   `AnnotatedConfigResolver` writes them (dotted keys placed where the key resolver boxes them),
   values as `DefaultSerializer` writes them (records, custom data types, a one-field type as its
   field's value, `@Polymorphic` as `anyOf` with a `const` discriminator). The defaults are what a
@@ -157,7 +173,7 @@ Java 25, Maven multi-module build.
   writes the JSON by hand: `core` has no JSON library. Keep the generator in step with what the
   writers and `DefaultSerializer` write.
 - `ACDefaultSettings.SCHEMA_REFERENCE` has no default on purpose: a dump writes a reference only
-  when it is set. `AnnotatedConfigResolver#toWriter` asks the `ValueWriter`: `schemaComment`
+  when it is set. `AnnotatedConfigResolver#write` asks the `ValueWriter`: `schemaComment`
   (YAML's `yaml-language-server` modeline, Taplo's `#:schema`) is written as the first line,
   `writesSchemaKey` (JSON, JSON5) puts `"$schema"` first in the values. `.properties` writes none.
 - `AnnotatedConfigResolver#dump(Path)` creates missing directories and follows symbolic links to
@@ -173,14 +189,14 @@ Java 25, Maven multi-module build.
   method, with a `switch` on the kind: readers as lambdas behind one `Function#apply` were a
   virtual call per value that the JIT couldn't inline. A field of a supertype of a scalar
   (`Object`, `Number`, ...) counts as scalar (`Kind.AS_READ`) and gets the value as read. Fields
-  without a registered serializer (`setFields`, `DefaultSerializer#readObject`) are first read
+  without a registered serializer (`setFields`, `DefaultSerializer#readField`) are first read
   with `readScalarField`, which skips the `DataObject` and `SerializationContext` of
   `deserialize`; it must give what `deserialize` gives (`TestScalarFields` compares them), and
   `core.internal` reaches it through `SerializationAccess`. Only add a type there
   that every writer writes itself; others, such as `UUID` and `Duration`, get a serializer in
   `serialization.helpers` (`UuidToStringSerializer`, `DurationSerializer`) that users register.
 - `DefaultSerializer`'s private `deserialize(DataObject, SerializationContext, AnnotationAccessor,
-  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`; it is 229). Only
+  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`; it is 230). Only
   then does the JIT inline it into `setFields` and the loops over fields and elements, and leave out
   the `DataObject` and `SerializationContext` they create for every value: at 330 bytes every load
   allocated 72 bytes more per field. Nothing checks it: after changing the method, read its size

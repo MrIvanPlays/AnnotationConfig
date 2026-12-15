@@ -234,12 +234,20 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
 
     /// Why `@<name>` on the type of `check` can't check `value`, if that type is not `String`.
     private static @Nullable String requireString(FieldValidation.Check check, String name, Object value) {
-        if (check.type().getType() == String.class) {
-            return null;
-        }
-        String hint = value instanceof Collection<?> || value instanceof Map<?, ?>
-                ? " ; to restrict the elements, put it on the element type, e.g. List<@" + name + "(...) String>"
+        return check.type().getType() == String.class ? null : misplaced(name, ", it needs a String", value, "String");
+    }
+
+    /// Why `@<name>` can't check `value`, which is not of a type it checks. A value with elements
+    /// gets a hint to put the annotation on its element type, `elementType` in the example.
+    ///
+    /// @param requirement what the annotation needs, after the reason
+    static String misplaced(String name, String requirement, Object value, String elementType) {
+        String hint = value instanceof Collection<?>
+                        || value instanceof Map<?, ?>
+                        || value.getClass().isArray()
+                ? " ; to check the elements, put it on the element type, e.g. List<@" + name + "(...) " + elementType
+                        + ">"
                 : "";
-        return "@" + name + " annotation placed on invalid field type, it needs a String" + hint;
+        return "@" + name + " annotation placed on invalid field type" + requirement + hint;
     }
 }

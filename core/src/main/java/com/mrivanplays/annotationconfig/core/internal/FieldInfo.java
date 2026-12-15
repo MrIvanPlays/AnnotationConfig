@@ -30,8 +30,6 @@ import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
-import java.lang.annotation.Annotation;
-import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -64,7 +62,6 @@ public final class FieldInfo {
     @Nullable
     private final Multiline multiline;
 
-    private final List<Annotation> annotations;
     private final AnnotationAccessor accessor;
     // without placeholders: the placeholders that are registered can change between dumps
     private final List<String> comments;
@@ -94,12 +91,9 @@ public final class FieldInfo {
         Class<?> type = field.getType();
         AnnotatedType annotatedType = field.getAnnotatedType();
         Polymorphic fieldPolymorphic = field.getDeclaredAnnotation(Polymorphic.class);
-        Polymorphic polymorphic;
-        if (type.isArray() || List.class.isAssignableFrom(type) || Set.class.isAssignableFrom(type)) {
-            polymorphic = null;
-        } else {
-            polymorphic = fieldPolymorphic != null ? fieldPolymorphic : type.getDeclaredAnnotation(Polymorphic.class);
-        }
+        Polymorphic polymorphic = holdsElements(type)
+                ? null
+                : fieldPolymorphic != null ? fieldPolymorphic : type.getDeclaredAnnotation(Polymorphic.class);
         Serializer serializer = ownSerializer(field, annotatedType);
         this.serializer = serializer != null
                 ? new Serializers.Lazy(serializer.value(), this.describe())
@@ -114,7 +108,6 @@ public final class FieldInfo {
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
         this.multiline = field.getDeclaredAnnotation(Multiline.class);
-        this.annotations = List.of(field.getDeclaredAnnotations());
         AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
         SerializerNode elements = SerializerNode.of(null, annotatedType, this.describe());
         // the annotations carry the Serializers of the element types to the default serializer
@@ -137,11 +130,20 @@ public final class FieldInfo {
         if (serializer == null) {
             return null;
         }
-        AnnotatedType element = type;
-        while (element instanceof AnnotatedArrayType array) {
-            element = array.getAnnotatedGenericComponentType();
-        }
+        AnnotatedType element = ClassInfo.innermostElement(type);
         return element != type && serializer.equals(element.getAnnotation(Serializer.class)) ? null : serializer;
+    }
+
+    /// Whether a field of `type` holds elements that its `@Polymorphic` applies to: a list, set or
+    /// array.
+    private static boolean holdsElements(Class<?> type) {
+        return type.isArray() || List.class.isAssignableFrom(type) || Set.class.isAssignableFrom(type);
+    }
+
+    /// The field's `@Polymorphic`, if it applies to the elements of a list, set or array.
+    @Nullable
+    Polymorphic elementPolymorphic() {
+        return holdsElements(this.type()) ? this.field.getDeclaredAnnotation(Polymorphic.class) : null;
     }
 
     private String describe() {
@@ -240,11 +242,6 @@ public final class FieldInfo {
 
     public @Nullable Multiline multiline() {
         return this.multiline;
-    }
-
-    /// The field's annotations, unmodifiable.
-    public List<Annotation> annotations() {
-        return this.annotations;
     }
 
     public AnnotationAccessor accessor() {

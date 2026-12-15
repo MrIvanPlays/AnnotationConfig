@@ -137,6 +137,14 @@ class TestObjects extends Scenario {
         Assertions.assertEquals(new Location("world", 1, 2, 3.5, false), config.spawn);
     }
 
+    @Test
+    void anEmptyPrimitiveComponentKeepsItsValue() {
+        // an empty number is no value, which keeps a primitive field's value; a component was 0
+        Records config = load(new Records(), "records-empty-component");
+        Assertions.assertEquals(new Location("end", 20, 2, 3.5, false), config.spawn);
+        Assertions.assertEquals(new Location("end", -1, 2, 3.5, false), config.home);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Other objects">
@@ -156,6 +164,17 @@ class TestObjects extends Scenario {
         // a type without an empty constructor is filled in the instance the field holds
         Assertions.assertEquals("world", read.withoutEmptyConstructor.world);
         Assertions.assertEquals(20, read.withoutEmptyConstructor.x);
+    }
+
+    @Test
+    void aSectionWhereAListIsExpectedIsOneElement() {
+        // as any other single value is; it was read as the element type (a record) or as the list
+        // type itself (an object), which failed
+        ListsOfObjects config = load(new ListsOfObjects(), "one-section-for-lists");
+        Assertions.assertEquals(List.of(new Location("end", 1, 2, 3.5, false)), config.locations);
+        Assertions.assertEquals(1, config.plains.length);
+        Assertions.assertEquals("a", config.plains[0].foo);
+        Assertions.assertEquals(2, config.plains[0].bar);
     }
 
     @Test
@@ -251,6 +270,13 @@ class TestObjects extends Scenario {
 
         @Key("without-empty-constructor")
         public WithoutEmptyConstructor withoutEmptyConstructor = new WithoutEmptyConstructor("world", 20);
+    }
+
+    static class ListsOfObjects {
+
+        List<Location> locations = List.of();
+
+        Plain[] plains = {};
     }
 
     public static class Plain {

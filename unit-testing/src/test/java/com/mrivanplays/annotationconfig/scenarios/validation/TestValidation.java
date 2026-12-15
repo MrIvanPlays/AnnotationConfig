@@ -63,6 +63,10 @@ class TestValidation extends Scenario {
         Assertions.assertEquals("abc", load(new StringSubject(), "string-in-range").value);
         rejected(new StringSubject(), "string-too-short");
         rejected(new StringSubject(), "string-too-long");
+        // in characters, as JSON Schema counts them: seven emoji are seven, not the 14 UTF-16 units
+        // String#length() counts, which was over the maximum
+        String astral = load(new StringSubject(), "string-astral").value;
+        Assertions.assertEquals(7, astral.codePointCount(0, astral.length()));
     }
 
     @Test

@@ -65,8 +65,8 @@ public final class PolymorphicInfo {
     private final Class<?> baseType;
     private final String discriminator;
     // in the order they are declared, for error messages
-    private final Map<String, Class<?>> types;
-    private final Map<Class<?>, String> names;
+    private final Map<String, Class<?>> types = new LinkedHashMap<>();
+    private final Map<Class<?>, String> names = new HashMap<>();
     // why the first static field that clashes with the discriminator does, see checkStaticFields;
     // set while the implementations are added
     private @Nullable String staticClash;
@@ -82,21 +82,17 @@ public final class PolymorphicInfo {
                     + this.discriminator
                     + "' must not hold a dot, as dotted keys are nested sections in most formats");
         }
-        Map<String, Class<?>> types = new LinkedHashMap<>();
-        Map<Class<?>, String> names = new HashMap<>();
         if (annotation.value().length == 0) {
             if (!baseType.isSealed()) {
                 throw invalid("it lists no subtypes, which only a sealed base type can leave out to use its"
                         + " permitted subclasses");
             }
-            this.addPermitted(baseType, types, names);
+            this.addPermitted(baseType);
         } else {
             for (Polymorphic.Subtype subtype : annotation.value()) {
-                this.add(subtype.name(), subtype.type(), types, names);
+                this.add(subtype.name(), subtype.type());
             }
         }
-        this.types = types;
-        this.names = names;
     }
 
     /// The info of the [Polymorphic] on the declaration of `type`, `null` if it has none.
@@ -117,24 +113,29 @@ public final class PolymorphicInfo {
         return new IllegalArgumentException("Invalid @Polymorphic for " + this.baseType.getName() + ": " + reason);
     }
 
-    private void addPermitted(Class<?> sealed, Map<String, Class<?>> types, Map<Class<?>, String> names) {
-        for (Class<?> permitted : sealed.getPermittedSubclasses()) {
-            if (permitted.isInterface() || Modifier.isAbstract(permitted.getModifiers())) {
-                if (!permitted.isSealed()) {
-                    throw invalid("the permitted subclass "
-                            + permitted.getName()
-                            + " is abstract and not sealed, so its implementations are unknown; list the"
-                            + " subtypes in @Polymorphic");
-                }
-                this.addPermitted(permitted, types, names);
-                continue;
+    /// Adds `type` if it is concrete, and the subclasses it permits if it is sealed, at any depth. A
+    /// class that two sealed types permit is reached twice and added once.
+    private void addPermitted(Class<?> type) {
+        boolean concrete = !type.isInterface() && !Modifier.isAbstract(type.getModifiers());
+        if (concrete && !this.names.containsKey(type)) {
+            Polymorphic.Name name = type.getDeclaredAnnotation(Polymorphic.Name.class);
+            this.add(name != null ? name.value() : type.getSimpleName(), type);
+        }
+        if (!type.isSealed()) {
+            if (!concrete) {
+                throw invalid("the permitted subclass "
+                        + type.getName()
+                        + " is abstract and not sealed, so its implementations are unknown; list the"
+                        + " subtypes in @Polymorphic");
             }
-            Polymorphic.Name name = permitted.getDeclaredAnnotation(Polymorphic.Name.class);
-            this.add(name != null ? name.value() : permitted.getSimpleName(), permitted, types, names);
+            return;
+        }
+        for (Class<?> permitted : type.getPermittedSubclasses()) {
+            this.addPermitted(permitted);
         }
     }
 
-    private void add(String name, Class<?> type, Map<String, Class<?>> types, Map<Class<?>, String> names) {
+    private void add(String name, Class<?> type) {
         if (name.isBlank()) {
             throw invalid("the name of " + type.getName() + " is blank");
         }
@@ -163,11 +164,11 @@ public final class PolymorphicInfo {
             }
         }
         this.checkDiscriminatorIsFree(type);
-        Class<?> previous = types.putIfAbsent(name, type);
+        Class<?> previous = this.types.putIfAbsent(name, type);
         if (previous != null) {
             throw invalid("the name '" + name + "' is used for both " + previous.getName() + " and " + type.getName());
         }
-        String previousName = names.putIfAbsent(type, name);
+        String previousName = this.names.putIfAbsent(type, name);
         if (previousName != null) {
             throw invalid(type.getName() + " is listed twice, as '" + previousName + "' and '" + name + "'");
         }

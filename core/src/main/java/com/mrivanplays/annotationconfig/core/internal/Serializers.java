@@ -26,7 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.lang.reflect.Type;
-import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -39,14 +39,14 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class Serializers {
 
-    private static final Lazy NONE = new Lazy(null, "");
-
-    // the @Serializer on the declaration of a type, NONE when there is none
-    private static final ClassValue<Lazy> DECLARED = new ClassValue<>() {
+    // the @Serializer on the declaration of a type, empty when there is none
+    private static final ClassValue<Optional<Lazy>> DECLARED = new ClassValue<>() {
         @Override
-        protected Lazy computeValue(Class<?> type) {
+        protected Optional<Lazy> computeValue(Class<?> type) {
             Serializer annotation = type.getDeclaredAnnotation(Serializer.class);
-            return annotation == null ? NONE : new Lazy(annotation.value(), "Type " + type.getName());
+            return annotation == null
+                    ? Optional.empty()
+                    : Optional.of(new Lazy(annotation.value(), "Type " + type.getName()));
         }
     };
 
@@ -94,8 +94,7 @@ public final class Serializers {
 
     /// The [Serializer] on the declaration of `type`, `null` if it has none.
     static @Nullable Lazy declaration(Class<?> type) {
-        Lazy lazy = DECLARED.get(type);
-        return lazy == NONE ? null : lazy;
+        return DECLARED.get(type).orElse(null);
     }
 
     /// The serializer the declaration of `type` names with [Serializer], `null` if it names none.
@@ -117,7 +116,6 @@ public final class Serializers {
     /// an invalid one fails only where it is used, not where the class that holds it is read.
     public static final class Lazy {
 
-        @Nullable
         private final Class<? extends FieldTypeSerializer<?>> type;
         // where the annotation is, for error messages
         private final String where;
@@ -125,7 +123,7 @@ public final class Serializers {
         @Nullable
         private volatile FieldTypeSerializer<Object> serializer;
 
-        Lazy(@Nullable Class<? extends FieldTypeSerializer<?>> type, String where) {
+        Lazy(Class<? extends FieldTypeSerializer<?>> type, String where) {
             this.type = type;
             this.where = where;
         }
@@ -137,7 +135,7 @@ public final class Serializers {
         public FieldTypeSerializer<Object> get() {
             FieldTypeSerializer<Object> serializer = this.serializer;
             if (serializer == null) {
-                Class<? extends FieldTypeSerializer<?>> type = Objects.requireNonNull(this.type);
+                Class<? extends FieldTypeSerializer<?>> type = this.type;
                 try {
                     serializer = (FieldTypeSerializer<Object>) ClassInfo.newInstance(type);
                 } catch (IllegalStateException e) {

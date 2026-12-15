@@ -29,36 +29,35 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// With `FIND_PARENT_FIELDS`, the holders of the classes in the hierarchy come first, the class a
-/// config extends before the config's class, in a consistent order ([AnnotationHolder#ORDER]), not
-/// one that depends on how the holders are sorted. The written comments are checked by the `fields`
-/// scenarios.
+/// With `FIND_PARENT_FIELDS`, the layout lists the commented classes of the hierarchy, the class a
+/// config extends before the config's class, and the fields of all of them. The written comments are
+/// checked by the `fields` scenarios.
 class TestClassCommentOrder {
 
-    private static Settings findParentFields() {
-        return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
+    private static ConfigLayout layout(boolean reverseFields) {
+        Settings settings = ACDefaultSettings.getDefault()
+                .copyWithOverrides(new Settings()
+                        .put(ACDefaultSettings.FIND_PARENT_FIELDS, true)
+                        .put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, reverseFields));
+        return AnnotatedConfigResolver.layout(new Child(), settings);
+    }
+
+    private static List<String> names(ConfigLayout layout) {
+        return layout.fields().stream().map(FieldInfo::name).toList();
     }
 
     @Test
-    void holdersHaveAConsistentOrder() {
-        Settings settings = ACDefaultSettings.getDefault().copyWithOverrides(findParentFields());
-        List<AnnotationHolder> holders = AnnotatedConfigResolver.resolveAnnotationHolders(new Child(), settings);
-        Assertions.assertEquals(9, holders.size()); // 3 classes, 6 fields
-        for (AnnotationHolder a : holders) {
-            // a class holder compared as smaller than itself before
-            Assertions.assertEquals(0, AnnotationHolder.ORDER.compare(a, a), a.toString());
-            for (AnnotationHolder b : holders) {
-                if (a != b) {
-                    Assertions.assertEquals(
-                            -Integer.signum(AnnotationHolder.ORDER.compare(b, a)),
-                            Integer.signum(AnnotationHolder.ORDER.compare(a, b)),
-                            a + " " + b);
-                }
-            }
-        }
-        Assertions.assertEquals(Grandparent.class, holders.get(0).getClazz());
-        Assertions.assertEquals(Parent.class, holders.get(1).getClazz());
-        Assertions.assertEquals(Child.class, holders.get(2).getClazz());
+    void theClassesFurtherUpComeFirst() {
+        Assertions.assertEquals(
+                List.of(Grandparent.class, Parent.class, Child.class),
+                layout(false).commentedClasses());
+    }
+
+    @Test
+    void reversingTheFieldsGivesDeclarationOrderFromTheConfigsClassUp() {
+        // SHOULD_REVERSE_FIELDS means declaration order; its name is kept
+        Assertions.assertEquals(List.of("c1", "c2", "p1", "p2", "g1", "g2"), names(layout(true)));
+        Assertions.assertEquals(List.of("g2", "g1", "p2", "p1", "c2", "c1"), names(layout(false)));
     }
 
     @Comment("grandparent comment")

@@ -26,8 +26,6 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.Collection;
-import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -55,16 +53,12 @@ final class MinMaxValidator {
             compared = number;
             subject = "value";
         } else if (value instanceof String string) {
-            compared = string.length();
+            // in characters, as JSON Schema's minLength and maxLength count them: a character outside
+            // the Basic Multilingual Plane, such as an emoji, is one, not two
+            compared = string.codePointCount(0, string.length());
             subject = "String's length";
         } else {
-            String annotation = min ? "Min" : "Max";
-            String hint = value instanceof Collection<?> || value instanceof Map<?, ?>
-                    ? " ; to bound the elements, put it on the element type, e.g. List<@"
-                            + annotation
-                            + "(...) Integer>"
-                    : "";
-            return "@" + annotation + " annotation placed on invalid field type" + hint;
+            return BuiltInRule.misplaced(min ? "Min" : "Max", "", value, "Integer");
         }
         if ((compared instanceof Double d && d.isNaN()) || (compared instanceof Float f && f.isNaN())) {
             // NaN is in no range; Double.compare puts it above every number, so it passed any @Min

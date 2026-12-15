@@ -105,6 +105,25 @@ greeting=Hello, world
   strings for a value in brackets, and the text for any other value; it was an array of strings
   for a value with a comma.
 
+#### No registered serializers for text, characters, booleans and numbers
+
+`SerializerRegistry` rejects a serializer for a type whose values can be text, characters, booleans
+or numbers: `String`, the primitive types and their boxed types (`int` and `Integer`, `boolean` and
+`Boolean`, `char` and `Character`, ...), `BigDecimal`, `BigInteger`, and their supertypes
+(`Number`, `CharSequence`, `Comparable`, `Serializable`, `Object`, ...), also parameterized
+(`Comparable<String>`). Only the default serializer reads and writes these. Each `register...`
+method throws an `IllegalArgumentException` before it registers anything.
+
+- Such a serializer applied unevenly: to fields, record components and map values, but not to the
+  elements of lists, sets and arrays, which were read and written as they were. One for a
+  supertype took over every field of that type, also those that hold plain text or numbers.
+- Put `@Serializer` where the value is instead: on the field (`@Serializer(PortAsText.class) int
+  port`) or on an element type (`List<@Serializer(PortAsText.class) Integer>`). For a value that
+  needs its own type anyway, register the serializer for that type.
+- The elements of lists, sets and arrays and the values of maps are written and read by the
+  serializer of their type, as fields are: the one `@Serializer` names, else a registered one,
+  else the default serializer.
+
 ### New features
 
 #### `@Serializer`
@@ -131,7 +150,8 @@ class Subject {
   `Foo @Serializer(...) []` is the whole array.
 - On an element type, at any depth: the elements of lists, sets and arrays
   (`List<@Serializer(...) Foo>`, `List<List<@Serializer(...) Foo>>`) and the values of maps
-  (`Map<String, @Serializer(...) Foo>`).
+  (`Map<String, @Serializer(...) Foo>`), also on the bound of a wildcard
+  (`List<? extends @Serializer(...) Foo>`, `List<? super @Serializer(...) Foo>`).
 - On the declaration of a type: every value of that type, wherever it is, the values of maps
   included.
 - A value gets the serializer named where its type is used, else the one named on its type's
@@ -201,7 +221,11 @@ class Server {
 - A rule checks the fields of configs and sections, the fields of custom data types and record
   components. With `TYPE_USE` in its `@Target`, the annotation can also be put on element types,
   at any depth, as the built-in ones can: list, set and array elements, map keys and values,
-  wildcard bounds. On an array field, an annotation that can only be on a field gets the array.
+  wildcard bounds (`? extends` and `? super`). On an array field, an annotation that can only be on
+  a field gets the array.
+- A `@ConfigObject` or `@Polymorphic` section is checked as one value with the rules on its field,
+  once it is read. A section filled field by field gets back the values it had when a rule rejects
+  it or keeps the default.
 - The context holds the value (never `null`), the annotation, the type it is on, the field's name
   and annotations, the value's path (`backups[2]`) and the settings of the load, read-only.
 - `ValidationResult.valid()` sets the value. `invalid(message)` fails the load with an error that
@@ -227,6 +251,27 @@ class Server {
   value) is written, and when a record `@ConfigObject` is read by its serializer, as it already did
   when fields are read. It was created from the field's name, value and types, but said it didn't
   come from a field.
+- `@Polymorphic` on a `sealed` type without listing the subtypes now finds every implementation:
+  a class that two sealed types permit was added twice, so the annotation was rejected as listing
+  it twice; a concrete base type was not one of its own implementations; and the subclasses a
+  concrete sealed subclass permits were left out. A value of such a class couldn't be written or
+  read.
+- `@Min` and `@Max` on a `String` count its characters (code points), as JSON Schema's `minLength`
+  and `maxLength` do. They counted UTF-16 units, so a character outside the Basic Multilingual
+  Plane, such as an emoji, counted as two, and text the schema allowed could fail to load.
+- `@Min`, `@Max`, `@OneOf` and `@Matches` on the lower bound of a wildcard
+  (`List<? super @Max(...) Integer>`) were ignored, when loading and in the JSON Schema. Only upper
+  bounds were followed.
+- Loading a config whose `@ConfigObject` field is `null` now names the field, as dumping it does.
+- The fields of custom data types, the one field of a type written as its bare value and record
+  components are read the same way. A record component or the one field that is read as no value
+  (an empty number) keeps its value when it is primitive, as a field of an object did, and also
+  with `USE_DEFAULT_VALUE` when it isn't: the one field failed when it was primitive, and a
+  component became `0` or `null`.
+- A section where a list, set or array is expected is read as a list of that one section, as any
+  other single value is. It was read as the element type or as the list type itself, which failed.
+- A serializer that returns `null` for a map value now fails with the message it gives for a list
+  element or a field, instead of a bare `NullPointerException`.
 
 ## Version 3.1.2
 

@@ -238,6 +238,10 @@ ports = [80, 443]
 port = 80
 ports = [80, 70000]
 
+# --- rules-sections-whole
+server = {port = 8080}
+host = {type = 'Server', port = 8080}
+
 # --- rules-route-invalid
 routes = {a = 80, b = 70000}
 
@@ -257,6 +261,9 @@ value = 'This exceeds the max limit set'
 
 # --- string-too-short
 value = 'a'
+
+# --- string-astral
+value = "\U0001F600\U0001F600\U0001F600\U0001F600\U0001F600\U0001F600\U0001F600"
 
 # --- weight-out-of-bounds
 weights = [11]

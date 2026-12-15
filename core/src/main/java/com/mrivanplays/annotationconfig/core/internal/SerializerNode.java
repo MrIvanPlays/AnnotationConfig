@@ -24,8 +24,6 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import java.lang.reflect.AnnotatedArrayType;
-import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
 import org.jspecify.annotations.NullMarked;
@@ -55,19 +53,16 @@ public final class SerializerNode {
     /// field `where` names; `null` if none of them has a [Serializer]. Called for a field's type
     /// without an annotation: one on the field's type is the field's own, not part of the tree.
     static @Nullable SerializerNode of(@Nullable Serializer annotation, AnnotatedType type, String where) {
-        AnnotatedType[] types = switch (type) {
-            case AnnotatedArrayType array -> new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
-            case AnnotatedParameterizedType parameterized -> parameterized.getAnnotatedActualTypeArguments();
-            default -> new AnnotatedType[0];
-        };
+        AnnotatedType[] types = ClassInfo.elementTypes(type);
         @Nullable SerializerNode[] elements = new SerializerNode[types.length];
         boolean any = false;
         for (int index = 0; index < types.length; index++) {
             AnnotatedType element = types[index];
             Serializer elementAnnotation = element.getAnnotation(Serializer.class);
-            // List<? extends @Serializer(...) Foo>: the bound is the element type
-            if (element instanceof AnnotatedWildcardType wildcard && wildcard.getAnnotatedUpperBounds().length > 0) {
-                element = wildcard.getAnnotatedUpperBounds()[0];
+            // List<? extends @Serializer(...) Foo>, List<? super @Serializer(...) Foo>: the bound is the
+            // element type
+            if (element instanceof AnnotatedWildcardType wildcard) {
+                element = ClassInfo.bound(wildcard);
                 if (elementAnnotation == null) {
                     elementAnnotation = element.getAnnotation(Serializer.class);
                 }

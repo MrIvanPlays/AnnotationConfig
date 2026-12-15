@@ -30,7 +30,6 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
-import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
 import java.lang.reflect.Array;
@@ -108,6 +107,11 @@ public final class FieldValidation {
         return !root.any || value(root, value, new Where(field, key), settings);
     }
 
+    /// Whether `field` or one of its element types has a rule.
+    static boolean hasRules(FieldInfo field) {
+        return field.checks().any;
+    }
+
     /// The compiled expression of `matches`.
     ///
     /// @throws PatternSyntaxException if the expression is invalid
@@ -125,10 +129,7 @@ public final class FieldValidation {
     /// only). On an array field, one that is also on the innermost element type is the elements'.
     static List<Annotation> fieldAnnotations(Field field) {
         AnnotatedType type = field.getAnnotatedType();
-        AnnotatedType innermost = type;
-        while (innermost instanceof AnnotatedArrayType array) {
-            innermost = array.getAnnotatedGenericComponentType();
-        }
+        AnnotatedType innermost = ClassInfo.innermostElement(type);
         List<Annotation> elements = innermost == type ? List.of() : Arrays.asList(innermost.getAnnotations());
         List<Annotation> annotations = new ArrayList<>();
         for (Annotation annotation : field.getDeclaredAnnotations()) {
@@ -174,12 +175,9 @@ public final class FieldValidation {
             }
             checks.sort(Comparator.comparingInt(check -> BuiltInRule.order(check.rule)));
             this.checks = checks.toArray(new Check[0]);
-            AnnotatedType[] elements = switch (type) {
-                case AnnotatedArrayType array -> new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
-                case AnnotatedParameterizedType parameterized -> parameterized.getAnnotatedActualTypeArguments();
-                case AnnotatedWildcardType wildcard -> wildcard.getAnnotatedUpperBounds();
-                default -> new AnnotatedType[0];
-            };
+            AnnotatedType[] elements = type instanceof AnnotatedWildcardType wildcard
+                    ? new AnnotatedType[] {ClassInfo.bound(wildcard)}
+                    : ClassInfo.elementTypes(type);
             this.children = new Node[elements.length];
             boolean below = false;
             for (int index = 0; index < elements.length; index++) {
@@ -329,7 +327,8 @@ public final class FieldValidation {
         }
         Node[] children = node.children;
         if (node.type instanceof AnnotatedWildcardType) {
-            // List<? extends @Max(...) Integer>: the annotation is on the wildcard's bound
+            // List<? extends @Max(...) Integer>, List<? super @Max(...) Integer>: the annotation is on
+            // the wildcard's bound
             return value(children[0], value, where, settings);
         }
         Where element = new Where(where);

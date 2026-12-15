@@ -95,14 +95,15 @@ public final class ConfigResolverImpl implements ConfigResolver {
     /// @param source what is loaded, for the error message
     /// @return whether options are missing
     private static boolean setFields(
-            Object annotatedConfig,
-            Map<String, @Nullable Object> values,
-            List<AnnotationHolder> holders,
-            Settings settings,
-            String source) {
+            Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings, String source) {
         LoadErrors errors = LoadErrors.of(settings);
-        boolean missingOptions =
-                AnnotatedConfigResolver.setFields(annotatedConfig, values, holders, settings, errors, "");
+        boolean missingOptions = AnnotatedConfigResolver.setFields(
+                annotatedConfig,
+                values,
+                AnnotatedConfigResolver.layout(annotatedConfig, settings),
+                settings,
+                errors,
+                "");
         LoadErrors.throwIfAny(errors, source);
         return missingOptions;
     }
@@ -113,7 +114,6 @@ public final class ConfigResolverImpl implements ConfigResolver {
         setFields(
                 annotatedConfig,
                 ConfigMigrator.migrate(annotatedConfig, values, passed, source).values(),
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
                 passed,
                 source);
     }
@@ -165,14 +165,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(settings, "settings");
         checkNotDirectory(path);
-        Settings passed = this.passSettings(settings);
-        AnnotatedConfigResolver.dump(
-                annotatedConfig,
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
-                path,
-                passed,
-                this.commentPrefix,
-                this.valueWriter);
+        this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings));
     }
 
     @Override
@@ -188,10 +181,21 @@ public final class ConfigResolverImpl implements ConfigResolver {
         this.dumpWithPassedSettings(annotatedConfig, writer, this.passSettings(settings));
     }
 
+    // the settings are combined already, so they aren't passed through passSettings again
+    private void dumpWithPassedSettings(Object annotatedConfig, Path path, Settings passed) {
+        AnnotatedConfigResolver.dump(
+                annotatedConfig,
+                AnnotatedConfigResolver.layout(annotatedConfig, passed),
+                path,
+                passed,
+                this.commentPrefix,
+                this.valueWriter);
+    }
+
     private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
+                AnnotatedConfigResolver.layout(annotatedConfig, passed),
                 writer,
                 passed,
                 this.commentPrefix,
@@ -236,12 +240,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         if (Files.notExists(path)) {
             return;
         }
-        Settings passed = this.passSettings(settings);
-        handlePathLoad(
-                annotatedConfig,
-                AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed),
-                path,
-                passed);
+        this.handlePathLoad(annotatedConfig, path, this.passSettings(settings));
     }
 
     @Override
@@ -312,12 +311,11 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(settings, "settings");
         checkNotDirectory(path);
         Settings passed = this.passSettings(settings);
-        List<AnnotationHolder> holders = AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed);
         if (Files.notExists(path)) {
-            AnnotatedConfigResolver.dump(annotatedConfig, holders, path, passed, this.commentPrefix, this.valueWriter);
-            return;
+            this.dumpWithPassedSettings(annotatedConfig, path, passed);
+        } else {
+            this.handlePathLoad(annotatedConfig, path, passed);
         }
-        this.handlePathLoad(annotatedConfig, holders, path, passed);
     }
 
     @Override
@@ -367,14 +365,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
             this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile.writer(), passed);
             return Collections.emptyMap();
         }
-        List<AnnotationHolder> holders = null;
         Map<String, T> ret = new LinkedHashMap<>();
         for (Path path : configFiles) {
             T config = configToResolveTo.get();
-            if (holders == null) {
-                holders = AnnotatedConfigResolver.resolveAnnotationHolders(config, passed);
-            }
-            this.handlePathLoad(config, holders, path, passed);
+            this.handlePathLoad(config, path, passed);
             ret.put(fileName(path), config);
         }
         return ret;
@@ -399,7 +393,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         return false;
     }
 
-    private void handlePathLoad(Object annotatedConfig, List<AnnotationHolder> holders, Path path, Settings settings) {
+    private void handlePathLoad(Object annotatedConfig, Path path, Settings settings) {
         Map<String, @Nullable Object> values;
         // not Files.newBufferedReader: it rejects malformed input, which this replaces
         try (Reader reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
@@ -413,7 +407,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         // used to be left empty, also by loadOrDump. A file with options that can't be read is not
         // written: setFields throws first
         boolean missingOptions =
-                setFields(annotatedConfig, migration.values(), holders, settings, source) || migration.versionMissing();
+                setFields(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
         // a migrated file is always rewritten in the current version, also in formats that keep
         // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off)
         if (migration.migrated()
@@ -423,8 +417,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         if (migration.migrated()
                 || (missingOptions
                         && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow())) {
-            AnnotatedConfigResolver.dump(
-                    annotatedConfig, holders, path, settings, this.commentPrefix, this.valueWriter);
+            this.dumpWithPassedSettings(annotatedConfig, path, settings);
         }
     }
 
@@ -458,7 +451,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(settings, "settings");
         Settings passed = this.passSettings(settings);
         return new ConfigSchema(SchemaGenerator.generate(
-                annotatedConfig, AnnotatedConfigResolver.resolveAnnotationHolders(annotatedConfig, passed), passed));
+                annotatedConfig, AnnotatedConfigResolver.layout(annotatedConfig, passed), passed));
     }
 
     private Settings passSettings(Settings passed) {

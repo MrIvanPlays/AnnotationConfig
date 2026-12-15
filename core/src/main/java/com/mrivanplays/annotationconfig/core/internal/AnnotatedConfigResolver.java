@@ -68,21 +68,17 @@ final class AnnotatedConfigResolver {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// The commented classes and the fields of `annotatedClass`'s class, in the order they are
-    /// written. The list is cached per class and settings, and can't be modified.
-    public static List<AnnotationHolder> resolveAnnotationHolders(Object annotatedClass, Settings settings) {
-        boolean findParentFields =
-                settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
-        boolean reverseFields =
-                settings.get(ACDefaultSettings.SHOULD_REVERSE_FIELDS).orElseThrow();
-        boolean findStaticFields =
-                settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
-        return ClassInfo.of(annotatedClass.getClass()).holders(findParentFields, reverseFields, findStaticFields);
+    /// The layout of `annotatedConfig`'s class with `settings`: its commented classes and the fields
+    /// that are options, in the order they are written. Cached per class and settings.
+    public static ConfigLayout layout(Object annotatedConfig, Settings settings) {
+        return ClassInfo.of(annotatedConfig.getClass()).layout(settings);
     }
+
+    // <editor-fold desc="Writing" defaultstate="collapsed">
 
     public static void dump(
             Object annotatedConfig,
-            List<AnnotationHolder> holders,
+            ConfigLayout layout,
             Path path,
             Settings settings,
             @Nullable String commentChar,
@@ -101,7 +97,7 @@ final class AnnotatedConfigResolver {
                 // nothing to keep if writing fails, so the file is written in place, and gets the
                 // permissions a new file gets; a temporary file is only readable by its owner
                 created = target;
-                writeTo(target, annotatedConfig, holders, commentChar, valueWriter, settings);
+                writeTo(target, annotatedConfig, layout, commentChar, valueWriter, settings);
                 created = null;
                 return;
             }
@@ -111,7 +107,7 @@ final class AnnotatedConfigResolver {
             Path name = Objects.requireNonNull(target.getFileName(), "file name");
             // a path with a file name has a parent, as it is absolute; null would be the temp directory
             tmp = Files.createTempFile(Objects.requireNonNull(parent, "parent"), name + ".", ".tmp");
-            writeTo(tmp, annotatedConfig, holders, commentChar, valueWriter, settings);
+            writeTo(tmp, annotatedConfig, layout, commentChar, valueWriter, settings);
             // the temporary file is only readable by its owner; the config keeps its permissions
             //noinspection ConstantValue: null where the file system has no POSIX permissions
             if (Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
@@ -140,17 +136,13 @@ final class AnnotatedConfigResolver {
 
     public static void dump(
             Object annotatedConfig,
-            List<AnnotationHolder> holders,
+            ConfigLayout layout,
             Writer writerFeed,
             Settings settings,
             @Nullable String commentChar,
             ValueWriter valueWriter) {
         try (PrintWriter writer = new PrintWriter(writerFeed)) {
-            toWriter(annotatedConfig, writer, holders, commentChar, valueWriter, settings);
-
-            if (writer.checkError()) {
-                throw new IOException("Failed to write configuration");
-            }
+            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to dump configuration to writer", e);
         }
@@ -159,17 +151,13 @@ final class AnnotatedConfigResolver {
     private static void writeTo(
             Path file,
             Object annotatedConfig,
-            List<AnnotationHolder> holders,
+            ConfigLayout layout,
             @Nullable String commentChar,
             ValueWriter valueWriter,
             Settings settings)
             throws IOException {
         try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
-            toWriter(annotatedConfig, writer, holders, commentChar, valueWriter, settings);
-            // checkError() flushes first
-            if (writer.checkError()) {
-                throw new IOException("Failed to write configuration");
-            }
+            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings);
         }
     }
 
@@ -185,10 +173,13 @@ final class AnnotatedConfigResolver {
         return current;
     }
 
-    private static void toWriter(
+    /// Writes `annotatedConfig` to `writer`.
+    ///
+    /// @throws IOException if writing failed
+    private static void write(
             Object annotatedConfig,
             PrintWriter writer,
-            List<AnnotationHolder> holders,
+            ConfigLayout layout,
             @Nullable String commentChar,
             ValueWriter valueWriter,
             Settings settings)
@@ -198,7 +189,7 @@ final class AnnotatedConfigResolver {
                 settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow(),
                 // a writer without comments gets none, so they aren't collected
                 valueWriter.writesComments() ? new LinkedHashMap<>() : null);
-        Map<String, @Nullable Object> toWrite = values(annotatedConfig, holders, context, true);
+        Map<String, @Nullable Object> toWrite = values(annotatedConfig, layout, context, true);
         // first, as editors look for it at the start of the file
         String schema = settings.get(ACDefaultSettings.SCHEMA_REFERENCE).orElse(null);
         if (schema != null) {
@@ -217,11 +208,8 @@ final class AnnotatedConfigResolver {
         // the blank line separates the comments from the values; without comments (e.g. JSON, which
         // has none) it would be a stray leading line
         if (commentChar != null) {
-            for (AnnotationHolder holder : holders) {
-                if (!holder.isClass()) {
-                    continue;
-                }
-                List<String> comments = ClassInfo.of(holder.getClazz()).comments();
+            for (Class<?> commented : layout.commentedClasses()) {
+                List<String> comments = ClassInfo.of(commented).comments();
                 if (!comments.isEmpty()) {
                     for (String comment : comments) {
                         writer.print(commentChar + comment);
@@ -234,6 +222,10 @@ final class AnnotatedConfigResolver {
         Map<String, List<String>> fieldComments =
                 context.comments() == null ? Collections.emptyMap() : context.comments();
         valueWriter.write(toWrite, fieldComments, writer, settings);
+        // checkError() flushes first
+        if (writer.checkError()) {
+            throw new IOException("Failed to write configuration");
+        }
     }
 
     /// `values` after a `"$schema"` key holding `schema`.
@@ -250,18 +242,18 @@ final class AnnotatedConfigResolver {
 
     /// The values a dump of `annotatedConfig` with `settings` writes, as the map the [ValueWriter]
     /// gets. The `@RawConfig` field is left as it is.
-    public static Map<String, @Nullable Object> values(
-            Object annotatedConfig, List<AnnotationHolder> holders, Settings settings) {
+    public static Map<String, @Nullable Object> values(Object annotatedConfig, ConfigLayout layout, Settings settings) {
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        return values(annotatedConfig, holders, new WriteContext(settings, keyResolver, null), false);
+        return values(annotatedConfig, layout, new WriteContext(settings, keyResolver, null), false);
     }
 
     /// The values to write, and their comments into the context.
     ///
     /// @param setRawConfig whether the `@RawConfig` field gets the values, as a dump does
     private static Map<String, @Nullable Object> values(
-            Object annotatedConfig, List<AnnotationHolder> holders, WriteContext context, boolean setRawConfig) {
-        Map<String, @Nullable Object> toWrite = LinkedHashMap.newLinkedHashMap(holders.size());
+            Object annotatedConfig, ConfigLayout layout, WriteContext context, boolean setRawConfig) {
+        Map<String, @Nullable Object> toWrite =
+                LinkedHashMap.newLinkedHashMap(layout.fields().size());
         // the version first, so that a reader sees it before the options; a field with the same key
         // fails as a duplicate key
         ConfigVersion version = ConfigMigrator.versionOf(annotatedConfig.getClass());
@@ -276,144 +268,20 @@ final class AnnotatedConfigResolver {
             }
         }
         FieldInfo rawConfigField = null;
-        for (AnnotationHolder holder : holders) {
-            if (holder.isClass()) {
-                continue;
-            }
-            FieldInfo field = holder.getInfo();
+        for (FieldInfo field : layout.fields()) {
             if (field.rawConfig()) {
                 rawConfigField = field;
-                continue;
-            }
-            try {
+            } else {
                 writeField(annotatedConfig, field, context, toWrite, "");
-            } catch (IllegalAccessException e) {
-                throw new IllegalArgumentException(INACCESSIBLE, e);
             }
         }
         if (rawConfigField != null && setRawConfig) {
-            setRawConfig(rawConfigField, annotatedConfig, toWrite);
+            setRawConfig(rawConfigField, annotatedConfig, toWrite, null);
         }
         return toWrite;
     }
 
-    /// The written form of a serialized value: the value itself, a list, or a map for a section.
-    private static @Nullable Object unwrap(DataObject serialized) {
-        return serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
-    }
-
-    /// The serializer of the field, see [Serializers#of(FieldInfo,FieldTypeSerializer)].
-    private static FieldTypeSerializer<Object> serializerFor(FieldInfo info) {
-        return Serializers.of(info, SerializerRegistry.INSTANCE.getDefaultSerializer());
-    }
-
-    /// `value`, a section: a map whose keys are strings, as the readers and the key resolver make
-    /// them.
-    @SuppressWarnings("unchecked")
-    private static Map<String, @Nullable Object> asSection(Object value) {
-        return (Map<String, @Nullable Object>) value;
-    }
-
-    private static DataObject requireSerialized(@Nullable DataObject serialized, Field field, Class<?> type) {
-        if (serialized == null) {
-            throw new NullPointerException("Expected DataObject, but got null ; Field: "
-                    + field.getName()
-                    + " ; Field type: "
-                    + type.getName());
-        }
-        return serialized;
-    }
-
-    /// The value of the `@ConfigObject` field `field`, which must be initialized.
-    private static Object section(Field field, Object annotatedConfig) {
-        Object section;
-        try {
-            section = field.get(annotatedConfig);
-        } catch (IllegalAccessException e) {
-            throw new IllegalArgumentException(
-                    "Could not get config object from annotated config '"
-                            + annotatedConfig.getClass().getSimpleName()
-                            + "'",
-                    e);
-        }
-        if (section == null) {
-            throw new IllegalArgumentException("Non initialized config object found in annotated config '"
-                    + annotatedConfig.getClass().getSimpleName()
-                    + "'");
-        }
-        return section;
-    }
-
-    /// Puts the read or written values into a `@RawConfig` field.
-    private static void setRawConfig(FieldInfo info, Object annotatedConfig, Map<String, @Nullable Object> values) {
-        info.ensureAccessible();
-        if (!info.type().isAssignableFrom(DataObject.class)) {
-            throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
-        }
-        setField(info, annotatedConfig, new DataObject(values, true));
-    }
-
-    /// The section of `info` in `annotatedConfig`, for error messages.
-    private static String describe(FieldInfo info, Object annotatedConfig) {
-        return "the section '"
-                + info.key()
-                + "' (field "
-                + info.name()
-                + " of "
-                + annotatedConfig.getClass().getName()
-                + ")";
-    }
-
-    /// Reads the `@Polymorphic` section `section` into `field`: the value it holds is filled when the
-    /// section names its class, and otherwise replaced by a new instance of the class the section
-    /// names.
-    ///
-    /// @param errors as for [#setFields]
-    /// @param path the dotted path of the section followed by a dot
-    /// @return whether options are missing, the discriminator included
-    private static boolean setPolymorphic(
-            FieldInfo info,
-            PolymorphicInfo polymorphic,
-            Object annotatedConfig,
-            Map<String, @Nullable Object> section,
-            Settings settings,
-            @Nullable LoadErrors errors,
-            String path) {
-        Object current;
-        try {
-            current = info.ensureAccessible().get(annotatedConfig);
-        } catch (IllegalAccessException e) {
-            throw new IllegalArgumentException(INACCESSIBLE, e);
-        }
-        Class<?> type = polymorphic.typeOf(section, current, () -> describe(info, annotatedConfig));
-        boolean missingOptions = polymorphic.lacksDiscriminator(section);
-        boolean sameType = current != null && current.getClass() == type;
-        FieldTypeSerializer<Object> own = Serializers.implementation(type);
-        if (own == null && type.isRecord()) {
-            // as a record @ConfigObject: read whole, the components missing from the section taking
-            // their values from the record the field holds if it is of that type
-            own = SerializerRegistry.INSTANCE.getDefaultSerializer();
-        }
-        if (own != null) {
-            // read from the section without the discriminator; an empty section keeps the field's value
-            Object read = section.isEmpty()
-                    ? null
-                    : PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
-            if (read != null) {
-                setField(info, annotatedConfig, read);
-            }
-            return missingOptions;
-        }
-        Object value = sameType ? current : ClassInfo.newInstance(type);
-        missingOptions |= setFields(value, section, resolveAnnotationHolders(value, settings), settings, errors, path);
-        if (!sameType) {
-            // set once it is read, so a failure leaves the field as it was
-            setField(info, annotatedConfig, value);
-        }
-        return missingOptions;
-    }
-
-    /// Serializes `field` of `annotatedConfig` into `toWrite`, the values of the section it is in,
+    /// Serializes `info` of `annotatedConfig` into `toWrite`, the values of the section it is in,
     /// and its comments into the context under `commentPath` + its key.
     ///
     /// @param commentPath the dotted path of the section followed by a dot, "" at the top level
@@ -422,118 +290,106 @@ final class AnnotatedConfigResolver {
             FieldInfo info,
             WriteContext context,
             Map<String, @Nullable Object> toWrite,
-            String commentPath)
-            throws IllegalAccessException {
-        Field field = info.ensureAccessible();
-        String keyName = info.key();
-        Map<String, List<String>> allComments = context.comments();
+            String commentPath) {
         if (info.configObject()) {
-            Object cfgObject = field.get(annotatedConfig);
-            if (cfgObject == null) {
-                throw new IllegalArgumentException("Non initialized config object '"
-                        + field.getName()
-                        + "' found in annotated config '"
-                        + annotatedConfig.getClass().getSimpleName()
-                        + "'");
-            }
-            PolymorphicInfo polymorphic = info.polymorphic();
-            Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
-            // an implementation with a serializer (declared or registered) is written by it, below the
-            // discriminator, instead of field by field
-            FieldTypeSerializer<Object> own = null;
-            if (polymorphic != null) {
-                polymorphic.checkStaticFields(context.settings()
-                        .get(ACDefaultSettings.FIND_STATIC_FIELDS)
-                        .orElseThrow());
-                own = Serializers.implementation(cfgObject.getClass());
-                if (own != null) {
-                    sectionValues.putAll(PolymorphicSerializer.write(
-                                    polymorphic,
-                                    own,
-                                    cfgObject,
-                                    SerializationAccess.contextForField(
-                                            field, cfgObject, annotatedConfig, context.settings()),
-                                    info.accessor())
-                            .getAsMap());
-                } else {
-                    // first, so that it is the first key of the section
-                    sectionValues.put(
-                            polymorphic.discriminator(),
-                            polymorphic.nameOf(cfgObject.getClass(), () -> describe(info, annotatedConfig)));
-                }
-            }
-            // the comments of the section's classes, used when the field itself has none
-            List<String> classComments = null;
-            String sectionPath = allComments == null ? "" : commentPath + keyName + ".";
-            for (AnnotationHolder child : resolveAnnotationHolders(cfgObject, context.settings())) {
-                if (child.isClass()) {
-                    // the holder's class, not cfgObject's: with FIND_PARENT_FIELDS a holder can be a
-                    // parent class, whose comments were replaced by a duplicate of the child's
-                    if (allComments != null) {
-                        List<String> comments = ClassInfo.of(child.getClazz()).comments();
-                        if (!comments.isEmpty()) {
-                            if (classComments == null) {
-                                classComments = new ArrayList<>(comments.size());
-                            }
-                            classComments.addAll(comments);
-                        }
-                    }
-                    continue;
-                }
-                if (own == null) {
-                    writeField(cfgObject, child.getInfo(), context, sectionValues, sectionPath);
-                }
-            }
-            // boxed as an option is, so that a dotted key is nested as loading reads it
-            boxInto(context, toWrite, keyName, sectionValues);
-
-            if (allComments != null) {
-                List<String> comments = info.comments();
-                if (!comments.isEmpty()) {
-                    allComments.put(commentPath + keyName, comments);
-                } else if (classComments != null) {
-                    allComments.put(commentPath + keyName, classComments);
-                }
-            }
+            writeSection(annotatedConfig, info, context, toWrite, commentPath);
             return;
         }
-        Object defaultsToValueObject = field.get(annotatedConfig);
-        if (defaultsToValueObject == null) {
-            throw new IllegalArgumentException("No default value for field '" + field.getName() + "'");
+        Object value = fieldValue(info, annotatedConfig);
+        if (value == null) {
+            throw new IllegalArgumentException("No default value for field '" + info.name() + "'");
         }
         FieldTypeSerializer<Object> serializer = serializerFor(info);
-        DataObject serialized = requireSerialized(
-                serializer.serialize(
-                        defaultsToValueObject,
-                        SerializationAccess.contextForField(
-                                field, defaultsToValueObject, annotatedConfig, context.settings()),
-                        info.accessor()),
-                field,
-                field.getType());
+        DataObject serialized = serializer.serialize(
+                value,
+                SerializationAccess.contextForField(info.field(), value, annotatedConfig, context.settings()),
+                info.accessor());
+        //noinspection ConstantValue: a serializer written in Java can still return null
+        if (serialized == null) {
+            throw new NullPointerException("Expected DataObject, but got null ; Field: "
+                    + info.name()
+                    + " ; Field type: "
+                    + info.type().getName());
+        }
         // a serializer that writes nothing leaves the option out, but an empty map is a value: left
-        // out,
-        // loading the output kept the field's default instead of the empty map
-        if (serialized.isEmpty() && !(defaultsToValueObject instanceof Map)) {
+        // out, loading the output kept the field's default instead of the empty map
+        if (serialized.isEmpty() && !(value instanceof Map)) {
             return;
         }
         // the default serializer's map is taken over without a copy: nothing else holds it. Another
         // serializer may keep the data object it returned, so its map is copied
-        defaultsToValueObject = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
+        Object written = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
                 ? SerializationAccess.writtenForm(serialized)
-                : unwrap(serialized);
-        // check for multiline string
+                : serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
         Multiline multiline = info.multiline();
         if (multiline != null) {
-            if (!(defaultsToValueObject instanceof String string)) {
+            if (!(written instanceof String string)) {
                 throw new IllegalArgumentException("@Multiline put on a value which is not a String!");
             }
-            defaultsToValueObject = new MultilineString(string, multiline.value());
+            written = new MultilineString(string, multiline.value());
         }
-        // hand the value to the writer
-        boxInto(context, toWrite, keyName, defaultsToValueObject);
+        boxInto(context, toWrite, info.key(), written);
+        Map<String, List<String>> comments = context.comments();
+        if (comments != null) {
+            comments.put(commentPath + info.key(), info.comments());
+        }
+    }
 
-        if (allComments != null) {
-            allComments.put(commentPath + keyName, info.comments());
+    /// Writes the section of the `@ConfigObject` or `@Polymorphic` field `info`: field by field, or
+    /// by the serializer of a `@Polymorphic` implementation, below the discriminator.
+    private static void writeSection(
+            Object annotatedConfig,
+            FieldInfo info,
+            WriteContext context,
+            Map<String, @Nullable Object> toWrite,
+            String commentPath) {
+        Object section = section(info, annotatedConfig);
+        String key = info.key();
+        PolymorphicInfo polymorphic = info.polymorphic();
+        Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
+        // an implementation with a serializer (declared or registered) is written by it, below the
+        // discriminator, instead of field by field
+        FieldTypeSerializer<Object> own = null;
+        if (polymorphic != null) {
+            polymorphic.checkStaticFields(
+                    context.settings().get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
+            own = Serializers.implementation(section.getClass());
+            if (own != null) {
+                sectionValues.putAll(PolymorphicSerializer.write(
+                                polymorphic,
+                                own,
+                                section,
+                                SerializationAccess.contextForField(
+                                        info.field(), section, annotatedConfig, context.settings()),
+                                info.accessor())
+                        .getAsMap());
+            } else {
+                // first, so that it is the first key of the section
+                sectionValues.put(
+                        polymorphic.discriminator(),
+                        polymorphic.nameOf(section.getClass(), () -> describe(info, annotatedConfig)));
+            }
+        }
+        ConfigLayout layout = layout(section, context.settings());
+        Map<String, List<String>> comments = context.comments();
+        if (own == null) {
+            String sectionPath = comments == null ? "" : commentPath + key + ".";
+            for (FieldInfo child : layout.fields()) {
+                writeField(section, child, context, sectionValues, sectionPath);
+            }
+        }
+        // boxed as an option is, so that a dotted key is nested as loading reads it
+        boxInto(context, toWrite, key, sectionValues);
+        if (comments != null) {
+            // without comments of its own, the section takes the comments of its classes: those of
+            // the layout, as with FIND_PARENT_FIELDS they include the classes its class extends
+            List<String> sectionComments = info.comments();
+            if (sectionComments.isEmpty()) {
+                sectionComments = layout.classComments();
+            }
+            if (!sectionComments.isEmpty()) {
+                comments.put(commentPath + key, sectionComments);
+            }
         }
     }
 
@@ -567,6 +423,10 @@ final class AnnotatedConfigResolver {
         MapUtils.populateFirst(asSection(stored), asSection(value));
     }
 
+    // </editor-fold>
+
+    // <editor-fold desc="Reading" defaultstate="collapsed">
+
     /// Reads `values` into the fields of `annotatedConfig`.
     ///
     /// @param errors where the options that can't be read go; `null` to throw the first
@@ -577,136 +437,313 @@ final class AnnotatedConfigResolver {
     public static boolean setFields(
             Object annotatedConfig,
             Map<String, @Nullable Object> values,
-            List<AnnotationHolder> holders,
+            ConfigLayout layout,
             Settings settings,
             @Nullable LoadErrors errors,
             String path) {
+        return setFields(annotatedConfig, values, layout, settings, errors, path, null);
+    }
+
+    /// [#setFields(Object,Map,ConfigLayout,Settings,LoadErrors,String)], recording how to set back
+    /// every field it sets into `undo`, if it is not `null`.
+    private static boolean setFields(
+            Object annotatedConfig,
+            Map<String, @Nullable Object> values,
+            ConfigLayout layout,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path,
+            @Nullable List<Runnable> undo) {
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        NullReadHandleOption nullReadHandler =
-                settings.get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow();
         boolean missingOptions = false;
-        for (AnnotationHolder holder : holders) {
-            if (holder.isClass()) {
-                continue;
-            }
-            FieldInfo info = holder.getInfo();
+        for (FieldInfo info : layout.fields()) {
             if (info.rawConfig()) {
-                setRawConfig(info, annotatedConfig, values);
+                setRawConfig(info, annotatedConfig, values, undo);
                 continue;
             }
-            Field field = info.ensureAccessible();
-            String keyName = info.key();
-            Object value = keyResolver.unbox(keyName, values);
-            boolean thisMissingOption = value == null;
-            missingOptions |= thisMissingOption;
+            Object value = keyResolver.unbox(info.key(), values);
+            missingOptions |= value == null;
             if (info.configObject()) {
-                PolymorphicInfo polymorphic = info.polymorphic();
-                if (polymorphic != null) {
-                    // an invalid annotation, so not collected with REPORT_ALL_ERRORS
-                    polymorphic.checkStaticFields(
-                            settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
-                    // as for @ConfigObject: a value that is no section keeps the field's value
-                    if (value instanceof Map) {
-                        try {
-                            missingOptions |= setPolymorphic(
-                                    info,
-                                    polymorphic,
-                                    annotatedConfig,
-                                    asSection(value),
-                                    settings,
-                                    errors,
-                                    path + keyName + ".");
-                        } catch (RuntimeException e) {
-                            // an unknown discriminator; the options of the section report themselves
-                            LoadErrors.report(errors, path + keyName, value, e);
-                        }
-                    }
-                    continue;
-                }
-                Object section = section(field, annotatedConfig);
-                if (!(value instanceof Map)) {
-                    // sections not supported, continue on
-                    continue;
-                }
-                if (info.type().isRecord()) {
-                    // directly deserialize the value and set the field, do NOT try to set record fields
-                    Object deserialized;
-                    try {
-                        deserialized = serializerFor(info)
-                                .deserialize(
-                                        new DataObject(value, true),
-                                        SerializationAccess.contextForField(field, section, annotatedConfig, settings),
-                                        info.accessor());
-                    } catch (RuntimeException e) {
-                        LoadErrors.report(errors, path + keyName, value, e);
-                        continue;
-                    }
-                    // never a missing option: the value is a map
-                    if (!skipNull(deserialized, false, nullReadHandler)) {
-                        setField(info, annotatedConfig, deserialized);
-                    }
-                    continue;
-                }
-                missingOptions |= setFields(
-                        section,
-                        asSection(value),
-                        resolveAnnotationHolders(section, settings),
-                        settings,
-                        errors,
-                        path + keyName + ".");
-                continue;
+                missingOptions |= setSection(info, annotatedConfig, value, settings, errors, path, undo);
+            } else {
+                setValue(info, annotatedConfig, value, settings, errors, path, undo);
             }
-            // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
-            FieldTypeSerializer<Object> serializer = serializerFor(info);
-            Object deserialized;
-            try {
-                // a scalar read by the default serializer is read without the data object and context
-                deserialized = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
-                        ? SerializationAccess.readScalar(value, info.type())
-                        : SerializationAccess.NOT_SCALAR;
-                if (deserialized == SerializationAccess.NOT_SCALAR) {
-                    deserialized = serializer.deserialize(
-                            new DataObject(value, true),
-                            SerializationContext.ofField(field, annotatedConfig, settings),
-                            info.accessor());
-                }
-            } catch (RuntimeException e) {
-                LoadErrors.report(errors, path + keyName, value, e);
-                continue;
-            }
-            if (skipNull(deserialized, thisMissingOption, nullReadHandler)
-                    || (deserialized == null && info.type().isPrimitive())) {
-                // a primitive field can't hold null, so it keeps its value even with SET_NULL
-                continue;
-            }
-            // @Min, @Max and custom annotations; a validator that fails silently keeps the field's value
-            try {
-                if (!FieldValidation.validate(info, keyName, deserialized, settings)) {
-                    continue;
-                }
-            } catch (RuntimeException e) {
-                LoadErrors.report(errors, path + keyName, value, e);
-                continue;
-            }
-            setField(info, annotatedConfig, deserialized);
         }
         return missingOptions;
     }
 
-    /// Whether a deserialized `null` should leave the field untouched: always when the option is
-    /// missing, and when it is present but read as null only with `USE_DEFAULT_VALUE`.
-    private static boolean skipNull(
-            @Nullable Object deserialized, boolean missingOption, NullReadHandleOption handler) {
-        return deserialized == null && (missingOption || handler == NullReadHandleOption.USE_DEFAULT_VALUE);
+    /// Reads `value`, `null` if it is missing, into the field `info`, which is not a section.
+    private static void setValue(
+            FieldInfo info,
+            Object annotatedConfig,
+            @Nullable Object value,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path,
+            @Nullable List<Runnable> undo) {
+        // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
+        FieldTypeSerializer<Object> serializer = serializerFor(info);
+        Object deserialized;
+        try {
+            // a scalar read by the default serializer is read without the data object and context
+            deserialized = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
+                    ? SerializationAccess.readScalar(value, info.type())
+                    : SerializationAccess.NOT_SCALAR;
+            if (deserialized == SerializationAccess.NOT_SCALAR) {
+                deserialized = serializer.deserialize(
+                        new DataObject(value, true),
+                        SerializationContext.ofField(info.ensureAccessible(), annotatedConfig, settings),
+                        info.accessor());
+            }
+        } catch (RuntimeException e) {
+            LoadErrors.report(errors, path + info.key(), value, e);
+            return;
+        }
+        // a primitive field can't hold null, so it keeps its value even with SET_NULL
+        if (!skipNull(deserialized, value == null, settings)
+                && (deserialized != null || !info.type().isPrimitive())
+                && passesRules(info, deserialized, value, settings, errors, path)) {
+            setField(info, annotatedConfig, deserialized, undo);
+        }
     }
 
-    private static void setField(FieldInfo info, Object target, @Nullable Object value) {
+    /// Reads `value`, `null` if it is missing, into the `@ConfigObject` or `@Polymorphic` field
+    /// `info`. A value that is no section keeps the field's value.
+    ///
+    /// @return whether options of the section are missing
+    private static boolean setSection(
+            FieldInfo info,
+            Object annotatedConfig,
+            @Nullable Object value,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path,
+            @Nullable List<Runnable> undo) {
+        PolymorphicInfo polymorphic = info.polymorphic();
+        if (polymorphic != null) {
+            // an invalid annotation, so not collected with REPORT_ALL_ERRORS
+            polymorphic.checkStaticFields(
+                    settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
+            if (!(value instanceof Map)) {
+                return false;
+            }
+            try {
+                return setPolymorphic(
+                        info, polymorphic, annotatedConfig, asSection(value), settings, errors, path, undo);
+            } catch (RuntimeException e) {
+                // an unknown discriminator; the options of the section report themselves
+                LoadErrors.report(errors, path + info.key(), value, e);
+                return false;
+            }
+        }
+        Object section = section(info, annotatedConfig);
+        if (!(value instanceof Map)) {
+            return false;
+        }
+        if (!info.type().isRecord()) {
+            return fill(info, annotatedConfig, section, asSection(value), settings, errors, path, undo, false);
+        }
+        // a record can't be filled field by field: it is read whole, and checked as one value
+        Object deserialized;
         try {
-            info.ensureAccessible().set(target, value);
+            deserialized = serializerFor(info)
+                    .deserialize(
+                            new DataObject(value, true),
+                            SerializationAccess.contextForField(
+                                    info.ensureAccessible(), section, annotatedConfig, settings),
+                            info.accessor());
+        } catch (RuntimeException e) {
+            LoadErrors.report(errors, path + info.key(), value, e);
+            return false;
+        }
+        // never a missing option: the value is a map
+        if (!skipNull(deserialized, false, settings)
+                && passesRules(info, deserialized, value, settings, errors, path)) {
+            setField(info, annotatedConfig, deserialized, undo);
+        }
+        return false;
+    }
+
+    /// Reads the `@Polymorphic` section `section` into `info`: the value it holds is filled when the
+    /// section names its class, and otherwise replaced by a new instance of the class the section
+    /// names. An implementation with a serializer, or a record, is read whole.
+    ///
+    /// @return whether options are missing, the discriminator included
+    private static boolean setPolymorphic(
+            FieldInfo info,
+            PolymorphicInfo polymorphic,
+            Object annotatedConfig,
+            Map<String, @Nullable Object> section,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path,
+            @Nullable List<Runnable> undo) {
+        Object current = fieldValue(info, annotatedConfig);
+        Class<?> type = polymorphic.typeOf(section, current, () -> describe(info, annotatedConfig));
+        boolean missingOptions = polymorphic.lacksDiscriminator(section);
+        FieldTypeSerializer<Object> own = Serializers.implementation(type);
+        if (own == null && type.isRecord()) {
+            // as a record @ConfigObject: read whole, the components missing from the section taking
+            // their values from the record the field holds if it is of that type
+            own = SerializerRegistry.INSTANCE.getDefaultSerializer();
+        }
+        if (own != null) {
+            // read from the section without the discriminator; an empty section keeps the field's value
+            Object read = section.isEmpty()
+                    ? null
+                    : PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
+            if (read != null && passesRules(info, read, section, settings, errors, path)) {
+                setField(info, annotatedConfig, read, undo);
+            }
+            return missingOptions;
+        }
+        boolean sameType = current != null && current.getClass() == type;
+        Object value = sameType ? current : ClassInfo.newInstance(type);
+        return fill(info, annotatedConfig, value, section, settings, errors, path, undo, !sameType) || missingOptions;
+    }
+
+    /// Reads `values` into `section`, field by field, and checks it with the rules of `info`. A
+    /// section that a rule rejects, or keeps the default for, gets back the values it had.
+    ///
+    /// @param replace whether `section` is a new value for `info`, set once it is read and passes the
+    ///   rules, so that a failure leaves the field as it was; otherwise it is the field's value
+    /// @return whether options are missing
+    private static boolean fill(
+            FieldInfo info,
+            Object annotatedConfig,
+            Object section,
+            Map<String, @Nullable Object> values,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path,
+            @Nullable List<Runnable> undo,
+            boolean replace) {
+        boolean checked = FieldValidation.hasRules(info);
+        // what is set in a section the field holds, to set back if the rules reject it
+        List<Runnable> sectionUndo = checked && !replace ? new ArrayList<>() : null;
+        List<Runnable> fieldsUndo = replace ? null : sectionUndo != null ? sectionUndo : undo;
+        boolean missingOptions = setFields(
+                section, values, layout(section, settings), settings, errors, path + info.key() + ".", fieldsUndo);
+        boolean accepted = !checked || passesRules(info, section, values, settings, errors, path);
+        if (sectionUndo != null) {
+            if (!accepted) {
+                for (int i = sectionUndo.size() - 1; i >= 0; i--) {
+                    sectionUndo.get(i).run();
+                }
+            } else if (undo != null) {
+                undo.addAll(sectionUndo);
+            }
+        }
+        if (replace && accepted) {
+            setField(info, annotatedConfig, section, undo);
+        }
+        return missingOptions;
+    }
+
+    /// Whether `deserialized`, read for `info` from `value`, passes the rules of the field's
+    /// annotations. A value a rule rejects is reported as for [#setFields]; one a rule asks to keep
+    /// the default for is not set.
+    private static boolean passesRules(
+            FieldInfo info,
+            @Nullable Object deserialized,
+            @Nullable Object value,
+            Settings settings,
+            @Nullable LoadErrors errors,
+            String path) {
+        try {
+            return FieldValidation.validate(info, info.key(), deserialized, settings);
+        } catch (RuntimeException e) {
+            LoadErrors.report(errors, path + info.key(), value, e);
+            return false;
+        }
+    }
+
+    /// Whether a deserialized `null` should leave the field untouched: always when the option is
+    /// missing, and when it is present but read as null only with `USE_DEFAULT_VALUE`.
+    private static boolean skipNull(@Nullable Object deserialized, boolean missingOption, Settings settings) {
+        return deserialized == null
+                && (missingOption
+                        || settings.get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow()
+                                == NullReadHandleOption.USE_DEFAULT_VALUE);
+    }
+
+    /// Puts the read or written values into a `@RawConfig` field.
+    private static void setRawConfig(
+            FieldInfo info,
+            Object annotatedConfig,
+            Map<String, @Nullable Object> values,
+            @Nullable List<Runnable> undo) {
+        if (!info.type().isAssignableFrom(DataObject.class)) {
+            throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
+        }
+        setField(info, annotatedConfig, new DataObject(values, true), undo);
+    }
+
+    /// Sets `info` of `target` to `value`, and records how to set it back into `undo`, if it is not
+    /// `null`.
+    private static void setField(FieldInfo info, Object target, @Nullable Object value, @Nullable List<Runnable> undo) {
+        Field field = info.ensureAccessible();
+        try {
+            if (undo != null) {
+                Object previous = field.get(target);
+                undo.add(() -> setField(info, target, previous, null));
+            }
+            field.set(target, value);
         } catch (IllegalAccessException e) {
             throw new IllegalArgumentException(INACCESSIBLE, e);
         }
     }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Helpers" defaultstate="collapsed">
+
+    /// The value of `info` in `target`.
+    static @Nullable Object fieldValue(FieldInfo info, Object target) {
+        try {
+            return info.ensureAccessible().get(target);
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException(INACCESSIBLE, e);
+        }
+    }
+
+    /// The value of the `@ConfigObject` field `info` in `annotatedConfig`, which must be initialized.
+    private static Object section(FieldInfo info, Object annotatedConfig) {
+        Object section = fieldValue(info, annotatedConfig);
+        if (section == null) {
+            throw new IllegalArgumentException("Non initialized config object '"
+                    + info.name()
+                    + "' found in annotated config '"
+                    + annotatedConfig.getClass().getSimpleName()
+                    + "'");
+        }
+        return section;
+    }
+
+    /// The section of `info` in `annotatedConfig`, for error messages.
+    private static String describe(FieldInfo info, Object annotatedConfig) {
+        return "the section '"
+                + info.key()
+                + "' (field "
+                + info.name()
+                + " of "
+                + annotatedConfig.getClass().getName()
+                + ")";
+    }
+
+    /// The serializer of the field, see [Serializers#of(FieldInfo,FieldTypeSerializer)].
+    private static FieldTypeSerializer<Object> serializerFor(FieldInfo info) {
+        return Serializers.of(info, SerializerRegistry.INSTANCE.getDefaultSerializer());
+    }
+
+    /// `value`, a section: a map whose keys are strings, as the readers and the key resolver make
+    /// them.
+    @SuppressWarnings("unchecked")
+    private static Map<String, @Nullable Object> asSection(Object value) {
+        return (Map<String, @Nullable Object>) value;
+    }
+
+    // </editor-fold>
 
     /// What stays the same while one config is dumped.
     ///

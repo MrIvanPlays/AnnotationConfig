@@ -106,6 +106,51 @@ class TestSerializerRegistry {
     }
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"}) // any serializer will do: none is registered
+    void aSerializerForATypeThatCanHoldAScalarIsRejected() {
+        // only the default serializer reads and writes them: a registered one applied to fields and map
+        // values but not to list elements, and one for a supertype hid the scalars from the default one
+        FieldTypeSerializer any = SERIALIZER;
+        for (Class<?> scalar : List.of(
+                String.class,
+                int.class,
+                Integer.class,
+                boolean.class,
+                Boolean.class,
+                char.class,
+                Character.class,
+                double.class,
+                java.math.BigDecimal.class,
+                java.math.BigInteger.class,
+                Number.class,
+                CharSequence.class,
+                Comparable.class,
+                java.io.Serializable.class,
+                Object.class)) {
+            IllegalArgumentException e = Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> REGISTRY.registerSerializer(scalar, any));
+            Assertions.assertTrue(e.getMessage().contains("Can't register a serializer for"), e.getMessage());
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> REGISTRY.registerSerializer((Type) scalar, any));
+            Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> REGISTRY.registerSimpleSerializer((Class) scalar, _ -> null, _ -> new DataObject("")));
+            Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> REGISTRY.registerSimpleValueSerializer((Class) scalar, _ -> new DataObject("")));
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> REGISTRY.registerSimpleValueDeserializer(scalar, _ -> null));
+            // rejected before anything is registered
+            Assertions.assertFalse(REGISTRY.hasSerializer(scalar), scalar.getName());
+        }
+        // also a parameterization of one
+        Type comparableString = new TypeToken<Comparable<String>>() {}.getType();
+        Assertions.assertThrows(
+                IllegalArgumentException.class, () -> REGISTRY.registerSerializer(comparableString, any));
+        Assertions.assertFalse(REGISTRY.hasSerializer(comparableString));
+    }
+
+    @Test
     void unregisteringWithoutSerializerIsRejected() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> REGISTRY.unregisterSerializer(Point.class));
     }

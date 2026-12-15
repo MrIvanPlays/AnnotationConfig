@@ -205,6 +205,9 @@
 // --- rules-ports-invalid
 {"port": 80, "ports": [80, 70000]}
 
+// --- rules-sections-whole
+{"server": {"port": 8080}, "host": {"type": "Server", "port": 8080}}
+
 // --- rules-route-invalid
 {"routes": {"a": 80, "b": 70000}}
 
@@ -222,6 +225,9 @@
 
 // --- string-too-short
 {"value": "a"}
+
+// --- string-astral
+{"value": "\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00"}
 
 // --- weight-out-of-bounds
 {"weights": [11]}

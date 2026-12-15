@@ -54,10 +54,10 @@ import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Generates the JSON Schema (draft-07) of the files a config is written to, from the same holders
+/// Generates the JSON Schema (draft-07) of the files a config is written to, from the same layout
 /// and settings a dump uses. The defaults are the values a dump writes.
 ///
-/// Config fields and sections are described from their holders, as `AnnotatedConfigResolver` writes
+/// Config fields and sections are described from their layout, as `AnnotatedConfigResolver` writes
 /// them (dotted keys boxed by the key resolver); the values of fields, list elements, records and
 /// custom data types from their types, as `DefaultSerializer` writes them.
 ///
@@ -98,11 +98,11 @@ final class SchemaGenerator {
                 settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
     }
 
-    /// The schema of `config`, whose fields are `holders`.
-    static Map<String, Object> generate(Object config, List<AnnotationHolder> holders, Settings settings) {
+    /// The schema of `config`, written with `layout`.
+    static Map<String, Object> generate(Object config, ConfigLayout layout, Settings settings) {
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("$schema", DRAFT);
-        describe(schema, classComments(holders));
+        describe(schema, layout.classComments());
         schema.put("type", "object");
         Map<String, Object> properties = new LinkedHashMap<>();
         ConfigVersion version = ConfigMigrator.versionOf(config.getClass());
@@ -113,32 +113,80 @@ final class SchemaGenerator {
             node.put("default", version.value());
             properties.put(version.key(), node);
         }
-        Map<String, @Nullable Object> values = AnnotatedConfigResolver.values(config, holders, settings);
-        new SchemaGenerator(settings).putFields(config, holders, values, properties);
+        Map<String, @Nullable Object> values = AnnotatedConfigResolver.values(config, layout, settings);
+        new SchemaGenerator(settings).putFields(config, layout, values, properties);
         schema.put("properties", properties);
         return schema;
     }
 
+    /// Whether a value of `raw` is written as a JSON Schema integer or number.
+    static boolean isNumber(Class<?> raw) {
+        return INTEGERS.contains(raw) || NUMBERS.contains(raw);
+    }
+
     // <editor-fold desc="Config fields and sections" defaultstate="collapsed">
 
-    /// The value of `info` in `instance`.
-    private static @Nullable Object fieldValue(FieldInfo info, Object instance) {
-        try {
-            return info.ensureAccessible().get(instance);
-        } catch (IllegalAccessException e) {
-            throw new IllegalArgumentException("A field became inaccessible", e);
+    /// Puts the schemas of the fields of a config or section, laid out as `layout`, into
+    /// `properties`.
+    ///
+    /// @param instance the config or section, if there is one: it tells the classes of sections
+    /// @param values what a dump writes for it, for the defaults
+    private void putFields(
+            @Nullable Object instance,
+            ConfigLayout layout,
+            @Nullable Map<String, @Nullable Object> values,
+            Map<String, Object> properties) {
+        for (FieldInfo info : layout.fields()) {
+            if (info.rawConfig()) {
+                continue;
+            }
+            String key = info.key();
+            Object written = values == null ? null : this.keyResolver.unbox(key, values);
+            Map<String, Object> node = new LinkedHashMap<>();
+            if (!info.configObject()) {
+                describe(node, info.comments());
+                node.putAll(this.fieldSchema(info, written));
+                this.box(properties, key, node);
+                continue;
+            }
+            // a section is boxed by the key resolver, as a dump does
+            Object section = instance == null ? null : AnnotatedConfigResolver.fieldValue(info, instance);
+            Class<?> sectionType = section != null ? section.getClass() : info.type();
+            PolymorphicInfo polymorphic = info.polymorphic();
+            List<String> comments = info.comments();
+            if (polymorphic != null) {
+                describe(node, comments);
+                node.putAll(this.polymorphicSchema(polymorphic, sectionType, asMap(written), true));
+            } else {
+                ConfigLayout sectionLayout = this.layout(sectionType);
+                describe(node, comments.isEmpty() ? sectionLayout.classComments() : comments);
+                node.putAll(this.sectionSchema(section, sectionLayout, asMap(written)));
+            }
+            this.box(properties, key, node);
         }
     }
 
-    /// The comments of the classes among `holders`, as a dump writes them.
-    private static List<String> classComments(List<AnnotationHolder> holders) {
-        List<String> comments = new ArrayList<>();
-        for (AnnotationHolder holder : holders) {
-            if (holder.isClass()) {
-                comments.addAll(ClassInfo.of(holder.getClazz()).comments());
-            }
-        }
-        return comments;
+    /// The layout of `type` with the generator's settings.
+    private ConfigLayout layout(Class<?> type) {
+        return ClassInfo.of(type).layout(this.settings);
+    }
+
+    /// The schema of a section laid out as `layout`, as a dump writes it.
+    private Map<String, Object> sectionSchema(
+            @Nullable Object instance, ConfigLayout layout, @Nullable Map<String, @Nullable Object> values) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("type", "object");
+        Map<String, Object> properties = new LinkedHashMap<>();
+        this.putFields(instance, layout, values, properties);
+        node.put("properties", properties);
+        return node;
+    }
+
+    /// Puts `node` where the key resolver puts the value of `key`.
+    private void box(Map<String, Object> properties, String key, Map<String, Object> node) {
+        Map<String, Object> boxed = new LinkedHashMap<>();
+        this.keyResolver.boxTo(key, SLOT, boxed);
+        place(properties, boxed, node);
     }
 
     @SuppressWarnings("unchecked")
@@ -174,154 +222,9 @@ final class SchemaGenerator {
         return node;
     }
 
-    private static void describe(Map<String, Object> node, List<String> comments) {
-        StringBuilder description = new StringBuilder();
-        for (String comment : comments) {
-            if (!description.isEmpty()) {
-                description.append('\n');
-            }
-            description.append(comment.strip());
-        }
-        String text = description.toString().strip();
-        if (!text.isEmpty()) {
-            node.put("description", text);
-        }
-    }
-
-    private static Map<String, Object> withDefault(Map<String, Object> node, @Nullable Object written) {
-        Object value = json(written);
-        if (value != null) {
-            node.put("default", value);
-        }
-        return node;
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Values" defaultstate="collapsed">
-
-    /// `written` as a JSON value; `null` for what JSON can't hold.
-    private static @Nullable Object json(@Nullable Object written) {
-        return switch (written) {
-            case null -> null;
-            case String string -> string;
-            case Boolean bool -> bool;
-            case MultilineString multiline -> multiline.getString();
-            case Character character -> character.toString();
-            case Double d when !Double.isFinite(d) -> null;
-            case Float f when !Float.isFinite(f) -> null;
-            case Number number -> number;
-            case Map<?, ?> map -> {
-                Map<String, @Nullable Object> converted = new LinkedHashMap<>();
-                map.forEach((key, value) -> converted.put(String.valueOf(key), json(value)));
-                yield converted;
-            }
-            case Collection<?> collection -> {
-                List<@Nullable Object> converted = new ArrayList<>(collection.size());
-                collection.forEach(element -> converted.add(json(element)));
-                yield converted;
-            }
-            default -> {
-                if (written.getClass().isArray()) {
-                    int length = Array.getLength(written);
-                    List<@Nullable Object> converted = new ArrayList<>(length);
-                    for (int i = 0; i < length; i++) {
-                        converted.add(json(Array.get(written, i)));
-                    }
-                    yield converted;
-                }
-                // such as a java.time value a registered serializer writes
-                yield written.toString();
-            }
-        };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static @Nullable Map<String, @Nullable Object> asMap(@Nullable Object value) {
-        return value instanceof Map<?, ?> map ? (Map<String, @Nullable Object>) map : null;
-    }
-
-    /// Puts the schemas of the fields `holders` of a config or section into `properties`.
-    ///
-    /// @param instance the config or section, if there is one: it tells the classes of sections
-    /// @param values what a dump writes for it, for the defaults
-    private void putFields(
-            @Nullable Object instance,
-            List<AnnotationHolder> holders,
-            @Nullable Map<String, @Nullable Object> values,
-            Map<String, Object> properties) {
-        for (AnnotationHolder holder : holders) {
-            if (holder.isClass()) {
-                continue;
-            }
-            FieldInfo info = holder.getInfo();
-            if (info.rawConfig()) {
-                continue;
-            }
-            String key = info.key();
-            if (!info.configObject()) {
-                Object written = values == null ? null : this.keyResolver.unbox(key, values);
-                Map<String, Object> node = new LinkedHashMap<>();
-                describe(node, info.comments());
-                node.putAll(this.fieldSchema(info, written));
-                this.box(properties, key, node);
-                continue;
-            }
-            // a section is boxed by the key resolver, as a dump does
-            Object section = instance == null ? null : fieldValue(info, instance);
-            Map<String, @Nullable Object> sectionValues =
-                    asMap(values == null ? null : this.keyResolver.unbox(key, values));
-            PolymorphicInfo polymorphic = info.polymorphic();
-            Map<String, Object> node = new LinkedHashMap<>();
-            List<String> comments = info.comments();
-            Class<?> sectionType = section != null ? section.getClass() : info.type();
-            if (polymorphic != null) {
-                describe(node, comments);
-                node.putAll(this.polymorphicSchema(polymorphic, sectionType, sectionValues, true));
-            } else {
-                List<AnnotationHolder> sectionHolders = this.holders(sectionType);
-                describe(node, comments.isEmpty() ? classComments(sectionHolders) : comments);
-                node.putAll(this.sectionSchema(section, sectionHolders, sectionValues));
-            }
-            this.box(properties, key, node);
-        }
-    }
-
-    private List<AnnotationHolder> holders(Class<?> type) {
-        return ClassInfo.of(type)
-                .holders(
-                        this.settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow(),
-                        this.settings
-                                .get(ACDefaultSettings.SHOULD_REVERSE_FIELDS)
-                                .orElseThrow(),
-                        this.findStaticFields);
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="Annotations" defaultstate="collapsed">
-
-    /// The schema of a section whose fields are `holders`, as a dump writes it.
-    private Map<String, Object> sectionSchema(
-            @Nullable Object instance, List<AnnotationHolder> holders, @Nullable Map<String, @Nullable Object> values) {
-        Map<String, Object> node = new LinkedHashMap<>();
-        node.put("type", "object");
-        Map<String, Object> properties = new LinkedHashMap<>();
-        this.putFields(instance, holders, values, properties);
-        node.put("properties", properties);
-        return node;
-    }
-
-    /// Puts `node` where the key resolver puts the value of `key`.
-    private void box(Map<String, Object> properties, String key, Map<String, Object> node) {
-        Map<String, Object> boxed = new LinkedHashMap<>();
-        this.keyResolver.boxTo(key, SLOT, boxed);
-        place(properties, boxed, node);
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="Helpers" defaultstate="collapsed">
 
     /// The schema of the value of a field that isn't a section, with its default.
     private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
@@ -330,13 +233,7 @@ final class SchemaGenerator {
             // only the serializer knows what it writes
             return withDefault(new LinkedHashMap<>(), written);
         }
-        // on a list, set or array field, @Polymorphic is the elements'
-        Polymorphic elements = info.type().isArray()
-                        || List.class.isAssignableFrom(info.type())
-                        || Set.class.isAssignableFrom(info.type())
-                ? info.field().getDeclaredAnnotation(Polymorphic.class)
-                : null;
-        Map<String, Object> node = this.valueSchema(type, written, elements);
+        Map<String, Object> node = this.valueSchema(type, written, info.elementPolymorphic());
         // the annotations Java puts on the field only; valueSchema applied those on its type
         List<Annotation> fieldOnly = new ArrayList<>(FieldValidation.fieldAnnotations(info.field()));
         fieldOnly.removeAll(Arrays.asList(type.getAnnotations()));
@@ -352,23 +249,6 @@ final class SchemaGenerator {
                 || registry.getSerializer(raw).isPresent()
                 || annotated.isAnnotationPresent(Serializer.class)
                 || Serializers.declaration(raw) != null;
-    }
-
-    /// Whether a value of `raw` is written as a JSON Schema integer or number.
-    static boolean isNumber(Class<?> raw) {
-        return INTEGERS.contains(raw) || NUMBERS.contains(raw);
-    }
-
-    /// Lets the rules of `annotations`, on `type`, describe what they allow in `node`.
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> rules(
-            Map<String, Object> node, AnnotatedType type, List<Annotation> annotations) {
-        for (Annotation annotation : annotations) {
-            AnnotationRules.INSTANCE
-                    .ruleFor((Class<Annotation>) annotation.annotationType())
-                    .ifPresent(rule -> rule.populateSchema(annotation, type, node));
-        }
-        return node;
     }
 
     /// The schema of a value of `annotated`, as the default serializer writes it, with what the rules
@@ -393,10 +273,13 @@ final class SchemaGenerator {
     private Map<String, Object> typeSchema(
             AnnotatedType annotated, @Nullable Object written, @Nullable Polymorphic elementPolymorphic) {
         if (annotated instanceof AnnotatedWildcardType wildcard) {
-            AnnotatedType[] bounds = wildcard.getAnnotatedUpperBounds();
-            return bounds.length == 0
-                    ? withDefault(new LinkedHashMap<>(), written)
-                    : this.valueSchema(bounds[0], written, elementPolymorphic);
+            AnnotatedType bound = ClassInfo.bound(wildcard);
+            if (wildcard.getAnnotatedLowerBounds().length > 0) {
+                // ? super T: a value can be of any supertype of T, and is read as it is, so only the
+                // rules on T describe it
+                return rules(withDefault(new LinkedHashMap<>(), written), bound, Arrays.asList(bound.getAnnotations()));
+            }
+            return this.valueSchema(bound, written, elementPolymorphic);
         }
         Class<?> raw = ClassInfo.rawClass(annotated.getType());
         Map<String, Object> node = new LinkedHashMap<>();
@@ -566,9 +449,9 @@ final class SchemaGenerator {
                 // knows the rest
                 describe(branch, ClassInfo.of(type).comments());
             } else if (section && !type.isRecord()) {
-                List<AnnotationHolder> holders = this.holders(type);
-                describe(branch, classComments(holders));
-                this.putFields(null, holders, branchValues, branchProperties);
+                ConfigLayout layout = this.layout(type);
+                describe(branch, layout.classComments());
+                this.putFields(null, layout, branchValues, branchProperties);
             } else if (this.describing.add(type)) {
                 describe(branch, ClassInfo.of(type).comments());
                 try {
@@ -582,6 +465,90 @@ final class SchemaGenerator {
         }
         node.put("anyOf", anyOf);
         return node;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Annotations" defaultstate="collapsed">
+
+    /// Puts the comments into `node` as its description.
+    private static void describe(Map<String, Object> node, List<String> comments) {
+        StringBuilder description = new StringBuilder();
+        for (String comment : comments) {
+            if (!description.isEmpty()) {
+                description.append('\n');
+            }
+            description.append(comment.strip());
+        }
+        String text = description.toString().strip();
+        if (!text.isEmpty()) {
+            node.put("description", text);
+        }
+    }
+
+    /// Lets the rules of `annotations`, on `type`, describe what they allow in `node`.
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> rules(
+            Map<String, Object> node, AnnotatedType type, List<Annotation> annotations) {
+        for (Annotation annotation : annotations) {
+            AnnotationRules.INSTANCE
+                    .ruleFor((Class<Annotation>) annotation.annotationType())
+                    .ifPresent(rule -> rule.populateSchema(annotation, type, node));
+        }
+        return node;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Defaults" defaultstate="collapsed">
+
+    private static Map<String, Object> withDefault(Map<String, Object> node, @Nullable Object written) {
+        Object value = json(written);
+        if (value != null) {
+            node.put("default", value);
+        }
+        return node;
+    }
+
+    /// `written` as a JSON value; `null` for what JSON can't hold.
+    private static @Nullable Object json(@Nullable Object written) {
+        return switch (written) {
+            case null -> null;
+            case String string -> string;
+            case Boolean bool -> bool;
+            case MultilineString multiline -> multiline.getString();
+            case Character character -> character.toString();
+            case Double d when !Double.isFinite(d) -> null;
+            case Float f when !Float.isFinite(f) -> null;
+            case Number number -> number;
+            case Map<?, ?> map -> {
+                Map<String, @Nullable Object> converted = new LinkedHashMap<>();
+                map.forEach((key, value) -> converted.put(String.valueOf(key), json(value)));
+                yield converted;
+            }
+            case Collection<?> collection -> {
+                List<@Nullable Object> converted = new ArrayList<>(collection.size());
+                collection.forEach(element -> converted.add(json(element)));
+                yield converted;
+            }
+            default -> {
+                if (written.getClass().isArray()) {
+                    int length = Array.getLength(written);
+                    List<@Nullable Object> converted = new ArrayList<>(length);
+                    for (int i = 0; i < length; i++) {
+                        converted.add(json(Array.get(written, i)));
+                    }
+                    yield converted;
+                }
+                // such as a java.time value a registered serializer writes
+                yield written.toString();
+            }
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static @Nullable Map<String, @Nullable Object> asMap(@Nullable Object value) {
+        return value instanceof Map<?, ?> map ? (Map<String, @Nullable Object>) map : null;
     }
 
     // </editor-fold>

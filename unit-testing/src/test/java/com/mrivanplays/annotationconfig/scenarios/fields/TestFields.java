@@ -135,6 +135,12 @@ class TestFields extends Scenario {
         Assertions.assertEquals(8080, read.port.value);
     }
 
+    @Test
+    void anEmptyValueKeepsThePrimitiveFieldOfAOneFieldType() {
+        // as a primitive field of an object does: setting it to null failed
+        Assertions.assertEquals(Port.DEFAULT, load(new WithPort(), "single-field-empty").port.value);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Ignored fields and the raw config">

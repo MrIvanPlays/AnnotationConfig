@@ -43,7 +43,7 @@ final class LoadErrors {
 
     /// A collector if `settings` turn `REPORT_ALL_ERRORS` on, `null` otherwise.
     static @Nullable LoadErrors of(Settings settings) {
-        return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false) ? new LoadErrors() : null;
+        return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElseThrow() ? new LoadErrors() : null;
     }
 
     /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is

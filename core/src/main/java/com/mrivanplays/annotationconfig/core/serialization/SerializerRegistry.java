@@ -34,6 +34,14 @@ import org.jspecify.annotations.Nullable;
 
 /// Represents a registry of all the serializers.
 ///
+/// A registered serializer writes and reads every value of its type: config fields, sections, fields
+/// of custom data types, record components, the elements of lists, sets and arrays, and map values.
+/// Scalar types (text, characters, booleans and numbers) and their supertypes (`Number`,
+/// `CharSequence`, `Object`, ...) can't have one: only the default serializer reads and writes
+/// them. A value of one gets a serializer through
+/// [com.mrivanplays.annotationconfig.core.annotations.Serializer] on the field or on its
+/// element type (`List<@Serializer(...) Integer>`).
+///
 /// The registry is safe to use from several threads: every method is atomic.
 ///
 /// @since 2.0.0
@@ -93,6 +101,25 @@ public enum SerializerRegistry {
         }
     }
 
+    /// Rejects a serializer for a type whose values can be scalars, before anything is registered.
+    ///
+    /// @throws IllegalArgumentException if `type`, or the class it parameterizes, is a scalar type or
+    ///   a supertype of one
+    private static void requireNotScalar(Type type) {
+        Class<?> raw = rawClass(type);
+        if (raw != null && DefaultSerializer.holdsScalars(raw)) {
+            throw new IllegalArgumentException("Can't register a serializer for "
+                    + type.getTypeName()
+                    + ": text, characters, booleans and numbers, and the types that hold them (Number,"
+                    + " CharSequence, Object, ...), are read and written by the default serializer"
+                    + " only. Register one for a type of your own that holds the value, or put"
+                    + " @Serializer where the value is: on the field, or on the element type"
+                    + " (List<@Serializer(...) "
+                    + type.getTypeName()
+                    + ">)");
+        }
+    }
+
     /// Whether a serializer may be registered for `type`: `false` only if none is.
     private boolean mayBeRegistered(Type type) {
         Class<?> raw = rawClass(type);
@@ -104,7 +131,10 @@ public enum SerializerRegistry {
     /// @param serializedType the field type that should be serialized
     /// @param typeSerializer the serializer of the serializedType
     /// @param <T> the serialized type
-    /// @throws IllegalArgumentException if a serializer for this type has been already registered
+    /// @throws IllegalArgumentException if a serializer for this type has been already registered, or
+    ///   if the type can hold a scalar: `String`, a primitive type or its boxed type, `BigDecimal`,
+    ///   `BigInteger`, or a supertype of one (`Number`, `CharSequence`, `Object`, ...), which only the
+    ///   default serializer reads and writes
     public <T> void registerSerializer(Class<T> serializedType, FieldTypeSerializer<T> typeSerializer) {
         this.registerSerializer((Type) serializedType, typeSerializer);
     }
@@ -113,10 +143,14 @@ public enum SerializerRegistry {
     ///
     /// @param serializedType the generic field type that should be serialized
     /// @param typeSerializer the serializer of the serialized type
-    /// @throws IllegalArgumentException if a serializer for this type has been already registered.
+    /// @throws IllegalArgumentException if a serializer for this type has been already registered, or
+    ///   if the type can hold a scalar: `String`, a primitive type or its boxed type, `BigDecimal`,
+    ///   `BigInteger`, or a supertype of one (`Number`, `CharSequence`, `Object`, ...), which only the
+    ///   default serializer reads and writes
     public void registerSerializer(Type serializedType, FieldTypeSerializer<?> typeSerializer) {
         Objects.requireNonNull(serializedType, "serializedType");
         Objects.requireNonNull(typeSerializer, "typeSerializer");
+        requireNotScalar(serializedType);
         // counted first, so that a lookup finds the serializer as soon as it is registered
         countRegistered(serializedType);
         // putIfAbsent: checking and registering in one step, so two threads can't both register
@@ -134,7 +168,10 @@ public enum SerializerRegistry {
     /// @param deserialize deserialization method of the serializedType
     /// @param serialize serialization method of the serializedType
     /// @param <T> the serialized type
-    /// @throws IllegalArgumentException if a serializer for this type has been already registered
+    /// @throws IllegalArgumentException if a serializer for this type has been already registered, or
+    ///   if the type can hold a scalar: `String`, a primitive type or its boxed type, `BigDecimal`,
+    ///   `BigInteger`, or a supertype of one (`Number`, `CharSequence`, `Object`, ...), which only the
+    ///   default serializer reads and writes
     public <T> void registerSimpleSerializer(
             Class<T> serializedType, Function<DataObject, @Nullable T> deserialize, Function<T, DataObject> serialize) {
         Objects.requireNonNull(serializedType, "serializedType");
@@ -171,10 +208,14 @@ public enum SerializerRegistry {
     /// @param serializedType the field type that should be serialized
     /// @param serialize serialization method of the serializedType
     /// @param <T> the serialized type
+    /// @throws IllegalArgumentException if the type can hold a scalar: `String`, a primitive type or its
+    ///   boxed type, `BigDecimal`, `BigInteger`, or a supertype of one (`Number`, `CharSequence`,
+    ///   `Object`, ...), which only the default serializer reads and writes
     @SuppressWarnings("unchecked")
     public <T> void registerSimpleValueSerializer(Class<T> serializedType, Function<T, DataObject> serialize) {
         Objects.requireNonNull(serializedType, "serializedType");
         Objects.requireNonNull(serialize, "serialize");
+        requireNotScalar(serializedType);
         // compute replaces the entry in one step: there is no moment without a serializer, and
         // concurrent calls for the same type are applied one after the other. A new entry is counted
         // in it, before it is added
@@ -204,10 +245,14 @@ public enum SerializerRegistry {
     /// @param serializedType the field type that should be deserialized
     /// @param deserialize deserialization method of the serialized type
     /// @param <T> the serialized type
+    /// @throws IllegalArgumentException if the type can hold a scalar: `String`, a primitive type or its
+    ///   boxed type, `BigDecimal`, `BigInteger`, or a supertype of one (`Number`, `CharSequence`,
+    ///   `Object`, ...), which only the default serializer reads and writes
     @SuppressWarnings("unchecked")
     public <T> void registerSimpleValueDeserializer(Class<T> serializedType, Function<DataObject, T> deserialize) {
         Objects.requireNonNull(serializedType, "serializedType");
         Objects.requireNonNull(deserialize, "deserialize");
+        requireNotScalar(serializedType);
         this.serializers.compute(serializedType, (_, existing) -> {
             if (existing == null) {
                 countRegistered(serializedType);

@@ -23,8 +23,14 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
+import java.lang.reflect.AnnotatedArrayType;
+import java.lang.reflect.AnnotatedParameterizedType;
+import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.AnnotatedWildcardType;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -65,8 +71,8 @@ public final class ClassInfo {
     private final boolean hasAnnotations;
     // the fields without the static ones
     private final List<FieldInfo> instanceFields;
-    // one list per combination of the three settings resolveAnnotationHolders depends on
-    private final AtomicReferenceArray<@Nullable List<AnnotationHolder>> holders = new AtomicReferenceArray<>(8);
+    // one per combination of the three settings layout(Settings) depends on
+    private final AtomicReferenceArray<@Nullable ConfigLayout> layouts = new AtomicReferenceArray<>(8);
     // the @ConfigVersion of the class, also one it inherits, and the class that declares it
     @Nullable
     private final ConfigVersion version;
@@ -152,6 +158,33 @@ public final class ClassInfo {
         };
     }
 
+    /// The element types of `type`: the component type of an array, the type arguments of a
+    /// parameterized type (`List<E>`, `Map<K, V>`); none for other types.
+    static AnnotatedType[] elementTypes(AnnotatedType type) {
+        return switch (type) {
+            case AnnotatedArrayType array -> new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
+            case AnnotatedParameterizedType parameterized -> parameterized.getAnnotatedActualTypeArguments();
+            default -> new AnnotatedType[0];
+        };
+    }
+
+    /// The bound of `wildcard` that says what its values are: the lower bound of `? super T`, else
+    /// the upper bound of `? extends T`, which is `Object` for `?`.
+    static AnnotatedType bound(AnnotatedWildcardType wildcard) {
+        AnnotatedType[] lower = wildcard.getAnnotatedLowerBounds();
+        return lower.length > 0 ? lower[0] : wildcard.getAnnotatedUpperBounds()[0];
+    }
+
+    /// The element type of the innermost array of `type` (`int` of `int[][]`); `type` itself if it is
+    /// no array.
+    static AnnotatedType innermostElement(AnnotatedType type) {
+        AnnotatedType element = type;
+        while (element instanceof AnnotatedArrayType array) {
+            element = array.getAnnotatedGenericComponentType();
+        }
+        return element;
+    }
+
     /// Every declared field that isn't synthetic, in declaration order.
     public List<FieldInfo> fields() {
         return this.fields;
@@ -179,27 +212,30 @@ public final class ClassInfo {
         return FieldInfo.applyPlaceholders(this.comments);
     }
 
-    /// The annotation holders `AnnotatedConfigResolver` iterates over: the commented classes, then
-    /// the fields. Computed once per combination of settings; the returned list can't be modified.
-    List<AnnotationHolder> holders(boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
+    /// The layout `AnnotatedConfigResolver` writes and reads instances of this class with, for the
+    /// settings that shape it: `FIND_PARENT_FIELDS`, `SHOULD_REVERSE_FIELDS` and `FIND_STATIC_FIELDS`.
+    /// Computed once per combination of them.
+    ConfigLayout layout(Settings settings) {
+        boolean findParentFields =
+                settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
+        boolean reverseFields =
+                settings.get(ACDefaultSettings.SHOULD_REVERSE_FIELDS).orElseThrow();
+        boolean findStaticFields =
+                settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
         int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
-        List<AnnotationHolder> cached = this.holders.get(index);
+        ConfigLayout cached = this.layouts.get(index);
         if (cached != null) {
             return cached;
         }
         // computed twice at worst, by threads that get here at the same time; both are equal
-        List<AnnotationHolder> computed = computeHolders(findParentFields, reverseFields, findStaticFields);
-        List<AnnotationHolder> stored = this.holders.compareAndExchange(index, null, computed);
-        // the list another thread stored first, so that every caller gets the same one
+        ConfigLayout computed = this.computeLayout(findParentFields, reverseFields, findStaticFields);
+        ConfigLayout stored = this.layouts.compareAndExchange(index, null, computed);
+        // the layout another thread stored first, so that every caller gets the same one
         return stored != null ? stored : computed;
     }
 
-    private List<AnnotationHolder> computeHolders(
-            boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
-        List<AnnotationHolder> ret = new ArrayList<>();
-        if (this.hasDeclaredAnnotations) {
-            ret.add(new AnnotationHolder(this.type, 0));
-        }
+    private ConfigLayout computeLayout(boolean findParentFields, boolean reverseFields, boolean findStaticFields) {
+        List<Class<?>> classes = new ArrayList<>();
         List<FieldInfo> fields = new ArrayList<>(this.fields);
         if (findParentFields) {
             // a field of a class further up that a field of the same name hides is not an option of its
@@ -208,15 +244,12 @@ public final class ClassInfo {
             for (FieldInfo field : this.fields) {
                 names.add(field.name());
             }
-            int classOrder = 0;
             for (Class<?> parent = this.type.getSuperclass();
                     parent != null && parent != Object.class;
                     parent = parent.getSuperclass()) {
-                // one lower per class up, so the classes further up are written first
-                classOrder--;
                 ClassInfo parentInfo = of(parent);
                 if (parentInfo.hasAnnotations) {
-                    ret.add(new AnnotationHolder(parent, classOrder));
+                    classes.add(parent);
                 }
                 for (FieldInfo field : parentInfo.fields) {
                     if (names.add(field.name())) {
@@ -224,27 +257,20 @@ public final class ClassInfo {
                     }
                 }
             }
+            // the classes further up first, so their comments come before the comments of the classes
+            // that extend them
+            Collections.reverse(classes);
         }
-
-        if (reverseFields) {
+        if (this.hasDeclaredAnnotations) {
+            classes.add(this.type);
+        }
+        // SHOULD_REVERSE_FIELDS gives declaration order, without it the reverse
+        if (!reverseFields) {
             Collections.reverse(fields);
         }
-
         boolean record = this.type.isRecord();
-        int order = 1;
-        for (FieldInfo field : fields) {
-            if (field.ignored() && !record) {
-                continue;
-            }
-            if (!findStaticFields && field.isStatic()) {
-                continue;
-            }
-            ret.add(new AnnotationHolder(field, order));
-            order++;
-        }
-        // sorted as a list: a sorted set would keep one of two holders that compare as equal
-        ret.sort(AnnotationHolder.ORDER);
-        return Collections.unmodifiableList(ret);
+        fields.removeIf(field -> (field.ignored() && !record) || (!findStaticFields && field.isStatic()));
+        return new ConfigLayout(List.copyOf(classes), List.copyOf(fields));
     }
 
     /// How to create an instance of this record class. Only for records.
@@ -258,7 +284,7 @@ public final class ClassInfo {
         return record;
     }
 
-    /// The constructor of a record and the order of its parameters.
+    /// The constructor of a record and its components, in the order it takes them.
     ///
     /// @hidden
     public static final class RecordInfo {
@@ -266,36 +292,31 @@ public final class ClassInfo {
         private final List<FieldInfo> components;
         private final Constructor<?> constructor;
         private final boolean accessible;
-        private final List<String> parameterNames;
-        private final int[] parameterIndices;
         private final @Nullable Object[] primitiveDefaults;
 
         private RecordInfo(ClassInfo info) {
             Class<?> type = info.type;
-            this.components = info.dataFields(false);
-            // The canonical constructor takes the components in their declared order. Its parameter
-            // names are not used: they are only kept when compiled with -parameters, and are arg0,
-            // arg1, ... otherwise.
+            // The canonical constructor takes the components in the order of getRecordComponents(),
+            // which is not specified to be the order of the fields. Its parameter names are not used:
+            // they are only kept when compiled with -parameters, and are arg0, arg1, ... otherwise.
             RecordComponent[] recordComponents = type.getRecordComponents();
             Class<?>[] types = new Class<?>[recordComponents.length];
-            String[] parameterNames = new String[recordComponents.length];
+            FieldInfo[] components = new FieldInfo[recordComponents.length];
+            this.primitiveDefaults = new @Nullable Object[recordComponents.length];
             for (int i = 0; i < recordComponents.length; i++) {
                 types[i] = recordComponents[i].getType();
-                // the name of the component, which is the name of its field
-                parameterNames[i] = recordComponents[i].getName();
-            }
-            this.parameterNames = List.of(parameterNames);
-            this.parameterIndices = new int[this.components.size()];
-            for (int i = 0; i < this.components.size(); i++) {
-                this.parameterIndices[i] =
-                        this.parameterNames.indexOf(this.components.get(i).name());
-            }
-            this.primitiveDefaults = new @Nullable Object[types.length];
-            for (int i = 0; i < types.length; i++) {
+                // the field of a component has its name
+                String name = recordComponents[i].getName();
+                for (FieldInfo field : info.dataFields(false)) {
+                    if (field.name().equals(name)) {
+                        components[i] = field;
+                    }
+                }
                 if (types[i].isPrimitive()) {
                     this.primitiveDefaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
                 }
             }
+            this.components = List.of(components);
             Constructor<?> constructor;
             try {
                 constructor = type.getDeclaredConstructor(types);
@@ -306,19 +327,14 @@ public final class ClassInfo {
             this.accessible = constructor.trySetAccessible();
         }
 
-        /// The record's components: its fields that are neither static nor synthetic.
+        /// The record's components, in the order the constructor takes them.
         public List<FieldInfo> components() {
             return this.components;
         }
 
-        /// The constructor parameter index of the field at `componentIndex` in [#components()].
-        public int parameterIndex(int componentIndex) {
-            return this.parameterIndices[componentIndex];
-        }
-
-        /// The boxed zero value of a primitive parameter, or `null` for a reference parameter.
-        public @Nullable Object primitiveDefault(int parameterIndex) {
-            return this.primitiveDefaults[parameterIndex];
+        /// The boxed zero value of the component at `index` if it is primitive, else `null`.
+        public @Nullable Object primitiveDefault(int index) {
+            return this.primitiveDefaults[index];
         }
 
         public Constructor<?> constructor() {
@@ -328,11 +344,6 @@ public final class ClassInfo {
         /// Whether [#constructor()] could be made accessible.
         public boolean accessible() {
             return this.accessible;
-        }
-
-        /// The names of the record's components, in the order the constructor takes them; unmodifiable.
-        public List<String> parameterNames() {
-            return this.parameterNames;
         }
     }
 }

@@ -22,7 +22,9 @@
 
 package com.mrivanplays.annotationconfig.scenarios.validation;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
@@ -42,6 +44,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.AnnotatedType;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -82,6 +85,9 @@ class TestAnnotationRules extends Scenario {
             return ValidationResult.valid();
         });
         AnnotationRules.INSTANCE.register(AtMostTwo.class, new AtMostTwoRule());
+        AnnotationRules.INSTANCE.register(Privileged.class, new PrivilegedRule());
+        AnnotationRules.INSTANCE.register(Small.class, new SmallRule());
+        AnnotationRules.INSTANCE.register(Local.class, new LocalRule());
     }
 
     @AfterAll
@@ -90,6 +96,9 @@ class TestAnnotationRules extends Scenario {
         AnnotationRules.INSTANCE.unregister(Even.class);
         AnnotationRules.INSTANCE.unregister(Recorded.class);
         AnnotationRules.INSTANCE.unregister(AtMostTwo.class);
+        AnnotationRules.INSTANCE.unregister(Privileged.class);
+        AnnotationRules.INSTANCE.unregister(Small.class);
+        AnnotationRules.INSTANCE.unregister(Local.class);
     }
 
     /// Skips the test in a format without sections, which can't hold a map: maps, records and data
@@ -154,6 +163,19 @@ class TestAnnotationRules extends Scenario {
         assertRejected(new PortArrays(), "rules-array-port-invalid", "ports[1] ; not a port: 0");
     }
 
+    @Test
+    void theRulesOnALowerBoundCheckTheElements() {
+        // List<? super @Small Integer>: only upper bounds were followed, so the rule was skipped
+        Assertions.assertEquals(2, load(new SuperPorts(), "rules-ports").ports.size());
+        assertRejected(new SuperPorts(), "rules-ports-invalid", "ports[1] ; too big: 70000");
+    }
+
+    @Test
+    void aSerializerOnALowerBoundReadsTheElements() {
+        // without it, the elements of a List<? super Integer> are read as the format holds them
+        Assertions.assertEquals(List.of(80, 443), load(new SuperTexts(), "rules-ports").ports);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Keeping the default">
@@ -170,6 +192,28 @@ class TestAnnotationRules extends Scenario {
         Evens evens = load(new Evens(), "rules-odd-element");
         Assertions.assertEquals(4, evens.count);
         Assertions.assertEquals(List.of(8), evens.evens);
+    }
+
+    @Test
+    void aSectionReadWholeIsChecked() {
+        assumeMaps();
+        // a record @ConfigObject and a @Polymorphic record are read whole, as a record option is, but
+        // the rules on their fields were skipped
+        WholeSections sections = load(new WholeSections(), "rules-sections-whole");
+        Assertions.assertEquals(new Server(80), sections.server);
+        Assertions.assertEquals(new Server(81), sections.host);
+    }
+
+    @Test
+    void aSectionFilledInPlaceIsCheckedAndGetsItsValuesBack() {
+        assumeMaps();
+        // the rules on a section that is filled field by field were skipped
+        InPlaceSection config = new InPlaceSection();
+        Endpoint held = config.endpoint;
+        load(config, "rules-sections");
+        Assertions.assertSame(held, config.endpoint);
+        Assertions.assertEquals("localhost", held.host);
+        Assertions.assertEquals(80, held.port);
     }
 
     // </editor-fold>
@@ -239,6 +283,17 @@ class TestAnnotationRules extends Scenario {
 
     @Test
     @SuppressWarnings("unchecked")
+    void theRulesOnALowerBoundDescribeTheElements() {
+        ConfigSchema schema = this.resolver.schema(new SuperPortSchema());
+        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+
+        // an element of a List<? super Integer> can be of any type, so only the rules describe it
+        Map<String, Object> ports = (Map<String, Object>) properties.get("ports");
+        Assertions.assertEquals(Map.of("minimum", 1, "maximum", 65535), ports.get("items"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void aValueASerializerWritesGetsOnlyItsDefault() {
         ConfigSchema schema = this.resolver.schema(new SerializedPort());
         Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
@@ -263,6 +318,11 @@ class TestAnnotationRules extends Scenario {
         public DataObject serializeSimple(Integer value) {
             return new DataObject(value.toString());
         }
+    }
+
+    static class SuperPortSchema {
+
+        List<? super @Port Integer> ports = List.of(80);
     }
 
     static class SerializedPort {
@@ -313,6 +373,31 @@ class TestAnnotationRules extends Scenario {
         }
     }
 
+    /// A number of at most 1000, of whatever type it was read as.
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.FIELD, ElementType.TYPE_USE})
+    @interface Small {}
+
+    static final class SmallRule implements AnnotationRule<Small> {
+
+        @Override
+        public ValidationResult check(@NonNull AnnotationRuleContext<Small> context) {
+            return new BigDecimal(String.valueOf(context.value())).compareTo(BigDecimal.valueOf(1000)) <= 0
+                    ? ValidationResult.valid()
+                    : ValidationResult.invalid("too big: " + context.value());
+        }
+    }
+
+    static class SuperPorts {
+
+        List<? super @Small Integer> ports = List.of(1);
+    }
+
+    static class SuperTexts {
+
+        List<? super @Serializer(PortAsText.class) Integer> ports = List.of(1);
+    }
+
     static class Ports {
 
         @Port
@@ -328,7 +413,9 @@ class TestAnnotationRules extends Scenario {
         Endpoint endpoint = new Endpoint();
     }
 
-    record Server(@Port int port) {}
+    sealed interface Host permits Server {}
+
+    record Server(@Port int port) implements Host {}
 
     static class Endpoint {
 
@@ -370,6 +457,54 @@ class TestAnnotationRules extends Scenario {
         int count = 2;
 
         List<@Even Integer> evens = List.of(8);
+    }
+
+    /// A server on a privileged port, below 1024; others keep the default.
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.FIELD, ElementType.TYPE_USE})
+    @interface Privileged {}
+
+    static final class PrivilegedRule implements AnnotationRule<Privileged> {
+
+        @Override
+        public ValidationResult check(@NonNull AnnotationRuleContext<Privileged> context) {
+            return context.value() instanceof Server server && server.port() < 1024
+                    ? ValidationResult.valid()
+                    : ValidationResult.useDefault();
+        }
+    }
+
+    /// An endpoint on localhost; others keep the default.
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.FIELD, ElementType.TYPE_USE})
+    @interface Local {}
+
+    static final class LocalRule implements AnnotationRule<Local> {
+
+        @Override
+        public ValidationResult check(@NonNull AnnotationRuleContext<Local> context) {
+            return context.value() instanceof Endpoint endpoint && endpoint.host.equals("localhost")
+                    ? ValidationResult.valid()
+                    : ValidationResult.useDefault();
+        }
+    }
+
+    static class InPlaceSection {
+
+        @ConfigObject
+        @Local
+        Endpoint endpoint = new Endpoint();
+    }
+
+    static class WholeSections {
+
+        @ConfigObject
+        @Privileged
+        Server server = new Server(80);
+
+        @Polymorphic
+        @Privileged
+        Host host = new Server(81);
     }
 
     // </editor-fold>
