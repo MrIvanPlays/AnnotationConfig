@@ -36,7 +36,6 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
@@ -50,10 +49,6 @@ import org.jspecify.annotations.Nullable;
 public final class FieldInfo {
 
     private final Field field;
-    // the field's type, with its own annotations at the root, and its element types
-    private final FieldValidation.Node validationType;
-    // the built-in annotations on the field or an element type, which its values are checked against
-    private final List<FieldValidation.Rule> rules;
     private final String key;
     private final Type genericType;
     private final boolean ignored;
@@ -86,6 +81,8 @@ public final class FieldInfo {
     // serializer(), created on first use
     @Nullable
     private volatile FieldTypeSerializer<Object> ownSerializer;
+    // checks(), built for the version of the registered rules it holds
+    private volatile FieldValidation.@Nullable Node checks;
     // set once the field is accessible; written by any thread, as setAccessible may be repeated
     private volatile boolean accessible;
 
@@ -116,14 +113,6 @@ public final class FieldInfo {
         this.recordSection = this.configObject && type.isRecord();
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
-        this.validationType = new FieldValidation.Node(annotatedType, field);
-        List<FieldValidation.Rule> rules = new ArrayList<>();
-        for (FieldValidation.Rule rule : FieldValidation.Rule.values()) {
-            if (rule.on(this.validationType) || rule.onElements(this.validationType)) {
-                rules.add(rule);
-            }
-        }
-        this.rules = List.copyOf(rules);
         this.multiline = field.getDeclaredAnnotation(Multiline.class);
         this.annotations = List.of(field.getDeclaredAnnotations());
         AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
@@ -170,14 +159,18 @@ public final class FieldInfo {
                 : CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
     }
 
-    FieldValidation.Node validationType() {
-        return this.validationType;
-    }
-
-    /// The built-in annotations the field's values are checked against, on the field or an element
-    /// type, in the order they are checked.
-    List<FieldValidation.Rule> rules() {
-        return this.rules;
+    /// The rules the field's values are checked against, on the field and its element types, as
+    /// [com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules] holds them now: found
+    /// again only after a rule was registered or unregistered.
+    FieldValidation.Node checks() {
+        int version = FieldValidation.rulesVersion();
+        FieldValidation.Node checks = this.checks;
+        if (checks == null || checks.version != version) {
+            checks = FieldValidation.Node.of(this.field, version);
+            // two threads may both find them; the results are equal
+            this.checks = checks;
+        }
+        return checks;
     }
 
     public Field field() {

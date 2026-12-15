@@ -23,18 +23,16 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
-import com.mrivanplays.annotationconfig.core.annotations.Matches;
-import com.mrivanplays.annotationconfig.core.annotations.Max;
-import com.mrivanplays.annotationconfig.core.annotations.Min;
-import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
@@ -45,6 +43,7 @@ import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -52,7 +51,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -174,60 +172,6 @@ final class SchemaGenerator {
         }
         properties.put(key, node);
         return node;
-    }
-
-    /// `@OneOf` on a String: its values, which only suggest when case is ignored.
-    private static void oneOf(Map<String, Object> node, AnnotatedType annotated) {
-        OneOf oneOf = annotated.getAnnotation(OneOf.class);
-        if (oneOf == null || oneOf.value().length == 0) {
-            // without values loading fails, whatever the schema says
-            return;
-        }
-        List<Object> values = new ArrayList<>(List.of(oneOf.value()));
-        node.put(oneOf.ignoreCase() ? "examples" : "enum", values);
-    }
-
-    /// `@Matches` on a String: its expression, anchored, as JSON Schema's `pattern` matches anywhere
-    /// in the value. Left out with `ignoreCase`, which JavaScript's expressions can't say inside
-    /// them, and for an invalid expression, which fails loading whatever the schema says.
-    private static void matches(Map<String, Object> node, AnnotatedType annotated) {
-        Matches matches = annotated.getAnnotation(Matches.class);
-        if (matches == null || matches.ignoreCase()) {
-            return;
-        }
-        try {
-            FieldValidation.pattern(matches);
-        } catch (PatternSyntaxException e) {
-            return;
-        }
-        node.put("pattern", "^(?:" + matches.value() + ")$");
-    }
-
-    /// `@Min` and `@Max`: the bounds of a number, or of a String's length.
-    private static void bounds(Map<String, Object> node, AnnotatedType annotated, boolean length) {
-        String where = annotated.getType().getTypeName();
-        Min min = annotated.getAnnotation(Min.class);
-        if (min != null) {
-            Number bound = MinMaxValidator.minBound(where, min);
-            if (length) {
-                long minLength = (long) Math.ceil(bound.doubleValue());
-                if (minLength > 0) {
-                    node.put("minLength", minLength);
-                }
-            } else {
-                node.put("minimum", bound);
-            }
-        }
-        Max max = annotated.getAnnotation(Max.class);
-        if (max != null) {
-            Number bound = MinMaxValidator.maxBound(where, max);
-            if (length) {
-                // a negative maximum length accepts no String; JSON Schema doesn't allow one
-                node.put("maxLength", Math.max(0, (long) Math.floor(bound.doubleValue())));
-            } else {
-                node.put("maximum", bound);
-            }
-        }
     }
 
     private static void describe(Map<String, Object> node, List<String> comments) {
@@ -381,7 +325,8 @@ final class SchemaGenerator {
 
     /// The schema of the value of a field that isn't a section, with its default.
     private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
-        if (info.serializer() != null) {
+        AnnotatedType type = info.field().getAnnotatedType();
+        if (info.serializer() != null || writtenBySerializer(type)) {
             // only the serializer knows what it writes
             return withDefault(new LinkedHashMap<>(), written);
         }
@@ -391,14 +336,61 @@ final class SchemaGenerator {
                         || Set.class.isAssignableFrom(info.type())
                 ? info.field().getDeclaredAnnotation(Polymorphic.class)
                 : null;
-        return this.valueSchema(info.field().getAnnotatedType(), written, elements);
+        Map<String, Object> node = this.valueSchema(type, written, elements);
+        // the annotations Java puts on the field only; valueSchema applied those on its type
+        List<Annotation> fieldOnly = new ArrayList<>(FieldValidation.fieldAnnotations(info.field()));
+        fieldOnly.removeAll(Arrays.asList(type.getAnnotations()));
+        return rules(node, type, fieldOnly);
     }
 
-    /// The schema of a value of `annotated`, as the default serializer writes it.
+    /// Whether a value of `annotated` is written by a serializer, so that only it knows what it writes.
+    private static boolean writtenBySerializer(AnnotatedType annotated) {
+        Type type = annotated.getType();
+        Class<?> raw = ClassInfo.rawClass(type);
+        SerializerRegistry registry = SerializerRegistry.INSTANCE;
+        return registry.getSerializer(type).isPresent()
+                || registry.getSerializer(raw).isPresent()
+                || annotated.isAnnotationPresent(Serializer.class)
+                || Serializers.declaration(raw) != null;
+    }
+
+    /// Whether a value of `raw` is written as a JSON Schema integer or number.
+    static boolean isNumber(Class<?> raw) {
+        return INTEGERS.contains(raw) || NUMBERS.contains(raw);
+    }
+
+    /// Lets the rules of `annotations`, on `type`, describe what they allow in `node`.
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> rules(
+            Map<String, Object> node, AnnotatedType type, List<Annotation> annotations) {
+        for (Annotation annotation : annotations) {
+            AnnotationRules.INSTANCE
+                    .ruleFor((Class<Annotation>) annotation.annotationType())
+                    .ifPresent(rule -> rule.populateSchema(annotation, type, node));
+        }
+        return node;
+    }
+
+    /// The schema of a value of `annotated`, as the default serializer writes it, with what the rules
+    /// of the annotations on it allow.
     ///
     /// @param written what a dump writes for it, for the default
     /// @param elementPolymorphic the `@Polymorphic` of a list or array field, for its elements
     private Map<String, Object> valueSchema(
+            AnnotatedType annotated, @Nullable Object written, @Nullable Polymorphic elementPolymorphic) {
+        if (writtenBySerializer(annotated)) {
+            // only the serializer knows what it writes
+            return withDefault(new LinkedHashMap<>(), written);
+        }
+        return rules(
+                this.typeSchema(annotated, written, elementPolymorphic),
+                annotated,
+                Arrays.asList(annotated.getAnnotations()));
+    }
+
+    /// [#valueSchema] without the rules of the annotations on `annotated`, for a type no serializer
+    /// writes.
+    private Map<String, Object> typeSchema(
             AnnotatedType annotated, @Nullable Object written, @Nullable Polymorphic elementPolymorphic) {
         if (annotated instanceof AnnotatedWildcardType wildcard) {
             AnnotatedType[] bounds = wildcard.getAnnotatedUpperBounds();
@@ -406,24 +398,10 @@ final class SchemaGenerator {
                     ? withDefault(new LinkedHashMap<>(), written)
                     : this.valueSchema(bounds[0], written, elementPolymorphic);
         }
-        Type type = annotated.getType();
-        Class<?> raw = ClassInfo.rawClass(type);
+        Class<?> raw = ClassInfo.rawClass(annotated.getType());
         Map<String, Object> node = new LinkedHashMap<>();
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        if (registry.getSerializer(type).isPresent()
-                || registry.getSerializer(raw).isPresent()
-                || annotated.isAnnotationPresent(Serializer.class)
-                || Serializers.declaration(raw) != null) {
-            // only the serializer knows what it writes
-            return withDefault(node, written);
-        }
         if (raw == String.class || raw == char.class || raw == Character.class) {
             node.put("type", "string");
-            if (raw == String.class) {
-                oneOf(node, annotated);
-                bounds(node, annotated, true);
-                matches(node, annotated);
-            }
             return withDefault(node, written);
         }
         if (raw == boolean.class || raw == Boolean.class) {
@@ -432,12 +410,10 @@ final class SchemaGenerator {
         }
         if (INTEGERS.contains(raw)) {
             node.put("type", "integer");
-            bounds(node, annotated, false);
             return withDefault(node, written);
         }
         if (NUMBERS.contains(raw)) {
             node.put("type", "number");
-            bounds(node, annotated, false);
             return withDefault(node, written);
         }
         if (raw.isEnum()) {

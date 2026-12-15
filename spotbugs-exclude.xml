@@ -19,14 +19,6 @@
         <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
     </Match>
 
-    <!-- Objects are shared, not copied. The error a validation response was made with is the one it
-         throws -->
-    <Match>
-        <Class
-            name="~com\.mrivanplays\.annotationconfig\.core\.annotations\.custom\.ValidationResponse\$\d+"/>
-        <Method name="throwError"/>
-        <Bug pattern="EI_EXPOSE_REP"/>
-    </Match>
     <!-- Internal classes hand their state to each other: reflection objects and the resolver's
          writer -->
     <Match>

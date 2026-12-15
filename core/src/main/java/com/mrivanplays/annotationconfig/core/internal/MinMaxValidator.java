@@ -31,7 +31,7 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Checks a deserialized value against [Min] and [Max], for [FieldValidation]. Numbers are checked
+/// Checks a deserialized value against [Min] and [Max], for [BuiltInRule]. Numbers are checked
 /// by value, strings by their length.
 ///
 /// @hidden
@@ -42,8 +42,13 @@ final class MinMaxValidator {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Checks one value, a number or a string, against the bounds of `node`; `where` names it.
-    static void check(FieldValidation.Node node, Object where, Object value) {
+    /// Checks one value, a number or a string, against the bound of a `@Min` (`min`) or `@Max`.
+    ///
+    /// @param check the annotation where it is, whose bound is computed only once the value has a type
+    ///   it can bound
+    /// @return why the value is invalid; `null` if it is valid
+    /// @throws IllegalArgumentException if the annotation is invalid
+    static @Nullable String check(Object value, boolean min, FieldValidation.Check check) {
         Number compared;
         String subject;
         if (value instanceof Number number) {
@@ -53,56 +58,38 @@ final class MinMaxValidator {
             compared = string.length();
             subject = "String's length";
         } else {
-            String annotation = node.min != null ? "Min" : "Max";
+            String annotation = min ? "Min" : "Max";
             String hint = value instanceof Collection<?> || value instanceof Map<?, ?>
                     ? " ; to bound the elements, put it on the element type, e.g. List<@"
                             + annotation
                             + "(...) Integer>"
                     : "";
-            throw new IllegalArgumentException(
-                    where + " ; @" + annotation + " annotation placed on invalid field type" + hint);
+            return "@" + annotation + " annotation placed on invalid field type" + hint;
         }
         if ((compared instanceof Double d && d.isNaN()) || (compared instanceof Float f && f.isNaN())) {
             // NaN is in no range; Double.compare puts it above every number, so it passed any @Min
-            throw new IllegalArgumentException(where + " ; deserialized value is not a number (NaN)");
+            return "deserialized value is not a number (NaN)";
         }
-        if (node.min != null) {
-            Number bound = node.minBound;
-            if (bound == null) {
-                bound = minBound(where, node.min);
-                node.minBound = bound;
-            }
-            if (compare(compared, bound) < 0) {
-                throw new IllegalArgumentException(where
-                        + " ; deserialized "
-                        + subject
-                        + " is under the minimum allowed ("
-                        + bound
-                        + ") ; got: "
-                        + compared);
-            }
+        Number limit = (Number) check.prepared();
+        int comparison = compare(compared, limit);
+        if (min ? comparison >= 0 : comparison <= 0) {
+            return null;
         }
-        if (node.max != null) {
-            Number bound = node.maxBound;
-            if (bound == null) {
-                bound = maxBound(where, node.max);
-                node.maxBound = bound;
-            }
-            if (compare(compared, bound) > 0) {
-                throw new IllegalArgumentException(where
-                        + " ; deserialized "
-                        + subject
-                        + " is above the maximum allowed ("
-                        + bound
-                        + ") ; got: "
-                        + compared);
-            }
-        }
+        return "deserialized "
+                + subject
+                + (min ? " is under the minimum allowed (" : " is above the maximum allowed (")
+                + limit
+                + ") ; got: "
+                + compared;
     }
 
     // A member left at its default (the type's lowest value for @Min, highest for @Max) is not set.
 
-    static Number minBound(Object where, Min min) {
+    /// The bound `min` sets.
+    ///
+    /// @param where what the annotation is on, for the message; `null` for none
+    /// @throws IllegalArgumentException if it sets no member, or more than one
+    static Number minBound(@Nullable Object where, Min min) {
         return singleBound(
                 where,
                 "@Min",
@@ -115,7 +102,11 @@ final class MinMaxValidator {
                 min.minDouble() != Double.NEGATIVE_INFINITY ? min.minDouble() : null);
     }
 
-    static Number maxBound(Object where, Max max) {
+    /// The bound `max` sets.
+    ///
+    /// @param where what the annotation is on, for the message; `null` for none
+    /// @throws IllegalArgumentException if it sets no member, or more than one
+    static Number maxBound(@Nullable Object where, Max max) {
         return singleBound(
                 where,
                 "@Max",
@@ -128,7 +119,9 @@ final class MinMaxValidator {
                 max.maxDouble() != Double.POSITIVE_INFINITY ? max.maxDouble() : null);
     }
 
-    private static Number singleBound(Object where, String annotation, String example, @Nullable Number... members) {
+    private static Number singleBound(
+            @Nullable Object where, String annotation, String example, @Nullable Number... members) {
+        String prefix = where == null ? "" : where + " ; ";
         Number bound = null;
         for (Number member : members) {
             if (member == null) {
@@ -136,13 +129,13 @@ final class MinMaxValidator {
             }
             if (bound != null) {
                 throw new IllegalArgumentException(
-                        where + " ; invalid " + annotation + " specified - it should set only one annotation member");
+                        prefix + "invalid " + annotation + " specified - it should set only one annotation member");
             }
             bound = member;
         }
         if (bound == null) {
-            throw new IllegalArgumentException(where
-                    + " ; invalid "
+            throw new IllegalArgumentException(prefix
+                    + "invalid "
                     + annotation
                     + " specified - it should set an annotation member (e.g. "
                     + example

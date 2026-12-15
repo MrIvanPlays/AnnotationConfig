@@ -26,6 +26,30 @@ The API that is deprecated without being marked for removal stays:
 `CommentPlaceholderRegistry#registerPlaceholder(String, String)` and
 `AnnotationUtils#getComments(Field)`.
 
+#### Custom annotation validators are replaced by annotation rules
+
+`CustomAnnotationRegistry`, `AnnotationValidator` and `ValidationResponse` are removed. A validator
+becomes an `AnnotationRule`, registered in `AnnotationRules` (see
+[Annotation rules](#annotation-rules)):
+
+| Removed                                                   | Use instead                                                |
+|-----------------------------------------------------------|------------------------------------------------------------|
+| `CustomAnnotationRegistry.INSTANCE.register(A, v)`        | `AnnotationRules.INSTANCE.register(A, rule)`               |
+| `AnnotationValidator#validate(...)`                       | `AnnotationRule#check(context)`                            |
+| `ValidationResponse.success()`                            | `ValidationResult.valid()`                                 |
+| `ValidationResponse.fail(error)`, `fromBooleanValue(...)` | `ValidationResult.invalid(message)`                        |
+| `ValidationResponse.failSilently()`                       | `ValidationResult.useDefault()`, which also logs a warning |
+| `ValidationResponse.success(onSuccess)`                   | run it in `check` before returning `valid()`               |
+| `AnnotationValidator#writeValue(value)`                   | `@Serializer` on the field                                 |
+
+- A rule gets the field's name and annotations instead of its `Field`, and reads settings with
+  `context.setting(...)`: it can't change them, as a validator could.
+- A rule is not called for `null`: a validator got `null` when a value was read as null and the
+  null read handler was `SET_NULL`.
+- An invalid value fails with an `IllegalArgumentException` that names the option and holds the
+  rule's message. A validator's error was thrown wrapped in a `RuntimeException`.
+- A rule also checks the annotation on element types, when its `@Target` has `TYPE_USE`.
+
 #### An empty string is an empty list, set, array or map
 
 An empty string read into a list, set, array or map field is no elements or entries, in every
@@ -146,6 +170,52 @@ A serializer registered in the `SerializerRegistry` now also writes and reads:
   `@Serializer` on the implementation's declaration does (which wins over a registered one). They
   were written field by field, and a record in a config section was read by its registered
   serializer with the discriminator in its section, but written field by field.
+
+#### Annotation rules
+
+An `AnnotationRule` checks the values read for an annotation of your own, as `@Min`, `@Max`,
+`@OneOf` and `@Matches` do. It is registered in `AnnotationRules`:
+
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.FIELD, ElementType.TYPE_USE})
+@interface Port {}
+
+class PortRule implements AnnotationRule<Port> {
+  @Override
+  public ValidationResult check(AnnotationRuleContext<Port> context) {
+    return context.value() instanceof Integer port && port >= 1 && port <= 65535
+        ? ValidationResult.valid()
+        : ValidationResult.invalid("not a port");
+  }
+}
+
+AnnotationRules.INSTANCE.register(Port.class, new PortRule());
+
+class Server {
+  @Port int port = 25565;
+  List<@Port Integer> backups = List.of();
+}
+```
+
+- A rule checks the fields of configs and sections, the fields of custom data types and record
+  components. With `TYPE_USE` in its `@Target`, the annotation can also be put on element types,
+  at any depth, as the built-in ones can: list, set and array elements, map keys and values,
+  wildcard bounds. On an array field, an annotation that can only be on a field gets the array.
+- The context holds the value (never `null`), the annotation, the type it is on, the field's name
+  and annotations, the value's path (`backups[2]`) and the settings of the load, read-only.
+- `ValidationResult.valid()` sets the value. `invalid(message)` fails the load with an error that
+  names the option and holds the message, and is reported with the others under
+  `REPORT_ALL_ERRORS`. `useDefault()` keeps the field's value, also when one element of it was
+  rejected, and logs a warning.
+- The built-in annotations' rules run first, then the others in the order of their annotations.
+- `populateSchema`, a default method, adds what the annotation allows to the JSON Schema of the
+  value it is on, as the built-in rules now do (their keywords now come after `default`). A value
+  written by a serializer gets only its default: only the serializer knows what it writes.
+- A rule registered or unregistered applies to every load from then on, also of classes loaded
+  before. The rules of `@Min`, `@Max`, `@OneOf` and `@Matches` are registered from the start and
+  can't be replaced or unregistered, and AnnotationConfig's other annotations can't have rules.
+- One rule serves every load, also from several threads at once, so it must be thread-safe.
 
 ### Fixes
 

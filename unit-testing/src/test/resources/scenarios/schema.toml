@@ -12,32 +12,32 @@
     "port": {
       "description": "The port to listen on\nbetween 1 and 65535",
       "type": "integer",
+      "default": 25565,
       "minimum": 1,
-      "maximum": 65535,
-      "default": 25565
+      "maximum": 65535
     },
     "mode": {
       "type": "string",
+      "default": "survival",
       "enum": [
         "survival",
         "creative"
-      ],
-      "default": "survival"
+      ]
     },
     "difficulty": {
       "type": "string",
+      "default": "easy",
       "examples": [
         "easy",
         "hard"
-      ],
-      "default": "easy"
+      ]
     },
     "name": {
       "description": "Quotes \"and\" a back\\slash",
       "type": "string",
+      "default": "server",
       "minLength": 3,
-      "maxLength": 16,
-      "default": "server"
+      "maxLength": 16
     },
     "level": {
       "type": "string",
@@ -53,13 +53,13 @@
     },
     "ratio": {
       "type": "number",
-      "minimum": 0.5,
-      "default": 1.5
+      "default": 1.5,
+      "minimum": 0.5
     },
     "speed": {
       "type": "number",
-      "maximum": 0.9,
-      "default": 0.25
+      "default": 0.25,
+      "maximum": 0.9
     },
     "seed": {
       "type": "integer",
@@ -110,8 +110,8 @@
         },
         "y": {
           "type": "integer",
-          "maximum": 255,
-          "default": 64
+          "default": 64,
+          "maximum": 255
         }
       }
     },
@@ -187,8 +187,8 @@
             },
             "radius": {
               "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "default": 1,
+              "minimum": 1
             }
           }
         },
@@ -267,8 +267,8 @@
         },
         "port": {
           "type": "integer",
-          "minimum": 1,
-          "default": 80
+          "default": 80,
+          "minimum": 1
         }
       }
     },
@@ -281,8 +281,8 @@
         },
         "players": {
           "type": "integer",
-          "maximum": 100,
-          "default": 20
+          "default": 20,
+          "maximum": 100
         }
       }
     },
@@ -423,8 +423,8 @@ motd = 'hi'
           "properties": {
             "players": {
               "type": "integer",
-              "maximum": 100,
-              "default": 20
+              "default": 20,
+              "maximum": 100
             }
           }
         }
@@ -456,8 +456,8 @@ motd = 'hi'
             },
             "y": {
               "type": "integer",
-              "maximum": 255,
-              "default": 2
+              "default": 2,
+              "maximum": 255
             }
           }
         }

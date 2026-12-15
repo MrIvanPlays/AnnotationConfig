@@ -24,9 +24,6 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
-import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationValidator;
-import com.mrivanplays.annotationconfig.core.annotations.custom.CustomAnnotationRegistry;
-import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
@@ -42,7 +39,6 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
-import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -56,7 +52,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -534,56 +529,7 @@ final class AnnotatedConfigResolver {
             }
             defaultsToValueObject = new MultilineString(string, multiline.value());
         }
-        // check for custom annotations writeValue implementations
-        CustomAnnotationRegistry caRegistry = CustomAnnotationRegistry.INSTANCE;
-        if (!caRegistry.isEmpty()) {
-            Class<? extends Annotation> foundWriteAnnotation = null;
-            for (Annotation annotation : info.annotations()) {
-                Class<? extends Annotation> type = annotation.annotationType();
-                if (AnnotationType.match(type).isPresent()) {
-                    continue;
-                }
-                Optional<AnnotationValidator<? extends Annotation>> validatorOpt = caRegistry.getValidator(type);
-                if (validatorOpt.isPresent()) {
-                    AnnotationValidator<? extends Annotation> validator = validatorOpt.get();
-                    // writeValue takes a value; there is none when a serializer wrote null
-                    Object val = defaultsToValueObject != null ? validator.writeValue(defaultsToValueObject) : null;
-                    if (val == null || Objects.equals(val, defaultsToValueObject)) {
-                        continue;
-                    }
-                    if (foundWriteAnnotation == null) {
-                        // the context describes val, which is what is serialized now
-                        DataObject newSerialized = requireSerialized(
-                                Serializers.of(val.getClass(), SerializerRegistry.INSTANCE.getDefaultSerializer())
-                                        .serialize(
-                                                val,
-                                                SerializationContext.of(
-                                                        field.getName(),
-                                                        val,
-                                                        val.getClass(),
-                                                        val.getClass(),
-                                                        annotatedConfig,
-                                                        context.settings()),
-                                                info.accessor()),
-                                field,
-                                val.getClass());
-                        if (newSerialized.isEmpty()) {
-                            continue;
-                        }
-                        defaultsToValueObject = unwrap(newSerialized);
-                        foundWriteAnnotation = type;
-                    } else {
-                        throw new IllegalArgumentException("Found 2 custom annotations on field '"
-                                + field.getName()
-                                + "' which implement 'writeValue': @"
-                                + foundWriteAnnotation.getSimpleName()
-                                + " and @"
-                                + type.getSimpleName());
-                    }
-                }
-            }
-        }
-        // manipulate the defaultsToValueObject once again before sending it to the writer
+        // hand the value to the writer
         boxInto(context, toWrite, keyName, defaultsToValueObject);
 
         if (allComments != null) {

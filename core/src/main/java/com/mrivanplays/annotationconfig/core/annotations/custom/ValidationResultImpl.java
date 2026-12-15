@@ -20,17 +20,19 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package com.mrivanplays.annotationconfig.scenarios.validation;
+package com.mrivanplays.annotationconfig.core.annotations.custom;
 
-import java.lang.annotation.Documented;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
-@Documented
-@Target(ElementType.FIELD)
-@Retention(RetentionPolicy.RUNTIME)
-public @interface DummyAnnotation {
-    boolean value() default true;
+/// @hidden
+record ValidationResultImpl(
+        @NonNull Result enumValue, @Nullable String invalidMessage) implements ValidationResult {
+
+    static final ValidationResult VALID = new ValidationResultImpl(Result.SUCCESS);
+    static final ValidationResult USE_DEFAULT = new ValidationResultImpl(Result.USE_DEFAULT);
+
+    ValidationResultImpl(Result enumValue) {
+        this(enumValue, null);
+    }
 }

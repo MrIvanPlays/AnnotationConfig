@@ -65,19 +65,33 @@ Java 25, Maven multi-module build.
   combination of settings, and `AnnotatedConfigResolver` and `DefaultSerializer` use it. Comment
   placeholders are applied on every dump, and serializers are looked up on every use, as both
   registries can change at runtime.
-- `core.internal.FieldValidation` applies `@Min`, `@Max`, `@OneOf`, `@Matches` and custom annotation
-  validators to a read value. Every path that sets a value uses it: config fields and `@ConfigObject` sections
+- `core.internal.FieldValidation` applies the `AnnotationRule`s of `annotations.custom.AnnotationRules`
+  (the public registry) to a read value. They replaced `CustomAnnotationRegistry` and its
+  validators, removed in 3.2.0 (a breaking change; `writeValue`'s job is `@Serializer`'s). Every
+  path that sets a value uses it: config fields and `@ConfigObject` sections
   (`AnnotatedConfigResolver#setFields`), the fields of custom data types (also of a type with one
-  field, read from the bare value) and record components (`DefaultSerializer`). The four built-in
-  annotations also target `TYPE_USE`, for element types (`List<@Max(...) Integer>`, map keys and
-  values, nested types, wildcard bounds). Each is a `FieldValidation.Rule` that checks the value
-  and walks the field's `AnnotatedType` next to it, over the tree of `FieldValidation.Node`s that
-  `FieldInfo` builds once per field, with the field's own annotations at its root; `FieldInfo#rules()`
-  lists the rules that apply. On an array field Java puts `@Max(...) int[]` on the element type, so
-  there it bounds the elements, not the array. `MinMaxValidator` holds the bound checks;
-  `FieldValidation#pattern` caches compiled expressions by text and flag. A node caches what the
-  rules compute from its annotations (bounds, allowed values, the expression) on first use. It is
-  checked when a value is validated, not when `ClassInfo` reads the class.
+  field, read from the bare value) and record components (`DefaultSerializer`). `@Min`, `@Max`,
+  `@OneOf` and `@Matches` are rules too, the package-private enum `core.internal.BuiltInRule`,
+  which `AnnotationRules` holds from its initialization (`FieldValidation#builtInRules`). None of
+  AnnotationConfig's own annotations (`AnnotationType`) can be registered or unregistered. Rules
+  apply to the field and to element types (`TYPE_USE`: `List<@Max(...) Integer>`, map keys and
+  values, nested types, wildcard bounds). `FieldInfo#checks()` holds a tree of
+  `FieldValidation.Node`s (each type with the `Check`s of its annotations' rules; at the root the
+  field's annotations, `FieldValidation#fieldAnnotations`), built from the field again only when
+  `AnnotationRules` changed (`FieldValidation#rulesChanged` bumps a version), so a rule registered
+  after a class was read applies. On an array field Java puts `@Max(...) int[]` on the element type,
+  so there it bounds the elements; an annotation that is on the field only gets the array. One walk
+  over the value checks every rule of each node: built-ins first in a fixed order, then the others
+  in annotation order. Built-in rules return a message without the location and cache what they
+  compute from the annotation (bound, allowed values, expression) in their `Check` on first use,
+  so an invalid annotation fails only when a value is checked; other rules get an
+  `AnnotationRuleContext`, built only for them. The error is `<where> ; <message>`; `useDefault()`
+  logs a warning and keeps the field's value. `MinMaxValidator` holds the bound checks;
+  `FieldValidation#pattern` caches compiled expressions by text and flag. `SchemaGenerator` calls
+  every rule's `populateSchema` (the built-ins' too, `BuiltInRule#bound` and so on) in annotation
+  order, after `default` (key order isn't kept on purpose), except for a value a serializer writes
+  (`writtenBySerializer`): it gets only its default. `SchemaGenerator#isNumber` tells the rules
+  which types are JSON numbers.
 - `@Polymorphic` is handled in two places: `AnnotatedConfigResolver` for config fields and
   sections (`FieldInfo#polymorphic()`, the annotation on the field or its type's declaration), and
   `DefaultSerializer` for everything else (list and array elements, fields of custom data types,
@@ -441,7 +455,7 @@ Java 25, Maven multi-module build.
 - Non-default behaviour is enabled per call with a `Settings` passthrough, e.g.
   `new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true)`. Don't change the settings of
   the shared resolvers returned by `getConfigResolver()`: that leaks into other tests.
-- `SerializerRegistry`, `CustomAnnotationRegistry` and `CommentPlaceholderRegistry` are global;
+- `SerializerRegistry`, `AnnotationRules` and `CommentPlaceholderRegistry` are global;
   tests that register something unregister it in `@AfterEach` / `@AfterAll`.
 - Surefire only runs classes named `Test*`, `*Test`, `*Tests` or `*TestCase`; other names are
   silently skipped.
