@@ -24,13 +24,16 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.Collection;
+import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// Checks a deserialized value against [Min] and [Max], for [BuiltInRule]. Numbers are checked
-/// by value, strings by their length.
+/// by value, strings by their length, collections, maps and arrays by their number of elements.
 ///
 /// @hidden
 @NullMarked
@@ -40,7 +43,8 @@ final class MinMaxValidator {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Checks one value, a number or a string, against the bound of a `@Min` (`min`) or `@Max`.
+    /// Checks one value, a number, a string, a collection, a map or an array, against the bound of a
+    /// `@Min` (`min`) or `@Max`.
     ///
     /// @param check the annotation where it is, whose bound is computed only once the value has a type
     ///   it can bound
@@ -57,6 +61,15 @@ final class MinMaxValidator {
             // the Basic Multilingual Plane, such as an emoji, is one, not two
             compared = string.codePointCount(0, string.length());
             subject = "String's length";
+        } else if (value instanceof Collection<?> col) {
+            compared = col.size();
+            subject = "Collection's size";
+        } else if (value instanceof Map<?, ?> map) {
+            compared = map.size();
+            subject = "Map's size";
+        } else if (value.getClass().isArray()) {
+            compared = Array.getLength(value);
+            subject = "Array's length";
         } else {
             return BuiltInRule.misplaced(min ? "Min" : "Max", "", value, "Integer");
         }

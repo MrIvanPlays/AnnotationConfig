@@ -39,6 +39,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -74,6 +75,25 @@ class TestSchemaSections extends Scenario {
     @Test
     void collectionsAreDescribedDownToTheirElements() {
         assertSchema("collections", new Containers());
+    }
+
+    @Test
+    void sizeBoundsBecomeItemAndPropertyCounts() {
+        ConfigSchema schema = this.resolver.schema(new Sized());
+        Map<String, Object> properties = TestSchema.properties(schema.asMap());
+
+        Map<?, ?> names = (Map<?, ?>) properties.get("names");
+        Assertions.assertEquals(1L, names.get("minItems"));
+        Assertions.assertEquals(3L, names.get("maxItems"));
+        Assertions.assertEquals(2L, ((Map<?, ?>) properties.get("slots")).get("maxItems"));
+        Map<?, ?> ranks = (Map<?, ?>) properties.get("ranks");
+        Assertions.assertEquals(1L, ranks.get("minProperties"));
+        Assertions.assertEquals(5L, ranks.get("maxProperties"));
+        // an annotation before an array bounds its elements, not its length
+        Map<?, ?> weights = (Map<?, ?>) properties.get("weights");
+        Assertions.assertFalse(weights.containsKey("maxItems"));
+        Assertions.assertEquals(10, ((Map<?, ?>) weights.get("items")).get("maximum"));
+        TestSchema.assertReadsBack(schema);
     }
 
     @Test
@@ -213,6 +233,22 @@ class TestSchemaSections extends Scenario {
                     @Polymorphic.Subtype(name = "square", type = Square.class)
                 })
         List<Shape> shapes = new ArrayList<>(List.of(new Square()));
+    }
+
+    static class Sized {
+
+        @Min(minInt = 1)
+        @Max(maxInt = 3)
+        List<String> names = List.of("a");
+
+        int @Max(maxInt = 2) [] slots = {1};
+
+        @Min(minInt = 1)
+        @Max(maxInt = 5)
+        Map<String, Integer> ranks = Map.of("a", 1);
+
+        @Max(maxInt = 10)
+        int[] weights = {1};
     }
 
     // </editor-fold>

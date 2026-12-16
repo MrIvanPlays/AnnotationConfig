@@ -76,10 +76,15 @@ class TestMinMax {
     }
 
     @Test
-    void aBoundOnTheListItselfPointsToTheElementType() {
+    void aBoundOnTheListItselfBoundsItsSize() {
+        // it failed as placed on an invalid field type until 3.1.2
+        Assertions.assertEquals(
+                List.of(1, 2, 3),
+                ((OnTheList) deserialize(OnTheList.class, Map.of("values", List.of(1, 2, 3)))).values);
         IllegalArgumentException error = Assertions.assertThrows(
-                IllegalArgumentException.class, () -> deserialize(OnTheList.class, Map.of("values", List.of(1))));
-        Assertions.assertTrue(error.getMessage().contains("List<@Max(...) Integer>"), error.getMessage());
+                IllegalArgumentException.class,
+                () -> deserialize(OnTheList.class, Map.of("values", List.of(1, 2, 3, 4))));
+        Assertions.assertTrue(error.getMessage().contains("Collection's size"), error.getMessage());
     }
 
     static class Range {

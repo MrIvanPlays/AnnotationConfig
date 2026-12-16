@@ -27,7 +27,10 @@ import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -89,6 +92,24 @@ class TestValidation extends Scenario {
         Assertions.assertTrue(message.contains("weights[1]"), message);
     }
 
+    @Test
+    void collectionsAndArraysAreCheckedBySize() {
+        Sized read = load(new Sized(), "sizes-in-range");
+        Assertions.assertEquals(List.of("a", "b"), read.names);
+        Assertions.assertArrayEquals(new int[] {1, 2}, read.slots);
+        // an @Min or @Max on a list failed as placed on an invalid field type until 3.1.2
+        Assertions.assertTrue(rejected(new Sized(), "names-empty").contains("under the minimum"));
+        Assertions.assertTrue(rejected(new Sized(), "names-too-many").contains("above the maximum"));
+        Assertions.assertTrue(rejected(new Sized(), "slots-too-long").contains("Array's length"));
+    }
+
+    @Test
+    void mapsAreCheckedBySize() {
+        Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS), "a map needs sections");
+        Assertions.assertEquals(Map.of("a", 1), load(new SizedMap(), "ranks-in-range").ranks);
+        Assertions.assertTrue(rejected(new SizedMap(), "ranks-too-many").contains("Map's size"));
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="@Min and @Max: subjects">
@@ -128,6 +149,21 @@ class TestValidation extends Scenario {
 
         @Max(maxInt = 10)
         int[] weights = {1};
+    }
+
+    static class Sized {
+
+        @Min(minInt = 1)
+        @Max(maxInt = 2)
+        List<String> names = List.of("a");
+
+        int @Max(maxInt = 2) [] slots = {1};
+    }
+
+    static class SizedMap {
+
+        @Max(maxInt = 1)
+        Map<String, Integer> ranks = Map.of("b", 2);
     }
 
     // </editor-fold>

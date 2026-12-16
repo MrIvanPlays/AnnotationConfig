@@ -8,6 +8,10 @@
     "write"
   ],
   "color": "#ffaa00",
+  "admins": [
+    "Ivan"
+  ],
+  "maxPlayers": 20,
   "messages": {
     "no-permission": "You don't have permission to perform this command",
     "no-spamming": "You can't spam this"

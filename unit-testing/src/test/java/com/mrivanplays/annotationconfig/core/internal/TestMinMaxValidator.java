@@ -31,6 +31,9 @@ import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TestMinMaxValidator {
@@ -114,6 +117,30 @@ class TestMinMaxValidator {
     }
 
     @Test
+    void collectionsMapsAndArraysAreCheckedBySize() throws Exception {
+        fails("names", List.of());
+        ok("names", List.of("a", "b"));
+        assertTrue(fails("names", List.of("a", "b", "c")).contains("Collection's size"));
+        ok("ids", Set.of(1));
+        fails("ids", Set.of(1, 2, 3));
+        fails("entries", Map.of());
+        ok("entries", Map.of("a", 1));
+        assertTrue(fails("entries", Map.of("a", 1, "b", 2, "c", 3)).contains("Map's size"));
+        ok("slots", new int[] {1, 2});
+        assertTrue(fails("slots", new int[] {1, 2, 3}).contains("Array's length"));
+        // on an element type, it bounds the size of each element
+        ok("groups", List.of(List.of("a"), List.of("b")));
+        assertTrue(fails("groups", List.of(List.of("a"), List.of("b", "c"))).contains("groups[1]"));
+    }
+
+    @Test
+    void anAnnotationBeforeAnArrayStillBoundsItsElements() throws Exception {
+        // Java puts it on the element type, so the array may be of any length
+        ok("weights", new int[] {1, 2, 2, 1});
+        fails("weights", new int[] {3});
+    }
+
+    @Test
     void invalidAnnotations() throws Exception {
         assertTrue(fails("twoMins", 3).contains("only one"));
         assertTrue(fails("noMin", 3).contains("should set an annotation member"));
@@ -152,6 +179,24 @@ class TestMinMaxValidator {
         @Min(minInt = 3)
         @Max(maxInt = 7)
         String text;
+
+        @Min(minInt = 1)
+        @Max(maxInt = 2)
+        List<String> names;
+
+        @Max(maxInt = 2)
+        Set<Integer> ids;
+
+        @Min(minInt = 1)
+        @Max(maxInt = 2)
+        Map<String, Integer> entries;
+
+        int @Min(minInt = 1) @Max(maxInt = 2) [] slots;
+
+        List<@Max(maxInt = 1) List<String>> groups;
+
+        @Max(maxInt = 2)
+        int[] weights;
 
         @Min(minInt = 1, minLong = 2)
         int twoMins;

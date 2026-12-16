@@ -11,25 +11,25 @@
     "foo": {
       "description": "This value can only be between 1 and 3 (1 and 3 included)",
       "type": "integer",
+      "default": 2,
       "minimum": 1,
-      "maximum": 3,
-      "default": 2
+      "maximum": 3
     },
     "bar": {
       "description": "This string cannot be longer than 20 characters (spaces are included)",
       "type": "string",
-      "maxLength": 20,
-      "default": "This is some string"
+      "default": "This is some string",
+      "maxLength": 20
     },
     "gamemode": {
       "description": "This can only be one of: survival, creative, adventure\nAn enum field works too; @OneOf keeps the option a plain String",
       "type": "string",
+      "default": "survival",
       "enum": [
         "survival",
         "creative",
         "adventure"
-      ],
-      "default": "survival"
+      ]
     },
     "permissions": {
       "description": "@OneOf on an element type restricts every element of a list, map or array",
@@ -50,8 +50,25 @@
     "color": {
       "description": "@Matches checks the whole value against a regular expression",
       "type": "string",
-      "pattern": "^(?:#[0-9a-f]{6})$",
-      "default": "#ffaa00"
+      "default": "#ffaa00",
+      "pattern": "^(?:#[0-9a-f]{6})$"
+    },
+    "admins": {
+      "description": "@Min and @Max on a list, set, map or array bound its number of elements:\nbetween 1 and 5 admins",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "Ivan"
+      ],
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "maxPlayers": {
+      "description": "@RejectNull fails loading when this is read as no value (an empty value, '')\ninstead of setting it to null or keeping its default; a missing one keeps its default",
+      "type": "integer",
+      "default": 20
     },
     "messages": {
       "description": "All configurable messages",
@@ -80,8 +97,8 @@
     "barxtwo": {
       "description": "This cannot have a negative value",
       "type": "number",
-      "minimum": 0.0,
-      "default": 0.2
+      "default": 0.2,
+      "minimum": 0.0
     },
     "foo-list": {
       "description": "AnnotationConfig can also read & write lists",

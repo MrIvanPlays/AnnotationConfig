@@ -205,30 +205,38 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
         return failure == null ? ValidationResult.valid() : ValidationResult.invalid(failure);
     }
 
-    /// Puts the bound of a `@Min` (`min`) or `@Max` into `schema`: of the number, or of the length of
-    /// a String.
+    /// Puts the bound of a `@Min` (`min`) or `@Max` into `schema`: of the number, of the length of a
+    /// String, of the number of elements of a collection or array, or of the entries of a map.
     ///
     /// @throws IllegalArgumentException if the annotation is invalid
     private static void bound(Map<String, Object> schema, AnnotatedType type, boolean min, Annotation annotation) {
         Class<?> raw = ClassInfo.rawClass(type.getType());
-        boolean length = raw == String.class;
-        if (!length && !SchemaGenerator.isNumber(raw)) {
+        String counted;
+        if (raw == String.class) {
+            counted = "Length";
+        } else if (Collection.class.isAssignableFrom(raw) || raw.isArray()) {
+            counted = "Items";
+        } else if (Map.class.isAssignableFrom(raw)) {
+            counted = "Properties";
+        } else if (SchemaGenerator.isNumber(raw)) {
+            counted = null;
+        } else {
             return;
         }
         String where = type.getType().getTypeName();
         Number bound = min
                 ? MinMaxValidator.minBound(where, (Min) annotation)
                 : MinMaxValidator.maxBound(where, (Max) annotation);
-        if (!length) {
+        if (counted == null) {
             schema.put(min ? "minimum" : "maximum", bound);
         } else if (min) {
-            long minLength = (long) Math.ceil(bound.doubleValue());
-            if (minLength > 0) {
-                schema.put("minLength", minLength);
+            long least = (long) Math.ceil(bound.doubleValue());
+            if (least > 0) {
+                schema.put("min" + counted, least);
             }
         } else {
-            // a negative maximum length accepts no String; JSON Schema doesn't allow one
-            schema.put("maxLength", Math.max(0, (long) Math.floor(bound.doubleValue())));
+            // a negative maximum accepts no value; JSON Schema doesn't allow one
+            schema.put("max" + counted, Math.max(0, (long) Math.floor(bound.doubleValue())));
         }
     }
 

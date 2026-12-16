@@ -109,6 +109,12 @@
 // --- name-too-short
 {"names": {"admin": "Iv"}}
 
+// --- names-empty
+{"names": []}
+
+// --- names-too-many
+{"names": ["a", "b", "c"]}
+
 // --- oneof-grid-listed
 {"grid": [["a"], ["a", "b"]]}
 
@@ -162,6 +168,12 @@
 
 // --- port-out-of-bounds
 {"ports": [1, 70000]}
+
+// --- ranks-in-range
+{"ranks": {"a": 1}}
+
+// --- ranks-too-many
+{"ranks": {"a": 1, "b": 2}}
 
 // --- record-port-out-of-bounds
 {"server": {"ports": [0]}}
@@ -243,6 +255,12 @@
 
 // --- rules-server-invalid
 {"server": {"port": 0}}
+
+// --- sizes-in-range
+{"names": ["a", "b"], "slots": [1, 2]}
+
+// --- slots-too-long
+{"slots": [1, 2, 3]}
 
 // --- string-in-range
 {"value": "abc"}

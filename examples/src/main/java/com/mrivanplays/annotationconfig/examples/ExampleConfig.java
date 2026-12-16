@@ -30,6 +30,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -69,6 +70,17 @@ public class ExampleConfig {
     @Comment("@Matches checks the whole value against a regular expression")
     @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
     private String color = "#ffaa00";
+
+    @Comment("@Min and @Max on a list, set, map or array bound its number of elements:")
+    @Comment("between 1 and 5 admins")
+    @Min(minInt = 1)
+    @Max(maxInt = 5)
+    private List<String> admins = List.of("Ivan");
+
+    @Comment("@RejectNull fails loading when this is read as no value (an empty value, '')")
+    @Comment("instead of setting it to null or keeping its default; a missing one keeps its default")
+    @RejectNull
+    private Integer maxPlayers = 20;
 
     @ConfigObject
     private MessagesSection messages = new MessagesSection();

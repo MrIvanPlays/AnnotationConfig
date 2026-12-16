@@ -280,6 +280,24 @@ private int port = 8080;
   into a `String` field is the value `""`, which is accepted.
 - `AnnotationUtils#rejectsNull(Field)` tells whether a field has `@RejectNull`.
 
+#### `@Min` and `@Max` bound the size of collections, maps and arrays
+
+On a list, set, map or array, `@Min` and `@Max` now bound its number of elements or entries; they
+used to fail to load as "placed on invalid field type":
+
+```java
+@Min(minInt = 1)
+@Max(maxInt = 5)
+private List<String> admins = List.of("Ivan");
+```
+
+- A value with fewer or more elements fails to load, naming the option, like a number out of range.
+- On an array the annotation goes after the element type (`int @Max(maxInt = 3) [] slots`): before
+  it (`@Max(maxInt = 10) int[] weights`) Java puts it on the elements, which it still bounds.
+- On an element type it bounds that element's size: `List<@Max(maxInt = 3) List<String>>`.
+- The schema describes the bounds as `minItems` / `maxItems` (lists, sets, arrays) and
+  `minProperties` / `maxProperties` (maps).
+
 ### Fixes
 
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by

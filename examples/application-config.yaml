@@ -30,6 +30,15 @@ permissions:
 # @Matches checks the whole value against a regular expression
 color: "#ffaa00"
 
+# @Min and @Max on a list, set, map or array bound its number of elements:
+# between 1 and 5 admins
+admins:
+  - "Ivan"
+
+# @RejectNull fails loading when this is read as no value (an empty value, '')
+# instead of setting it to null or keeping its default; a missing one keeps its default
+maxPlayers: 20
+
 # All configurable messages
 messages:
   # The no permission message
