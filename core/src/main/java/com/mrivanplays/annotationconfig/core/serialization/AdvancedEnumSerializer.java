@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiPredicate;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -134,7 +133,7 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     /// @since 3.1.0
     @Nullable
     @Override
-    public E deserializeSimple(@NonNull DataObject data) {
+    public E deserializeSimple(@Nullable DataObject data) {
         if (data == null || data.getAsObject() == null) {
             return null;
         }

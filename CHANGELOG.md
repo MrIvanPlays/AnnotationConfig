@@ -255,6 +255,9 @@ class Server {
   can't be replaced or unregistered, and AnnotationConfig's other annotations can't have rules.
 - One rule serves every load, also from several threads at once, so it must be thread-safe.
 
+#### `AnnotationType#isOfRuleType`
+A helper utility method to check whether a passed `AnnotationType` (a default AnnotationConfig type) is "of rule type": `@Max`, `@Min`, `@OneOf` and `@Matches` are of rule type.
+
 #### Rejecting options read as no value
 
 An option read as no value (an empty number such as `port=`, or a serializer returning `null`) can

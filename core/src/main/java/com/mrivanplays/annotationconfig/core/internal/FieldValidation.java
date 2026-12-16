@@ -95,8 +95,8 @@ public final class FieldValidation {
     }
 
     /// The rules of the built-in validation annotations, for [AnnotationRules] to hold from the start.
-    public static Map<Class<? extends Annotation>, AnnotationRule<?>> builtInRules() {
-        Map<Class<? extends Annotation>, AnnotationRule<?>> rules = new LinkedHashMap<>();
+    public static Map<Class<? extends Annotation>, AnnotationRule<? extends Annotation>> builtInRules() {
+        Map<Class<? extends Annotation>, AnnotationRule<? extends Annotation>> rules = new LinkedHashMap<>();
         for (BuiltInRule rule : BuiltInRule.values()) {
             rules.put(rule.annotationType, rule);
         }

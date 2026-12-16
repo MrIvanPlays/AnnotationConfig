@@ -117,6 +117,18 @@ public enum AnnotationType {
         return this == type;
     }
 
+    /// Returns whether this annotation type is of [`annotation
+    /// rule`][com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule] type.
+    ///
+    /// @return true if of rule type, false otherwise
+    /// @since 3.2.0
+    public boolean isOfRuleType() {
+        return switch (this) {
+            case MIN, MAX, ONE_OF, MATCHES -> true;
+            default -> false;
+        };
+    }
+
     @Override
     public String toString() {
         return "AnnotationType{rawType=" + annotationType.getSimpleName() + '}';

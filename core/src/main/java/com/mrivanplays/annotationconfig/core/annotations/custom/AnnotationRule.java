@@ -65,6 +65,7 @@ import org.jspecify.annotations.NullMarked;
 /// @param <A> the annotation type
 /// @since 3.2.0
 @NullMarked
+@FunctionalInterface
 public interface AnnotationRule<A extends Annotation> {
 
     /// Checks a value read for the annotation.
