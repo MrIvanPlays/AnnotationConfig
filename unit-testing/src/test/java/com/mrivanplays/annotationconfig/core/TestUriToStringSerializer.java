@@ -72,7 +72,28 @@ class TestUriToStringSerializer {
     void withAPredicateAUriWithoutASchemeFails() {
         // Set#contains throws on null, so the predicate must not get one
         String message = rejection(WEB, "example.com/path");
-        Assertions.assertTrue(message.contains("expected a scheme"), message);
+        Assertions.assertTrue(message.contains("expected a scheme, such as https://"), message);
+    }
+
+    @Test
+    void withoutExamplesARejectedSchemeNamesNoOther() {
+        // an example could name a scheme the predicate rejects too
+        String message = rejection(new UriToStringSerializer("mailto"::equals), "https://example.com");
+        Assertions.assertTrue(message.endsWith("the scheme 'https' is not allowed"), message);
+    }
+
+    @Test
+    void theExamplesAreNamedInTheErrors() {
+        UriToStringSerializer mail = new UriToStringSerializer("mailto"::equals, "mailto:");
+        Assertions.assertTrue(
+                rejection(mail, "https://example.com").endsWith("is not allowed; expected mailto:"),
+                rejection(mail, "https://example.com"));
+        Assertions.assertTrue(
+                rejection(mail, "example.com").endsWith("expected a scheme, such as mailto:"),
+                rejection(mail, "example.com"));
+        Assertions.assertEquals(
+                URI.create("mailto:admin@example.com"),
+                mail.deserializeSimple(new DataObject("mailto:admin@example.com")));
     }
 
     @Test

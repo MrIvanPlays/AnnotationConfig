@@ -44,11 +44,12 @@ import org.jspecify.annotations.Nullable;
 /// SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
 /// ```
 ///
-/// To accept only some schemes, pass a predicate that tests the scheme:
+/// To accept only some schemes, pass a predicate that tests the scheme, and optionally examples of
+/// the schemes it accepts, for the error messages:
 ///
 /// ```java
 /// SerializerRegistry.INSTANCE.registerSerializer(
-///     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains));
+///     URI.class, new UriToStringSerializer(Set.of("http", "https")::contains, "http:// or https://"));
 /// ```
 ///
 /// Reading ignores surrounding spaces. An empty value is no value, and text that is not a URI, as
@@ -63,10 +64,12 @@ import org.jspecify.annotations.Nullable;
 public final class UriToStringSerializer implements ContextFreeFieldTypeSerializer<URI> {
 
     private final @Nullable Predicate<String> schemeValidator;
+    private final @Nullable String schemeExamples;
 
     /// Creates a URI serializer that reads every URI, also relative ones.
     public UriToStringSerializer() {
         this.schemeValidator = null;
+        this.schemeExamples = null;
     }
 
     /// Creates a URI serializer that reads only URIs with a scheme that `schemeValidator` accepts,
@@ -76,6 +79,20 @@ public final class UriToStringSerializer implements ContextFreeFieldTypeSerializ
     ///   `HTTPS://example.com`), as schemes ignore case
     public UriToStringSerializer(Predicate<String> schemeValidator) {
         this.schemeValidator = Objects.requireNonNull(schemeValidator, "schemeValidator");
+        this.schemeExamples = null;
+    }
+
+    /// Creates a URI serializer that reads only URIs with a scheme that `schemeValidator` accepts, and
+    /// names `schemeExamples` in the error of a URI it rejects or that has no scheme.
+    ///
+    /// @param schemeValidator tests the scheme of each URI read, in lower case (`https` for
+    ///   `HTTPS://example.com`), as schemes ignore case
+    /// @param schemeExamples examples of the schemes `schemeValidator` accepts, such as
+    ///   `"http:// or https://"`
+    /// @since 3.2.0
+    public UriToStringSerializer(Predicate<String> schemeValidator, String schemeExamples) {
+        this.schemeValidator = Objects.requireNonNull(schemeValidator, "schemeValidator");
+        this.schemeExamples = Objects.requireNonNull(schemeExamples, "schemeExamples");
     }
 
     @Override
@@ -96,12 +113,15 @@ public final class UriToStringSerializer implements ContextFreeFieldTypeSerializ
         if (this.schemeValidator != null) {
             String scheme = uri.getScheme();
             if (scheme == null) {
-                throw new IllegalArgumentException("Invalid URI '" + text + "': expected a scheme, such as https://");
+                throw new IllegalArgumentException("Invalid URI '" + text + "': expected a scheme, such as "
+                        + (this.schemeExamples != null ? this.schemeExamples : "https://"));
             }
             scheme = scheme.toLowerCase(Locale.ROOT);
             if (!this.schemeValidator.test(scheme)) {
-                throw new IllegalArgumentException(
-                        "Invalid URI '" + text + "': the scheme '" + scheme + "' is not allowed");
+                // without examples, no scheme is named: the predicate may reject any given one
+                throw new IllegalArgumentException("Invalid URI '" + text + "': the scheme '" + scheme
+                        + "' is not allowed"
+                        + (this.schemeExamples != null ? "; expected " + this.schemeExamples : ""));
             }
         }
         return uri;

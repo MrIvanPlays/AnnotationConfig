@@ -31,12 +31,15 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
+import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Field;
+import java.util.EnumSet;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -95,6 +98,19 @@ class TestAnnotationRuleRegistry {
                 Assertions.assertThrows(IllegalArgumentException.class, () -> RULES.unregister(Max.class));
         Assertions.assertTrue(e.getMessage().contains("AnnotationConfig's own"), e.getMessage());
         Assertions.assertTrue(RULES.hasRule(Max.class));
+    }
+
+    @Test
+    void theAnnotationTypesWithABuiltInRuleAreOfRuleType() {
+        Set<AnnotationType> ofRuleType = EnumSet.noneOf(AnnotationType.class);
+        for (AnnotationType type : AnnotationType.values()) {
+            if (type.isOfRuleType()) {
+                ofRuleType.add(type);
+            }
+        }
+        Assertions.assertEquals(
+                EnumSet.of(AnnotationType.MIN, AnnotationType.MAX, AnnotationType.ONE_OF, AnnotationType.MATCHES),
+                ofRuleType);
     }
 
     @Test

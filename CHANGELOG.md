@@ -254,9 +254,20 @@ class Server {
   before. The rules of `@Min`, `@Max`, `@OneOf` and `@Matches` are registered from the start and
   can't be replaced or unregistered, and AnnotationConfig's other annotations can't have rules.
 - One rule serves every load, also from several threads at once, so it must be thread-safe.
+- `AnnotationType#isOfRuleType()` tells whether one of AnnotationConfig's annotations checks values
+  with a built-in rule: `@Min`, `@Max`, `@OneOf` and `@Matches` do.
 
-#### `AnnotationType#isOfRuleType`
-A helper utility method to check whether a passed `AnnotationType` (a default AnnotationConfig type) is "of rule type": `@Max`, `@Min`, `@OneOf` and `@Matches` are of rule type.
+#### Examples of the accepted schemes in `UriToStringSerializer`'s errors
+
+`UriToStringSerializer` has a constructor that takes examples of the schemes its predicate accepts,
+which the error of a URI it rejects, or of one without a scheme, names:
+
+```java
+new UriToStringSerializer(Set.of("http", "https")::contains, "http:// or https://")
+```
+
+A rejected scheme fails with "the scheme 'ftp' is not allowed; expected http:// or https://".
+Without examples it names no other scheme, as before.
 
 #### Rejecting options read as no value
 
