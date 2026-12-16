@@ -463,7 +463,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 Array.set(result, i, converted);
             }
         } else {
-            Object[] out = (Object[]) result;
+            @Nullable Object[] out = (Object[]) result;
             for (int i = 0; i < length; i++) {
                 out[i] = readScalar(objects != null ? objects[i] : Array.get(source, i), kind);
             }
@@ -748,7 +748,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private @Nullable Object readField(
             FieldInfo info,
             @Nullable Object instance,
-            Object raw,
+            @Nullable Object raw,
             SerializationContext<?> context,
             NullReadHandleOption nullReadHandle) {
         FieldTypeSerializer<Object> serializer = this.serializerFor(info);

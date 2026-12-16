@@ -310,12 +310,12 @@ class TestAnnotationRules extends Scenario {
     static final class PortAsText implements ContextFreeFieldTypeSerializer<Integer> {
 
         @Override
-        public Integer deserializeSimple(DataObject data) {
+        public Integer deserializeSimple(@NonNull DataObject data) {
             return Integer.valueOf(data.getAsString());
         }
 
         @Override
-        public DataObject serializeSimple(Integer value) {
+        public DataObject serializeSimple(@NonNull Integer value) {
             return new DataObject(value.toString());
         }
     }
