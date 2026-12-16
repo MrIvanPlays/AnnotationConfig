@@ -235,7 +235,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(settings, "settings");
-        // as dump does: a directory is never a config file, which used to be skipped silently
+        // as dump does: a directory is never a config file
         checkNotDirectory(path);
         if (Files.notExists(path)) {
             return;
@@ -403,9 +403,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
         }
         String source = "the configuration " + path;
         ConfigMigrator.Result migration = ConfigMigrator.migrate(annotatedConfig, values, settings, source);
-        // an empty file misses every option, so with GENERATE_NEW_OPTIONS it gets them written; it
-        // used to be left empty, also by loadOrDump. A file with options that can't be read is not
-        // written: setFields throws first
+        // an empty file misses every option, so with GENERATE_NEW_OPTIONS it gets them written. A file
+        // with options that can't be read is not written: setFields throws first
         boolean missingOptions =
                 setFields(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
         // a migrated file is always rewritten in the current version, also in formats that keep

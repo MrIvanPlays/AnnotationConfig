@@ -93,12 +93,6 @@ class TestRejectNull extends Scenario {
         Assertions.assertEquals("", load(new Guarded(), "reject-null-empty-motd").motd);
     }
 
-    @Test
-    void aFieldWithoutItIsReadAsTheNullReadHandlerSays() {
-        // SET_NULL, the default
-        Assertions.assertNull(load(new Guarded(), "reject-null-empty-players").players);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="FAIL">

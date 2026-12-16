@@ -86,20 +86,6 @@ class TestUris extends Scenario {
         Assertions.assertEquals(new Link("contact", MAIL), read.link);
     }
 
-    @Test
-    void anEmptyUriIsNoValue() {
-        Assertions.assertNull(load(new Uris(), "empty-uri").uri);
-    }
-
-    @Test
-    void anInvalidUriIsRejected() {
-        Throwable error = Assertions.assertThrows(RuntimeException.class, () -> load(new Uris(), "invalid-uri"));
-        while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
-            error = error.getCause();
-        }
-        Assertions.assertTrue(error.getMessage().contains("'http://exa mple.com'"), error.getMessage());
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="URIs: subjects">

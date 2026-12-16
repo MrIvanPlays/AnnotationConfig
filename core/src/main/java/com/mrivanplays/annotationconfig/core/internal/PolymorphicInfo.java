@@ -64,11 +64,8 @@ public final class PolymorphicInfo {
 
     private final Class<?> baseType;
     private final String discriminator;
-    // in the order they are declared, for error messages
     private final Map<String, Class<?>> types = new LinkedHashMap<>();
     private final Map<Class<?>, String> names = new HashMap<>();
-    // why the first static field that clashes with the discriminator does, see checkStaticFields;
-    // set while the implementations are added
     private @Nullable String staticClash;
 
     private PolymorphicInfo(Polymorphic annotation, Class<?> baseType) {

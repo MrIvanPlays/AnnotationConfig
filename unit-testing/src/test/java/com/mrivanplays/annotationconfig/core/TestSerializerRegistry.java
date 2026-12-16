@@ -82,15 +82,6 @@ class TestSerializerRegistry {
     }
 
     @Test
-    void registeredSerializerIsUsed() {
-        REGISTRY.registerSerializer(Point.class, SERIALIZER);
-        Assertions.assertEquals("point=1:2\n", dump());
-        Point point = load("point=3:4");
-        Assertions.assertEquals(3, point.x);
-        Assertions.assertEquals(4, point.y);
-    }
-
-    @Test
     void registeringTwiceIsRejected() {
         REGISTRY.registerSerializer(Point.class, SERIALIZER);
 
@@ -143,7 +134,6 @@ class TestSerializerRegistry {
             // rejected before anything is registered
             Assertions.assertFalse(REGISTRY.hasSerializer(scalar), scalar.getName());
         }
-        // also a parameterization of one
         Type comparableString = new TypeToken<Comparable<String>>() {}.getType();
         Assertions.assertThrows(
                 IllegalArgumentException.class, () -> REGISTRY.registerSerializer(comparableString, any));

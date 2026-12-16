@@ -46,7 +46,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestFieldSerializer extends Scenario {
 
-    // the formats run in parallel, and register the same serializer
     private static final String WORD_SERIALIZER = "TestFieldSerializer.Word";
 
     static final UUID ID = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");

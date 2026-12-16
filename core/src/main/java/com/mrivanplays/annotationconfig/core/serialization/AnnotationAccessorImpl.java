@@ -38,9 +38,8 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
 
     static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null);
 
-    // both methods look at the declared annotations only, so they always agree
     private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
-    // the Serializers on the element types of the value these are the annotations of, null if none
+
     @Nullable
     private final SerializerNode elements;
 

@@ -22,12 +22,19 @@
 
 package com.mrivanplays.annotationconfig.toml;
 
+import static com.mrivanplays.annotationconfig.toml.TomlTesting.RESOLVER;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.dump;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.load;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.parse;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.roundTrip;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -37,13 +44,41 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /// TOML date-times: written natively when the settings hold `MAPPER_KEY`, as the TOML resolver
 /// does, and as strings in the other formats.
-class TestTomlDates {
+///
+/// A migration of a TOML file of 3.0.x, which wrote dotted keys as one quoted key. The migrations
+/// of every format are the `migration` scenarios.
+///
+/// What only TOML has: table headers, its forms of dotted keys and no `null`. What TOML shares with
+/// the other formats is in the scenarios.
+class TestToml {
+
+    // the subject is used only here, so no other class sees this strategy
+    @BeforeAll
+    static void registerStrategy() {
+        // version 2 moved server.port to network.port
+        MigrationStrategies.INSTANCE.registerStrategyFor(
+                MovedSection.class, MigrationVersionRange.of(1, 2), (values, keyResolver) -> {
+                    values.renameDottedKey("server.port", "network.port", keyResolver);
+                    return values;
+                });
+    }
+
+    @AfterAll
+    static void unregisterStrategy() {
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(MovedSection.class);
+    }
+
+    // <editor-fold desc="Dates">
 
     @Test
     void datesAreTomlDateTimes() {
@@ -108,7 +143,9 @@ class TestTomlDates {
         Assertions.assertEquals("2021-11-10T17:31:48+02:00", serialized.getAsObject());
     }
 
-    // <editor-fold desc="subjects">
+    // </editor-fold>
+
+    // <editor-fold desc="Dates: subjects">
 
     static class Dates {
 
@@ -117,6 +154,146 @@ class TestTomlDates {
         public LocalDate localDate = LocalDate.parse("2021-11-10");
         public LocalTime localTime = LocalTime.parse("17:31");
         public List<LocalDate> dates = List.of(LocalDate.parse("2000-01-01"));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Migration">
+
+    @Test
+    void aQuotedKeyOf30IsMoved() {
+        // TOML's key resolver reads a dotted key as one quoted key first
+        MovedSection config = new MovedSection();
+        RESOLVER.loadFromString(config, "'server.host' = \"example.org\"\n'server.port' = 25565\n");
+        Assertions.assertEquals("example.org", config.host);
+        Assertions.assertEquals(25565, config.port);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Migration: subjects">
+
+    @ConfigVersion(2)
+    static class MovedSection {
+
+        @Key("server.host")
+        String host = "localhost";
+
+        @Key("network.port")
+        int port = 8080;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Tables">
+
+    @Test
+    void tablesWithOnlyTablesGetAHeaderOnlyForTheirComment() {
+        // [plain] and [plain.inner] would be empty: [plain.inner.deeper] defines them already
+        String expected = """
+            # outer comment
+            [outer]
+
+            [outer.inner]
+            value = 1
+
+            [plain.inner.deeper]
+            value = 2
+            """;
+        String toml = dump(new TablesOnly());
+        Assertions.assertEquals(expected, toml);
+        Assertions.assertEquals(
+                Map.of(
+                        "outer", Map.of("inner", Map.of("value", 1)),
+                        "plain", Map.of("inner", Map.of("deeper", Map.of("value", 2)))),
+                parse(toml));
+    }
+
+    @Test
+    void tableHeadersQuoteTheirKeys() {
+        String toml = dump(new QuotedTable());
+        Assertions.assertEquals("['has space'.'dotted.key']\nx = 1\n", toml);
+        Assertions.assertEquals(Map.of("has space", Map.of("dotted.key", Map.of("x", 1))), parse(toml));
+    }
+
+    @Test
+    void nullValuesAreRejected() {
+        IllegalArgumentException e =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> dump(new NullInMap()));
+        Assertions.assertTrue(e.getMessage().contains("map.missing"), e.getMessage());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dotted keys">
+
+    @Test
+    void dottedKeysLoadFromEveryForm() {
+        // a TOML dotted key is the same as a table
+        DottedKeys config = load(new DottedKeys(), "server.ip = 'a'\nother.port = 1");
+        Assertions.assertEquals("a", config.ip);
+        Assertions.assertEquals(1, config.port);
+    }
+
+    @Test
+    void quotedDottedKeysFromOlderVersionsStillLoad() {
+        // before 3.1.0, @Key("server.ip") was written as one quoted key
+        DottedKeys config = load(new DottedKeys(), """
+            'server.ip' = 'b'
+            'other.port' = 2
+            server.players = 30
+            """);
+        Assertions.assertEquals("b", config.ip);
+        Assertions.assertEquals(2, config.port);
+        Assertions.assertEquals(30, config.server.players);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Tables: subjects">
+
+    static class TablesOnly {
+
+        @Comment("outer comment")
+        public Map<String, Object> outer = Map.of("inner", Map.of("value", 1));
+
+        public Map<String, Object> plain = Map.of("inner", Map.of("deeper", Map.of("value", 2)));
+    }
+
+    static class QuotedTable {
+
+        @Key("has space")
+        public Map<String, Object> table = Map.of("dotted.key", Map.of("x", 1));
+    }
+
+    static class NullInMap {
+
+        public Map<String, Object> map = new LinkedHashMap<>();
+
+        NullInMap() {
+            map.put("missing", null);
+        }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dotted keys: subjects">
+
+    public static class Limits {
+
+        public int players = 20;
+    }
+
+    static class DottedKeys {
+
+        @Key("server.ip")
+        public String ip = "localhost";
+
+        @ConfigObject
+        public Limits server = new Limits();
+
+        @Key("other.port")
+        public int port = 25565;
     }
 
     // </editor-fold>

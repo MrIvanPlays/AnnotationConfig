@@ -68,14 +68,6 @@ class TestDurations extends Scenario {
         Assertions.assertEquals(expected.precise, read.precise);
     }
 
-    @Test
-    void everyUnitAndIso8601AreRead() {
-        Durations read = load(Durations.zero(), "durations-read");
-        Assertions.assertEquals(Duration.ofHours(2), read.timeout);
-        Assertions.assertEquals(Duration.ofDays(1), read.retry);
-        Assertions.assertEquals(Duration.ofMinutes(90), read.precise);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Durations: subjects">

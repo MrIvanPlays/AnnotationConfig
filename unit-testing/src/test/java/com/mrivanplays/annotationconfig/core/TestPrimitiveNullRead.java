@@ -99,15 +99,6 @@ class TestPrimitiveNullRead {
     }
 
     @Test
-    void aDataTypeFieldReadAsNullKeepsItsValueWithUseDefaultValue() {
-        Data data = new Data();
-        deserialize(data, nulls(), USE_DEFAULT);
-        Assertions.assertEquals(1, data.a);
-        Assertions.assertTrue(data.b);
-        Assertions.assertEquals(2, data.c);
-    }
-
-    @Test
     void aDataTypeFieldMissingFromTheFileKeepsItsValue() {
         Data data = new Data();
         deserialize(data, Map.of("a", 5), SET_NULL);

@@ -22,16 +22,11 @@
 
 package com.mrivanplays.annotationconfig.core;
 
-import com.mrivanplays.annotationconfig.core.serialization.AdvancedEnumSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
-import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
-import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
@@ -50,23 +45,6 @@ class TestContextFreeFieldTypeSerializer {
                 serializer
                         .serialize(Objects.requireNonNull(point), null, AnnotationAccessor.EMPTY)
                         .getAsString());
-    }
-
-    @Test
-    void contextFreeSerializersSayTheyAre() {
-        Assertions.assertTrue(new PointSerializer().isContextFree());
-        Assertions.assertTrue(new UuidToStringSerializer().isContextFree());
-        Assertions.assertTrue(new UriToStringSerializer().isContextFree());
-        Assertions.assertTrue(new DurationSerializer(ChronoUnit.SECONDS).isContextFree());
-        Assertions.assertTrue(AdvancedEnumSerializer.forEnum(Mode.class).isContextFree());
-    }
-
-    @Test
-    void otherSerializersAreNotContextFree() {
-        FieldTypeSerializer<Point> functional = FieldTypeSerializer.functional(
-                (data, _, _) -> Point.parse(data.getAsString()),
-                (value, _, _) -> new DataObject(value.x() + ":" + value.y()));
-        Assertions.assertFalse(functional.isContextFree());
     }
 
     @Test

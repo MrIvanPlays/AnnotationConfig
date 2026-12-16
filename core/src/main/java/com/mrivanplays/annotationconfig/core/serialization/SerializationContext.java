@@ -46,7 +46,7 @@ public final class SerializationContext<T> {
 
     @Nullable
     private final String name;
-    // the default value (a T), null for none, or NOT_READ
+
     @Nullable
     private Object def;
 
@@ -57,8 +57,7 @@ public final class SerializationContext<T> {
     private final Object annotatedConfig;
 
     private final Settings settings;
-    // the field the context was created for, null for none; no other fields, so that a context takes
-    // as little memory as before ofField: loading creates one per value it reads
+
     @Nullable
     private final Field field;
 

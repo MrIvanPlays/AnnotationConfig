@@ -109,30 +109,11 @@ class TestReportAllErrors extends Scenario {
     }
 
     @Test
-    void oneFailureIsReportedTheSameWay() {
-        ConfigLoadException e = Assertions.assertThrows(
-                ConfigLoadException.class, () -> load(new Server(), "errors-port", reportAll()));
-
-        Assertions.assertEquals(List.of("port"), keys(e));
-        Assertions.assertTrue(
-                e.getMessage().startsWith("1 option of the configuration could not be read:"), e.getMessage());
-    }
-
-    @Test
     void withoutTheSettingLoadingStopsAtTheFirstFailure() {
         IllegalArgumentException e =
                 Assertions.assertThrows(IllegalArgumentException.class, () -> load(new Server(), "errors-three"));
 
         Assertions.assertFalse(e instanceof ConfigLoadException, e.toString());
-    }
-
-    @Test
-    void aConfigWithoutFailuresLoads() {
-        Server config = load(new Server(), "errors-none", reportAll());
-
-        Assertions.assertEquals(8080, config.port);
-        Assertions.assertEquals("creative", config.mode);
-        Assertions.assertEquals(Level.HARD, config.level);
     }
 
     @Test

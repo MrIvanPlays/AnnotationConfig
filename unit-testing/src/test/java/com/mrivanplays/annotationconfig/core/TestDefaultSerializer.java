@@ -30,14 +30,22 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// Which fields of a custom data type the default serializer reads and writes: static fields only
 /// with `FIND_STATIC_FIELDS`, as for the fields of a config, and fields that a config class
 /// inherits are found when an instance to reuse is looked up.
-class TestDefaultSerializerFields {
+///
+/// The data objects the default serializer writes: it builds plain maps and hands them on without
+/// copying them, but what it returns still behaves as a mutable data object made from the map, and
+/// what a registered serializer returns is still copied.
+class TestDefaultSerializer {
 
     private static FieldTypeSerializer<Object> serializer() {
         return SerializerRegistry.INSTANCE.getDefaultSerializer();
@@ -46,6 +54,23 @@ class TestDefaultSerializerFields {
     private static AnnotationAccessor noAnnotations() {
         return AnnotationAccessor.EMPTY;
     }
+
+    private static DataObject serialize(Object value) {
+        return serializer()
+                .serialize(
+                        value,
+                        SerializationContext.of(value.getClass(), value.getClass(), null),
+                        AnnotationAccessor.EMPTY);
+    }
+
+    @AfterEach
+    void unregister() {
+        if (SerializerRegistry.INSTANCE.hasSerializer(Tagged.class)) {
+            SerializerRegistry.INSTANCE.unregisterSerializer(Tagged.class);
+        }
+    }
+
+    // <editor-fold desc="Data types">
 
     @Test
     void constantsOfADataTypeAreNotWritten() {
@@ -78,6 +103,28 @@ class TestDefaultSerializerFields {
         Assertions.assertEquals("read", value.name);
         Assertions.assertEquals(2, value.amount);
     }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Data types: subjects">
+
+    static class PrivateConstructor {
+
+        String name = "name";
+        int amount = 1;
+
+        private PrivateConstructor() {}
+    }
+
+    static class Data {
+
+        static final String CONSTANT = "constant";
+
+        String name = "name";
+        int amount = 3;
+    }
+
+    // </editor-fold>
 
     // <editor-fold desc="Fields of a parent class">
 
@@ -112,22 +159,6 @@ class TestDefaultSerializerFields {
 
     // </editor-fold>
 
-    static class PrivateConstructor {
-
-        String name = "name";
-        int amount = 1;
-
-        private PrivateConstructor() {}
-    }
-
-    static class Data {
-
-        static final String CONSTANT = "constant";
-
-        String name = "name";
-        int amount = 3;
-    }
-
     // <editor-fold desc="Fields of a parent class: subjects">
 
     public static class Holder {
@@ -152,6 +183,108 @@ class TestDefaultSerializerFields {
     }
 
     static class Child extends Parent {}
+
+    // </editor-fold>
+
+    // <editor-fold desc="Written objects">
+
+    @Test
+    void aWrittenObjectCanBeReadAndChanged() {
+        DataObject written = serialize(new Outer());
+        Assertions.assertFalse(written.isImmutable());
+        Assertions.assertEquals(new DataObject(Map.of("a", 1, "b", "two")), written.get("inner"));
+        Assertions.assertEquals(3, written.get("count").getAsInt());
+
+        written.put("extra", "added");
+        written.get("inner").put("c", 4);
+        Assertions.assertEquals(
+                Map.of("inner", Map.of("a", 1, "b", "two", "c", 4), "count", 3, "extra", "added"), written.getAsMap());
+    }
+
+    @Test
+    void aWrittenObjectEqualsOneMadeFromItsMap() {
+        DataObject written = serialize(new Outer());
+        DataObject made = new DataObject(Map.of("inner", Map.of("a", 1, "b", "two"), "count", 3));
+        Assertions.assertEquals(made, written);
+        Assertions.assertEquals(made.hashCode(), written.hashCode());
+    }
+
+    @Test
+    void aWrittenMapIsACopy() {
+        Map<Object, Object> inner = new LinkedHashMap<>(Map.of("x", 1));
+        Map<Object, Object> map = new LinkedHashMap<>();
+        map.put(5, inner);
+        DataObject written = serialize(map);
+
+        // keys are text, as a data object made from the map has them
+        Assertions.assertEquals(Map.of("5", Map.of("x", 1)), written.getAsMap());
+        // the map it was written from is not changed through the data object, nor the other way
+        written.get("5").put("y", 2);
+        inner.put("z", 3);
+        Assertions.assertEquals(Map.of("x", 1, "z", 3), inner);
+        Assertions.assertEquals(Map.of("5", Map.of("x", 1, "y", 2)), written.getAsMap());
+    }
+
+    @Test
+    void getAsMapOfAWrittenObjectIsACopy() {
+        DataObject written = serialize(new Outer());
+        Map<String, @Nullable Object> map = written.getAsMap();
+        map.put("count", 4);
+        Assertions.assertEquals(3, written.get("count").getAsInt());
+    }
+
+    @Test
+    void whatARegisteredSerializerChangesIsWritten() {
+        // a serializer that delegates to the default one and changes what it returns
+        SerializerRegistry.INSTANCE.registerSerializer(Tagged.class, new FieldTypeSerializer<Tagged>() {
+            @Override
+            public @Nullable Tagged deserialize(
+                    DataObject data, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public DataObject serialize(
+                    Tagged value, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                DataObject written = serializer()
+                        .serialize(value, SerializationContext.of(Tagged.class, Tagged.class, null), annotations);
+                written.put("tag", "added");
+                return written;
+            }
+        });
+
+        DataObject written = serialize(new HoldsTagged());
+        Map<String, Object> tagged = Map.of("name", "n", "size", 1, "tag", "added");
+        Assertions.assertEquals(Map.of("one", tagged, "list", List.of(tagged, tagged)), written.getAsMap());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Written objects: subjects">
+
+    static class Outer {
+
+        Inner inner = new Inner();
+        int count = 3;
+    }
+
+    static class Inner {
+
+        int a = 1;
+        String b = "two";
+    }
+
+    static class Tagged {
+
+        String name = "n";
+        int size = 1;
+    }
+
+    static class HoldsTagged {
+
+        Tagged one = new Tagged();
+        List<Tagged> list = List.of(new Tagged(), new Tagged());
+    }
 
     // </editor-fold>
 }

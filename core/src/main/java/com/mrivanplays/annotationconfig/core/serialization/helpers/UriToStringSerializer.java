@@ -118,7 +118,6 @@ public final class UriToStringSerializer implements ContextFreeFieldTypeSerializ
             }
             scheme = scheme.toLowerCase(Locale.ROOT);
             if (!this.schemeValidator.test(scheme)) {
-                // without examples, no scheme is named: the predicate may reject any given one
                 throw new IllegalArgumentException("Invalid URI '" + text + "': the scheme '" + scheme
                         + "' is not allowed"
                         + (this.schemeExamples != null ? "; expected " + this.schemeExamples : ""));

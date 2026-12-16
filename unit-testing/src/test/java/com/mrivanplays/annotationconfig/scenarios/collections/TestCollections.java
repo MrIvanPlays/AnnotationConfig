@@ -58,7 +58,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestCollections extends Scenario {
 
-    // the formats run in parallel, and register the same serializer
     private static final String SINGLE_FIELD_SERIALIZER = "TestCollections.SingleField.Serializer";
 
     TestCollections(Format format) {

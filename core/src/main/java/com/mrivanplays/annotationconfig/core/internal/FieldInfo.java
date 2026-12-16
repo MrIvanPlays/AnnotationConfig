@@ -51,8 +51,7 @@ public final class FieldInfo {
     private final Type genericType;
     private final boolean ignored;
     private final boolean configObject;
-    // @Polymorphic on the field, else on the declaration of its type; null on a List or array field,
-    // whose elements DefaultSerializer reads. Checked on first use, see polymorphic()
+
     @Nullable
     private final Polymorphic polymorphic;
 
@@ -65,22 +64,17 @@ public final class FieldInfo {
     private final AnnotationAccessor accessor;
     // without placeholders: the placeholders that are registered can change between dumps
     private final List<String> comments;
-    // the field's own @Serializer, else the one on the declaration of its type; see serializer()
     private final Serializers.@Nullable Lazy serializer;
-    // a @ConfigObject with @Serializer: a section its serializer writes and reads whole
     private final boolean serializedSection;
-    // a record @ConfigObject, which a registered serializer writes and reads as one value, see configObject()
     private final boolean recordSection;
-    // @RejectNull
     private final boolean rejectNull;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
 
-    // serializer(), created on first use
     @Nullable
     private volatile FieldTypeSerializer<Object> ownSerializer;
-    // checks(), built for the version of the registered rules it holds
+
     private volatile FieldValidation.@Nullable Node checks;
     // set once the field is accessible; written by any thread, as setAccessible may be repeated
     private volatile boolean accessible;

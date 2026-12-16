@@ -98,7 +98,6 @@ class TestMapUtils {
         map.put("inner", inner);
         map.put("none", null);
 
-        // taken before the originals change
         final Map<String, Object> copy = MapUtils.unmodifiableDeepCopy(map, value -> value);
         list.add("b");
         inner.put("added", 1);

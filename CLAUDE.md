@@ -94,7 +94,7 @@ Java 25, Maven multi-module build.
   centrally in `AnnotatedConfigResolver` was measured slower.
 - YAML is read from SnakeYAML's parser events by `YamlHandler.EventReader`, which leaves what it
   doesn't handle to `Yaml#loadAs`. Decide that from the events, never by searching the text.
-  `TestYamlEventReader` and `TestYamlScalars` compare with plain SnakeYAML.
+  `TestYaml` compares the event reader and the scalars with plain SnakeYAML.
 
 ## Formats
 

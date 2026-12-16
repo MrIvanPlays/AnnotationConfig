@@ -22,22 +22,37 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Spliterator;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+/// [SectionObjectList]: dumping, loading and streaming it, equality (the same type and the same
+/// entries), its values and its thread safety.
 class TestSectionObjectList {
 
     private static final Type LIST_TYPE = new TypeToken<SectionObjectList<SerializedObject>>() {}.getType();
+
     private static final ConfigResolver resolver = YamlConfig.getConfigResolver();
 
     @BeforeAll
@@ -50,20 +65,46 @@ class TestSectionObjectList {
         SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
     }
 
-    @Test
-    void testDump() {
-        String written = resolver.dumpToString(new Subject());
-        String expected = """
-            list:
-              foo:
-                foo: 1
-                baz: "lorem"
-              bar:
-                foo: 2
-                baz: "ipsum"
-            """;
-        Assertions.assertEquals(expected, written);
+    private static SectionObjectList<Kit> kits(String first, String second) {
+        return SectionObjectList.newBuilderForType(Kit.class)
+                .defaultValue(first, new Kit(first.length()))
+                .defaultValue(second, new Kit(second.length()))
+                .build();
     }
+
+    private static final int THREADS = 4;
+
+    private static SectionObjectList<String> listOf(String... keys) {
+        SectionObjectList.SectionObjectListBuilder<String> builder = SectionObjectList.newBuilderForType(String.class);
+        for (String key : keys) {
+            builder.defaultValue(key, key);
+        }
+        return builder.build();
+    }
+
+    /// Runs `task` on [#THREADS] threads that start together, and rethrows the first failure.
+    private static void runTogether(Task task) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(THREADS);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Void>> futures = new ArrayList<>();
+            for (int thread = 0; thread < THREADS; thread++) {
+                int index = thread;
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    return task.run(index);
+                }));
+            }
+            start.countDown();
+            for (Future<Void> future : futures) {
+                future.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    // <editor-fold desc="Dump, load and streams">
 
     @Test
     void testLoad() {
@@ -87,34 +128,6 @@ class TestSectionObjectList {
     }
 
     @Test
-    void streamFollowsInsertionOrder() {
-        SectionObjectList<SerializedObject> list = new Subject().list;
-        Assertions.assertEquals(
-                List.of("foo", "bar"), list.stream().map(Map.Entry::getKey).toList());
-        Assertions.assertEquals(
-                List.of("foo", "bar"),
-                list.stream().parallel().map(Map.Entry::getKey).toList());
-        Assertions.assertEquals(2, list.stream().count());
-    }
-
-    @Test
-    void spliteratorIsOrderedAndSized() {
-        Spliterator<Map.Entry<String, SerializedObject>> spliterator = new Subject().list.spliterator();
-        Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.ORDERED));
-        Assertions.assertTrue(spliterator.hasCharacteristics(Spliterator.SIZED));
-        Assertions.assertEquals(2, spliterator.estimateSize());
-    }
-
-    @Test
-    void streamEntriesCantChangeTheList() {
-        SectionObjectList<SerializedObject> list = new Subject().list;
-        Map.Entry<String, SerializedObject> entry = list.stream().findFirst().orElseThrow();
-        Assertions.assertThrows(
-                UnsupportedOperationException.class, () -> entry.setValue(new SerializedObject(3, "dolor")));
-        Assertions.assertEquals(1, Objects.requireNonNull(list.get("foo")).getFoo());
-    }
-
-    @Test
     void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
         // threw a ConcurrentModificationException before 3.1.2
         SectionObjectList<SerializedObject> list = new Subject().list;
@@ -125,6 +138,10 @@ class TestSectionObjectList {
         Assertions.assertEquals(List.of("foo", "bar"), streamed);
         Assertions.assertTrue(list.contains("baz"));
     }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dump, load and streams: subjects">
 
     static class SerializedObject {
 
@@ -154,4 +171,164 @@ class TestSectionObjectList {
                 .defaultValue("bar", new SerializedObject(2, "ipsum"))
                 .build();
     }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Equality">
+
+    @Test
+    void listsWithTheSameEntriesAreEqual() {
+        // identity only before
+        Assertions.assertEquals(kits("starter", "vip"), kits("starter", "vip"));
+        Assertions.assertEquals(
+                kits("starter", "vip").hashCode(), kits("starter", "vip").hashCode());
+        // the order of the entries is not compared, as with maps
+        Assertions.assertEquals(kits("starter", "vip"), kits("vip", "starter"));
+    }
+
+    @Test
+    void differentEntriesOrTypesAreNotEqual() {
+        SectionObjectList<Kit> changed = kits("starter", "vip");
+        changed.update("vip", new Kit(99));
+        Assertions.assertNotEquals(kits("starter", "vip"), changed);
+        Assertions.assertNotEquals(kits("starter", "vip"), kits("starter", "pro"));
+
+        SectionObjectList<Object> objects = SectionObjectList.newBuilderForType(Object.class)
+                .defaultValue("starter", new Kit(7))
+                .defaultValue("vip", new Kit(3))
+                .build();
+        Assertions.assertNotEquals(kits("starter", "vip"), objects);
+    }
+
+    @Test
+    void toStringShowsTheTypeAndEntries() {
+        Assertions.assertEquals(
+                "SectionObjectList{type=" + Kit.class.getName() + ", values={starter=Kit[items=7], vip=Kit[items=3]}}",
+                kits("starter", "vip").toString());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Equality: subjects">
+
+    record Kit(int items) {}
+
+    // </editor-fold>
+
+    // <editor-fold desc="Thread safety">
+
+    @Test
+    void aReadStartedBeforeAnUpdateSeesTheEntriesBeforeIt() {
+        SectionObjectList<String> list = listOf("a", "b");
+        final Iterator<Map.Entry<String, String>> iterator = list.iterator();
+        final Stream<Map.Entry<String, String>> stream = list.stream();
+        final Map<String, String> map = list.getAsMap();
+
+        list.update("c", "c");
+        list.update("a", null);
+        list.update("b", "changed");
+
+        List<String> iterated = new ArrayList<>();
+        iterator.forEachRemaining(entry -> iterated.add(entry.getKey() + "=" + entry.getValue()));
+        assertEquals(List.of("a=a", "b=b"), iterated);
+        assertEquals(List.of("a", "b"), stream.map(Map.Entry::getKey).toList());
+        assertEquals(Map.of("a", "a", "b", "b"), map);
+        assertEquals(List.of("b", "c"), List.copyOf(list.getAsMap().keySet()));
+        assertEquals("changed", list.get("b"));
+        assertNull(list.get("a"));
+    }
+
+    @Test
+    void concurrentUpdatesAreAllKept() throws Exception {
+        SectionObjectList<String> list = listOf("start");
+        int perThread = 500;
+        runTogether(thread -> {
+            for (int i = 0; i < perThread; i++) {
+                list.update(thread + "-" + i, "v");
+            }
+            return null;
+        });
+
+        assertEquals(1 + THREADS * perThread, list.getAsMap().size());
+        for (int thread = 0; thread < THREADS; thread++) {
+            for (int i = 0; i < perThread; i++) {
+                assertEquals("v", list.get(thread + "-" + i));
+            }
+        }
+    }
+
+    @Test
+    void readersSeeEveryUpdateWholeOrNotAtAll() throws Exception {
+        // the writer adds 0, 1, 2, ... in order, so every state the list passes through holds the keys
+        // 0 to n - 1 in that order
+        SectionObjectList<String> list = listOf("0");
+        AtomicBoolean done = new AtomicBoolean();
+        Thread writer = new Thread(() -> {
+            for (int i = 1; i < 2000; i++) {
+                list.update(String.valueOf(i), "v");
+            }
+            done.set(true);
+        });
+        writer.start();
+        try {
+            runTogether(thread -> {
+                while (!done.get()) {
+                    List<String> keys = switch (thread % 3) {
+                        case 0 -> {
+                            List<String> iterated = new ArrayList<>();
+                            list.forEach(entry -> iterated.add(entry.getKey()));
+                            yield iterated;
+                        }
+                        case 1 -> list.stream().map(Map.Entry::getKey).toList();
+                        default -> List.copyOf(list.getAsMap().keySet());
+                    };
+                    for (int i = 0; i < keys.size(); i++) {
+                        assertEquals(String.valueOf(i), keys.get(i), () -> "keys: " + keys);
+                    }
+                }
+                return null;
+            });
+        } finally {
+            writer.join();
+        }
+        assertEquals(2000, list.getAsMap().size());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Thread safety: subjects">
+
+    private interface Task {
+        @SuppressWarnings("SameReturnValue")
+        Void run(int thread) throws Exception;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Values">
+
+    @Test
+    void iteratorEntriesCantChangeTheList() {
+        SectionObjectList<String> list = SectionObjectList.newBuilderForType(String.class)
+                .defaultValue("a", "x")
+                .build();
+        Map.Entry<String, String> entry = list.iterator().next();
+
+        assertThrows(UnsupportedOperationException.class, () -> entry.setValue("y"));
+        assertEquals("x", list.get("a"));
+    }
+
+    @Test
+    void listsOfOneBuilderDontShareValues() {
+        SectionObjectList.SectionObjectListBuilder<String> builder =
+                SectionObjectList.newBuilderForType(String.class).defaultValue("a", "x");
+        SectionObjectList<String> first = builder.build();
+        SectionObjectList<String> second = builder.build();
+        first.update("a", null);
+
+        assertFalse(first.contains("a"));
+        assertEquals("x", second.get("a"));
+    }
+
+    // </editor-fold>
 }

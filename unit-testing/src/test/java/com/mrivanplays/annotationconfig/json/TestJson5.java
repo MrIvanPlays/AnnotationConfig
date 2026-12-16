@@ -22,31 +22,96 @@
 
 package com.mrivanplays.annotationconfig.json;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.Strictness;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-/// The JSON5 syntax of [Json5ValueWriter], and the JSON5 that Gson's lenient reader reads. What
-/// JSON5 shares with the other formats is in the scenarios.
-class TestJson5ValueWriter {
+/// The JSON5 resolver: how [JsonConfig#getJson5ConfigResolver()] is set up, the JSON5 syntax of
+/// [Json5ValueWriter], and the JSON5 that Gson's lenient reader reads. What JSON5 shares with the
+/// other formats is in the scenarios.
+class TestJson5 {
 
-    private static final ConfigResolver RESOLVER = JsonConfig.getJson5ConfigResolver();
+    private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
+
+    private static String dump(ConfigResolver resolver, Object config) {
+        return resolver.dumpToString(config);
+    }
 
     private static String dump(Object config) {
-        return RESOLVER.dumpToString(config);
+        return JSON5.dumpToString(config);
     }
 
     private static <T> T load(T config, String json5) {
-        RESOLVER.loadFromString(config, json5);
+        JSON5.loadFromString(config, json5);
         return config;
     }
+
+    // <editor-fold desc="Resolver">
+
+    @Test
+    void resolveMultipleLoadsJson5Files(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("a.json5"), "{name: 'a'}");
+        Files.writeString(dir.resolve("b.json"), "{\"name\": \"b\"}");
+        Files.writeString(dir.resolve("c.txt"), "{name: 'c'}");
+        WritableObject defaults = WritableObject.createFromPath(dir.resolve("default.json5"));
+
+        Map<String, Named> json5 = JSON5.resolveMultiple(dir, Named::new, defaults);
+        Assertions.assertEquals(List.of("a.json5"), List.copyOf(json5.keySet()));
+        Assertions.assertEquals("a", json5.get("a.json5").name);
+
+        // and the JSON resolver does not pick up .json5 files
+        Map<String, Named> json = JsonConfig.getConfigResolver().resolveMultiple(dir, Named::new, defaults);
+        Assertions.assertEquals(List.of("b.json"), List.copyOf(json.keySet()));
+    }
+
+    @Test
+    void readsWithTheGsonInstanceSetting() {
+        String input = "{value: 1.5}";
+
+        Untyped byDefault = new Untyped();
+        JSON5.loadFromString(byDefault, input);
+        Assertions.assertEquals(new BigDecimal("1.5"), byDefault.value);
+
+        // Gson's default number policy reads untyped numbers as Double
+        Gson gson = new GsonBuilder().setStrictness(Strictness.LENIENT).create();
+        Untyped custom = new Untyped();
+        JSON5.loadFromString(custom, input, new Settings().put(JsonConfig.GSON_INSTANCE, gson));
+        Assertions.assertEquals(1.5, custom.value);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Resolver: subjects">
+
+    static class Named {
+
+        public String name = "default";
+    }
+
+    static class Untyped {
+
+        public Object value = 1;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Writer">
 
     @Test
     void identifierKeysAreUnquoted() {
@@ -130,6 +195,10 @@ class TestJson5ValueWriter {
         Assertions.assertEquals(List.of("a", "b"), loaded.tags);
     }
 
+    // </editor-fold>
+
+    // <editor-fold desc="Writer: subjects">
+
     enum Mode {
         FAST,
         SLOW
@@ -199,4 +268,6 @@ class TestJson5ValueWriter {
         public int port = 0;
         public List<String> tags = List.of();
     }
+
+    // </editor-fold>
 }

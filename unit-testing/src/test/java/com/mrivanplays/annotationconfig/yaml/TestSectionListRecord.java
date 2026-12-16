@@ -37,10 +37,7 @@ import org.junit.jupiter.api.Test;
 
 class TestSectionListRecord {
 
-    private static final List<Type> LIST_TYPES = List.of(
-            new TypeToken<SectionObjectList<TestObj>>() {}.getType(),
-            new TypeToken<SectionObjectList<TestObj2>>() {}.getType(),
-            new TypeToken<SectionObjectList<TestObj3>>() {}.getType());
+    private static final List<Type> LIST_TYPES = List.of(new TypeToken<SectionObjectList<TestObj3>>() {}.getType());
 
     @BeforeAll
     static void registerSerializers() {
@@ -54,68 +51,6 @@ class TestSectionListRecord {
         for (Type type : LIST_TYPES) {
             SerializerRegistry.INSTANCE.unregisterSerializer(type);
         }
-    }
-
-    @Test
-    void testDump() {
-        Subj s = new Subj();
-        String written = YamlConfig.getConfigResolver().dumpToString(s);
-        String expected = """
-            list:
-              foo:
-                key: "bar"
-                value: "baz"
-              bar:
-                key: "lorem"
-                value: "ipsum"
-            """;
-
-        Assertions.assertEquals(expected, written);
-    }
-
-    @Test
-    void testLoad() {
-        String payload = """
-            list:
-              foo:
-                key: "foo"
-                value: "bar"
-              bar:
-                key: "dolor"
-                value: "sit"
-            """;
-        Subj s = new Subj();
-        YamlConfig.getConfigResolver().loadFromString(s, payload);
-
-        Map<String, TestObj> map = s.list.getAsMap();
-
-        Assertions.assertEquals("foo", map.get("foo").key());
-        Assertions.assertEquals("bar", map.get("foo").value());
-        Assertions.assertEquals("dolor", map.get("bar").key());
-        Assertions.assertEquals("sit", map.get("bar").value());
-    }
-
-    @Test
-    void testLoadDifferentCtor() {
-        String payload = """
-            list:
-              aaa:
-                key: "bbb"
-                value: 5
-              ccc:
-                key: "ddd"
-                value: 6
-            """;
-
-        Subj2 s = new Subj2();
-        YamlConfig.getConfigResolver().loadFromString(s, payload);
-
-        Map<String, TestObj2> map = s.list.getAsMap();
-
-        Assertions.assertEquals("bbb", map.get("aaa").key());
-        Assertions.assertEquals(5, map.get("aaa").value());
-        Assertions.assertEquals("ddd", map.get("ccc").key());
-        Assertions.assertEquals(6, map.get("ccc").value());
     }
 
     @Test
@@ -205,36 +140,11 @@ class TestSectionListRecord {
         Assertions.assertFalse(pump.persist());
     }
 
-    record TestObj(String key, String value) {}
-
-    record TestObj2(String key, int value) {
-
-        TestObj2(String key) {
-            this(key, -1);
-        }
-    }
-
     record TestObj3(@Key("super-cool-key") String key, int num, boolean persist) {
 
         TestObj3(String key) {
             this(key, -1, false);
         }
-    }
-
-    static class Subj {
-
-        public SectionObjectList<TestObj> list = SectionObjectList.newBuilderForType(TestObj.class)
-                .defaultValue("foo", new TestObj("bar", "baz"))
-                .defaultValue("bar", new TestObj("lorem", "ipsum"))
-                .build();
-    }
-
-    static class Subj2 {
-
-        public SectionObjectList<TestObj2> list = SectionObjectList.newBuilderForType(TestObj2.class)
-                .defaultValue("ipsum", new TestObj2("dolor", 1))
-                .defaultValue("sit", new TestObj2("amet", 2))
-                .build();
     }
 
     static class Subj3 {

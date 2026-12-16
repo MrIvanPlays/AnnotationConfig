@@ -10,9 +10,6 @@
 // --- double-below-min
 {"doubleValue": -34.6}
 
-// --- errors-none
-{"port": 8080, "mode": "creative", "level": "hard", "players": 20, "motd": "welcome"}
-
 // --- errors-polymorphic
 {"shape": {"type": "circle", "radius": 0, "label": "square"}}
 

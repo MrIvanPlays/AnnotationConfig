@@ -72,21 +72,14 @@ public final class DataObject {
         });
     }
 
-    // the map an immutable data object was created from, or the map a mutable one owns (see
-    // owning). Only read: wrapping every value of a big map, then every value of its maps, was the
-    // main cost of loading a config, and most of it is only read once through getAsMap(). Likewise
-    // the default serializer's maps, which were wrapped and then copied out again at every level.
     private final @Nullable Map<?, ?> source;
     private final @Nullable Object data;
     private final boolean immutable;
-    // the entries of a map; for a data object created from a map that it doesn't copy, made from
-    // source on first use (see entries()). Volatile, as that can happen on any thread.
     private volatile @Nullable Map<String, DataObject> serialize;
 
     /// Constructs an empty data object: a map without entries, to [`put`][#put(String,String)] values
     /// into. It is [`empty`][#isEmpty()] and not a [`single value`][#isSingleValue()].
     public DataObject() {
-        // it used to hold no map until a value was put, so it was a single value (null) and not empty
         this.serialize = new LinkedHashMap<>();
         this.source = null;
         this.data = null;
@@ -516,7 +509,6 @@ public final class DataObject {
             String key = entry.getKey();
             DataObject value = entry.getValue();
             if (value.isSingleValue()) {
-                // getAsObject(true) lost precision and threw for integers beyond the int range
                 ret.put(key, value.getAsObject());
             } else {
                 ret.put(key, value.getAsMap());
@@ -614,8 +606,7 @@ public final class DataObject {
         return (Integer) number(int.class);
     }
 
-    /// The held value as a field of `type` reads it. The getters used to parse its text, so a `1.0`
-    /// that a field read as `1` failed in [#getAsInt()].
+    /// The held value as a field of `type` reads it, so the getters convert a value as fields do.
     private Object number(Class<?> type) {
         Object data = this.data;
         Object number = data == null ? null : DefaultSerializer.readScalar(data, type);

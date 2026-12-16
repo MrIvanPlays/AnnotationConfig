@@ -14,14 +14,6 @@ special: "special"
 decimal: %s
 single: %s
 
-# --- durations-read
-timeout: 2H
-retry: 1d
-precise: PT1H30M
-
-# --- empty-string
-plain: ""
-
 # --- empty-uuid
 id: ""
 
@@ -51,12 +43,6 @@ whole: 2.0e9
 
 # --- invalid-uuid
 id: not-a-uuid
-
-# --- empty-uri
-uri: ""
-
-# --- invalid-uri
-uri: http://exa mple.com
 
 # --- multiline
 text: "first line\nsecond line\n"

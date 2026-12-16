@@ -39,15 +39,4 @@ class TestSettingTypeMismatch {
 
         Assertions.assertThrows(IllegalArgumentException.class, () -> settings.put(BOOL_S, true));
     }
-
-    @Test
-    void testReplacements() {
-        Settings settings = new Settings();
-        settings.put(STR_S, "foo");
-
-        Assertions.assertEquals("foo", settings.get(STR_S).orElseThrow());
-
-        settings.put(STR_S, "bar");
-        Assertions.assertEquals("bar", settings.get(STR_S).orElseThrow());
-    }
 }

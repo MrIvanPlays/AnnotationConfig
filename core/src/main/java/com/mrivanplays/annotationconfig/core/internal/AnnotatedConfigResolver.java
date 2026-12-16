@@ -60,7 +60,6 @@ final class AnnotatedConfigResolver {
 
     private static final String INACCESSIBLE = "A field became inaccessible";
 
-    // the key a JSON Schema reference has in JSON
     private static final String SCHEMA_KEY = "$schema";
 
     private AnnotatedConfigResolver() {
@@ -310,8 +309,7 @@ final class AnnotatedConfigResolver {
                     + " ; Field type: "
                     + info.type().getName());
         }
-        // a serializer that writes nothing leaves the option out, but an empty map is a value: left
-        // out, loading the output kept the field's default instead of the empty map
+        // a serializer that writes nothing leaves the option out, but an empty map is a value
         if (serialized.isEmpty() && !(value instanceof Map)) {
             return;
         }
@@ -347,7 +345,7 @@ final class AnnotatedConfigResolver {
         PolymorphicInfo polymorphic = info.polymorphic();
         Map<String, @Nullable Object> sectionValues = new LinkedHashMap<>();
         // an implementation with a serializer (declared or registered) is written by it, below the
-        // discriminator, instead of field by field
+        // discriminator
         FieldTypeSerializer<Object> own = null;
         if (polymorphic != null) {
             polymorphic.checkStaticFields(
@@ -626,7 +624,6 @@ final class AnnotatedConfigResolver {
             @Nullable List<Runnable> undo,
             boolean replace) {
         boolean checked = FieldValidation.hasRules(info);
-        // what is set in a section the field holds, to set back if the rules reject it
         List<Runnable> sectionUndo = checked && !replace ? new ArrayList<>() : null;
         List<Runnable> fieldsUndo = replace ? null : sectionUndo != null ? sectionUndo : undo;
         boolean missingOptions = setFields(

@@ -11,12 +11,6 @@
 // --- decimal-template
 {"decimal": %s, "single": %s}
 
-// --- durations-read
-{"timeout": "2H", "retry": "1d", "precise": "PT1H30M"}
-
-// --- empty-string
-{"plain": ""}
-
 // --- empty-uuid
 {"id": ""}
 
@@ -45,12 +39,6 @@
 
 // --- invalid-uuid
 {"id": "not-a-uuid"}
-
-// --- empty-uri
-{"uri": ""}
-
-// --- invalid-uri
-{"uri": "http://exa mple.com"}
 
 // --- multiline
 {

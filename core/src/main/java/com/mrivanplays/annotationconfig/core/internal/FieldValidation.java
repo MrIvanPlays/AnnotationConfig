@@ -69,7 +69,6 @@ public final class FieldValidation {
     // walk, so they can't be the key
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
 
-    // changed whenever a rule is registered or unregistered, so that fields find their rules again
     private static final AtomicInteger RULES_VERSION = new AtomicInteger();
 
     private FieldValidation() {

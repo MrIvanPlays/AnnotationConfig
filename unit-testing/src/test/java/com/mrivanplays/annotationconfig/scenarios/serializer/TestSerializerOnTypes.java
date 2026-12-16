@@ -45,7 +45,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestSerializerOnTypes extends Scenario {
 
-    // the formats run in parallel, and register the same serializer
     private static final String LABEL_SERIALIZER = "TestSerializerOnTypes.Label";
 
     TestSerializerOnTypes(Format format) {

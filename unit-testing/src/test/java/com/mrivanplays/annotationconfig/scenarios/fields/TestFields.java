@@ -46,7 +46,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.ALL)
 class TestFields extends Scenario {
 
-    // the formats run in parallel and share these static fields
     private static final String STATICS = "TestFields.statics";
 
     TestFields(Format format) {

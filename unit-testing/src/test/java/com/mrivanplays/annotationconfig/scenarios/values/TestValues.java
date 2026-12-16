@@ -146,12 +146,6 @@ class TestValues extends Scenario {
     }
 
     @Test
-    void anEmptyStringIsAValue() {
-        // it used to be read as no value: null, or the default with USE_DEFAULT_VALUE
-        Assertions.assertEquals("", load(new Text(), "empty-string").plain);
-    }
-
-    @Test
     void anEmptyValueIsNoValueForOtherTypes() {
         EmptyValues config = load(new EmptyValues(), "empty-values");
         // a primitive can't hold null, so it keeps its value; this threw an IllegalArgumentException

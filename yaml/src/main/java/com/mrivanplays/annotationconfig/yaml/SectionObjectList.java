@@ -111,7 +111,6 @@ public final class SectionObjectList<T> implements Iterable<Entry<String, T>> {
     /// @return iterator
     @Override
     public Iterator<Entry<String, T>> iterator() {
-        // immutable since 3.1.0
         return this.values.entrySet().iterator();
     }
 

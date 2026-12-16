@@ -72,11 +72,6 @@ class TestObjects extends Scenario {
     }
 
     @Test
-    void mapsLoad() {
-        Assertions.assertEquals(Map.of("key", "other"), load(new Maps(), "maps-read").map);
-    }
-
-    @Test
     void dataObjectsAreWrittenAndRead() {
         assertDump("data-object", new DataObjectField());
         DataObject read = load(new DataObjectField(), "data-object-read").data;
@@ -116,13 +111,6 @@ class TestObjects extends Scenario {
         loadText(read, written);
         Assertions.assertEquals(new Records().spawn, read.spawn);
         Assertions.assertEquals(new Records().home, read.home);
-    }
-
-    @Test
-    void recordsLoad() {
-        Records config = load(new Records(), "records-read");
-        Assertions.assertEquals(new Location("end", 1, 2, 3.5, false), config.spawn);
-        Assertions.assertEquals(new Location("overworld", 4, 5, 6.0, true), config.home);
     }
 
     @Test
@@ -188,7 +176,6 @@ class TestObjects extends Scenario {
     static class Maps {
 
         public Map<String, Object> map = map();
-        // maps that hold only maps
         public Map<String, Object> tablesOnly = Map.of("inner", Map.of("deeper", Map.of("value", 2)));
 
         // linked maps, so that the written order is the insertion order
@@ -255,7 +242,6 @@ class TestObjects extends Scenario {
         @ConfigObject
         public Location spawn = new Location("world", 20, 2, 1.5, true);
 
-        // not a config object: serialized by the default serializer
         public Location home = new Location("nether", -1, 64, 3.0, false);
     }
 

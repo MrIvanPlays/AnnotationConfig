@@ -23,19 +23,38 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Multiline;
+import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import java.io.IOException;
+import java.io.StringReader;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+/// The `.properties` format: lists in brackets, and keys and values escaped so that
+/// java.util.Properties reads back exactly what was written.
 class TestProperties {
 
     private final ConfigResolver resolver = PropertyConfig.getConfigResolver();
+
+    private void assertTextReadBack(String text, String expected) {
+        String written = resolver.dumpToString(new WithText(text));
+        Assertions.assertEquals(expected, written);
+        WithText read = new WithText("x");
+        resolver.loadFromString(read, written);
+        Assertions.assertEquals(text, read.text);
+    }
+
+    private static String dump() {
+        return PropertyConfig.getConfigResolver().dumpToString(new Subject());
+    }
 
     // <editor-fold desc="Lists">
 
@@ -104,14 +123,6 @@ class TestProperties {
         WithText read = new WithText("x");
         resolver.loadFromString(read, "text=[a, b]\n");
         Assertions.assertEquals("[a, b]", read.text);
-    }
-
-    private void assertTextReadBack(String text, String expected) {
-        String written = resolver.dumpToString(new WithText(text));
-        Assertions.assertEquals(expected, written);
-        WithText read = new WithText("x");
-        resolver.loadFromString(read, written);
-        Assertions.assertEquals(text, read.text);
     }
 
     @Test
@@ -218,6 +229,84 @@ class TestProperties {
 
         Map<String, Integer> map = Map.of();
         int count = 1;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Escaping">
+
+    @Test
+    void escapedOutput() {
+        // the properties resolver writes the fields in reverse order
+        String expected = String.join(
+                "\n",
+                "multiline=a\\n\\",
+                "b",
+                "",
+                "newline=line1\\nline2",
+                "",
+                "control=bell\\u0007",
+                "",
+                "tab=a\\tb",
+                "",
+                "unicode=caf\\u00E9 \\u2603",
+                "",
+                "backslash=C:\\\\dir",
+                "",
+                "leading=\\ \\ indented",
+                "",
+                "sep\\=\\:\\#\\!=b",
+                "",
+                "spaced\\ key=a",
+                "",
+                "# first line",
+                "# second line",
+                "plain=nothing to escape = : # !",
+                "");
+        Assertions.assertEquals(expected, dump());
+    }
+
+    @Test
+    void javaPropertiesReadsTheValuesBack() throws IOException {
+        Properties properties = new Properties();
+        properties.load(new StringReader(dump()));
+        Subject expected = new Subject();
+        Assertions.assertEquals(expected.plain, properties.getProperty("plain"));
+        Assertions.assertEquals(expected.spacedKey, properties.getProperty("spaced key"));
+        Assertions.assertEquals(expected.separators, properties.getProperty("sep=:#!"));
+        Assertions.assertEquals(expected.leading, properties.getProperty("leading"));
+        Assertions.assertEquals(expected.backslash, properties.getProperty("backslash"));
+        Assertions.assertEquals(expected.unicode, properties.getProperty("unicode"));
+        Assertions.assertEquals(expected.tab, properties.getProperty("tab"));
+        Assertions.assertEquals(expected.control, properties.getProperty("control"));
+        Assertions.assertEquals(expected.newline, properties.getProperty("newline"));
+        Assertions.assertEquals(expected.multiline, properties.getProperty("multiline"));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Escaping: subjects">
+
+    static class Subject {
+
+        @Comment("first line\nsecond line")
+        public String plain = "nothing to escape = : # !";
+
+        @Key("spaced key")
+        public String spacedKey = "a";
+
+        @Key("sep=:#!")
+        public String separators = "b";
+
+        public String leading = "  indented";
+        public String backslash = "C:\\dir";
+        public String unicode = "caf\u00e9 \u2603";
+        public String tab = "a\tb";
+        public String control = "bell\u0007";
+        public String newline = "line1\nline2";
+
+        @Multiline
+        public String multiline = "a\nb";
     }
 
     // </editor-fold>

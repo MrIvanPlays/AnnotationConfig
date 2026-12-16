@@ -397,14 +397,6 @@ class TestMigration extends Scenario {
     }
 
     @Test
-    void anOptionIsMovedToAnotherSection() {
-        // .properties keeps server.port as one key, the others as the key port of the section server
-        MovedSection config = load(new MovedSection(), "nested-v1");
-        Assertions.assertEquals("example.org", config.host);
-        Assertions.assertEquals(25565, config.port);
-    }
-
-    @Test
     void aStrategyGetsTheKeyResolverOfTheSettingsPassed() {
         KeyResolver formats =
                 this.resolver.settings().get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();

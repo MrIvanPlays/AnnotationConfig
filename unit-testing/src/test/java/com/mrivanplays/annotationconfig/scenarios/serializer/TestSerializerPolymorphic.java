@@ -48,7 +48,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 @MethodSource(Sources.WITH_SECTIONS)
 class TestSerializerPolymorphic extends Scenario {
 
-    // the formats run in parallel, and register the same serializers
     private static final String REGISTERED = "TestSerializerPolymorphic.registered";
 
     TestSerializerPolymorphic(Format format) {

@@ -117,7 +117,6 @@ public final class Serializers {
     public static final class Lazy {
 
         private final Class<? extends FieldTypeSerializer<?>> type;
-        // where the annotation is, for error messages
         private final String where;
 
         @Nullable

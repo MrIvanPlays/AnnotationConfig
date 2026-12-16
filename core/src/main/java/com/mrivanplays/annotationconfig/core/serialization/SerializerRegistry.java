@@ -50,14 +50,10 @@ import org.jspecify.annotations.Nullable;
 public enum SerializerRegistry {
     INSTANCE;
 
-    // a Class is a Type, so the Class and Type overloads share their entries
     private final Map<Type, FieldTypeSerializer<?>> serializers = new ConcurrentHashMap<>();
 
-    // how many of the types in serializers have each raw class (see rawClass): a lookup first checks
-    // its type's raw class here. A Class is hashed by identity, which is cheap, while the hash of a
-    // generic type such as List<String> is computed from its type arguments on every call. A count
-    // is raised before its type is registered and lowered after it is unregistered, so a lookup
-    // never misses a registered serializer.
+    // a count is raised before its type is registered and lowered after it is unregistered, so a
+    // lookup, which checks it first, never misses a registered serializer
     private final Map<Class<?>, Integer> rawClassCounts = new ConcurrentHashMap<>();
 
     @SuppressWarnings("unchecked")

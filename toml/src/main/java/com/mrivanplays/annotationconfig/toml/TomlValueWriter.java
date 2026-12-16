@@ -102,11 +102,9 @@ public final class TomlValueWriter implements ValueWriter {
         // comments are looked up by the exact dotted path, so "port" never gets the comments of
         // "portal" and a value inside a table gets its own comments
         List<String> comments = top ? null : allComments.get(path);
-        // only a table with commented values builds the paths of its values to look them up
         boolean valueComments = top || allComments.sections().contains(path);
         // the header is written before the first value, or for the comments if there is no value
         boolean header = top;
-        // the tables are collected so the values are only unwrapped once
         List<Map.Entry<String, Map<?, ?>>> tables = null;
         for (Map.Entry<?, ?> entry : values.entrySet()) {
             String key = String.valueOf(entry.getKey());
@@ -479,8 +477,7 @@ public final class TomlValueWriter implements ValueWriter {
             Map<String, List<String>> fieldComments,
             PrintWriter writer,
             Settings settings) {
-        // The file is built first and written once, as the other writers do: many small writes through
-        // the PrintWriter each take its lock. A value that can't be written fails before anything is.
+        // built first, so that a value that can't be written fails before anything is
         StringBuilder out = new StringBuilder(256);
         writeTable(out, null, null, values, new Comments(fieldComments), false);
         writer.append(out);

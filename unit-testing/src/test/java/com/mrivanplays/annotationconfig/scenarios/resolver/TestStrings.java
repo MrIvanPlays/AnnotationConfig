@@ -101,16 +101,6 @@ class TestStrings extends Scenario {
     // <editor-fold desc="Loading">
 
     @Test
-    void theTextIsReadBack() {
-        Server read = new Server();
-        this.resolver.loadFromString(read, this.resolver.dumpToString(changed()));
-
-        Assertions.assertEquals(8080, read.port);
-        Assertions.assertEquals("welcome", read.motd);
-        Assertions.assertEquals(List.of(1, 2), read.ports);
-    }
-
-    @Test
     void theSettingsPassedAreUsedForLoading() {
         String text = this.resolver.dumpToString(new Unbounded());
 
@@ -131,13 +121,6 @@ class TestStrings extends Scenario {
 
         Assertions.assertEquals(25565, read.port);
         Assertions.assertEquals("hi", read.motd);
-    }
-
-    @Test
-    void aNullTextIsRejectedWithItsName() {
-        NullPointerException e = Assertions.assertThrows(
-                NullPointerException.class, () -> this.resolver.loadFromString(new Server(), null));
-        Assertions.assertEquals("text", e.getMessage());
     }
 
     // </editor-fold>

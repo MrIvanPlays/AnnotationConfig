@@ -69,11 +69,10 @@ public final class ClassInfo {
     private final List<String> comments;
     private final boolean hasDeclaredAnnotations;
     private final boolean hasAnnotations;
-    // the fields without the static ones
     private final List<FieldInfo> instanceFields;
     // one per combination of the three settings layout(Settings) depends on
     private final AtomicReferenceArray<@Nullable ConfigLayout> layouts = new AtomicReferenceArray<>(8);
-    // the @ConfigVersion of the class, also one it inherits, and the class that declares it
+
     @Nullable
     private final ConfigVersion version;
 
@@ -239,7 +238,7 @@ public final class ClassInfo {
         List<FieldInfo> fields = new ArrayList<>(this.fields);
         if (findParentFields) {
             // a field of a class further up that a field of the same name hides is not an option of its
-            // own: both were added, and the dump failed with a duplicate key
+            // own
             Set<String> names = new HashSet<>();
             for (FieldInfo field : this.fields) {
                 names.add(field.name());
@@ -305,7 +304,6 @@ public final class ClassInfo {
             this.primitiveDefaults = new @Nullable Object[recordComponents.length];
             for (int i = 0; i < recordComponents.length; i++) {
                 types[i] = recordComponents[i].getType();
-                // the field of a component has its name
                 String name = recordComponents[i].getName();
                 for (FieldInfo field : info.dataFields(false)) {
                     if (field.name().equals(name)) {

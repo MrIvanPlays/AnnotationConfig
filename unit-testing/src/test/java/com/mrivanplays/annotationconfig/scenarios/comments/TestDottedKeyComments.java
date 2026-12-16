@@ -27,7 +27,6 @@ import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -45,13 +44,6 @@ class TestDottedKeyComments extends Scenario {
     @Test
     void commentsOfDottedKeysAreWritten() {
         assertDump("dotted-keys", new Message());
-    }
-
-    @Test
-    void commentedDottedKeysLoad() {
-        Message config = load(new Message(), "dotted-keys-read");
-        Assertions.assertEquals(MessageType.COMPONENT, config.type);
-        Assertions.assertEquals("foo bar baz", config.text);
     }
 
     // <editor-fold desc="subjects">

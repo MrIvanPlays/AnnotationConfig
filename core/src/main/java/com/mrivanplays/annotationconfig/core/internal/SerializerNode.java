@@ -40,8 +40,6 @@ import org.jspecify.annotations.Nullable;
 public final class SerializerNode {
 
     private final Serializers.@Nullable Lazy serializer;
-    // per element type: the component of an array, the type arguments of a parameterized type; null
-    // where no Serializer is at or below it
     private final @Nullable SerializerNode[] elements;
 
     private SerializerNode(Serializers.@Nullable Lazy serializer, @Nullable SerializerNode[] elements) {

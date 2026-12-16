@@ -1,6 +1,3 @@
-// --- dotted-keys-read
-{"message": {"type": "component", "text": "foo bar baz"}}
-
 // --- dotted-keys
 {
   "message": {

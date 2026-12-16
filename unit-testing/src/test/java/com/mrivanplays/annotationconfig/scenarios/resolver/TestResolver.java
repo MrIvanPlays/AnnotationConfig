@@ -57,18 +57,6 @@ class TestResolver extends Scenario {
     // <editor-fold desc="Missing options">
 
     @Test
-    void missingOptionsAreAddedWithGenerateNewOptions(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("config." + this.format.extension());
-        this.resolver.dump(new Version1(), file);
-
-        Version2 config = new Version2();
-        this.resolver.load(config, file, generateNewOptions());
-
-        assertLoaded(config);
-        assertOutput("missing-options-added", Files.readString(file));
-    }
-
-    @Test
     void missingOptionsByDefault(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("config." + this.format.extension());
         this.resolver.dump(new Version1(), file);

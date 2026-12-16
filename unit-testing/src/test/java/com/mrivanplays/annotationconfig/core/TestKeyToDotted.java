@@ -86,7 +86,6 @@ class TestKeyToDotted {
         @Key("custom")
         int keyWins;
 
-        // without the annotation the name is kept
         int plain;
         int plainName;
     }

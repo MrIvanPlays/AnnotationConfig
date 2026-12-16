@@ -70,7 +70,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.serialization");
 
-    // records whose unsupported annotations have been reported, so it happens once per record
     private static final Set<Class<?>> NAGGED_RECORDS = ConcurrentHashMap.newKeySet();
 
     // no value: what readField returns for a field that keeps its value, and write for a value
@@ -395,7 +394,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// `Map<K, V>` at 1; `null` if the type is raw or has no such argument.
     private static @Nullable Type typeArgument(SerializationContext<?> context, int index) {
         if (context.getGenericType() instanceof ParameterizedType parameterized) {
-            // a copy on every call
             Type[] arguments = parameterized.getActualTypeArguments();
             return index < arguments.length ? arguments[index] : null;
         }
@@ -447,11 +445,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// `source`, an array, as an array of `arrayType`, whose components are scalars.
     private static Object castArray(Class<?> arrayType, Object source) {
         Class<?> component = arrayType.getComponentType();
-        // looked up once per array
         Kind kind = Scalars.kind(component);
         int length = Array.getLength(source);
         Object result = Array.newInstance(component, length);
-        // an Object[] is read without reflection
         Object[] objects = source instanceof Object[] array ? array : null;
         if (component.isPrimitive()) {
             for (int i = 0; i < length; i++) {
@@ -473,7 +469,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
     /// type, lists and maps by their own type arguments. A value that can't be converted is kept as
-    /// it was read, as all values were before 3.1.0. A `V` with a serializer (see [#mapValueSerializer])
+    /// it was read. A `V` with a serializer (see [#mapValueSerializer])
     /// is read by it, which doesn't keep a value it can't read.
     private void convertMapValues(
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
@@ -564,8 +560,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             }
         }
         if (!singleValue && fieldType.isAssignableFrom(Map.class)) {
-            // also an empty map, which used to be read as the bare value of a type with one field and
-            // failed; the field gets its own copy
+            // also an empty map; the field gets its own copy
             Map<String, @Nullable Object> map = data.getAsMap();
             this.convertMapValues(map, context, annotations);
             return map;
@@ -582,8 +577,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             DataObject data, Class<?> fieldType, SerializationContext<Object> context, AnnotationAccessor annotations) {
         // read only: the maps in it are the read maps themselves, not copies
         Map<String, @Nullable Object> dataMap = data.mapView();
-        // a section where a list is expected is one element, as any other single value is; it was read
-        // as a value of the element type or of the list's type, which failed
+        // a section where a list is expected is one element, as any other single value is
         if (fieldType.isArray()) {
             return this.readArray(dataMap, fieldType, context, annotations);
         }
@@ -673,7 +667,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The record of the type `type` read from the section `dataMap`.
     private Object readRecord(
             Class<?> type, Map<String, @Nullable Object> dataMap, SerializationContext<Object> context) {
-        // the constructor and the components, in its order, are looked up once per record class
         ClassInfo.RecordInfo record = ClassInfo.of(type).record();
         if (!record.accessible()) {
             throw new IllegalStateException("ctor of record is not accessible '" + type.getName() + "'");
@@ -681,7 +674,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         List<FieldInfo> components = record.components();
         @Nullable Object[] ctorValues = new @Nullable Object[components.size()];
-        // the record the field holds, looked up once, when the first component keeps its value
         Object current = null;
         boolean currentRead = false;
         for (int i = 0; i < components.size(); i++) {
@@ -1007,8 +999,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         List<@Nullable Object> list = new ArrayList<>(values.size());
         for (Object element : values) {
             if (element == null || (serializer == this && writesAsIs(element))) {
-                // null is kept, it threw (lists) or was left out (arrays); BigDecimal and BigInteger are
-                // kept as they are: every writer writes them exactly. An element type with a serializer
+                // null is kept; BigDecimal and BigInteger are kept as they are: every writer writes them
+                // exactly. An element type with a serializer
                 // of its own or a registered one is written by it, also a scalar
                 list.add(element);
                 continue;
@@ -1081,7 +1073,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// so every value read paid for a virtual call.
     private static final class Scalars {
 
-        // the kind of each scalar type, boxed and primitive
         private static final Map<Class<?>, Kind> KINDS_BY_CLASS = new HashMap<>();
 
         // the kind of every class, computed once per class
@@ -1219,9 +1210,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
         // The whole-number types: a value of the type is kept, a whole number or a BigDecimal whose
         // whole part fits a long is converted directly when it is in the type's range, and anything
-        // else is cut at its decimal point as text and parsed. Gson and Jackson's TOML parser read
-        // every number as a BigDecimal, which went through its text before; a value out of range still
-        // does, so it fails as it did.
+        // else is cut at its decimal point as text and parsed, so a value out of range fails.
 
         static @Nullable Byte readByte(@Nullable Object value) {
             if (value instanceof Byte b) {

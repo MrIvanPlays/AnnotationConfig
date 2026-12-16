@@ -54,7 +54,6 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class ConfigMigrator {
 
-    // System.Logger: no logging library is needed, and applications can route it to theirs
     private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.migration");
 
     private ConfigMigrator() {

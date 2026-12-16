@@ -186,12 +186,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             Settings settings)
             throws IOException {
         Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
-        // SnakeYAML emits token by token; collecting the output and writing it once avoids thousands
-        // of small writes through the PrintWriter, each of which takes its lock
         StringBuilderWriter output = new StringBuilderWriter();
-        // without comments there is nothing to look up, so no dotted paths are built
         String rootPath = fieldComments.isEmpty() ? null : "";
-        // options without comments have an empty list, which MapUtils#parentPaths skips
         Set<String> sections = MapUtils.parentPaths(fieldComments);
         if (configured == null) {
             // Numbers and booleans are built by hand, so the instance's representer isn't used, and its
@@ -747,7 +743,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
 
     /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as
     /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
-    /// `double`, so a `BigDecimal` field didn't read back what was written. Other decimals are still
+    /// `double`, so a `BigDecimal` field wouldn't read back what was written. Other decimals are
     /// read as `Double`.
     private static final class ExactDecimalConstructor extends Constructor {
 
@@ -874,7 +870,6 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 }
                 Node value = node(entryValue, pruned ? path : childPath);
 
-                // most keys have neither a blank line nor comments, so the list is only made when needed
                 List<CommentLine> lines = null;
                 if (topLevel && !first) {
                     lines = new ArrayList<>();

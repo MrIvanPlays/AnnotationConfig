@@ -55,14 +55,12 @@ final class PropertiesDumper {
             PrintWriter writer,
             Map<String, ? extends @Nullable Object> values,
             Map<String, List<String>> fieldComments) {
-        // The file is built first and written once, instead of several writes per entry through the
-        // PrintWriter. An unsupported value therefore fails before anything is written.
+        // built first, so that an unsupported value fails before anything is written
         StringBuilder out = new StringBuilder(64 * values.size() + 16);
         boolean first = true;
         for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
             if (entry.getValue() instanceof Map<?, ?> map && map.isEmpty()) {
-                // .properties has no maps; an empty one was always left out, and still is, instead of
-                // failing as other maps do
+                // .properties has no maps; an empty one is left out instead of failing as other maps do
                 continue;
             }
             if (!first) {
