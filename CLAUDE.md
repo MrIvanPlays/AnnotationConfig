@@ -36,6 +36,12 @@ Java 25, Maven multi-module build.
   - Booleans: `true`, `yes` and `on` (any case) are `true`, anything else is `false`, never an
     error (`DataObject#parseBoolean`, used by `getAsBoolean` and the default serializer). Making
     unknown values fail would be a breaking change.
+  - `@RejectNull` and `NullReadHandleOption.FAIL` (`FieldValidation#checkNullRead`) reject an
+    option read as no value (an empty number, a serializer returning `null`), in config fields,
+    sections, data-type fields and record components. A missing option is never read, so never
+    rejected, and an explicit `null` (`port: ~`) counts as missing; a missing record component
+    with `@RejectNull` keeps its value even with `SET_NULL`. Adding `FAIL` breaks exhaustive
+    `switch`es over the enum, which the maintainer accepted.
   - YAML is read as YAML 1.1, SnakeYAML's default: `yes`, `no`, `on` and `off` are booleans there.
   - `-0.0` reads back as `0.0` in JSON, JSON5 and TOML (their parsers read decimals as
     `BigDecimal`): zero has no sign, so it isn't fixed. Neither is SnakeYAML reading NEL (U+0085)

@@ -71,6 +71,8 @@ public final class FieldInfo {
     private final boolean serializedSection;
     // a record @ConfigObject, which a registered serializer writes and reads as one value, see configObject()
     private final boolean recordSection;
+    // @RejectNull
+    private final boolean rejectNull;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
@@ -115,6 +117,7 @@ public final class FieldInfo {
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         // an inaccessible field fails with the reason in ensureAccessible(), when it is used
         this.accessible = field.trySetAccessible();
+        this.rejectNull = AnnotationUtils.rejectsNull(field);
     }
 
     /// The field's own [Serializer]: on its type (`@Serializer(...) Foo foo`, where Java puts it on
@@ -246,6 +249,11 @@ public final class FieldInfo {
 
     public AnnotationAccessor accessor() {
         return this.accessor;
+    }
+
+    /// Whether the field has `@RejectNull`.
+    public boolean rejectsNull() {
+        return this.rejectNull;
     }
 
     /// The comments with the registered placeholders applied; for a `@ConfigObject` written by its

@@ -124,6 +124,12 @@ method throws an `IllegalArgumentException` before it registers anything.
   serializer of their type, as fields are: the one `@Serializer` names, else a registered one,
   else the default serializer.
 
+#### `NullReadHandleOption` has a new constant
+
+`NullReadHandleOption` has a third constant, `FAIL` (see
+[Rejecting options read as no value](#rejecting-options-read-as-no-value)). A `switch` expression
+over the enum without a `default` branch no longer compiles; add one, as more constants may follow.
+
 ### New features
 
 #### `@Serializer`
@@ -240,6 +246,29 @@ class Server {
   before. The rules of `@Min`, `@Max`, `@OneOf` and `@Matches` are registered from the start and
   can't be replaced or unregistered, and AnnotationConfig's other annotations can't have rules.
 - One rule serves every load, also from several threads at once, so it must be thread-safe.
+
+#### Rejecting options read as no value
+
+An option read as no value (an empty number such as `port=`, or a serializer returning `null`) can
+now fail the load instead of being set to `null` or keeping its default value:
+
+```java
+@RejectNull
+private int port = 8080;
+```
+
+- `@RejectNull` on a field rejects it for that field, whatever the `NULL_READ_HANDLER` setting is.
+- The new `NullReadHandleOption.FAIL` rejects it for every field:
+  `new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.FAIL)`.
+- Loading fails with an `IllegalArgumentException` that names the option, and `REPORT_ALL_ERRORS`
+  collects it with the other options that can't be read.
+- Both apply to the fields of a config, `@ConfigObject` sections, the fields of custom data types
+  and record components.
+- An option missing from the file isn't read, so it is not rejected: it keeps its value, and a
+  record component with `@RejectNull` keeps its value from the record the field held instead of
+  becoming `null`. An explicit `null` (`port: ~`, `"port": null`) is read as a missing option.
+  An empty string read into a `String` field is the value `""`, which is accepted.
+- `AnnotationUtils#rejectsNull(Field)` tells whether a field has `@RejectNull`.
 
 ### Fixes
 

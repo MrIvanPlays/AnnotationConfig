@@ -27,6 +27,7 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
+import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
@@ -73,6 +74,24 @@ public final class FieldValidation {
 
     private FieldValidation() {
         throw new IllegalStateException("Instantiation of utility-type class");
+    }
+
+    /// Checks a value of the field `info` that is read as no value (`null`: an empty number, a
+    /// serializer returning `null`), which `@RejectNull` and the `FAIL` null read handler reject. An
+    /// option missing from the file is not read, so it is never checked here.
+    ///
+    /// @return whether the field is set to `null`: with `SET_NULL`; else it keeps its value
+    /// @throws IllegalArgumentException if the field has `@RejectNull` or `option` is `FAIL`
+    public static boolean checkNullRead(FieldInfo info, NullReadHandleOption option) {
+        if (info.rejectsNull()) {
+            throw new IllegalArgumentException(info.genericType().getTypeName() + " " + info.key()
+                    + " ; read as no value, which @RejectNull rejects");
+        }
+        if (option == NullReadHandleOption.FAIL) {
+            throw new IllegalArgumentException(info.genericType().getTypeName() + " " + info.key()
+                    + " ; read as no value, which the FAIL null read handler rejects");
+        }
+        return option == NullReadHandleOption.SET_NULL;
     }
 
     /// The rules of the built-in validation annotations, for [AnnotationRules] to hold from the start.

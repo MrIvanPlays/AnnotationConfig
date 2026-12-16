@@ -166,6 +166,33 @@
 // --- record-port-out-of-bounds
 {"server": {"ports": [0]}}
 
+// --- reject-null-data-type
+{"bounds": {"max": ""}}
+
+// --- reject-null-empty-motd
+{"motd": ""}
+
+// --- reject-null-empty-players
+{"players": ""}
+
+// --- reject-null-empty-port
+{"port": ""}
+
+// --- reject-null-missing
+{"motd": "hi"}
+
+// --- reject-null-record-empty
+{"range": {"max": "", "min": 2, "step": 3}}
+
+// --- reject-null-record-missing
+{"range": {"min": 2}}
+
+// --- reject-null-section
+{"limits": {"players": ""}}
+
+// --- reject-null-serializer
+{"nickname": "none"}
+
 // --- rules-array-port-invalid
 {"values": [1], "ports": [80, 0]}
 

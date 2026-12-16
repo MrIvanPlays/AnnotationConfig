@@ -24,19 +24,30 @@ package com.mrivanplays.annotationconfig.core.resolver.settings;
 
 import org.jspecify.annotations.NullMarked;
 
-/// Represents a simple 2 option enum, which is telling the resolver how to handle null values,
-/// which have been deserialized, but the deserialized value returned null.
+/// How the resolver handles an option that is read as no value (`null`): an empty number, or a
+/// serializer returning `null`. The value of [ACDefaultSettings#NULL_READ_HANDLER].
+///
+/// An option missing from the file is not read, so none of them applies to it: it keeps its value.
+/// A field with [com.mrivanplays.annotationconfig.core.annotations.RejectNull] fails to load
+/// whichever is set.
+///
+/// More constants may be added in later versions, as [#FAIL] was in 3.2.0: a `switch` over this
+/// enum should have a `default` branch.
 ///
 /// @since 2.0.0
 /// @author Ivan Pekov
 @NullMarked
 public enum NullReadHandleOption {
-    /// If this constant is set, it tells the resolver that if we get a null value it will skip
-    /// binding it to the [java.lang.reflect.Field], which is representing that value, which in turn
-    /// means that it will return the default value.
+    /// The field is not set, so it keeps its value: its default value.
     USE_DEFAULT_VALUE,
 
-    /// If this constant is set, it tells the resolver that if we get a null value it will bind it to
-    /// the [java.lang.reflect.Field], which is representing that value.
-    SET_NULL
+    /// The field is set to `null`. A primitive field, which can't be `null`, keeps its value.
+    SET_NULL,
+
+    /// Loading fails with an [IllegalArgumentException] that names the option; with
+    /// [ACDefaultSettings#REPORT_ALL_ERRORS] it is collected like any other option that can't be
+    /// read.
+    ///
+    /// @since 3.2.0
+    FAIL
 }

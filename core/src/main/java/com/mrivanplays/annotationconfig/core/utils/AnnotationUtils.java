@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
+import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
@@ -107,6 +108,17 @@ public final class AnnotationUtils {
     public static boolean isRawConfigAccess(Field field) {
         Objects.requireNonNull(field, "field");
         return field.isAnnotationPresent(RawConfig.class);
+    }
+
+    /// Returns whether the specified [Field] has [RejectNull]: loading fails when it is read as no
+    /// value.
+    ///
+    /// @param field the field to check
+    /// @return whether the field rejects a value read as no value
+    /// @since 3.2.0
+    public static boolean rejectsNull(Field field) {
+        Objects.requireNonNull(field, "field");
+        return field.isAnnotationPresent(RejectNull.class);
     }
 
     /// Returns the comments of the specified [Field], and does not apply placeholders.

@@ -28,7 +28,6 @@ import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
-import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -484,6 +483,7 @@ final class AnnotatedConfigResolver {
         // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
         FieldTypeSerializer<Object> serializer = serializerFor(info);
         Object deserialized;
+        boolean set = false;
         try {
             // a scalar read by the default serializer is read without the data object and context
             deserialized = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
@@ -495,14 +495,17 @@ final class AnnotatedConfigResolver {
                         SerializationContext.ofField(info.ensureAccessible(), annotatedConfig, settings),
                         info.accessor());
             }
+            // a primitive field can't hold null, so it keeps its value even with SET_NULL
+            if (!skipNull(info, deserialized, value == null, settings)
+                    && (deserialized != null || !info.type().isPrimitive())
+                    && passesRules(info, deserialized, value, settings, errors, path)) {
+                set = true;
+            }
         } catch (RuntimeException e) {
             LoadErrors.report(errors, path + info.key(), value, e);
             return;
         }
-        // a primitive field can't hold null, so it keeps its value even with SET_NULL
-        if (!skipNull(deserialized, value == null, settings)
-                && (deserialized != null || !info.type().isPrimitive())
-                && passesRules(info, deserialized, value, settings, errors, path)) {
+        if (set) {
             setField(info, annotatedConfig, deserialized, undo);
         }
     }
@@ -545,6 +548,7 @@ final class AnnotatedConfigResolver {
         }
         // a record can't be filled field by field: it is read whole, and checked as one value
         Object deserialized;
+        boolean set = false;
         try {
             deserialized = serializerFor(info)
                     .deserialize(
@@ -552,13 +556,16 @@ final class AnnotatedConfigResolver {
                             SerializationAccess.contextForField(
                                     info.ensureAccessible(), section, annotatedConfig, settings),
                             info.accessor());
+            // never a missing option: the value is a map
+            if (!skipNull(info, deserialized, false, settings)
+                    && passesRules(info, deserialized, value, settings, errors, path)) {
+                set = true;
+            }
         } catch (RuntimeException e) {
             LoadErrors.report(errors, path + info.key(), value, e);
             return false;
         }
-        // never a missing option: the value is a map
-        if (!skipNull(deserialized, false, settings)
-                && passesRules(info, deserialized, value, settings, errors, path)) {
+        if (set) {
             setField(info, annotatedConfig, deserialized, undo);
         }
         return false;
@@ -660,11 +667,17 @@ final class AnnotatedConfigResolver {
 
     /// Whether a deserialized `null` should leave the field untouched: always when the option is
     /// missing, and when it is present but read as null only with `USE_DEFAULT_VALUE`.
-    private static boolean skipNull(@Nullable Object deserialized, boolean missingOption, Settings settings) {
+    ///
+    /// @throws IllegalArgumentException if a present option is read as null and `@RejectNull` or `FAIL`
+    ///   rejects that
+    private static boolean skipNull(
+            FieldInfo info, @Nullable Object deserialized, boolean missingOption, Settings settings) {
         return deserialized == null
                 && (missingOption
-                        || settings.get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow()
-                                == NullReadHandleOption.USE_DEFAULT_VALUE);
+                        || !FieldValidation.checkNullRead(
+                                info,
+                                settings.get(ACDefaultSettings.NULL_READ_HANDLER)
+                                        .orElseThrow()));
     }
 
     /// Puts the read or written values into a `@RawConfig` field.

@@ -37,8 +37,8 @@ public final class ACDefaultSettings {
     /// Defaults to `false`.
     public static final Setting<Boolean> SHOULD_REVERSE_FIELDS = Setting.of("should_reverse_fields", Boolean.class);
 
-    /// How a value that is read as `null` is handled: whether the field is set to `null` or keeps its
-    /// default value. Defaults to [NullReadHandleOption#SET_NULL].
+    /// How a value that is read as `null` is handled: whether the field is set to `null`, keeps its
+    /// default value or fails to load. Defaults to [NullReadHandleOption#SET_NULL].
     public static final Setting<NullReadHandleOption> NULL_READ_HANDLER =
             Setting.of("null_read_handler", NullReadHandleOption.class);
 

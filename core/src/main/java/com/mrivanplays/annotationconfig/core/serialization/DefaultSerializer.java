@@ -696,11 +696,13 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                         component.name());
             }
             Object raw = dataMap.get(component.key());
+            // a missing component is null with SET_NULL, unless it is primitive or has @RejectNull: as
+            // a missing option, it is not read, so neither @RejectNull nor FAIL rejects it
             Object read = raw != null
                     ? this.readField(component, null, raw, context, nullReadHandle)
-                    // a missing component is null with SET_NULL, unless it is primitive
                     : nullReadHandle == NullReadHandleOption.SET_NULL
                                     && !component.type().isPrimitive()
+                                    && !component.rejectsNull()
                             ? null
                             : NO_VALUE;
             if (read == NO_VALUE) {
@@ -745,6 +747,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// by the scalar readers when the default serializer reads it, else by its serializer, then
     /// checked by its rules. [#NO_VALUE] when the field keeps its value: it is read as no value and
     /// `NULL_READ_HANDLER` is `USE_DEFAULT_VALUE` or it is primitive, or a rule keeps the default.
+    ///
+    /// @throws IllegalArgumentException if it is read as no value and has `@RejectNull`, or
+    ///   `NULL_READ_HANDLER` is `FAIL`
     private @Nullable Object readField(
             FieldInfo info,
             @Nullable Object instance,
@@ -760,7 +765,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     info.accessor());
         }
         if (read == null
-                && (nullReadHandle == NullReadHandleOption.USE_DEFAULT_VALUE
+                && (!FieldValidation.checkNullRead(info, nullReadHandle)
                         || info.type().isPrimitive())) {
             return NO_VALUE;
         }
