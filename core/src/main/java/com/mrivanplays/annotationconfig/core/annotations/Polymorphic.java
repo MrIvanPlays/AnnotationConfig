@@ -88,8 +88,8 @@ import java.lang.annotation.Target;
 ///   `@ConfigObject` section is, so options missing from the file keep their values. Otherwise a
 ///   new instance is created with its empty constructor, and options missing from the file keep the
 ///   values that constructor gives them. A record is created with its canonical constructor, and
-///   its missing components are handled as for any record: with `USE_DEFAULT_VALUE` they are taken
-///   from the record the field holds if it is of the same implementation.
+///   its missing components are handled as for any record: they are taken from the record the field
+///   holds if it is of the same implementation.
 /// - A section without the discriminator keeps the implementation of the value the field holds, and
 ///   counts as a missing option, so `GENERATE_NEW_OPTIONS` writes it. Without such a value (in a
 ///   list, for example) it is an error, as is an unknown name.

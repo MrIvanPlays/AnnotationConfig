@@ -47,9 +47,7 @@ import java.lang.annotation.Target;
 /// `port:`, JSON's `"port": null`) is read as a missing option, so it is not rejected either.
 ///
 /// It applies to the fields of a config, `@ConfigObject` sections, the fields of custom data types
-/// and record components. A record component with it that is missing from the file keeps its value
-/// from the record the field held, as with `USE_DEFAULT_VALUE`, instead of becoming `null` with
-/// `SET_NULL`.
+/// and record components.
 ///
 /// To reject every value read as no value, set `NULL_READ_HANDLER` to
 /// [com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption#FAIL].

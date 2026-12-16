@@ -130,6 +130,14 @@ method throws an `IllegalArgumentException` before it registers anything.
 [Rejecting options read as no value](#rejecting-options-read-as-no-value)). A `switch` expression
 over the enum without a `default` branch no longer compiles; add one, as more constants may follow.
 
+#### A missing record component keeps its value
+
+A record component missing from the file, or written as `null` (`world-name: ~`), keeps its value
+from the record the field held, with every null read handler, as a missing option of a config and
+a missing field of a custom data type do. With `SET_NULL`, the default, it used to be `null`. A
+record without one to take it from still gets `null` (`0` / `false` for a primitive component).
+An empty value (`world-name=`) still follows the null read handler.
+
 ### New features
 
 #### `@Serializer`
@@ -264,10 +272,9 @@ private int port = 8080;
   collects it with the other options that can't be read.
 - Both apply to the fields of a config, `@ConfigObject` sections, the fields of custom data types
   and record components.
-- An option missing from the file isn't read, so it is not rejected: it keeps its value, and a
-  record component with `@RejectNull` keeps its value from the record the field held instead of
-  becoming `null`. An explicit `null` (`port: ~`, `"port": null`) is read as a missing option.
-  An empty string read into a `String` field is the value `""`, which is accepted.
+- An option missing from the file isn't read, so it is not rejected: it keeps its value. An
+  explicit `null` (`port: ~`, `"port": null`) is read as a missing option. An empty string read
+  into a `String` field is the value `""`, which is accepted.
 - `AnnotationUtils#rejectsNull(Field)` tells whether a field has `@RejectNull`.
 
 ### Fixes

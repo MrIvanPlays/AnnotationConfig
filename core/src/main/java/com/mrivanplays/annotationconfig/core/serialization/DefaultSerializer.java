@@ -696,15 +696,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                         component.name());
             }
             Object raw = dataMap.get(component.key());
-            // a missing component is null with SET_NULL, unless it is primitive or has @RejectNull: as
-            // a missing option, it is not read, so neither @RejectNull nor FAIL rejects it
-            Object read = raw != null
-                    ? this.readField(component, null, raw, context, nullReadHandle)
-                    : nullReadHandle == NullReadHandleOption.SET_NULL
-                                    && !component.type().isPrimitive()
-                                    && !component.rejectsNull()
-                            ? null
-                            : NO_VALUE;
+            // a missing component (or null, which counts as missing) is not read, as a missing option
+            // of a config: it keeps its value with every null read handler, and isn't rejected
+            Object read = raw != null ? this.readField(component, null, raw, context, nullReadHandle) : NO_VALUE;
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 if (!currentRead) {

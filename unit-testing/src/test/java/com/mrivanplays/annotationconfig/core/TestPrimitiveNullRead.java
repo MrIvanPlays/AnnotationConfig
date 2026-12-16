@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 /// No value: a field of a custom data type read as `null` or missing keeps its value, as an option
 /// of a config does; an empty value is no value, which `SET_NULL` sets on fields that can hold it,
 /// while primitive fields keep their value instead of failing to load. Record components read as
-/// `null` follow the null read handler.
+/// `null` keep their value too.
 class TestPrimitiveNullRead {
 
     private static final Settings SET_NULL = ACDefaultSettings.getDefault()
@@ -118,10 +118,11 @@ class TestPrimitiveNullRead {
     }
 
     @Test
-    void aPrimitiveRecordComponentReadAsNullTakesTheDefaultRecordsValue() {
+    void aRecordComponentReadAsNullTakesTheDefaultRecordsValue() {
         Object read = deserialize(new Rec(3, true, 4), nulls(), SET_NULL);
-        // the record's constructor failed with an IllegalArgumentException before
-        Assertions.assertEquals(new Rec(3, true, null), read);
+        // a primitive one made the record's constructor fail with an IllegalArgumentException before;
+        // until 3.1.2 the boxed one was null with SET_NULL
+        Assertions.assertEquals(new Rec(3, true, 4), read);
     }
 
     @Test

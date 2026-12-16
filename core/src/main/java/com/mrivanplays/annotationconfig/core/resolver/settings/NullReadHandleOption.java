@@ -28,6 +28,8 @@ import org.jspecify.annotations.NullMarked;
 /// serializer returning `null`. The value of [ACDefaultSettings#NULL_READ_HANDLER].
 ///
 /// An option missing from the file is not read, so none of them applies to it: it keeps its value.
+/// An explicit `null` (YAML's `port: ~` or bare `port:`, JSON's `"port": null`) counts as a missing
+/// option, so it keeps its value too, also with [#SET_NULL].
 /// A field with [com.mrivanplays.annotationconfig.core.annotations.RejectNull] fails to load
 /// whichever is set.
 ///

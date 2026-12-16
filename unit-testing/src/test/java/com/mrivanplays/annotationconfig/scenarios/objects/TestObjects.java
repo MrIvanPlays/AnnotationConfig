@@ -126,15 +126,14 @@ class TestObjects extends Scenario {
     }
 
     @Test
-    void aMissingComponentIsNullOrKeepsItsValue() {
-        // world-name is missing: null with SET_NULL, the default
-        Records config = load(new Records(), "records-missing-component");
-        Assertions.assertEquals(new Location(null, 1, 2, 3.5, false), config.spawn);
-        // and its value in the record the field held with USE_DEFAULT_VALUE
-        Settings useDefault =
-                new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
-        config = load(new Records(), "records-missing-component", useDefault);
-        Assertions.assertEquals(new Location("world", 1, 2, 3.5, false), config.spawn);
+    void aMissingComponentKeepsItsValue() {
+        // world-name is missing: it keeps its value in the record the field held, with every null read
+        // handler, as a missing option does; until 3.1.2 it was null with SET_NULL, the default
+        for (NullReadHandleOption option : NullReadHandleOption.values()) {
+            Settings settings = new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, option);
+            Records config = load(new Records(), "records-missing-component", settings);
+            Assertions.assertEquals(new Location("world", 1, 2, 3.5, false), config.spawn, option.name());
+        }
     }
 
     @Test

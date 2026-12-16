@@ -76,9 +76,8 @@ class TestRejectNullInObjects extends Scenario {
 
     @Test
     void aMissingRecordComponentKeepsItsValue() {
-        // with SET_NULL, the default, only the component without @RejectNull is null
-        Assertions.assertEquals(new Range(5, 2, null), load(new Nested(), "reject-null-record-missing").range);
-        // FAIL doesn't reject a missing component: it keeps its value, as with USE_DEFAULT_VALUE
+        // neither @RejectNull nor FAIL rejects a missing component: it keeps its value
+        Assertions.assertEquals(new Range(5, 2, 1), load(new Nested(), "reject-null-record-missing").range);
         Assertions.assertEquals(
                 new Range(5, 2, 1), load(new Nested(), "reject-null-record-missing", TestRejectNull.fail()).range);
     }

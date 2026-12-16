@@ -107,17 +107,14 @@ class TestPolymorphic extends Scenario {
 
     @Test
     void aRecordReadsMissingComponentsAsRecordsDo() {
-        // SET_NULL, the default: a missing component is null
+        // a missing component keeps its value from the record the field held, of the same type, with
+        // every null read handler
         Subject subject = new Subject();
-        subject.execution = new FixedStrategy(5, "s");
-        load(subject, "record-missing-component");
-        Assertions.assertEquals(new FixedStrategy(9, null), subject.execution);
-        // USE_DEFAULT_VALUE: it keeps its value from the record the field held, of the same type
-        Settings useDefault =
-                new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
-        subject.execution = new FixedStrategy(5, "s");
-        load(subject, "record-missing-component", useDefault);
-        Assertions.assertEquals(new FixedStrategy(9, "s"), subject.execution);
+        for (NullReadHandleOption option : NullReadHandleOption.values()) {
+            subject.execution = new FixedStrategy(5, "s");
+            load(subject, "record-missing-component", new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, option));
+            Assertions.assertEquals(new FixedStrategy(9, "s"), subject.execution, option.name());
+        }
     }
 
     @Test
