@@ -1,0 +1,25 @@
+// --- dump
+{
+  // the port
+  port: 8080,
+  limits: {
+    players: 10
+  }
+}
+
+// --- written-back
+{
+  // the port
+  port: 8080,
+  // the old port
+  // use port
+  oldPort: 7070,
+  legacy: {
+    host: "example.org",
+    timeout: 5
+  },
+  limits: {
+    players: 20
+  }
+}
+

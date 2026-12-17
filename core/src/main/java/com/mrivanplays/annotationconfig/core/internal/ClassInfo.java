@@ -70,6 +70,8 @@ public final class ClassInfo {
     private final boolean hasDeclaredAnnotations;
     private final boolean hasAnnotations;
     private final List<FieldInfo> instanceFields;
+    // an instance field that isn't ignored and is a @DeprecatedOption, which dataFields(boolean) rejects
+    private final @Nullable FieldInfo deprecatedField;
     // one per combination of the three settings layout(Settings) depends on
     private final AtomicReferenceArray<@Nullable ConfigLayout> layouts = new AtomicReferenceArray<>(8);
 
@@ -87,6 +89,7 @@ public final class ClassInfo {
         Field[] declared = type.getDeclaredFields();
         List<FieldInfo> fields = new ArrayList<>(declared.length);
         List<FieldInfo> instanceFields = new ArrayList<>(declared.length);
+        FieldInfo deprecatedField = null;
         for (Field field : declared) {
             // synthetic fields, such as the outer instance of an inner class ("this$0") or the flag of
             // assert statements ("$assertionsDisabled"), are added by the compiler and no config data
@@ -97,10 +100,14 @@ public final class ClassInfo {
             fields.add(info);
             if (!info.isStatic()) {
                 instanceFields.add(info);
+                if (info.deprecation() != null && !info.ignored()) {
+                    deprecatedField = info;
+                }
             }
         }
         this.fields = List.copyOf(fields);
         this.instanceFields = List.copyOf(instanceFields);
+        this.deprecatedField = deprecatedField;
         this.comments = List.copyOf(AnnotationUtils.getComments(AnnotationAccessor.createFromClass(type), false));
         this.hasDeclaredAnnotations = type.getDeclaredAnnotations().length > 0;
         this.hasAnnotations = type.getAnnotations().length > 0;
@@ -191,7 +198,16 @@ public final class ClassInfo {
 
     /// The fields the default serializer reads and writes: static fields only with
     /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` are included.
+    ///
+    /// @throws IllegalArgumentException if an instance field, not ignored, is a `@DeprecatedOption`,
+    ///   which only options of configs and sections can be
     public List<FieldInfo> dataFields(boolean findStaticFields) {
+        if (this.deprecatedField != null) {
+            throw this.deprecatedField.invalid(
+                    "@DeprecatedOption is only for the options of a config or a section, not for the fields of a"
+                            + " data type or a record",
+                    null);
+        }
         return findStaticFields ? this.fields : this.instanceFields;
     }
 

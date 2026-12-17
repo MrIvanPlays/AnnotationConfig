@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
@@ -62,6 +63,8 @@ final class AnnotatedConfigResolver {
 
     private static final String SCHEMA_KEY = "$schema";
 
+    private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.deprecation");
+
     private AnnotatedConfigResolver() {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
@@ -74,13 +77,18 @@ final class AnnotatedConfigResolver {
 
     // <editor-fold desc="Writing" defaultstate="collapsed">
 
+    /// Writes `annotatedConfig` to the file `path`.
+    ///
+    /// @param read the values the file was read from when a load writes it back, so that the
+    ///   deprecated options it has are kept; `null` for a dump, which leaves them out
     public static void dump(
             Object annotatedConfig,
             ConfigLayout layout,
             Path path,
             Settings settings,
             @Nullable String commentChar,
-            ValueWriter valueWriter) {
+            ValueWriter valueWriter,
+            @Nullable Map<String, @Nullable Object> read) {
         Path tmp = null;
         Path created = null;
         try {
@@ -95,7 +103,7 @@ final class AnnotatedConfigResolver {
                 // nothing to keep if writing fails, so the file is written in place, and gets the
                 // permissions a new file gets; a temporary file is only readable by its owner
                 created = target;
-                writeTo(target, annotatedConfig, layout, commentChar, valueWriter, settings);
+                writeTo(target, annotatedConfig, layout, commentChar, valueWriter, settings, read);
                 created = null;
                 return;
             }
@@ -105,7 +113,7 @@ final class AnnotatedConfigResolver {
             Path name = Objects.requireNonNull(target.getFileName(), "file name");
             // a path with a file name has a parent, as it is absolute; null would be the temp directory
             tmp = Files.createTempFile(Objects.requireNonNull(parent, "parent"), name + ".", ".tmp");
-            writeTo(tmp, annotatedConfig, layout, commentChar, valueWriter, settings);
+            writeTo(tmp, annotatedConfig, layout, commentChar, valueWriter, settings, read);
             // the temporary file is only readable by its owner; the config keeps its permissions
             //noinspection ConstantValue: null where the file system has no POSIX permissions
             if (Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
@@ -140,7 +148,7 @@ final class AnnotatedConfigResolver {
             @Nullable String commentChar,
             ValueWriter valueWriter) {
         try (PrintWriter writer = new PrintWriter(writerFeed)) {
-            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings);
+            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings, null);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to dump configuration to writer", e);
         }
@@ -152,10 +160,11 @@ final class AnnotatedConfigResolver {
             ConfigLayout layout,
             @Nullable String commentChar,
             ValueWriter valueWriter,
-            Settings settings)
+            Settings settings,
+            @Nullable Map<String, @Nullable Object> read)
             throws IOException {
         try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
-            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings);
+            write(annotatedConfig, writer, layout, commentChar, valueWriter, settings, read);
         }
     }
 
@@ -173,6 +182,7 @@ final class AnnotatedConfigResolver {
 
     /// Writes `annotatedConfig` to `writer`.
     ///
+    /// @param read see [#dump(Object,ConfigLayout,Path,Settings,String,ValueWriter,Map)]
     /// @throws IOException if writing failed
     private static void write(
             Object annotatedConfig,
@@ -180,14 +190,15 @@ final class AnnotatedConfigResolver {
             ConfigLayout layout,
             @Nullable String commentChar,
             ValueWriter valueWriter,
-            Settings settings)
+            Settings settings,
+            @Nullable Map<String, @Nullable Object> read)
             throws IOException {
         WriteContext context = new WriteContext(
                 settings,
                 settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow(),
                 // a writer without comments gets none, so they aren't collected
                 valueWriter.writesComments() ? new LinkedHashMap<>() : null);
-        Map<String, @Nullable Object> toWrite = values(annotatedConfig, layout, context, true);
+        Map<String, @Nullable Object> toWrite = values(annotatedConfig, layout, context, true, read);
         // first, as editors look for it at the start of the file
         String schema = settings.get(ACDefaultSettings.SCHEMA_REFERENCE).orElse(null);
         if (schema != null) {
@@ -242,14 +253,19 @@ final class AnnotatedConfigResolver {
     /// gets. The `@RawConfig` field is left as it is.
     public static Map<String, @Nullable Object> values(Object annotatedConfig, ConfigLayout layout, Settings settings) {
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        return values(annotatedConfig, layout, new WriteContext(settings, keyResolver, null), false);
+        return values(annotatedConfig, layout, new WriteContext(settings, keyResolver, null), false, null);
     }
 
     /// The values to write, and their comments into the context.
     ///
     /// @param setRawConfig whether the `@RawConfig` field gets the values, as a dump does
+    /// @param read the values read, see [#writeField]
     private static Map<String, @Nullable Object> values(
-            Object annotatedConfig, ConfigLayout layout, WriteContext context, boolean setRawConfig) {
+            Object annotatedConfig,
+            ConfigLayout layout,
+            WriteContext context,
+            boolean setRawConfig,
+            @Nullable Map<String, @Nullable Object> read) {
         Map<String, @Nullable Object> toWrite =
                 LinkedHashMap.newLinkedHashMap(layout.fields().size());
         // the version first, so that a reader sees it before the options; a field with the same key
@@ -270,7 +286,7 @@ final class AnnotatedConfigResolver {
             if (field.rawConfig()) {
                 rawConfigField = field;
             } else {
-                writeField(annotatedConfig, field, context, toWrite, "");
+                writeField(annotatedConfig, field, context, toWrite, "", read);
             }
         }
         if (rawConfigField != null && setRawConfig) {
@@ -283,14 +299,20 @@ final class AnnotatedConfigResolver {
     /// and its comments into the context under `commentPath` + its key.
     ///
     /// @param commentPath the dotted path of the section followed by a dot, "" at the top level
+    /// @param read the values read for the section when a load writes the file back, `null` for a
+    ///   dump: a deprecated option is written only if they have it
     private static void writeField(
             Object annotatedConfig,
             FieldInfo info,
             WriteContext context,
             Map<String, @Nullable Object> toWrite,
-            String commentPath) {
+            String commentPath,
+            @Nullable Map<String, @Nullable Object> read) {
+        if (info.deprecation() != null && (read == null || context.keyResolver().unbox(info.key(), read) == null)) {
+            return;
+        }
         if (info.configObject()) {
-            writeSection(annotatedConfig, info, context, toWrite, commentPath);
+            writeSection(annotatedConfig, info, context, toWrite, commentPath, read);
             return;
         }
         Object value = fieldValue(info, annotatedConfig);
@@ -328,7 +350,7 @@ final class AnnotatedConfigResolver {
         boxInto(context, toWrite, info.key(), written);
         Map<String, List<String>> comments = context.comments();
         if (comments != null) {
-            comments.put(commentPath + info.key(), info.comments());
+            comments.put(commentPath + info.key(), commentsOf(info, info.comments()));
         }
     }
 
@@ -339,7 +361,8 @@ final class AnnotatedConfigResolver {
             FieldInfo info,
             WriteContext context,
             Map<String, @Nullable Object> toWrite,
-            String commentPath) {
+            String commentPath,
+            @Nullable Map<String, @Nullable Object> read) {
         Object section = section(info, annotatedConfig);
         String key = info.key();
         PolymorphicInfo polymorphic = info.polymorphic();
@@ -371,8 +394,12 @@ final class AnnotatedConfigResolver {
         Map<String, List<String>> comments = context.comments();
         if (own == null) {
             String sectionPath = comments == null ? "" : commentPath + key + ".";
+            Map<String, @Nullable Object> sectionRead =
+                    read != null && context.keyResolver().unbox(key, read) instanceof Map<?, ?> map
+                            ? asSection(map)
+                            : null;
             for (FieldInfo child : layout.fields()) {
-                writeField(section, child, context, sectionValues, sectionPath);
+                writeField(section, child, context, sectionValues, sectionPath, sectionRead);
             }
         }
         // boxed as an option is, so that a dotted key is nested as loading reads it
@@ -384,10 +411,23 @@ final class AnnotatedConfigResolver {
             if (sectionComments.isEmpty()) {
                 sectionComments = layout.classComments();
             }
+            sectionComments = commentsOf(info, sectionComments);
             if (!sectionComments.isEmpty()) {
                 comments.put(commentPath + key, sectionComments);
             }
         }
+    }
+
+    /// `comments` of `info`, followed by the message of its `@DeprecatedOption`, if it has one.
+    private static List<String> commentsOf(FieldInfo info, List<String> comments) {
+        DeprecatedOption deprecation = info.deprecation();
+        if (deprecation == null || deprecation.message().isEmpty()) {
+            return comments;
+        }
+        List<String> withMessage = new ArrayList<>(comments.size() + 1);
+        withMessage.addAll(comments);
+        withMessage.add(deprecation.message());
+        return withMessage;
     }
 
     /// Puts `value` into `toWrite` under `key`, boxed by the context's key resolver.
@@ -459,11 +499,18 @@ final class AnnotatedConfigResolver {
                 continue;
             }
             Object value = keyResolver.unbox(info.key(), values);
-            missingOptions |= value == null;
+            boolean missing = value == null;
             if (info.configObject()) {
-                missingOptions |= setSection(info, annotatedConfig, value, settings, errors, path, undo);
+                missing |= setSection(info, annotatedConfig, value, settings, errors, path, undo);
             } else {
                 setValue(info, annotatedConfig, value, settings, errors, path, undo);
+            }
+            // a deprecated option, or one of a deprecated section, is not written back for
+            DeprecatedOption deprecation = info.deprecation();
+            if (deprecation == null) {
+                missingOptions |= missing;
+            } else if (value != null) {
+                warnDeprecated(deprecation, path + info.key());
             }
         }
         return missingOptions;
@@ -642,6 +689,17 @@ final class AnnotatedConfigResolver {
             setField(info, annotatedConfig, section, undo);
         }
         return missingOptions;
+    }
+
+    /// Logs the use of the deprecated option at `path`.
+    private static void warnDeprecated(DeprecatedOption deprecation, String path) {
+        String message = deprecation.message();
+        LOGGER.log(
+                System.Logger.Level.WARNING,
+                "The option ''{0}'' is deprecated since {1}{2}",
+                path,
+                deprecation.since(),
+                message.isEmpty() ? "" : ": " + message);
     }
 
     /// Whether `deserialized`, read for `info` from `value`, passes the rules of the field's

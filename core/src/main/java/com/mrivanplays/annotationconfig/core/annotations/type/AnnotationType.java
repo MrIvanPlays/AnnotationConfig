@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.annotations.type;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Matches;
@@ -66,7 +67,8 @@ public enum AnnotationType {
     MATCHES(Matches.class),
     TO_DOTTED(Key.ToDotted.class),
     SERIALIZER(Serializer.class),
-    REJECT_NULL(RejectNull.class);
+    REJECT_NULL(RejectNull.class),
+    DEPRECATED_OPTION(DeprecatedOption.class);
 
     private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS = new HashMap<>();
 

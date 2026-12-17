@@ -309,6 +309,31 @@ private List<String> admins = List.of("Ivan");
 - The schema describes the bounds as `minItems` / `maxItems` (lists, sets, arrays) and
   `minProperties` / `maxProperties` (maps).
 
+#### `@DeprecatedOption`
+
+`@DeprecatedOption` marks an option that a better one replaced, so that files that still have it
+keep working while their users are told to move on:
+
+```java
+@DeprecatedOption(since = "2.4", message = "use 'max-players'")
+private int maxPlayers = 20;
+```
+
+- It is still read and checked as before, and each load that finds it in the file logs a warning
+  naming its path, `since` and `message` (logger `com.mrivanplays.annotationconfig.deprecation`).
+- A file without it doesn't miss it: it is not written back for it, nor, for a deprecated
+  `@ConfigObject`, for the options of the section.
+- A dump leaves it out. A load that writes the file back (for missing options, or after a
+  migration) keeps it when the file has it, with `message` as a comment below its own comments. A
+  later dump of the config doesn't know what the file had, so it leaves the option out: copy its
+  value into the option that replaces it when loading, to keep it.
+- The JSON Schema marks it `"deprecated": true`, with `message` as `deprecationMessage`, which VS
+  Code shows.
+- Only the fields of a config and of `@ConfigObject` sections can be deprecated. On a field of a
+  custom data type or a record component, it fails, naming the field, the first time the type is
+  read or written (also for a record `@ConfigObject`, which is read whole).
+- Remove a deprecated option for good with a `@ConfigVersion` migration.
+
 ### Fixes
 
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by

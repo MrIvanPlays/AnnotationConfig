@@ -165,7 +165,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(settings, "settings");
         checkNotDirectory(path);
-        this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings));
+        this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings), null);
     }
 
     @Override
@@ -181,15 +181,20 @@ public final class ConfigResolverImpl implements ConfigResolver {
         this.dumpWithPassedSettings(annotatedConfig, writer, this.passSettings(settings));
     }
 
-    // the settings are combined already, so they aren't passed through passSettings again
-    private void dumpWithPassedSettings(Object annotatedConfig, Path path, Settings passed) {
+    /// Dumps with settings combined already, so they aren't passed through passSettings again.
+    ///
+    /// @param read the values a load read from `path` when it writes the file back, which keeps the
+    ///   deprecated options they have; `null` for a dump
+    private void dumpWithPassedSettings(
+            Object annotatedConfig, Path path, Settings passed, @Nullable Map<String, @Nullable Object> read) {
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
                 AnnotatedConfigResolver.layout(annotatedConfig, passed),
                 path,
                 passed,
                 this.commentPrefix,
-                this.valueWriter);
+                this.valueWriter,
+                read);
     }
 
     private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
@@ -312,7 +317,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         checkNotDirectory(path);
         Settings passed = this.passSettings(settings);
         if (Files.notExists(path)) {
-            this.dumpWithPassedSettings(annotatedConfig, path, passed);
+            this.dumpWithPassedSettings(annotatedConfig, path, passed, null);
         } else {
             this.handlePathLoad(annotatedConfig, path, passed);
         }
@@ -416,7 +421,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
         if (migration.migrated()
                 || (missingOptions
                         && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow())) {
-            this.dumpWithPassedSettings(annotatedConfig, path, settings);
+            // the deprecated options the file has stay in it
+            this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values());
         }
     }
 

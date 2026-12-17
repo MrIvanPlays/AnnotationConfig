@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
@@ -146,22 +147,30 @@ final class SchemaGenerator {
             if (!info.configObject()) {
                 describe(node, info.comments());
                 node.putAll(this.fieldSchema(info, written));
-                this.box(properties, key, node);
-                continue;
-            }
-            // a section is boxed by the key resolver, as a dump does
-            Object section = instance == null ? null : AnnotatedConfigResolver.fieldValue(info, instance);
-            Class<?> sectionType = section != null ? section.getClass() : info.type();
-            PolymorphicInfo polymorphic = info.polymorphic();
-            List<String> comments = info.comments();
-            if (polymorphic != null) {
-                describe(node, comments);
-                node.putAll(this.polymorphicSchema(polymorphic, sectionType, asMap(written), true));
             } else {
-                ConfigLayout sectionLayout = this.layout(sectionType);
-                describe(node, comments.isEmpty() ? sectionLayout.classComments() : comments);
-                node.putAll(this.sectionSchema(section, sectionLayout, asMap(written)));
+                Object section = instance == null ? null : AnnotatedConfigResolver.fieldValue(info, instance);
+                Class<?> sectionType = section != null ? section.getClass() : info.type();
+                PolymorphicInfo polymorphic = info.polymorphic();
+                List<String> comments = info.comments();
+                if (polymorphic != null) {
+                    describe(node, comments);
+                    node.putAll(this.polymorphicSchema(polymorphic, sectionType, asMap(written), true));
+                } else {
+                    ConfigLayout sectionLayout = this.layout(sectionType);
+                    describe(node, comments.isEmpty() ? sectionLayout.classComments() : comments);
+                    node.putAll(this.sectionSchema(section, sectionLayout, asMap(written)));
+                }
             }
+            DeprecatedOption deprecation = info.deprecation();
+            if (deprecation != null) {
+                // `deprecated` is a keyword since draft 2019-09, which editors read in draft-07 schemas
+                // too; VS Code shows `deprecationMessage`
+                node.put("deprecated", true);
+                if (!deprecation.message().isEmpty()) {
+                    node.put("deprecationMessage", deprecation.message());
+                }
+            }
+            // a section is boxed by the key resolver too, as a dump does
             this.box(properties, key, node);
         }
     }

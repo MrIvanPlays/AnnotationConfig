@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
@@ -68,6 +69,7 @@ public final class FieldInfo {
     private final boolean serializedSection;
     private final boolean recordSection;
     private final boolean rejectNull;
+    private final @Nullable DeprecatedOption deprecation;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
@@ -112,6 +114,7 @@ public final class FieldInfo {
         // an inaccessible field fails with the reason in ensureAccessible(), when it is used
         this.accessible = field.trySetAccessible();
         this.rejectNull = AnnotationUtils.rejectsNull(field);
+        this.deprecation = field.getDeclaredAnnotation(DeprecatedOption.class);
     }
 
     /// The field's own [Serializer]: on its type (`@Serializer(...) Foo foo`, where Java puts it on
@@ -148,7 +151,8 @@ public final class FieldInfo {
                 + this.field.getDeclaringClass().getName();
     }
 
-    private IllegalArgumentException invalid(String reason, @Nullable Throwable cause) {
+    /// An error naming this field, for `reason`.
+    IllegalArgumentException invalid(String reason, @Nullable Throwable cause) {
         return new IllegalArgumentException(this.describe() + ": " + reason, cause);
     }
 
@@ -194,6 +198,11 @@ public final class FieldInfo {
 
     public boolean ignored() {
         return this.ignored;
+    }
+
+    /// The field's `@DeprecatedOption`; `null` if it isn't deprecated.
+    public @Nullable DeprecatedOption deprecation() {
+        return this.deprecation;
     }
 
     /// Whether the field is a section, read and written field by field: a `@ConfigObject` or a

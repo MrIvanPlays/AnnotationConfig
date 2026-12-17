@@ -1,0 +1,50 @@
+# --- every-option
+port: 9090
+oldPort: 7070
+legacy:
+  host: "example.org"
+limits:
+  players: 20
+  maxPlayers: 30
+
+# --- current
+port: 9090
+legacy:
+  host: "example.org"
+limits:
+  players: 20
+
+# --- missing-port
+oldPort: 7070
+legacy:
+  host: "example.org"
+limits:
+  players: 20
+
+# --- data-type
+endpoint:
+  host: "example.org"
+  port: 8080
+
+# --- dump
+# the port
+port: 8080
+
+limits:
+  players: 10
+
+# --- written-back
+# the port
+port: 8080
+
+# the old port
+# use port
+oldPort: 7070
+
+legacy:
+  host: "example.org"
+  timeout: 5
+
+limits:
+  players: 20
+
