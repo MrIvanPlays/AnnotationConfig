@@ -151,6 +151,36 @@ public class MyConfig {
 Records are the exception: a record is created with its constructor, so its components are final
 as usual. The field that holds the record must still not be final.
 
+# Layering config files
+
+To let one file override some options of another, such as a `config.local.yml` on one machine, load
+both into the same object. An option a file doesn't have keeps its value, so the last file loaded
+wins:
+
+```java
+MyConfig config = new MyConfig();
+ConfigResolver resolver = YamlConfig.getConfigResolver();
+
+resolver.loadOrDump(config, Path.of("config.yml"));
+
+Path overrides = Path.of("config.local.yml");
+if (Files.exists(overrides)) {
+  try (Reader reader = Files.newBufferedReader(overrides)) {
+    resolver.load(config, reader);
+  }
+}
+```
+
+Load the overrides from a `Reader`, as above: nothing is written back to it. Loaded from a `Path` or
+a `File`, the file can be rewritten with every option it doesn't have.
+
+- Sections, records and other objects are merged option by option. A list, set, array or map is
+  replaced as a whole.
+- `@Validate` methods run after each load, so the first file has to be valid without the overrides.
+- With `@ConfigVersion`, put the version in the overrides too: a file without one is read as version
+  1 and migrated from there.
+- The object holds the merged values, so dumping it to `config.yml` writes the overrides there too.
+
 # Installation
 
 Maven:
