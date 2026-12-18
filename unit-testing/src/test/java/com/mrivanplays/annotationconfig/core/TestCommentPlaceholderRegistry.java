@@ -48,10 +48,11 @@ class TestCommentPlaceholderRegistry {
         return PropertyConfig.getConfigResolver().dumpToString(new Subject());
     }
 
-    // the registry is global, so no test may leave a placeholder registered
+    // the registry is global, so no test may leave a placeholder registered; other classes run in
+    // parallel, so these are texts that no other class uses ({max} is in TestComments)
     @AfterEach
     void unregister() {
-        for (String token : List.of("%foo%", "%a%", "%b%", "%range%", "%version%", "{max}")) {
+        for (String token : List.of("%foo%", "%a%", "%b%", "%range%", "%version%", "%max%")) {
             REGISTRY.unregisterPlaceholder(CommentPlaceholder.simple(token, ""));
         }
     }
@@ -137,10 +138,11 @@ class TestCommentPlaceholderRegistry {
 
     @Test
     void arrayPlaceholdersUseTheArrayBound() throws NoSuchFieldException {
-        REGISTRY.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MAX));
+        REGISTRY.registerPlaceholder(
+                CommentPlaceholder.forAnnotation("%max%", Max.class, max -> Integer.toString(max.maxInt())));
         Assertions.assertEquals(List.of("limit 3"), commentsOf("slots"));
         Assertions.assertEquals(List.of("limit 2"), commentsOf("weights"));
-        Assertions.assertEquals(List.of("limit {max}"), commentsOf("elements"));
+        Assertions.assertEquals(List.of("limit %max%"), commentsOf("elements"));
     }
 
     private static List<String> commentsOf(String name) throws NoSuchFieldException {
@@ -201,14 +203,14 @@ class TestCommentPlaceholderRegistry {
 
     static class ArrayBounds {
 
-        @Comment("limit {max}")
+        @Comment("limit %max%")
         int @Max(maxInt = 3) [] slots;
 
-        @Comment("limit {max}")
+        @Comment("limit %max%")
         @Max(maxInt = 10)
         int @Max(maxInt = 2) [] weights;
 
-        @Comment("limit {max}")
+        @Comment("limit %max%")
         @Max(maxInt = 10)
         int[] elements;
     }
