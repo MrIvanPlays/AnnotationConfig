@@ -145,7 +145,7 @@ public final class FieldValidation {
 
     /// The annotations on `field` itself: its own, and those Java puts on its type only (`TYPE_USE`
     /// only). On an array field, one that is also on the innermost element type is the elements'.
-    static List<Annotation> fieldAnnotations(Field field) {
+    public static List<Annotation> fieldAnnotations(Field field) {
         AnnotatedType type = field.getAnnotatedType();
         AnnotatedType innermost = ClassInfo.innermostElement(type);
         List<Annotation> elements = innermost == type ? List.of() : Arrays.asList(innermost.getAnnotations());

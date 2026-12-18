@@ -23,6 +23,9 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Validate;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import java.io.Serial;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -59,9 +62,10 @@ public final class ValidateMethods {
     /// Runs the methods of `value`, a custom data type or record that was read.
     ///
     /// @param name the name of the field it is read for; `null` if it is an element
-    /// @throws IllegalArgumentException if one rejects it
-    public static void run(Object value, @Nullable String name) {
-        run(value, name != null ? name : value.getClass().getSimpleName(), null, null);
+    /// @param settings whether to run the remaining methods after one fails
+    /// @throws Failure if one rejects it
+    public static void run(Object value, @Nullable String name, Settings settings) {
+        run(value, name != null ? name : value.getClass().getSimpleName(), null, null, settings);
     }
 
     /// Runs the methods of `instance`, reporting each that rejects it.
@@ -70,6 +74,16 @@ public final class ValidateMethods {
     /// @param read the values `instance` was read from, for `errors`
     /// @param errors where the failures go; `null` to throw the first
     static void run(Object instance, String where, @Nullable Object read, @Nullable LoadErrors errors) {
+        run(instance, where, read, errors, null);
+    }
+
+    private static void run(
+            Object instance,
+            String where,
+            @Nullable Object read,
+            @Nullable LoadErrors errors,
+            @Nullable Settings settings) {
+        Failure first = null;
         for (MethodHandle method : METHODS.get(instance.getClass())) {
             try {
                 method.invokeExact(instance);
@@ -77,12 +91,32 @@ public final class ValidateMethods {
                 throw e;
             } catch (Throwable e) {
                 String message = message(e);
-                LoadErrors.report(
-                        errors,
-                        where,
-                        read,
-                        new IllegalArgumentException(where.isEmpty() ? message : where + " ; " + message, e));
+                Failure failure = new Failure(where.isEmpty() ? message : where + " ; " + message, e);
+                if (settings == null) {
+                    LoadErrors.report(errors, where, read, failure);
+                } else if (first != null) {
+                    first.addSuppressed(failure);
+                } else if (settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false)) {
+                    first = failure;
+                } else {
+                    throw failure;
+                }
             }
+        }
+        if (first != null) {
+            throw first;
+        }
+    }
+
+    /// A rejected value must not fall back to the raw input when converting a map. Its enclosing
+    /// option supplies the key and raw value when the failures reach the load's error collector.
+    public static final class Failure extends IllegalArgumentException {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        private Failure(String message, @Nullable Throwable cause) {
+            super(message, cause);
         }
     }
 
@@ -140,9 +174,11 @@ public final class ValidateMethods {
         if (Modifier.isStatic(method.getModifiers())
                 || method.getParameterCount() > 0
                 || method.getReturnType() != void.class) {
-            throw new IllegalArgumentException("@Validate method '" + method.getName() + "' of "
-                    + method.getDeclaringClass().getName()
-                    + " must be an instance method without parameters that returns nothing");
+            throw new Failure(
+                    "@Validate method '" + method.getName() + "' of "
+                            + method.getDeclaringClass().getName()
+                            + " must be an instance method without parameters that returns nothing",
+                    null);
         }
         method.setAccessible(true);
         try {

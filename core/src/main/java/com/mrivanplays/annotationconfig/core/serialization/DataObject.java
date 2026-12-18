@@ -67,6 +67,11 @@ public final class DataObject {
             }
 
             @Override
+            public AnnotationAccessor own(AnnotationAccessor annotations) {
+                return AnnotationAccessorImpl.own(annotations);
+            }
+
+            @Override
             public <T> SerializationContext<T> contextForField(
                     Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings) {
                 return SerializationContext.forField(field, def, annotatedConfig, settings);

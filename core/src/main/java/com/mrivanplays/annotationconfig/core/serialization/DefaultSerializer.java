@@ -470,7 +470,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
     /// type, lists and maps by their own type arguments. A value that can't be converted is kept as
-    /// it was read. A `V` with a serializer (see [#mapValueSerializer])
+    /// it was read, unless a `@Validate` method rejected it. A `V` with a serializer (see [#mapValueSerializer])
     /// is read by it, which doesn't keep a value it can't read.
     private void convertMapValues(
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
@@ -507,6 +507,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     entry.setValue(
                             this.deserialize(new DataObject(value, true), valueContext, AnnotationAccessor.EMPTY));
                 }
+            } catch (ValidateMethods.Failure e) {
+                throw e;
             } catch (RuntimeException e) {
                 // kept as read
             }
@@ -643,7 +645,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         // its value is read as the value of a field of an object is: one read as no value keeps the
         // field's value with USE_DEFAULT_VALUE, as a primitive one always does
         setField(info, instance, this.readField(info, instance, data.getAsObject(), context, nullReadHandle(context)));
-        ValidateMethods.run(instance, context.getName().orElse(null));
+        ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
 
@@ -715,7 +717,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("ctor became inaccessible '" + type.getName() + "'", e);
         }
-        ValidateMethods.run(instance, context.getName().orElse(null));
+        ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
 
@@ -732,7 +734,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 setField(info, instance, this.readField(info, instance, raw, context, nullReadHandle));
             }
         }
-        ValidateMethods.run(instance, context.getName().orElse(null));
+        ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
 

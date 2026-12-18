@@ -22,6 +22,8 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
@@ -49,7 +51,7 @@ class TestCommentPlaceholderRegistry {
     // the registry is global, so no test may leave a placeholder registered
     @AfterEach
     void unregister() {
-        for (String token : List.of("%foo%", "%a%", "%b%", "%range%")) {
+        for (String token : List.of("%foo%", "%a%", "%b%", "%range%", "%version%", "{max}")) {
             REGISTRY.unregisterPlaceholder(CommentPlaceholder.simple(token, ""));
         }
     }
@@ -134,6 +136,29 @@ class TestCommentPlaceholderRegistry {
     }
 
     @Test
+    void arrayPlaceholdersUseTheArrayBound() throws NoSuchFieldException {
+        REGISTRY.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MAX));
+        Assertions.assertEquals(List.of("limit 3"), commentsOf("slots"));
+        Assertions.assertEquals(List.of("limit 2"), commentsOf("weights"));
+        Assertions.assertEquals(List.of("limit {max}"), commentsOf("elements"));
+    }
+
+    private static List<String> commentsOf(String name) throws NoSuchFieldException {
+        AnnotationAccessor accessor = AnnotationAccessor.createFromField(ArrayBounds.class.getDeclaredField(name));
+        return AnnotationUtils.getComments(accessor, true);
+    }
+
+    @Test
+    void inheritedVersionCommentsUseTheDeclaringClass() {
+        REGISTRY.registerPlaceholder(CommentPlaceholder.forAnnotation(
+                "%version%", ConfigVersion.class, version -> Integer.toString(version.value())));
+        String written = PropertyConfig.getConfigResolver().dumpToString(new Child());
+        Assertions.assertTrue(written.contains("# version 2\n"), written);
+        String schema = PropertyConfig.getConfigResolver().schema(new Child()).toJson();
+        Assertions.assertTrue(schema.contains("version 2"), schema);
+    }
+
+    @Test
     void anAnnotationPlaceholderStaysWhereTheAnnotationIsMissing() {
         REGISTRY.registerPlaceholder(CommentPlaceholder.forAnnotation("%range%", Range.class, _ -> "replaced"));
 
@@ -172,6 +197,28 @@ class TestCommentPlaceholderRegistry {
         @Comment("second %a%")
         @Range(from = 1, to = 9)
         private int several = 5;
+    }
+
+    static class ArrayBounds {
+
+        @Comment("limit {max}")
+        int @Max(maxInt = 3) [] slots;
+
+        @Comment("limit {max}")
+        @Max(maxInt = 10)
+        int @Max(maxInt = 2) [] weights;
+
+        @Comment("limit {max}")
+        @Max(maxInt = 10)
+        int[] elements;
+    }
+
+    @ConfigVersion(value = 2, comments = "version %version%")
+    static class Parent {}
+
+    static class Child extends Parent {
+
+        int count = 1;
     }
 
     static class Subject {

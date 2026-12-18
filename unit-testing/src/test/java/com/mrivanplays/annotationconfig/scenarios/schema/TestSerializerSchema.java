@@ -42,6 +42,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -140,6 +141,34 @@ class TestSerializerSchema extends Scenario {
     }
 
     @Test
+    void elementSchemasReuseTheSerializerThatWroteTheDefault() {
+        Identified config = new Identified();
+        Map<String, Object> properties = schemaOf(config);
+        Assertions.assertEquals(properties, schemaOf(config));
+        Map<?, ?> list = (Map<?, ?>) properties.get("points");
+        Object written = ((List<?>) list.get("default")).getFirst();
+        Assertions.assertEquals(Map.of("const", written), list.get("items"));
+        Map<?, ?> map = (Map<?, ?>) properties.get("groups");
+        Map<?, ?> group = (Map<?, ?>) map.get("additionalProperties");
+        Object nested = ((List<?>) ((Map<?, ?>) map.get("default")).get("a")).getFirst();
+        Assertions.assertEquals(Map.of("const", nested), group.get("items"));
+    }
+
+    @Test
+    void aPolymorphicListUsesTheElementSerializerBelowTheDiscriminator() {
+        Map<?, ?> list = (Map<?, ?>) schemaOf(new Drawings()).get("drawings");
+        Assertions.assertEquals(List.of(Map.of("kind", "dot", "size", 7)), list.get("default"));
+        Map<?, ?> items = (Map<?, ?>) list.get("items");
+        Assertions.assertEquals(
+                Map.of(
+                        "kind", Map.of("type", "string", "enum", List.of("dot")),
+                        "size", Map.of("type", "integer")),
+                items.get("properties"));
+        Assertions.assertEquals(List.of("size"), items.get("required"));
+        Assertions.assertFalse(items.containsKey("anyOf"));
+    }
+
+    @Test
     void theLibrarysSerializersDescribeWhatTheyRead() {
         assertPattern(
                 new UuidToStringSerializer(),
@@ -196,6 +225,29 @@ class TestSerializerSchema extends Scenario {
         }
     }
 
+    static class Identified {
+
+        List<@Serializer(Identifying.class) Point> points = List.of(new Point(1, 2));
+        Map<String, List<@Serializer(Identifying.class) Point>> groups = Map.of("a", List.of(new Point(3, 4)));
+    }
+
+    static class Identifying extends Undescribed {
+
+        private static final AtomicInteger IDS = new AtomicInteger();
+
+        private final String id = IDS.incrementAndGet() + ",0";
+
+        @Override
+        public DataObject serializeSimple(Point value) {
+            return new DataObject(this.id);
+        }
+
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.put("const", this.id);
+        }
+    }
+
     static class Points {
 
         @Serializer(PointSerializer.class)
@@ -240,6 +292,12 @@ class TestSerializerSchema extends Scenario {
             schema.put("properties", Map.of("size", Map.of("type", "integer")));
             schema.put("required", List.of("size"));
         }
+    }
+
+    static class Drawings {
+
+        @Polymorphic(discriminator = "kind", value = @Polymorphic.Subtype(name = "dot", type = Circle.class))
+        List<@Serializer(CircleSerializer.class) Shape> drawings = List.of(new Circle(7));
     }
 
     static class Shapes {

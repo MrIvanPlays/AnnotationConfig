@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.jspecify.annotations.NullMarked;
@@ -233,7 +234,8 @@ public final class ClassInfo {
     /// The comments of `version`, the [#version()] of this class, with the registered placeholders
     /// applied.
     List<String> commentsOf(ConfigVersion version) {
-        return FieldInfo.applyPlaceholders(List.of(version.comments()), this.accessor);
+        ClassInfo owner = of(Objects.requireNonNull(this.versionClass));
+        return FieldInfo.applyPlaceholders(List.of(version.comments()), owner.accessor);
     }
 
     /// The layout `AnnotatedConfigResolver` writes and reads instances of this class with, for the

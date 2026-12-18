@@ -63,6 +63,10 @@ import java.lang.annotation.Target;
 /// fails is a problem of the [ConfigLoadException], and the methods of a config or section don't run
 /// when one of its options, or of the sections in it, failed.
 ///
+/// In a map of lists (`Map<String, List<Foo>>`) a method that rejects an element fails the load too.
+/// A record's constructor that rejects one doesn't: the map then keeps that value as it was read, as
+/// any value of a map that can't be converted.
+///
 /// An option missing from the file has the value its field holds. A section or value missing from it
 /// is not read, so it is not checked, and neither is anything when dumping.
 ///

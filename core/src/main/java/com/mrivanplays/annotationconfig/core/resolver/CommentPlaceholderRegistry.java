@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.resolver;
 
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
+import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import java.util.ArrayList;
 import java.util.List;
@@ -217,9 +218,10 @@ public enum CommentPlaceholderRegistry {
     public String applyPlaceholders(String comment, AnnotationAccessor accessor) {
         Objects.requireNonNull(comment, "comment");
         Objects.requireNonNull(accessor, "accessor");
+        AnnotationAccessor own = SerializationAccess.own(accessor);
         String ret = comment;
         for (CommentPlaceholder placeholder : this.placeholders) {
-            ret = placeholder.apply(ret, accessor);
+            ret = placeholder.apply(ret, own);
         }
         return ret;
     }

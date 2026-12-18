@@ -53,6 +53,13 @@ final class LoadErrors {
             throw error;
         }
         errors.problems.add(new ConfigLoadException.Problem(key, value, error));
+        if (error instanceof ValidateMethods.Failure) {
+            for (Throwable other : error.getSuppressed()) {
+                if (other instanceof ValidateMethods.Failure failure) {
+                    errors.problems.add(new ConfigLoadException.Problem(key, value, failure));
+                }
+            }
+        }
     }
 
     /// How many problems were collected so far; 0 when `errors` is `null`.

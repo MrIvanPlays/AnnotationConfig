@@ -61,6 +61,9 @@ public final class SerializationAccess {
         /// See [SerializationAccess#withElements(AnnotationAccessor,SerializerNode)].
         AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements);
 
+        /// See [SerializationAccess#own(AnnotationAccessor)].
+        AnnotationAccessor own(AnnotationAccessor annotations);
+
         /// See [SerializationAccess#contextForField(Field,Object,Object,Settings)].
         <T> SerializationContext<T> contextForField(
                 Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings);
@@ -111,6 +114,12 @@ public final class SerializationAccess {
     /// element types of its type, to the default serializer, which reads and writes the elements.
     public static AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
         return access().withElements(annotations, elements);
+    }
+
+    /// `annotations`, for an array field only those of the array itself, without its elements', as its
+    /// values are checked. Comment placeholders use these; serializers get all of them.
+    public static AnnotationAccessor own(AnnotationAccessor annotations) {
+        return access().own(annotations);
     }
 
     /// A context for `field` whose default value is `def`, as it is (not read from the field), and

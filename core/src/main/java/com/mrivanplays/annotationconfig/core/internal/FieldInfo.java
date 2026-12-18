@@ -65,6 +65,7 @@ public final class FieldInfo {
     private final Multiline multiline;
 
     private final AnnotationAccessor accessor;
+    private final @Nullable SerializerNode elements;
     // without placeholders: the placeholders that are registered can change between dumps
     private final List<String> comments;
     private final Serializers.@Nullable Lazy serializer;
@@ -110,9 +111,9 @@ public final class FieldInfo {
         this.isStatic = Modifier.isStatic(field.getModifiers());
         this.multiline = field.getDeclaredAnnotation(Multiline.class);
         AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
-        SerializerNode elements = SerializerNode.of(null, annotatedType, this.describe());
+        this.elements = SerializerNode.of(null, annotatedType, this.describe());
         // the annotations carry the Serializers of the element types to the default serializer
-        this.accessor = elements == null ? accessor : SerializationAccess.withElements(accessor, elements);
+        this.accessor = this.elements == null ? accessor : SerializationAccess.withElements(accessor, this.elements);
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         // an inaccessible field fails with the reason in ensureAccessible(), when it is used
         this.accessible = field.trySetAccessible();
@@ -141,6 +142,12 @@ public final class FieldInfo {
     /// array.
     private static boolean holdsElements(Class<?> type) {
         return type.isArray() || List.class.isAssignableFrom(type) || Set.class.isAssignableFrom(type);
+    }
+
+    /// The same element serializers for schema generation as for reading and writing.
+    @Nullable
+    SerializerNode elements() {
+        return this.elements;
     }
 
     /// The field's `@Polymorphic`, if it applies to the elements of a list, set or array.

@@ -128,6 +128,41 @@ class TestValidateMethods extends Scenario {
     }
 
     @Test
+    void aMapCannotKeepRawValuesWhenAnElementRejectsTheLoad() {
+        Groups config = new Groups();
+        Map<String, Object> input = Map.of("groups", Map.of("test", List.of(REVERSED)));
+        Assertions.assertEquals(
+                "Checked ; min 9 is above max 5", failure(config, input).getMessage());
+        Assertions.assertEquals(Map.of(), config.groups);
+
+        List<ConfigLoadException.Problem> reported = problems(config, input);
+        Assertions.assertEquals(1, reported.size());
+        Assertions.assertEquals("groups", reported.getFirst().key());
+        Assertions.assertEquals(
+                "Checked ; min 9 is above max 5", reported.getFirst().cause().getMessage());
+        Assertions.assertEquals(Map.of(), config.groups);
+
+        this.resolver.load(config, Map.of("groups", Map.of("test", List.of(Map.of("min", 2, "max", 3)))));
+        Assertions.assertEquals(List.of(new Checked(2, 3)), config.groups.get("test"));
+    }
+
+    @Test
+    void everyFailureOfANestedRecordIsReported() {
+        Groups config = new Groups();
+        List<ConfigLoadException.Problem> reported = problems(config, Map.of("pair", REVERSED));
+        Assertions.assertEquals(
+                List.of("pair", "pair"),
+                reported.stream().map(ConfigLoadException.Problem::key).toList());
+        Assertions.assertEquals(
+                List.of("pair ; first", "pair ; second"),
+                reported.stream()
+                        .map(problem -> problem.cause().getMessage())
+                        .sorted()
+                        .toList());
+        Assertions.assertEquals(new Pair(1, 2), config.pair);
+    }
+
+    @Test
     void theMessageOfARecordsConstructorIsReported() {
         Map<String, Object> values = Map.of("strict", REVERSED);
         String message = "ctor of '" + Strict.class.getName() + "' threw an exception: min is above max";
@@ -352,6 +387,25 @@ class TestValidateMethods extends Scenario {
         @Validate
         boolean check() {
             return true;
+        }
+    }
+
+    static class Groups {
+
+        Map<String, List<Checked>> groups = Map.of();
+        Pair pair = new Pair(1, 2);
+    }
+
+    record Pair(int min, int max) {
+
+        @Validate
+        void first() {
+            throw new IllegalArgumentException("first");
+        }
+
+        @Validate
+        void second() {
+            throw new IllegalArgumentException("second");
         }
     }
 

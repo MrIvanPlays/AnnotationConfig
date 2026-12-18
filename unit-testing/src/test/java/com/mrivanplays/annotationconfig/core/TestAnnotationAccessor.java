@@ -22,6 +22,8 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.Ignore;
+import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -31,7 +33,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// [AnnotationAccessor#isEmpty()] for accessors other than [AnnotationAccessor#EMPTY].
+/// What the accessors of fields hold.
 class TestAnnotationAccessor {
 
     @Test
@@ -47,7 +49,18 @@ class TestAnnotationAccessor {
                 "names=[true]\n", PropertyConfig.getConfigResolver().dumpToString(new Subject()));
     }
 
+    @Test
+    void annotationsOfArrayElementsAreFound() throws NoSuchFieldException {
+        // Java puts them on the field too; serializers look them up there
+        Assertions.assertTrue(AnnotationAccessor.createFromField(Subject.class.getDeclaredField("ignored"))
+                .hasAnnotation(Max.class));
+    }
+
     static class Subject {
+
+        @Ignore
+        @Max(maxInt = 5)
+        int[] ignored = {1};
 
         List<@Serializer(WritesIsEmpty.class) String> names = List.of("a");
     }

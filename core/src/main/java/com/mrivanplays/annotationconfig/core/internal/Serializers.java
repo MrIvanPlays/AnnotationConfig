@@ -130,8 +130,14 @@ public final class Serializers {
         /// The serializer, created on first use.
         ///
         /// @throws IllegalArgumentException if the serializer can't be created
-        @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
         public FieldTypeSerializer<Object> get() {
+            FieldTypeSerializer<Object> serializer = this.serializer;
+            return serializer != null ? serializer : this.initialize();
+        }
+
+        // A first dump and schema generation can race. Both must see the same serializer.
+        @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+        private synchronized FieldTypeSerializer<Object> initialize() {
             FieldTypeSerializer<Object> serializer = this.serializer;
             if (serializer == null) {
                 Class<? extends FieldTypeSerializer<?>> type = this.type;
@@ -141,7 +147,6 @@ public final class Serializers {
                     throw new IllegalArgumentException(
                             this.where + ": @Serializer(" + type.getName() + ".class): " + e.getMessage(), e);
                 }
-                // two threads may both create one; a serializer must be thread-safe, so either will do
                 this.serializer = serializer;
             }
             return serializer;
