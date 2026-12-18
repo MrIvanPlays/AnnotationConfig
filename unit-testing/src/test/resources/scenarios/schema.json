@@ -406,7 +406,7 @@
   "motd": "hi"
 }
 
-// --- to-dotted
+// --- dotted-names
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",

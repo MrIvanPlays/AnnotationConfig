@@ -68,8 +68,8 @@ class TestSchemaSections extends Scenario {
     }
 
     @Test
-    void toDottedKeysAreNestedLikeDottedKeys() {
-        assertSchema("to-dotted", new ToDottedKeys());
+    void dottedNamesAreNestedLikeDottedKeys() {
+        assertSchema("dotted-names", new DottedNames());
     }
 
     @Test
@@ -129,17 +129,15 @@ class TestSchemaSections extends Scenario {
         String deep = "deep";
     }
 
-    static class ToDottedKeys {
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    static class DottedNames {
 
-        @Key.ToDotted
         @Max(maxInt = 100)
         int serverMaxPlayers = 20;
 
-        @Key.ToDotted
         @ConfigObject
         Limits chatLimits = new Limits();
 
-        @Key.ToDotted
         Point spawnPoint = new Point(1, 2);
     }
 

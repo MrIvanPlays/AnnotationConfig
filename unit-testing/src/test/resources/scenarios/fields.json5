@@ -58,7 +58,7 @@
   own: "own"
 }
 
-// --- to-dotted
+// --- dotted-names
 {
   server: {
     // The server's name

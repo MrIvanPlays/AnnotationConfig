@@ -67,6 +67,10 @@ public enum AnnotationType {
     CONFIG_VERSION(ConfigVersion.class),
     ONE_OF(OneOf.class),
     MATCHES(Matches.class),
+    /// [Key.ToDotted].
+    ///
+    /// @deprecated use [#NAMING]: [Key.ToDotted] is deprecated in favour of [Key.Naming]
+    @Deprecated(since = "3.2.0")
     TO_DOTTED(Key.ToDotted.class),
     SERIALIZER(Serializer.class),
     REJECT_NULL(RejectNull.class),

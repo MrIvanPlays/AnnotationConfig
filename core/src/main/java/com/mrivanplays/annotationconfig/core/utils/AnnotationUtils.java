@@ -53,6 +53,7 @@ public final class AnnotationUtils {
     ///
     /// @param field the field you want the key of
     /// @return the key, always a non-null value
+    @SuppressWarnings("deprecation") // Key.ToDotted still works
     public static String getKey(Field field) {
         Objects.requireNonNull(field, "field");
         Key anno = field.getDeclaredAnnotation(Key.class);

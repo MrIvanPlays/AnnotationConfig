@@ -151,6 +151,9 @@
 
     <!-- Deprecated API -->
     <Match>
+        <Class name="com.mrivanplays.annotationconfig.core.annotations.Key$ToDotted"/>
+    </Match>
+    <Match>
         <Class name="com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry"/>
         <Method name="registerPlaceholder" params="java.lang.String,java.lang.String"/>
     </Match>

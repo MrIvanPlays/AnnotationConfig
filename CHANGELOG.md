@@ -154,14 +154,18 @@ class ServerConfig {
 }
 ```
 
-- `SNAKE_CASE` gives `max_http_connections`, `DOTTED` gives `max.http.connections` (as with
-  `@Key.ToDotted`), and `IDENTITY` keeps `maxHTTPConnections`, as without the annotation.
+- `SNAKE_CASE` gives `max_http_connections`, `DOTTED` gives `max.http.connections`, and
+  `IDENTITY` keeps `maxHTTPConnections`, as without the annotation.
 - `KEBAB_CASE` also turns underscores into hyphens (`MAX_SIZE` is `max-size`); the other styles keep
   them.
 - An explicit `@Key` wins over `@Key.ToDotted`, which wins over the class's style. Parent classes
   and sections each use their own style, and a subclass doesn't inherit its parent's. Map keys are
   unchanged.
 - `AnnotationType.NAMING` represents `@Key.Naming`.
+- `@Key.ToDotted` is deprecated, as `DOTTED` does the same for a whole class. Use
+  `@Key.Naming(Key.Naming.Style.DOTTED)` on the class or, for a single field, a dotted `@Key`
+  (`@Key("max.players")`). `AnnotationType.TO_DOTTED` is deprecated with it. Both keep working and
+  aren't marked for removal.
 
 #### `@Serializer`
 

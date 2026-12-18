@@ -66,10 +66,10 @@
   "own": "own"
 }
 
-// --- to-dotted-read
+// --- dotted-names-read
 {"server": {"name": "hub", "max": {"players": 50}}}
 
-// --- to-dotted
+// --- dotted-names
 {
   "server": {
     "name": "lobby",

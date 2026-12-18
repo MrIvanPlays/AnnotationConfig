@@ -167,16 +167,16 @@ class TestSections extends Scenario {
     }
 
     @Test
-    void toDottedKeysInSectionsAreNestedAndInRecordsNot() {
+    void dottedNamesInSectionsAreNestedAndInRecordsNot() {
         // a record component's dotted key is written as one key, as with a dotted @Key
-        final String written = assertDump("to-dotted", new ToDottedSections());
-        ToDottedSections read = new ToDottedSections();
+        final String written = assertDump("dotted-names", new DottedNames());
+        DottedNames read = new DottedNames();
         read.chatLimits.maxLength = 0;
         read.spawnPoint = new Spawn(0, 0);
         loadText(read, written);
         Assertions.assertEquals(256, read.chatLimits.maxLength);
         Assertions.assertEquals(new Spawn(1, 2), read.spawnPoint);
-        ToDottedSections config = load(new ToDottedSections(), "to-dotted-read");
+        DottedNames config = load(new DottedNames(), "dotted-names-read");
         Assertions.assertEquals(100, config.chatLimits.maxLength);
         Assertions.assertEquals(new Spawn(-5, 7), config.spawnPoint);
     }
@@ -451,22 +451,21 @@ class TestSections extends Scenario {
         public int max = 100;
     }
 
-    /// A record component, whose field gets the annotation.
-    record Spawn(@Key.ToDotted int posX, int posZ) {}
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    record Spawn(int posX, @Key("posZ") int posZ) {}
 
-    static class ToDottedSections {
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    static class DottedNames {
 
-        @Key.ToDotted
         @ConfigObject
         public ChatLimits chatLimits = new ChatLimits();
 
-        @Key.ToDotted
         public Spawn spawnPoint = new Spawn(1, 2);
     }
 
+    @Key.Naming(Key.Naming.Style.DOTTED)
     static class ChatLimits {
 
-        @Key.ToDotted
         public int maxLength = 256;
     }
 

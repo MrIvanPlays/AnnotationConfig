@@ -147,7 +147,7 @@ bar = 'bar'
 childValue = 2
 parentValue = 1
 
-# --- to-dotted-read
+# --- dotted-names-read
 [chat.limits.max]
 length = 100
 
@@ -155,7 +155,7 @@ length = 100
 'pos.x' = -5
 posZ = 7
 
-# --- to-dotted
+# --- dotted-names
 [chat.limits.max]
 length = 256
 

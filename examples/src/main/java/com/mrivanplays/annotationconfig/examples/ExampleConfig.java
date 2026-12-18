@@ -137,10 +137,6 @@ public class ExampleConfig {
     @Comment("@Polymorphic on a sealed type applies wherever the type is used, lists included")
     private List<Reward> rewards = List.of(new MoneyReward(100), new ItemReward("diamond", 3));
 
-    @Comment("This will be converted to.dotted")
-    @Key.ToDotted
-    private String toDotted = "This is 'dotted'";
-
     /// Checks options together, once they are loaded: what it throws fails the load with its message.
     @Validate
     private void adminsFitOnTheServer() {
@@ -166,16 +162,16 @@ public class ExampleConfig {
     @Polymorphic(discriminator = "kind")
     public sealed interface Reward permits MoneyReward, ItemReward {}
 
-    /// A config object: its fields are options of their own, in a section.
+    /// A config object: its fields are options of their own, in a section. [Key.Naming] makes their
+    /// keys from their names, so they don't need a [Key] each; a [Key] on a field would win over it.
     @Comment("All configurable messages")
+    @Key.Naming(Key.Naming.Style.KEBAB_CASE)
     public static final class MessagesSection {
 
         @Comment("The no permission message")
-        @Key("no-permission")
         private String noPermission = "You don't have permission to perform this command";
 
         @Comment("The no spamming message")
-        @Key("no-spamming")
         private String noSpamming = "You can't spam this";
 
         // getters would go here

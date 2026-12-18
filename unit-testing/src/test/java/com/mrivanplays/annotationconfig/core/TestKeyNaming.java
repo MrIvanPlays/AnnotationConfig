@@ -29,8 +29,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/// How [Key.ToDotted] and [Key.Naming] turn a field's name into its key.
-class TestKeyToDotted {
+/// How [Key.Naming] turns a field's name into its key.
+class TestKeyNaming {
 
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({
@@ -44,11 +44,14 @@ class TestKeyToDotted {
         "my_field, my_field",
         "a, a",
         "keyWins, custom",
-        "plain, plain",
-        "plainName, plainName",
     })
-    void theFieldNameIsTurnedIntoADottedKey(String field, String key) throws NoSuchFieldException {
-        Assertions.assertEquals(key, AnnotationUtils.getKey(Names.class.getDeclaredField(field)));
+    void dottedSplitsTheFieldNameIntoWords(String field, String key) throws NoSuchFieldException {
+        Assertions.assertEquals(key, AnnotationUtils.getKey(Dotted.class.getDeclaredField(field)));
+    }
+
+    @Test
+    void aClassWithoutAStyleKeepsTheFieldName() throws NoSuchFieldException {
+        Assertions.assertEquals("maxSize", AnnotationUtils.getKey(Plain.class.getDeclaredField("maxSize")));
     }
 
     @Test
@@ -99,45 +102,35 @@ class TestKeyToDotted {
         int my_field;
     }
 
+    record Plain(int maxSize) {}
+
     @Key.Naming(Key.Naming.Style.IDENTITY)
     record Identity(boolean useHTTP) {}
 
     @SuppressWarnings("unused")
-    static class Names {
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    static class Dotted {
 
-        @Key.ToDotted
         int fooBar;
 
-        @Key.ToDotted
         int serverMaxPlayers;
 
-        @Key.ToDotted
         int maxHTTPConnections;
 
-        @Key.ToDotted
         int useHTTP;
 
-        @Key.ToDotted
         int URL;
 
-        @Key.ToDotted
         int MAX_SIZE;
 
-        @Key.ToDotted
         int server2Port;
 
-        @Key.ToDotted
         int my_field;
 
-        @Key.ToDotted
         int a;
 
-        @Key.ToDotted
         @Key("custom")
         int keyWins;
-
-        int plain;
-        int plainName;
     }
 
     // </editor-fold>

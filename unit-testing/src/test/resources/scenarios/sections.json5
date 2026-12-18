@@ -152,7 +152,7 @@
   }
 }
 
-// --- to-dotted
+// --- dotted-names
 {
   chat: {
     limits: {

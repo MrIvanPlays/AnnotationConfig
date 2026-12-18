@@ -189,31 +189,24 @@ class TestFields extends Scenario {
         Named read = new Named();
         read.server2Port = 0;
         read.maxHTTPConnections = 0;
-        read.chatLimit = 0;
         read.customKey = 0;
         loadText(read, written, settings);
         Assertions.assertEquals(1, read.server2Port);
         Assertions.assertEquals(2, read.maxHTTPConnections);
-        Assertions.assertEquals(3, read.chatLimit);
-        Assertions.assertEquals(4, read.customKey);
+        Assertions.assertEquals(3, read.customKey);
     }
 
     @Test
-    void dottedNamingIsEquivalentToToDotted() {
-        Assertions.assertEquals(dump(new ToDotted()), dump(new DottedNames()));
-    }
-
-    @Test
-    void toDottedTurnsTheFieldNameIntoADottedKey() {
+    void dottedNamesAreNested() {
         // nested in every format but .properties, which writes server.name=lobby
-        String written = assertDump("to-dotted", new ToDotted());
-        ToDotted read = new ToDotted();
+        String written = assertDump("dotted-names", new DottedNames());
+        DottedNames read = new DottedNames();
         read.serverName = null;
         read.serverMaxPlayers = 0;
         loadText(read, written);
         Assertions.assertEquals("lobby", read.serverName);
         Assertions.assertEquals(20, read.serverMaxPlayers);
-        ToDotted config = load(new ToDotted(), "to-dotted-read");
+        DottedNames config = load(new DottedNames(), "dotted-names-read");
         Assertions.assertEquals("hub", config.serverName);
         Assertions.assertEquals(50, config.serverMaxPlayers);
     }
@@ -274,12 +267,8 @@ class TestFields extends Scenario {
 
         int maxHTTPConnections = 2;
 
-        @Key.ToDotted
-        int chatLimit = 3;
-
         @Key("customName")
-        @Key.ToDotted
-        int customKey = 4;
+        int customKey = 3;
     }
 
     static class Explicit {
@@ -287,11 +276,8 @@ class TestFields extends Scenario {
         @Key("max-http-connections")
         int connections = 2;
 
-        @Key("chat.limit")
-        int limit = 3;
-
         @Key("customName")
-        int key = 4;
+        int key = 3;
 
         @Key("server2_port")
         int port = 1;
@@ -303,16 +289,6 @@ class TestFields extends Scenario {
         @Comment("The server's name")
         String serverName = "lobby";
 
-        int serverMaxPlayers = 20;
-    }
-
-    static class ToDotted {
-
-        @Comment("The server's name")
-        @Key.ToDotted
-        String serverName = "lobby";
-
-        @Key.ToDotted
         int serverMaxPlayers = 20;
     }
 

@@ -43,26 +43,16 @@ public @interface Key {
     /// @return key
     String value();
 
-    /// Annotation, which, if put on a field, uses the field's name turned from camel case into a
-    /// dotted key as the field's key: `maxPlayers` becomes `max.players`.
-    ///
-    /// A new part starts at every upper case letter that follows a lower case letter or a digit, and
-    /// at the last upper case letter of a run that a lower case letter follows, and every letter is
-    /// written in lower case. So `maxHTTPConnections` becomes `max.http.connections`, `useHTTP`
-    /// becomes `use.http`, `server2Port` becomes `server2.port`, and `URL` and `MAX_SIZE` become
-    /// `url` and `max_size`.
-    ///
-    /// The key is then used as a dotted [Key] would be. On an option or a section ([ConfigObject]) of
-    /// the config or of a section, it is nested in YAML, JSON and TOML (`max.players` is the option
-    /// `players` in the section `max`) and written as it is in `.properties`. On a field of a record
-    /// or another data type (on a record component it goes to the component's field), it is one key
-    /// that holds a dot. If the field also has a [Key], the [Key]'s value is used and this annotation
-    /// has no effect.
+    /// Turns the name of the field it is on into a dotted key, as [Naming.Style#DOTTED] does for the
+    /// fields of a class: `maxPlayers` becomes `max.players`. If the field also has a [Key], the
+    /// [Key]'s value is used and this annotation has no effect.
     ///
     /// @since 3.1.2
+    /// @deprecated use [Naming] with [Naming.Style#DOTTED] on the class, or a dotted [Key] on the field
     @Documented
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
+    @Deprecated(since = "3.2.0")
     @interface ToDotted {}
 
     /// Sets how the names of fields declared by this class become keys. A field's [Key] or
@@ -93,9 +83,13 @@ public @interface Key {
         /// @return the style for fields declared by this class
         Style value();
 
-        /// The styles for [Naming]. Except for [#IDENTITY], they split and lowercase the field name
-        /// as [ToDotted] does, changing only the separator. Existing underscores are preserved, except
-        /// by [#KEBAB_CASE].
+        /// The styles for [Naming]. Except for [#IDENTITY], they split the field name into words, write
+        /// them in lower case and put the style's separator between them.
+        ///
+        /// A new word starts at every upper case letter that follows a lower case letter or a digit, and
+        /// at the last upper case letter of a run that a lower case letter follows. With [#DOTTED],
+        /// `useHTTP` becomes `use.http`, `server2Port` becomes `server2.port`, and `URL` and `MAX_SIZE`
+        /// become `url` and `max_size`: underscores are kept, except by [#KEBAB_CASE].
         ///
         /// @since 3.2.0
         enum Style {
@@ -105,7 +99,11 @@ public @interface Key {
             KEBAB_CASE,
             /// `maxHTTPConnections` becomes `max_http_connections`.
             SNAKE_CASE,
-            /// `maxHTTPConnections` becomes `max.http.connections`, with the same nesting as [ToDotted].
+            /// `maxHTTPConnections` becomes `max.http.connections`. The key is then used as a dotted [Key]
+            /// would be. On an option or a section ([ConfigObject]) of the config or of a section, it is
+            /// nested in YAML, JSON and TOML (`max.players` is the option `players` in the section `max`)
+            /// and written as it is in `.properties`. On a field of a record or another data type, it is
+            /// one key that holds a dot.
             DOTTED
         }
     }

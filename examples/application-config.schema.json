@@ -323,16 +323,6 @@
           "count": 3
         }
       ]
-    },
-    "to": {
-      "type": "object",
-      "properties": {
-        "dotted": {
-          "description": "This will be converted to.dotted",
-          "type": "string",
-          "default": "This is 'dotted'"
-        }
-      }
     }
   }
 }
