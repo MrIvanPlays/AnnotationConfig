@@ -28,6 +28,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
 import org.jspecify.annotations.NullMarked;
@@ -270,6 +271,20 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
             }
         }
         return parts;
+    }
+
+    /// Describes the values as text, with the constants as they are written as `examples`: others are
+    /// read too.
+    ///
+    /// @since 3.2.0
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        schema.put("type", "string");
+        List<Object> examples = new ArrayList<>();
+        for (E constant : this.enumClass.getEnumConstants()) {
+            examples.add(this.serializeSimple(constant).getAsString());
+        }
+        schema.put("examples", examples);
     }
 
     /// Serializes the specified [`enum constant`][Enum] in a config user-friendly way, by replacing

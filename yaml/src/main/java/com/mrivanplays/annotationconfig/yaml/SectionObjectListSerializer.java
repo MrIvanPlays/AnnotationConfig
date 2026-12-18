@@ -103,6 +103,16 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         return ret;
     }
 
+    /// Describes the list as a section that holds a section for each object. What the objects hold is
+    /// not described, as their type is known only from the list.
+    ///
+    /// @since 3.2.0
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        schema.put("type", "object");
+        schema.put("additionalProperties", Map.of("type", "object"));
+    }
+
     /// The serializer registered for `type`, else the default serializer.
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
     private static FieldTypeSerializer<Object> serializerFor(Class<?> type) {

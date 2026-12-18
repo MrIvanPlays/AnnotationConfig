@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
@@ -129,5 +130,17 @@ public final class UriToStringSerializer implements ContextFreeFieldTypeSerializ
     @Override
     public DataObject serializeSimple(URI value) {
         return new DataObject(value.toString());
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @since 3.2.0
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        schema.put("type", "string");
+        if (this.schemeValidator != null) {
+            // it needs a scheme, though the schema can't tell which are allowed; an empty value is accepted
+            schema.put("pattern", "^\\s*([a-zA-Z][a-zA-Z0-9+.-]*:.+)?\\s*$");
+        }
     }
 }

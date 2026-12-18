@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -115,6 +116,25 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
                         annotatedConfig,
                         settings),
                 AnnotationAccessor.EMPTY);
+    }
+
+    /// What the serializer adds, with the discriminator as the first of its properties; nothing if it
+    /// adds nothing.
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        this.serializer.populateSchema(schema);
+        if (schema.isEmpty()) {
+            return;
+        }
+        Map<String, Object> names = new LinkedHashMap<>();
+        names.put("type", "string");
+        names.put("enum", List.copyOf(this.polymorphic.types().keySet()));
+        Map<Object, Object> properties = new LinkedHashMap<>();
+        properties.put(this.polymorphic.discriminator(), names);
+        if (schema.get("properties") instanceof Map<?, ?> described) {
+            described.forEach(properties::putIfAbsent);
+        }
+        schema.put("properties", properties);
     }
 
     @Override

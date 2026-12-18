@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.annotations.custom;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
 import java.util.Map;
@@ -79,8 +80,8 @@ public interface AnnotationRule<A extends Annotation> {
 
     /// Adds what the annotation allows to the JSON Schema of the value it is on, which [ConfigResolver#schema(Object)]
     /// generates; by default nothing. For example, a rule of a `@Port` annotation can add `schema.put("minimum", 1)`
-    /// and `schema.put("maximum", 65535)`. It is not called for a value a serializer writes, whose schema holds only
-    /// its default: only the serializer knows what it writes.
+    /// and `schema.put("maximum", 65535)`. It is not called for a value a serializer writes, which the
+    /// serializer describes in [FieldTypeSerializer#populateSchema(Map)].
     ///
     /// @param annotation the annotation
     /// @param annotatedType the type the annotation is on: the field's type, or an element type

@@ -217,6 +217,18 @@ public class ExampleConfig {
             ret.put("baz", value.baz());
             return ret;
         }
+
+        /// Optional: describes what is written in the JSON Schema of the config, see [ExampleSchema].
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.put("type", "object");
+            Map<String, Object> properties = new LinkedHashMap<>();
+            properties.put("foo", Map.of("type", "string"));
+            properties.put("bar", Map.of("type", "integer"));
+            properties.put("baz", Map.of("type", "integer"));
+            schema.put("properties", properties);
+            schema.put("required", List.of("foo", "bar", "baz"));
+        }
     }
 
     record Foo(String bar, int baz) {}

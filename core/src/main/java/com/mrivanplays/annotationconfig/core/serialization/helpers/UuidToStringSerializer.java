@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeS
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -84,5 +85,15 @@ public final class UuidToStringSerializer implements ContextFreeFieldTypeSeriali
     @Override
     public DataObject serializeSimple(UUID value) {
         return new DataObject(value.toString());
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @since 3.2.0
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        schema.put("type", "string");
+        // not the format "uuid": draft-07 doesn't have it, and an empty value is accepted
+        schema.put("pattern", "^\\s*([0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})?\\s*$");
     }
 }

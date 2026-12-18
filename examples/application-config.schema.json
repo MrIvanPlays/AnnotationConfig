@@ -88,6 +88,23 @@
     },
     "serialize": {
       "description": "This is also going to be serialized as a config object,\nbut it is much more controllable than @ConfigObject",
+      "type": "object",
+      "properties": {
+        "foo": {
+          "type": "string"
+        },
+        "bar": {
+          "type": "integer"
+        },
+        "baz": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "foo",
+        "bar",
+        "baz"
+      ],
       "default": {
         "foo": "foo",
         "bar": 1,

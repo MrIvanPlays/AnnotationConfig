@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
@@ -146,7 +147,8 @@ final class SchemaGenerator {
             Map<String, Object> node = new LinkedHashMap<>();
             if (!info.configObject()) {
                 describe(node, info.comments());
-                node.putAll(this.fieldSchema(info, written));
+                // a serializer's description doesn't replace the comments
+                this.fieldSchema(info, written).forEach(node::putIfAbsent);
             } else {
                 Object section = instance == null ? null : AnnotatedConfigResolver.fieldValue(info, instance);
                 Class<?> sectionType = section != null ? section.getClass() : info.type();
@@ -239,9 +241,10 @@ final class SchemaGenerator {
     /// The schema of the value of a field that isn't a section, with its default.
     private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
         AnnotatedType type = info.field().getAnnotatedType();
-        if (info.serializer() != null || writtenBySerializer(type)) {
-            // only the serializer knows what it writes
-            return withDefault(new LinkedHashMap<>(), written);
+        FieldTypeSerializer<Object> own = info.serializer();
+        FieldTypeSerializer<Object> serializer = own != null ? own : serializerOf(type);
+        if (serializer != null) {
+            return withDefault(serializedSchema(serializer), written);
         }
         Map<String, Object> node = this.valueSchema(type, written, info.elementPolymorphic());
         // the annotations Java puts on the field only; valueSchema applied those on its type
@@ -250,15 +253,30 @@ final class SchemaGenerator {
         return rules(node, type, fieldOnly);
     }
 
-    /// Whether a value of `annotated` is written by a serializer, so that only it knows what it writes.
-    private static boolean writtenBySerializer(AnnotatedType annotated) {
+    /// The serializer that writes a value of `annotated`: the one a `@Serializer` on it names, else on
+    /// the declaration of its type, else the one registered for it; `null` for the default one.
+    @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+    private static @Nullable FieldTypeSerializer<Object> serializerOf(AnnotatedType annotated) {
         Type type = annotated.getType();
         Class<?> raw = ClassInfo.rawClass(type);
+        Serializer annotation = annotated.getAnnotation(Serializer.class);
+        Serializers.Lazy named = annotation != null
+                ? new Serializers.Lazy(annotation.value(), "The type " + type.getTypeName())
+                : Serializers.declaration(raw);
+        if (named != null) {
+            return Serializers.polymorphic(PolymorphicInfo.ofType(raw), named.get());
+        }
         SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        return registry.getSerializer(type).isPresent()
-                || registry.getSerializer(raw).isPresent()
-                || annotated.isAnnotationPresent(Serializer.class)
-                || Serializers.declaration(raw) != null;
+        return (FieldTypeSerializer<Object>) registry.getSerializer(type)
+                .or(() -> registry.getSerializer(raw))
+                .orElse(null);
+    }
+
+    /// What `serializer` adds to the schema of its values: nothing unless it describes them.
+    private static Map<String, Object> serializedSchema(FieldTypeSerializer<Object> serializer) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        serializer.populateSchema(node);
+        return node;
     }
 
     /// The schema of a value of `annotated`, as the default serializer writes it, with what the rules
@@ -268,9 +286,9 @@ final class SchemaGenerator {
     /// @param elementPolymorphic the `@Polymorphic` of a list or array field, for its elements
     private Map<String, Object> valueSchema(
             AnnotatedType annotated, @Nullable Object written, @Nullable Polymorphic elementPolymorphic) {
-        if (writtenBySerializer(annotated)) {
-            // only the serializer knows what it writes
-            return withDefault(new LinkedHashMap<>(), written);
+        FieldTypeSerializer<Object> serializer = serializerOf(annotated);
+        if (serializer != null) {
+            return withDefault(serializedSchema(serializer), written);
         }
         return rules(
                 this.typeSchema(annotated, written, elementPolymorphic),
@@ -411,7 +429,8 @@ final class SchemaGenerator {
             }
             Map<String, Object> node = new LinkedHashMap<>();
             describe(node, info.comments());
-            node.putAll(this.fieldSchema(info, values == null ? null : values.get(info.key())));
+            this.fieldSchema(info, values == null ? null : values.get(info.key()))
+                    .forEach(node::putIfAbsent);
             properties.put(info.key(), node);
         }
         return properties;
@@ -454,10 +473,17 @@ final class SchemaGenerator {
             Map<String, Object> name = new LinkedHashMap<>();
             name.put("const", entry.getKey());
             branchProperties.put(discriminator, name);
-            if (Serializers.implementation(type) != null) {
-                // written by the serializer its declaration names or registered for it: only it
-                // knows the rest
+            FieldTypeSerializer<Object> serializer = Serializers.implementation(type);
+            if (serializer != null) {
+                // written by the serializer its declaration names or registered for it, below the
+                // discriminator
                 describe(branch, ClassInfo.of(type).comments());
+                Map<String, Object> serialized = serializedSchema(serializer);
+                Map<String, @Nullable Object> written = asMap(serialized.remove("properties"));
+                if (written != null) {
+                    written.forEach(branchProperties::putIfAbsent);
+                }
+                serialized.forEach(branch::putIfAbsent);
             } else if (section && !type.isRecord()) {
                 ConfigLayout layout = this.layout(type);
                 describe(branch, layout.classComments());

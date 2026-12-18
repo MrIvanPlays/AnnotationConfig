@@ -31,6 +31,7 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -148,5 +149,15 @@ public final class DurationSerializer implements ContextFreeFieldTypeSerializer<
         }
         // SECONDS, the last unit, holds every whole number of seconds
         throw new AssertionError(value);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @since 3.2.0
+    @Override
+    public void populateSchema(Map<String, Object> schema) {
+        schema.put("type", "string");
+        // a number and a unit, or the start of an ISO-8601 duration; an empty value is accepted
+        schema.put("pattern", "^\\s*([+-]?([0-9]+[sSmMhHdD]|[pP].+))?\\s*$");
     }
 }

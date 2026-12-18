@@ -79,7 +79,8 @@ Java 25, Maven multi-module build.
 - Wherever a `List` field is special, a `Set` field is too.
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`
   (`ConfigResolver#schema`). Keep `SchemaGenerator` in step with what the writers and
-  `DefaultSerializer` write.
+  `DefaultSerializer` write. Serializers describe their own values in
+  `FieldTypeSerializer#populateSchema`; keep the library's in step with what they read.
 - Scalars are the table `DefaultSerializer.Scalars`; `readScalarField` must give what `deserialize`
   gives (`TestScalarFields`). Only add a type there that every writer writes itself; others (`UUID`,
   `Duration`) get a serializer in `serialization.helpers`.

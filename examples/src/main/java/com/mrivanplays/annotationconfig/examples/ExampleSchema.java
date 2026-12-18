@@ -38,8 +38,8 @@ public class ExampleSchema {
 
     static void main() {
         // the same serializers and placeholders as when the config is written: a type with a
-        // serializer of its own can be anything in the schema, as only the serializer knows what it
-        // writes, and the comments are the descriptions
+        // serializer of its own is described by its populateSchema, and the comments are the
+        // descriptions
         SerializerRegistry.INSTANCE.registerSerializer(
                 SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
         CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));

@@ -22,7 +22,10 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
+import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.utils.TriFunction;
+import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -112,6 +115,23 @@ public interface FieldTypeSerializer<T> {
     default TriFunction<T, SerializationContext<T>, AnnotationAccessor, DataObject> serializeAsFunction() {
         return this::serialize;
     }
+
+    /// Adds what this serializer writes and reads to the JSON Schema of its values, which
+    /// [ConfigResolver#schema(Object)] generates; by default nothing, so that a value can be anything.
+    /// For example, a serializer that writes text adds `schema.put("type", "string")`.
+    ///
+    /// Describe everything [#deserialize(DataObject,SerializationContext,AnnotationAccessor)] accepts,
+    /// not only what is written: an editor marks the rest as errors. Loading doesn't use the schema.
+    ///
+    /// The value's `default` is added afterwards, and its [Comment]s replace a `description`. The
+    /// annotations on the value, such as `@Min`, add nothing: they check the value read, not what the
+    /// file holds. For an implementation of a `@Polymorphic` type, describe the section without the
+    /// discriminator, which is added too.
+    ///
+    /// @param schema the schema of the value, as JSON Schema's keywords and their values (maps,
+    ///   lists, strings, numbers and booleans), empty at first
+    /// @since 3.2.0
+    default void populateSchema(Map<String, Object> schema) {}
 
     /// Returns whether this serializer (de)serializes a value from the value alone, without using the
     /// [SerializationContext] and the [AnnotationAccessor] it is passed. AnnotationConfig doesn't use

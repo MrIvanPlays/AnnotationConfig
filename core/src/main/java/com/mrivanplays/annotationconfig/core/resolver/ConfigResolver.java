@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.io.File;
 import java.io.InputStream;
@@ -553,10 +554,10 @@ public interface ConfigResolver {
     /// by the discriminator.
     ///
     /// The schema doesn't require any option, as a config loads without them, and allows keys it
-    /// doesn't describe, as loading ignores them. A value of a type with a serializer in the
-    /// [SerializerRegistry] can be anything: only the serializer knows what it writes. An
-    /// annotation of your own is described by what its rule adds in
-    /// [AnnotationRule#populateSchema(Annotation,AnnotatedType,Map)], by default nothing.
+    /// doesn't describe, as loading ignores them. A value written by a serializer, from the
+    /// [SerializerRegistry] or named by a `@Serializer`, is described by what the serializer adds in
+    /// [FieldTypeSerializer#populateSchema(Map)], and an annotation of your own by what its rule adds in
+    /// [AnnotationRule#populateSchema(Annotation,AnnotatedType,Map)]; both add nothing by default.
     ///
     /// @param annotatedConfig the config to describe; its values are the defaults of the schema
     /// @param settings the settings to describe the files of; mutable, as for

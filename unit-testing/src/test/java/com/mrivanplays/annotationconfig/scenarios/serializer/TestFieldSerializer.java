@@ -90,11 +90,13 @@ class TestFieldSerializer extends Scenario {
     }
 
     @Test
-    void theSchemaHoldsOnlyTheDefault() {
+    void theSchemaIsWhatTheSerializerAdds() {
         Map<String, Object> properties =
                 properties(this.resolver.schema(new Greetings()).asMap());
-        // only the serializer knows what it writes; UUID was described as an object of its fields
-        Assertions.assertEquals(Map.of("default", ID.toString()), properties.get("id"));
+        Map<?, ?> id = (Map<?, ?>) properties.get("id");
+        Assertions.assertEquals("string", id.get("type"));
+        Assertions.assertEquals(ID.toString(), id.get("default"));
+        // a serializer that adds nothing
         Assertions.assertEquals(Map.of("default", "HELLO"), properties.get("greeting"));
         Assertions.assertEquals(Map.of("type", "string", "default", "hello"), properties.get("plain"));
     }

@@ -185,7 +185,8 @@ class Subject {
   of that implementation only, as a serializer registered for it does.
 - A value whose serializer can't be created fails when it is first loaded or dumped; an ignored
   field is never checked.
-- The JSON Schema of such a value holds only its default: only the serializer knows what it writes.
+- The JSON Schema of such a value holds its default and what the serializer adds, see
+  [Serializers describe their values in the JSON Schema](#serializers-describe-their-values-in-the-json-schema).
 
 #### Registered serializers write map values and polymorphic implementations
 
@@ -204,6 +205,30 @@ A serializer registered in the `SerializerRegistry` now also writes and reads:
   `@Serializer` on the implementation's declaration does (which wins over a registered one). They
   were written field by field, and a record in a config section was read by its registered
   serializer with the discriminator in its section, but written field by field.
+
+#### Serializers describe their values in the JSON Schema
+
+`FieldTypeSerializer#populateSchema`, a default method, adds what a serializer writes and reads to
+the JSON Schema of its values, which held only their default:
+
+```java
+@Override
+public void populateSchema(Map<String, Object> schema) {
+  schema.put("type", "string");
+  schema.put("pattern", "^#[0-9a-f]{6}$");
+}
+```
+
+- It applies wherever the serializer writes a value: fields, sections, the elements of lists, sets
+  and arrays, the values of maps and the implementations of `@Polymorphic` types, whose
+  discriminator is added to what it describes.
+- The `default` is still added, and the comments of an option replace a `description`. The rules of
+  annotations such as `@Min` add nothing to such a value.
+- It should describe everything the serializer accepts, as editors mark the rest as errors. Loading
+  doesn't use the schema.
+- `UuidToStringSerializer`, `DurationSerializer`, `UriToStringSerializer`, `AdvancedEnumSerializer`
+  and `SectionObjectListSerializer` describe their values. Other serializers, also those created with
+  `functional(...)`, describe nothing unless they override the method.
 
 #### Annotation rules
 
@@ -248,8 +273,8 @@ class Server {
   rejected, and logs a warning.
 - The built-in annotations' rules run first, then the others in the order of their annotations.
 - `populateSchema`, a default method, adds what the annotation allows to the JSON Schema of the
-  value it is on, as the built-in rules now do (their keywords now come after `default`). A value
-  written by a serializer gets only its default: only the serializer knows what it writes.
+  value it is on, as the built-in rules now do (their keywords now come after `default`). It is
+  not called for a value written by a serializer, which describes the value itself.
 - A rule registered or unregistered applies to every load from then on, also of classes loaded
   before. The rules of `@Min`, `@Max`, `@OneOf` and `@Matches` are registered from the start and
   can't be replaced or unregistered, and AnnotationConfig's other annotations can't have rules.
