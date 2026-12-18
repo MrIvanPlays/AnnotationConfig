@@ -193,7 +193,6 @@ public class Bench {
         public List<Spawn> spawns = spawns(20);
     }
 
-
     /// Written as `x,z` by [PointSerializer].
     public static final class Point {
         final int x;
@@ -334,6 +333,7 @@ public class Bench {
         }
         return map;
     }
+
     static List<Item> items(int n) {
         List<Item> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
@@ -443,7 +443,8 @@ public class Bench {
     @SuppressWarnings("unchecked")
     static Supplier<Object> custom() {
         try {
-            return (Supplier<Object>) Class.forName("Custom$Factory").getConstructor().newInstance();
+            return (Supplier<Object>)
+                    Class.forName("Custom$Factory").getConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("The custom config is compiled by setup.sh", e);
         }

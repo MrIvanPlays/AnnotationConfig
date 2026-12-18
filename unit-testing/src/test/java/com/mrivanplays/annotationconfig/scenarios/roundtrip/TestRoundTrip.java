@@ -135,10 +135,10 @@ class TestRoundTrip {
     /// Characters that writers have to escape or that readers treat specially: NUL, BEL, ESC, DEL,
     /// NEL (a YAML 1.1 line break), no-break space, the line and paragraph separators, the byte order
     /// mark, Cyrillic and an emoji beyond the BMP. Code points, as the sources are ASCII.
-    private static final List<String> TRICKY_CHARACTERS = IntStream.of(
-                    0x0, 0x7, 0x1b, 0x7f, 0x85, 0xa0, 0x2028, 0x2029, 0xfeff, 0x434, 0x1f600)
-            .mapToObj(Character::toString)
-            .toList();
+    private static final List<String> TRICKY_CHARACTERS =
+            IntStream.of(0x0, 0x7, 0x1b, 0x7f, 0x85, 0xa0, 0x2028, 0x2029, 0xfeff, 0x434, 0x1f600)
+                    .mapToObj(Character::toString)
+                    .toList();
 
     // <editor-fold desc="Scalars">
 

@@ -65,7 +65,8 @@ public class Custom {
         static {
             CustomAnnotationRegistry registry = CustomAnnotationRegistry.INSTANCE;
             registry.register(Positive.class, validator(v -> ((Number) v).longValue() > 0));
-            registry.register(Port.class, validator(v -> ((Number) v).intValue() >= 1 && ((Number) v).intValue() <= 65535));
+            registry.register(
+                    Port.class, validator(v -> ((Number) v).intValue() >= 1 && ((Number) v).intValue() <= 65535));
             registry.register(Lowercase.class, validator(v -> isLowercase((String) v)));
             registry.register(NotBlank.class, validator(v -> !((String) v).isBlank()));
             registry.register(AllNotNegative.class, validator(v -> {

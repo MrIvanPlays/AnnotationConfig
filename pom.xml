@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.mrivanplays</groupId>
@@ -19,7 +19,7 @@
 
     <name>AnnotationConfig-Parent</name>
     <description>A reflection-based Java object-to-configuration mapping library with extensible
-      serialization and format-specific resolution.
+        serialization and format-specific resolution.
     </description>
     <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
 
@@ -153,7 +153,7 @@
                              and formatJavadoc off (doc comments are kept as written) are Spotless' defaults. -->
                         <palantirJavaFormat>
                             <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
-                            <version>21.1.4</version>
+                            <version>21.2.0</version>
                         </palantirJavaFormat>
                         <licenseHeader>
                             <file>${maven.multiModuleProjectDirectory}/license-header.txt</file>
@@ -168,9 +168,9 @@
                 <configuration>
                     <properties>
                         <configurationParameters>
-                          junit.jupiter.execution.parallel.enabled = true
-                          junit.jupiter.execution.parallel.mode.default = same_thread
-                          junit.jupiter.execution.parallel.mode.classes.default = concurrent
+                            junit.jupiter.execution.parallel.enabled = true
+                            junit.jupiter.execution.parallel.mode.default = same_thread
+                            junit.jupiter.execution.parallel.mode.classes.default = concurrent
                         </configurationParameters>
                     </properties>
                 </configuration>
