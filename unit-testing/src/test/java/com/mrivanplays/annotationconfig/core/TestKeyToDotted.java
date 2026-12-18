@@ -25,10 +25,11 @@ package com.mrivanplays.annotationconfig.core;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/// How [Key.ToDotted] turns a field's name into its key.
+/// How [Key.ToDotted] and [Key.Naming] turn a field's name into its key.
 class TestKeyToDotted {
 
     @ParameterizedTest(name = "{0} -> {1}")
@@ -50,7 +51,56 @@ class TestKeyToDotted {
         Assertions.assertEquals(key, AnnotationUtils.getKey(Names.class.getDeclaredField(field)));
     }
 
+    @Test
+    void identityKeepsTheFieldName() throws NoSuchFieldException {
+        Assertions.assertEquals("useHTTP", AnnotationUtils.getKey(Identity.class.getDeclaredField("useHTTP")));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"maxHTTPConnections, max-http-connections", "MAX_SIZE, max-size", "my_field, my-field"})
+    void kebabCaseTurnsUnderscoresIntoHyphens(String field, String key) throws NoSuchFieldException {
+        Assertions.assertEquals(key, AnnotationUtils.getKey(Kebab.class.getDeclaredField(field)));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"maxHTTPConnections, max_http_connections", "MAX_SIZE, max_size", "my_field, my_field"})
+    void snakeCaseKeepsUnderscores(String field, String key) throws NoSuchFieldException {
+        Assertions.assertEquals(key, AnnotationUtils.getKey(Snake.class.getDeclaredField(field)));
+    }
+
+    @Test
+    void aSubclassDoesNotInheritTheStyle() throws NoSuchFieldException {
+        Assertions.assertEquals("maxSize", AnnotationUtils.getKey(KebabChild.class.getDeclaredField("maxSize")));
+    }
+
     // <editor-fold desc="subjects">
+
+    @SuppressWarnings("unused")
+    @Key.Naming(Key.Naming.Style.KEBAB_CASE)
+    static class Kebab {
+
+        int maxHTTPConnections;
+        int MAX_SIZE;
+        int my_field;
+    }
+
+    @SuppressWarnings("unused")
+    static class KebabChild extends Kebab {
+
+        int maxSize;
+    }
+
+    @SuppressWarnings("unused")
+    @Key.Naming(Key.Naming.Style.SNAKE_CASE)
+    static class Snake {
+
+        int maxHTTPConnections;
+        int MAX_SIZE;
+        int my_field;
+    }
+
+    @Key.Naming(Key.Naming.Style.IDENTITY)
+    record Identity(boolean useHTTP) {}
 
     @SuppressWarnings("unused")
     static class Names {

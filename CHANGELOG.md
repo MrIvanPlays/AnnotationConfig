@@ -140,6 +140,29 @@ An empty value (`world-name=`) still follows the null read handler.
 
 ### New features
 
+#### `@Key.Naming`
+
+Choose a key style for the fields declared by a class or record:
+
+```java
+@Key.Naming(Key.Naming.Style.KEBAB_CASE)
+class ServerConfig {
+    int maxHTTPConnections = 20; // max-http-connections
+
+    @Key("motd")
+    String messageOfTheDay = "Hello!";
+}
+```
+
+- `SNAKE_CASE` gives `max_http_connections`, `DOTTED` gives `max.http.connections` (as with
+  `@Key.ToDotted`), and `IDENTITY` keeps `maxHTTPConnections`, as without the annotation.
+- `KEBAB_CASE` also turns underscores into hyphens (`MAX_SIZE` is `max-size`); the other styles keep
+  them.
+- An explicit `@Key` wins over `@Key.ToDotted`, which wins over the class's style. Parent classes
+  and sections each use their own style, and a subclass doesn't inherit its parent's. Map keys are
+  unchanged.
+- `AnnotationType.NAMING` represents `@Key.Naming`.
+
 #### `@Serializer`
 
 `@Serializer` names the serializer that writes and reads values, instead of the one registered for

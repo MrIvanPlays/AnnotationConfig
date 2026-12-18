@@ -179,7 +179,29 @@ class TestFields extends Scenario {
 
     // </editor-fold>
 
-    // <editor-fold desc="Dotted field names">
+    // <editor-fold desc="Field names">
+
+    @Test
+    void eachClassNamesItsOwnFields() {
+        Settings settings = findParentFields();
+        String written = dump(new Named(), settings);
+        Assertions.assertEquals(dump(new Explicit(), settings), written);
+        Named read = new Named();
+        read.server2Port = 0;
+        read.maxHTTPConnections = 0;
+        read.chatLimit = 0;
+        read.customKey = 0;
+        loadText(read, written, settings);
+        Assertions.assertEquals(1, read.server2Port);
+        Assertions.assertEquals(2, read.maxHTTPConnections);
+        Assertions.assertEquals(3, read.chatLimit);
+        Assertions.assertEquals(4, read.customKey);
+    }
+
+    @Test
+    void dottedNamingIsEquivalentToToDotted() {
+        Assertions.assertEquals(dump(new ToDotted()), dump(new DottedNames()));
+    }
 
     @Test
     void toDottedTurnsTheFieldNameIntoADottedKey() {
@@ -239,7 +261,50 @@ class TestFields extends Scenario {
 
     // </editor-fold>
 
-    // <editor-fold desc="Dotted field names: subjects">
+    // <editor-fold desc="Field names: subjects">
+
+    @Key.Naming(Key.Naming.Style.SNAKE_CASE)
+    static class NamedParent {
+
+        int server2Port = 1;
+    }
+
+    @Key.Naming(Key.Naming.Style.KEBAB_CASE)
+    static class Named extends NamedParent {
+
+        int maxHTTPConnections = 2;
+
+        @Key.ToDotted
+        int chatLimit = 3;
+
+        @Key("customName")
+        @Key.ToDotted
+        int customKey = 4;
+    }
+
+    static class Explicit {
+
+        @Key("max-http-connections")
+        int connections = 2;
+
+        @Key("chat.limit")
+        int limit = 3;
+
+        @Key("customName")
+        int key = 4;
+
+        @Key("server2_port")
+        int port = 1;
+    }
+
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    static class DottedNames {
+
+        @Comment("The server's name")
+        String serverName = "lobby";
+
+        int serverMaxPlayers = 20;
+    }
 
     static class ToDotted {
 

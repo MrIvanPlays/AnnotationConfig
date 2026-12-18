@@ -198,6 +198,26 @@ class TestSections extends Scenario {
 
     // </editor-fold>
 
+    // <editor-fold desc="Naming">
+
+    @Test
+    void sectionsAndRecordsNameTheirOwnOptions() {
+        NamedSections config = new NamedSections();
+        String written = dump(config);
+        Assertions.assertEquals(dump(new ExplicitSections()), written);
+        config.gameServer.maxPlayers = 0;
+        config.plainSection.maxPlayers = 0;
+        config.spawnPoint = new NamedPoint(0, 0);
+        config.homePoint = new NamedPoint(0, 0);
+        loadText(config, written);
+        Assertions.assertEquals(1, config.gameServer.maxPlayers);
+        Assertions.assertEquals(2, config.plainSection.maxPlayers);
+        Assertions.assertEquals(new NamedPoint(3, 4), config.spawnPoint);
+        Assertions.assertEquals(new NamedPoint(5, 6), config.homePoint);
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Parent classes">
 
     @Test
@@ -459,6 +479,67 @@ class TestSections extends Scenario {
 
         @Key("server.name")
         public String name = "lobby";
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Naming: subjects">
+
+    @Key.Naming(Key.Naming.Style.SNAKE_CASE)
+    static class NamedSection {
+
+        int maxPlayers = 1;
+    }
+
+    static class UnnamedSection {
+
+        int maxPlayers = 2;
+    }
+
+    @Key.Naming(Key.Naming.Style.SNAKE_CASE)
+    record NamedPoint(int blockX, int blockZ) {}
+
+    @Key.Naming(Key.Naming.Style.KEBAB_CASE)
+    static class NamedSections {
+
+        @ConfigObject
+        NamedSection gameServer = new NamedSection();
+
+        @ConfigObject
+        UnnamedSection plainSection = new UnnamedSection();
+
+        @ConfigObject
+        NamedPoint spawnPoint = new NamedPoint(3, 4);
+
+        // a value, not a section
+        NamedPoint homePoint = new NamedPoint(5, 6);
+    }
+
+    static class ExplicitSection {
+
+        @Key("max_players")
+        int players = 1;
+    }
+
+    record ExplicitPoint(
+            @Key("block_x") int x, @Key("block_z") int z) {}
+
+    static class ExplicitSections {
+
+        @ConfigObject
+        @Key("game-server")
+        ExplicitSection server = new ExplicitSection();
+
+        @ConfigObject
+        @Key("plain-section")
+        UnnamedSection plain = new UnnamedSection();
+
+        @ConfigObject
+        @Key("spawn-point")
+        ExplicitPoint spawn = new ExplicitPoint(3, 4);
+
+        @Key("home-point")
+        ExplicitPoint home = new ExplicitPoint(5, 6);
     }
 
     // </editor-fold>

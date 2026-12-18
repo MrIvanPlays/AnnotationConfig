@@ -48,8 +48,8 @@ public final class AnnotationUtils {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Returns the key of the specified [Field]: the value of its [Key], or else its name, turned
-    /// into a dotted key if it has [Key.ToDotted].
+    /// Returns the field's [Key] if present, otherwise its name formatted by [Key.ToDotted]
+    /// or the declaring class's [Key.Naming], in that order. Without either, returns its name.
     ///
     /// @param field the field you want the key of
     /// @return the key, always a non-null value
@@ -60,25 +60,37 @@ public final class AnnotationUtils {
             return anno.value();
         }
         String fieldName = field.getName();
-        Key.ToDotted toDotted = field.getDeclaredAnnotation(Key.ToDotted.class);
-        if (toDotted != null) {
-            StringBuilder key = new StringBuilder(fieldName.length() + 4);
-            for (int i = 0; i < fieldName.length(); i++) {
-                char c = fieldName.charAt(i);
-                if (i > 0 && Character.isUpperCase(c)) {
-                    char prev = fieldName.charAt(i - 1);
-                    boolean nextLower = i + 1 < fieldName.length() && Character.isLowerCase(fieldName.charAt(i + 1));
-                    if (Character.isLowerCase(prev)
-                            || Character.isDigit(prev)
-                            || (Character.isUpperCase(prev) && nextLower)) {
-                        key.append('.');
-                    }
-                }
-                key.append(Character.toLowerCase(c));
-            }
-            return key.toString();
+        if (field.isAnnotationPresent(Key.ToDotted.class)) {
+            return separateWords(fieldName, '.');
         }
-        return fieldName;
+        Key.Naming naming = field.getDeclaringClass().getDeclaredAnnotation(Key.Naming.class);
+        if (naming == null) {
+            return fieldName;
+        }
+        return switch (naming.value()) {
+            case IDENTITY -> fieldName;
+            case KEBAB_CASE -> separateWords(fieldName, '-').replace('_', '-');
+            case SNAKE_CASE -> separateWords(fieldName, '_');
+            case DOTTED -> separateWords(fieldName, '.');
+        };
+    }
+
+    private static String separateWords(String fieldName, char separator) {
+        StringBuilder key = new StringBuilder(fieldName.length() + 4);
+        for (int i = 0; i < fieldName.length(); i++) {
+            char c = fieldName.charAt(i);
+            if (i > 0 && Character.isUpperCase(c)) {
+                char prev = fieldName.charAt(i - 1);
+                boolean nextLower = i + 1 < fieldName.length() && Character.isLowerCase(fieldName.charAt(i + 1));
+                if (Character.isLowerCase(prev)
+                        || Character.isDigit(prev)
+                        || (Character.isUpperCase(prev) && nextLower)) {
+                    key.append(separator);
+                }
+            }
+            key.append(Character.toLowerCase(c));
+        }
+        return key.toString();
     }
 
     /// Returns whether the specified [Field] is ignored upon generation.

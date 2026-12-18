@@ -28,9 +28,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/// Annotation, representing the config key for the field the annotation is called on. If the
-/// annotation is not present, the field name is used as a key, or the dotted key [ToDotted] makes
-/// of it.
+/// Sets the key of a field. Without an explicit key, [ToDotted] takes precedence over the
+/// declaring class's [Naming]. Without either, the key is the field name.
 ///
 /// @author Ivan Pekov
 /// @since 1.0.0
@@ -65,4 +64,49 @@ public @interface Key {
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @interface ToDotted {}
+
+    /// Sets how the names of fields declared by this class become keys. A field's [Key] or
+    /// [ToDotted] takes precedence.
+    ///
+    /// ```java
+    /// @Key.Naming(Key.Naming.Style.KEBAB_CASE)
+    /// class ServerConfig {
+    ///     int maxPlayers = 100; // max-players
+    ///
+    ///     @Key("motd")
+    ///     String messageOfTheDay = "Hello!";
+    /// }
+    /// ```
+    ///
+    /// Each class chooses its own style. A section's field in the enclosing config follows the
+    /// enclosing class's style, while the options inside follow the section class's style. Fields
+    /// inherited from a parent keep the parent's style, and a subclass doesn't inherit the style:
+    /// annotate it too. This also applies to record components through their fields. Map entries keep
+    /// their keys.
+    ///
+    /// @since 3.2.0
+    @Documented
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface Naming {
+
+        /// @return the style for fields declared by this class
+        Style value();
+
+        /// The styles for [Naming]. Except for [#IDENTITY], they split and lowercase the field name
+        /// as [ToDotted] does, changing only the separator. Existing underscores are preserved, except
+        /// by [#KEBAB_CASE].
+        ///
+        /// @since 3.2.0
+        enum Style {
+            /// Keeps the field name, as without [Naming].
+            IDENTITY,
+            /// `maxHTTPConnections` becomes `max-http-connections`, and `MAX_SIZE` becomes `max-size`.
+            KEBAB_CASE,
+            /// `maxHTTPConnections` becomes `max_http_connections`.
+            SNAKE_CASE,
+            /// `maxHTTPConnections` becomes `max.http.connections`, with the same nesting as [ToDotted].
+            DOTTED
+        }
+    }
 }

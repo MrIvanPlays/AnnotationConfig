@@ -71,7 +71,8 @@ public enum AnnotationType {
     SERIALIZER(Serializer.class),
     REJECT_NULL(RejectNull.class),
     DEPRECATED_OPTION(DeprecatedOption.class),
-    VALIDATE(Validate.class);
+    VALIDATE(Validate.class),
+    NAMING(Key.Naming.class);
 
     private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS = new HashMap<>();
 
