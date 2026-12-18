@@ -22,12 +22,14 @@
 
 package com.mrivanplays.annotationconfig.core.utils;
 
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.util.List;
 import org.jspecify.annotations.NullMarked;
 
-/// Represents a helper of capturing types of [`Lists`][java.util.List] or other generics for ease
-/// of registration in [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry].
+/// Represents a helper of capturing types of [`Lists`][List] or other generics for ease of
+/// registration in [SerializerRegistry].
 ///
 /// ```java
 /// Type type = new TypeToken<List<String>>() {}.getType();

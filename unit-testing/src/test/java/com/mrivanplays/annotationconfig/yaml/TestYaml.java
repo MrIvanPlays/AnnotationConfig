@@ -54,8 +54,8 @@ import org.yaml.snakeyaml.Yaml;
 ///
 /// The default instance reads a document from the parser's events (`YamlHandler.EventReader`)
 /// instead of through SnakeYAML's composer and constructor. It has to give the same maps, lists,
-/// keys, key order, value types and shared objects as [org.yaml.snakeyaml.Yaml#loadAs], and leave
-/// what it doesn't handle to it.
+/// keys, key order, value types and shared objects as [Yaml#loadAs], and leave what it doesn't
+/// handle to it.
 ///
 /// Numbers and booleans are built by hand for the default Yaml instance instead of through
 /// SnakeYAML's representer, and its node tree goes to SnakeYAML's emitter without its serializer

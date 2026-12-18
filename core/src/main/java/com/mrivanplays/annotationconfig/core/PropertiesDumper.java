@@ -28,12 +28,13 @@ import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// Writes an ordered map as a .properties file. Per-key comments are kept, and keys and values are
-/// escaped so that [java.util.Properties#load] reads back exactly what was written.
+/// escaped so that [Properties#load] reads back exactly what was written.
 ///
 /// @hidden
 @NullMarked

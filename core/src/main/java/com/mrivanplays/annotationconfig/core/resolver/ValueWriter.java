@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -66,12 +67,11 @@ public interface ValueWriter {
         return true;
     }
 
-    /// The comment that references the JSON Schema `schema` in a file of this format, written as its first line
-    /// when [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE] is set:
-    /// `# yaml-language-server: $schema=config.schema.json` in YAML, for example. AnnotationConfig ends the line.
+    /// The comment that references the JSON Schema `schema` in a file of this format, written as its first line when
+    /// [ACDefaultSettings#SCHEMA_REFERENCE] is set: `# yaml-language-server: $schema=config.schema.json` in YAML, for
+    /// example. AnnotationConfig ends the line.
     ///
-    /// @param schema the value of
-    ///   [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE]
+    /// @param schema the value of [ACDefaultSettings#SCHEMA_REFERENCE]
     /// @return the comment, or `null` if the format references a schema in no comment; `null` unless
     ///   overridden
     /// @since 3.1.1
@@ -79,9 +79,9 @@ public interface ValueWriter {
         return null;
     }
 
-    /// Returns whether a file of this format references the JSON Schema with a `"$schema"` key, as JSON does.
-    /// When [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE] is set,
-    /// the key is then the first of the values [`write`][#write(Map,Map,PrintWriter,Settings)] gets.
+    /// Returns whether a file of this format references the JSON Schema with a `"$schema"` key, as JSON does. When
+    /// [ACDefaultSettings#SCHEMA_REFERENCE] is set, the key is then the first of the values
+    /// [`write`][#write(Map,Map,PrintWriter,Settings)] gets.
     ///
     /// @return whether the reference is a `"$schema"` key; `false` unless overridden
     /// @since 3.1.1

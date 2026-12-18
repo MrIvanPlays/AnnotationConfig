@@ -22,10 +22,13 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -33,6 +36,8 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedType;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -383,10 +388,9 @@ public interface ConfigResolver {
     /// YamlConfig.getConfigResolver().loadFromString(config, "port: 8080\n");
     /// ```
     ///
-    /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
-    /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
-    /// config back to. If you have a [File] or [Path], consider using [#load(Object,File)] or
-    /// [#load(Object,Path)].
+    /// A config with a [ConfigVersion] is migrated in memory, as from a [Reader]: there is no file
+    /// to write the missing options or the migrated config back to. If you have a [File] or [Path],
+    /// consider using [#load(Object,File)] or [#load(Object,Path)].
     ///
     /// @param annotatedConfig the annotated config to load to
     /// @param text the text to load
@@ -396,10 +400,9 @@ public interface ConfigResolver {
     /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
     /// format, using the [Settings] `settings` specified.
     ///
-    /// A config with a [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is migrated
-    /// in memory, as from a [Reader]: there is no file to write the missing options or the migrated
-    /// config back to. If you have a [File] or [Path], consider using [#load(Object,File,Settings)]
-    /// or [#load(Object,Path,Settings)].
+    /// A config with a [ConfigVersion] is migrated in memory, as from a [Reader]: there is no file
+    /// to write the missing options or the migrated config back to. If you have a [File] or [Path],
+    /// consider using [#load(Object,File,Settings)] or [#load(Object,Path,Settings)].
     ///
     /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
     /// they are missing.
@@ -542,16 +545,18 @@ public interface ConfigResolver {
     ///
     /// Each option gets the type of its field, its comments as its description, and the value
     /// `annotatedConfig` holds as its default. `@Min` and `@Max` become `minimum` and `maximum` (on
-    /// strings, `minLength` and `maxLength`), and `@OneOf` and enums become `enum` (with
-    /// `ignoreCase`, the values are only `examples`), and `@Matches` becomes `pattern` (left out with
-    /// `ignoreCase`), also on element types. Sections, records, custom data types, lists, arrays and
-    /// maps are described down to their values, and a `@Polymorphic` value as one of its
-    /// implementations, chosen by the discriminator.
+    /// strings, `minLength` and `maxLength`; on lists, sets and arrays, `minItems` and `maxItems`; on
+    /// maps, `minProperties` and `maxProperties`), `@OneOf` and enums become `enum` (with `ignoreCase`,
+    /// the values are only `examples`), and `@Matches` becomes `pattern` (left out with `ignoreCase`),
+    /// also on element types. Sections, records, custom data types, lists, sets, arrays and maps are
+    /// described down to their values, and a `@Polymorphic` value as one of its implementations, chosen
+    /// by the discriminator.
     ///
     /// The schema doesn't require any option, as a config loads without them, and allows keys it
     /// doesn't describe, as loading ignores them. A value of a type with a serializer in the
-    /// [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry] can be anything: only
-    /// the serializer knows what it writes. Custom annotation validators are not described.
+    /// [SerializerRegistry] can be anything: only the serializer knows what it writes. An
+    /// annotation of your own is described by what its rule adds in
+    /// [AnnotationRule#populateSchema(Annotation,AnnotatedType,Map)], by default nothing.
     ///
     /// @param annotatedConfig the config to describe; its values are the defaults of the schema
     /// @param settings the settings to describe the files of; mutable, as for

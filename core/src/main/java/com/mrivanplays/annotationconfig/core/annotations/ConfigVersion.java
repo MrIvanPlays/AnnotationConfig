@@ -22,6 +22,8 @@
 
 package com.mrivanplays.annotationconfig.core.annotations;
 
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Inherited;
@@ -35,14 +37,12 @@ import java.lang.annotation.Target;
 /// The version is written as the first option of the file, under [#key()]. A file without it is
 /// version 1, so files written before the class had a version are migrated from version 1.
 ///
-/// When a file of an older version is loaded, the [`migration
-/// strategies`][com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy]
-/// registered in [com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies]
-/// for the class that carries this annotation change the values read from the file, one step after
-/// another, until they are of this version; then the fields are set from them. A file loaded from a
-/// path is then rewritten in the current version, after the old file is copied to
-/// `<name>.v<version>.bak` next to it. Loading from a reader or a map migrates the values without
-/// writing anything.
+/// When a file of an older version is loaded, the [`migration strategies`][MigrationStrategy]
+/// registered in [MigrationStrategies] for the class that carries this annotation change the values
+/// read from the file, one step after another, until they are of this version; then the fields are
+/// set from them. A file loaded from a path is then rewritten in the current version, after the old
+/// file is copied to `<name>.v<version>.bak` next to it. Loading from a reader or a map migrates
+/// the values without writing anything.
 ///
 /// The setting `ACDefaultSettings.BACKUP_MIGRATED_FILES` turns the copy off. Then the file is
 /// rewritten without one, and its values from before the migration are lost: a faulty migration

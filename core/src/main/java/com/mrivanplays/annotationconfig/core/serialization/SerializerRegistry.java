@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Map;
@@ -38,9 +39,8 @@ import org.jspecify.annotations.Nullable;
 /// of custom data types, record components, the elements of lists, sets and arrays, and map values.
 /// Scalar types (text, characters, booleans and numbers) and their supertypes (`Number`,
 /// `CharSequence`, `Object`, ...) can't have one: only the default serializer reads and writes
-/// them. A value of one gets a serializer through
-/// [com.mrivanplays.annotationconfig.core.annotations.Serializer] on the field or on its
-/// element type (`List<@Serializer(...) Integer>`).
+/// them. A value of one gets a serializer through [Serializer] on the field or on its element type
+/// (`List<@Serializer(...) Integer>`).
 ///
 /// The registry is safe to use from several threads: every method is atomic.
 ///

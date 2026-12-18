@@ -116,14 +116,15 @@ Java 25, Maven multi-module build.
   Without `-am`, `unit-testing` uses the installed jars: run `mvn -o install -DskipTests` first.
 - Checkstyle fails the build on any violation. It caches passed files, so run `clean` after
   changing `checkstyle.xml`.
-- Spotless checks the format (open-java-format 21.1.4, matching the IntelliJ plugin; keep them in
+- Spotless checks the format (open-java-format 21.2.0, matching the IntelliJ plugin; keep them in
   step) and the license header (`license-header.txt`); `mvn -o spotless:apply` fixes both.
 - SpotBugs fails on any finding; `spotbugs-exclude.xml` lists intended cases with reasons, and
   deprecated methods (add one there when deprecating).
 - Doc comments are Markdown (`///`) and checked only by the javadoc jar:
   `mvn -o -P deployment package -DskipTests -Dgpg.skip`. Run it after changing docs: a broken link
   fails the release.
-  - A type only docs use is linked fully qualified, not imported: the formatter deletes such imports.
+  - A type only docs use is imported, not linked fully qualified, also in `package-info.java`: the
+    formatter keeps imports that Markdown links use (since 21.2.0).
   - Write references without spaces (`[#load(Object,Path)]`); wrap `///` lines at 120 columns by hand.
   - A backslash in a code span is literal: `` `\n` ``, not `` `\\n` ``.
 - `.git-blame-ignore-revs` lists reformat-only commits; a future one goes there, committed alone.

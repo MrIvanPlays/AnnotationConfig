@@ -23,13 +23,14 @@
 package com.mrivanplays.annotationconfig.core.utils;
 
 import java.io.IOException;
+import java.io.StringWriter;
 import java.io.Writer;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// A [Writer] into a [StringBuilder], without the locking of a [java.io.StringWriter]. It is not
-/// thread safe: use one instance per thread.
+/// A [Writer] into a [StringBuilder], without the locking of a [StringWriter]. It is not thread
+/// safe: use one instance per thread.
 ///
 /// @since 3.1.2
 /// @author Ivan Pekov

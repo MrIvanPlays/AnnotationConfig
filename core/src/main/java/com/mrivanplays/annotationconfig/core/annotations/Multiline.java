@@ -27,10 +27,10 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.lang.reflect.Field;
 
 /// Annotation which tells AnnotationConfig that the field it is annotated on should be written as a
-/// multiline [String]. This annotation can only be applied on [`Fields`][java.lang.reflect.Field]
-/// with type [String].
+/// multiline [String]. This annotation can only be applied on [`Fields`][Field] with type [String].
 ///
 /// (YAML related): Since 3.1.0 the YAML module writes values through SnakeYAML instead of its own
 /// writer, i.e. AnnotationConfig does a bit of preprocessing before calling SnakeYAML's dumper.

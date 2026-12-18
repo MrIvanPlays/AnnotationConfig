@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.annotations.custom;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -39,9 +40,8 @@ public sealed interface ValidationResult permits ValidationResultImpl {
         return ValidationResultImpl.VALID;
     }
 
-    /// The value is invalid: the load fails with an error that names the option and holds `message`,
-    /// or, with [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#REPORT_ALL_ERRORS],
-    /// reports it with the other options that can't be read.
+    /// The value is invalid: the load fails with an error that names the option and holds `message`, or, with
+    /// [ACDefaultSettings#REPORT_ALL_ERRORS], reports it with the other options that can't be read.
     ///
     /// @param message why the value is invalid, such as `not a port`
     /// @return the result

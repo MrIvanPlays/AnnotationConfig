@@ -25,13 +25,23 @@ package com.mrivanplays.annotationconfig.scenarios.deprecation;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.DeprecationHandler;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -56,6 +66,10 @@ class TestDeprecatedOption extends Scenario {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> property(Map<String, ?> schema, String key) {
         return (Map<String, Object>) ((Map<String, Object>) schema.get("properties")).get(key);
+    }
+
+    private static Settings handledBy(DeprecationHandler handler) {
+        return new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, handler);
     }
 
     // <editor-fold desc="Deprecated options">
@@ -129,6 +143,79 @@ class TestDeprecatedOption extends Scenario {
         Assertions.assertTrue(message.contains("Field 'port' of "), message);
         Assertions.assertTrue(message.contains("@DeprecatedOption is only for the options of a config"), message);
         Assertions.assertThrows(IllegalArgumentException.class, () -> dump(new WithDataType()));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Deprecation handler">
+
+    @Test
+    void theHandlerGetsEachDeprecatedOptionTheFileHas() {
+        List<String> handled = new ArrayList<>();
+        Settings settings = handledBy(
+                (path, deprecation) -> handled.add(path + " | " + deprecation.since() + " | " + deprecation.message()));
+
+        load(new Subject(), "every-option", settings);
+
+        // the order of the fields depends on the format
+        handled.sort(null);
+        Assertions.assertEquals(
+                List.of("legacy | 2.0 | ", "limits.maxPlayers | 1.5 | use players", "oldPort | 2.0 | use port"),
+                handled);
+
+        handled.clear();
+        load(new Subject(), "current", settings);
+        Assertions.assertEquals(List.of("legacy | 2.0 | "), handled);
+    }
+
+    @Test
+    void whatTheHandlerThrowsStopsTheLoad() {
+        IllegalStateException thrown = new IllegalStateException("deprecated");
+        Settings settings = handledBy((path, deprecation) -> {
+                    throw thrown;
+                })
+                .put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
+
+        Assertions.assertSame(
+                thrown,
+                Assertions.assertThrows(
+                        IllegalStateException.class, () -> load(new Subject(), "every-option", settings)));
+    }
+
+    @Test
+    void theDefaultHandlerLogsAWarning() {
+        List<String> logged = new ArrayList<>();
+        // the formats run in parallel and log too: a record is published on the thread that loads
+        Thread loading = Thread.currentThread();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel() == Level.WARNING && Thread.currentThread() == loading) {
+                    logged.add(new SimpleFormatter().formatMessage(record));
+                }
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        Logger logger = Logger.getLogger("com.mrivanplays.annotationconfig.deprecation");
+        logger.addHandler(handler);
+        try {
+            load(new Subject(), "every-option");
+        } finally {
+            logger.removeHandler(handler);
+        }
+
+        logged.sort(null);
+        Assertions.assertEquals(
+                List.of(
+                        "The option 'legacy' is deprecated since 2.0",
+                        "The option 'limits.maxPlayers' is deprecated since 1.5: use players",
+                        "The option 'oldPort' is deprecated since 2.0: use port"),
+                logged);
     }
 
     // </editor-fold>

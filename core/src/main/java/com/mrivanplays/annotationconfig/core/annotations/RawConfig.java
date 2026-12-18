@@ -22,15 +22,16 @@
 
 package com.mrivanplays.annotationconfig.core.annotations;
 
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.lang.reflect.Field;
 
-/// Annotation which marks a [`field`][java.lang.reflect.Field] a raw config. AnnotationConfig will
-/// inject the raw configuration read from the file, if the field is of type
-/// [com.mrivanplays.annotationconfig.core.serialization.DataObject].
+/// Annotation which marks a [`field`][Field] a raw config. AnnotationConfig will inject the raw
+/// configuration read from the file, if the field is of type [DataObject].
 ///
 /// @since 2.1.0
 /// @author Ivan Pekov

@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.annotations;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -30,7 +31,8 @@ import java.lang.annotation.Target;
 
 /// Marks an option that a better one replaced. It is still read and checked as before, so files
 /// that have it keep working. Each load that finds it logs a warning with its path, [#since()] and
-/// [#message()] (logger `com.mrivanplays.annotationconfig.deprecation`).
+/// [#message()] (logger `com.mrivanplays.annotationconfig.deprecation`), or calls the handler set as
+/// [ACDefaultSettings#DEPRECATION_HANDLER].
 ///
 /// ```java
 /// @DeprecatedOption(since = "2.4", message = "use 'limits.max-players'")

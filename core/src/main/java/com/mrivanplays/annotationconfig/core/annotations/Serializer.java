@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.annotations;
 
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -30,8 +31,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /// Writes and reads values with the given serializer, instead of the one registered for their type in the
-/// [com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry] or the default serializer. It can be put
-/// where a type is used, or on the declaration of a type:
+/// [SerializerRegistry] or the default serializer. It can be put where a type is used, or on the declaration of a type:
 ///
 /// ```java
 /// @Serializer(TagSerializer.class) // every Tag

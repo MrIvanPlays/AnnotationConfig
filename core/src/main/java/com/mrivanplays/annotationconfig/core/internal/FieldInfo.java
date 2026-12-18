@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -163,8 +164,8 @@ public final class FieldInfo {
     }
 
     /// The rules the field's values are checked against, on the field and its element types, as
-    /// [com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules] holds them now: found
-    /// again only after a rule was registered or unregistered.
+    /// [AnnotationRules] holds them now: found again only after a rule was registered or
+    /// unregistered.
     FieldValidation.Node checks() {
         int version = FieldValidation.rulesVersion();
         FieldValidation.Node checks = this.checks;

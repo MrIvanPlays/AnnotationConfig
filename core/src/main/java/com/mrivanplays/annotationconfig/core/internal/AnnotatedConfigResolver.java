@@ -63,8 +63,6 @@ final class AnnotatedConfigResolver {
 
     private static final String SCHEMA_KEY = "$schema";
 
-    private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.deprecation");
-
     private AnnotatedConfigResolver() {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
@@ -510,7 +508,9 @@ final class AnnotatedConfigResolver {
             if (deprecation == null) {
                 missingOptions |= missing;
             } else if (value != null) {
-                warnDeprecated(deprecation, path + info.key());
+                settings.get(ACDefaultSettings.DEPRECATION_HANDLER)
+                        .orElseThrow()
+                        .handle(path + info.key(), deprecation);
             }
         }
         return missingOptions;
@@ -689,17 +689,6 @@ final class AnnotatedConfigResolver {
             setField(info, annotatedConfig, section, undo);
         }
         return missingOptions;
-    }
-
-    /// Logs the use of the deprecated option at `path`.
-    private static void warnDeprecated(DeprecatedOption deprecation, String path) {
-        String message = deprecation.message();
-        LOGGER.log(
-                System.Logger.Level.WARNING,
-                "The option ''{0}'' is deprecated since {1}{2}",
-                path,
-                deprecation.since(),
-                message.isEmpty() ? "" : ": " + message);
     }
 
     /// Whether `deserialized`, read for `info` from `value`, passes the rules of the field's

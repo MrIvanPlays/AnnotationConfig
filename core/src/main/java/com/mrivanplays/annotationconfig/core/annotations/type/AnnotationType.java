@@ -38,6 +38,7 @@ import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import java.lang.annotation.Annotation;
 import java.util.HashMap;
@@ -120,9 +121,8 @@ public enum AnnotationType {
         return this == type;
     }
 
-    /// Returns whether this annotation type checks values with a built-in
-    /// [com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule]: `@Min`, `@Max`,
-    /// `@OneOf` and `@Matches` do.
+    /// Returns whether this annotation type checks values with a built-in [AnnotationRule]: `@Min`,
+    /// `@Max`, `@OneOf` and `@Matches` do.
     ///
     /// @return whether this annotation type has a rule
     /// @since 3.2.0

@@ -22,7 +22,13 @@
 
 package com.mrivanplays.annotationconfig.core.resolver.settings;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
+import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
+import java.lang.reflect.Field;
 import org.jspecify.annotations.NullMarked;
 
 /// Represents a holder of the default [Settings] for AnnotationConfig.
@@ -53,8 +59,8 @@ public final class ACDefaultSettings {
     /// @since 3.1.0
     public static final Setting<KeyResolver> KEY_RESOLVER = Setting.of("key_resolver", KeyResolver.class);
 
-    /// A setting indicating whether to find [`fields`][java.lang.reflect.Field] of classes which have
-    /// been inherited by the given config class. Defaults to `false`.
+    /// A setting indicating whether to find [`fields`][Field] of classes which have been inherited
+    /// by the given config class. Defaults to `false`.
     ///
     /// Consider this example:
     ///
@@ -71,9 +77,8 @@ public final class ACDefaultSettings {
     /// not.
     public static final Setting<Boolean> FIND_PARENT_FIELDS = Setting.of("find_parent_fields", Boolean.class);
 
-    /// A setting indicating whether `static` [`fields`][java.lang.reflect.Field] of the config class
-    /// (and, with [#FIND_PARENT_FIELDS], of its parents) are options of the config. Defaults to
-    /// `false`.
+    /// A setting indicating whether `static` [`fields`][Field] of the config class (and, with
+    /// [#FIND_PARENT_FIELDS], of its parents) are options of the config. Defaults to `false`.
     ///
     /// Consider this example:
     ///
@@ -93,8 +98,7 @@ public final class ACDefaultSettings {
     /// Whether loading reads every option before it reports the options that could not be read. With
     /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `Max`, not one
     /// of `@OneOf`, not matching `@Matches`, an unknown enum constant, a number that isn't one, ...)
-    /// reads the other options and then throws one
-    /// [com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException] that lists them all. With
+    /// reads the other options and then throws one [ConfigLoadException] that lists them all. With
     /// it off, loading stops at the first one. Defaults to `false`.
     ///
     /// With it on, every option that could be read gets its value and the ones that failed keep
@@ -106,11 +110,10 @@ public final class ACDefaultSettings {
 
     /// The JSON Schema a dumped file references, so that an editor completes and checks the file with
     /// it: a path, relative to the file, or a URL, such as `config.schema.json`. The schema itself
-    /// comes from [com.mrivanplays.annotationconfig.core.resolver.ConfigResolver#schema(Object)].
+    /// comes from [ConfigResolver#schema(Object)].
     ///
     /// Not set by default: a dump references no schema. When it is set, each format references it the
-    /// way its editors read it (see
-    /// [com.mrivanplays.annotationconfig.core.resolver.ValueWriter#schemaComment(String)]):
+    /// way its editors read it (see [ValueWriter#schemaComment(String)]):
     ///
     /// - JSON and JSON5: a `"$schema"` key, the first key of the file
     /// - YAML: a `# yaml-language-server: $schema=...` comment, the first line
@@ -122,8 +125,7 @@ public final class ACDefaultSettings {
     /// @since 3.1.1
     public static final Setting<String> SCHEMA_REFERENCE = Setting.of("schema_reference", String.class);
 
-    /// Whether a file that a load migrates to the current
-    /// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion] is first copied to
+    /// Whether a file that a load migrates to the current [ConfigVersion] is first copied to
     /// `<name>.v<version>.bak` next to it, before it is rewritten. Defaults to `true`.
     ///
     /// Turn it off only for files that can be lost or rebuilt, such as many small data files whose
@@ -135,6 +137,13 @@ public final class ACDefaultSettings {
     ///
     /// @since 3.1.1
     public static final Setting<Boolean> BACKUP_MIGRATED_FILES = Setting.of("backup_migrated_files", Boolean.class);
+
+    /// What a load does with each [DeprecatedOption] it finds in the file. Defaults to
+    /// [DeprecationHandler#DEFAULT], which logs a warning.
+    ///
+    /// @since 3.2.0
+    public static final Setting<DeprecationHandler> DEPRECATION_HANDLER =
+            Setting.of("deprecation_handler", DeprecationHandler.class);
 
     private ACDefaultSettings() {
         throw new IllegalStateException("Instantiation of utility-type class");
@@ -158,6 +167,7 @@ public final class ACDefaultSettings {
                 .put(REPORT_ALL_ERRORS, false)
                 .put(BACKUP_MIGRATED_FILES, true)
                 .put(KEY_RESOLVER, KeyResolver.DEFAULT)
+                .put(DEPRECATION_HANDLER, DeprecationHandler.DEFAULT)
                 .copy(true);
     }
 

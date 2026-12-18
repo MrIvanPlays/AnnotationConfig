@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.resolver;
 
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
+import java.lang.reflect.Field;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 /// dumped as a multiline string, if the configuration type used supports them, otherwise should be
 /// dumped as a regular `String`.
 ///
-/// If a [java.lang.reflect.Field] is annotated with `Multiline`, then this object will be put into the map which a
+/// If a [Field] is annotated with `Multiline`, then this object will be put into the map which a
 /// [ValueWriter] would receive. Example of handling this:
 ///
 /// ```java

@@ -22,15 +22,15 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Thrown by a load with [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#REPORT_ALL_ERRORS]
-/// on when options could not be read: it lists every one of them, in the order they were read. Each failure is
-/// also a suppressed exception of this one.
+/// Thrown by a load with [ACDefaultSettings#REPORT_ALL_ERRORS] on when options could not be read: it lists every one of
+/// them, in the order they were read. Each failure is also a suppressed exception of this one.
 ///
 /// It is an [IllegalArgumentException], as the first failure is without the setting.
 ///
@@ -104,7 +104,7 @@ public final class ConfigLoadException extends IllegalArgumentException {
     ///   `server.port`)
     /// @param value the value read from the file, as it is. Can be null
     /// @param cause why it could not be read: the exception loading would have stopped at without
-    ///   [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#REPORT_ALL_ERRORS]
+    ///   [ACDefaultSettings#REPORT_ALL_ERRORS]
     /// @since 3.1.1
     public record Problem(String key, @Nullable Object value, RuntimeException cause) {
 

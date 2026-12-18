@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.resolver.versioning;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 
 /// The registry of the [`migration strategies`][MigrationStrategy] of config classes that have a
-/// [com.mrivanplays.annotationconfig.core.annotations.ConfigVersion].
+/// [ConfigVersion].
 ///
 /// Strategies are registered for the class that carries the annotation, one per version they
 /// migrate from. Loading a file of version 1 into a class of version 3 uses the strategy from

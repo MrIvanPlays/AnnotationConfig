@@ -7,8 +7,10 @@
 ///
 /// - [ConfigSchema]: the JSON Schema of a config's files, for editors to complete and check them
 /// - [ConfigLoadException]: every option a load couldn't read, with
-///   [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#REPORT_ALL_ERRORS]
+///   [ACDefaultSettings#REPORT_ALL_ERRORS]
 /// - [CommentPlaceholderRegistry]: placeholders replaced in comments when they are written
 ///
 /// Key resolvers, settings and migrations are in the packages below this one.
 package com.mrivanplays.annotationconfig.core.resolver;
+
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;

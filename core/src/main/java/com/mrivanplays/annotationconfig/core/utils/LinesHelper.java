@@ -22,12 +22,12 @@
 
 package com.mrivanplays.annotationconfig.core.utils;
 
+import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
 
-/// Splits text, such as a comment, into its lines. Useful for a
-/// [com.mrivanplays.annotationconfig.core.resolver.ValueWriter] that writes a comment marker in
-/// front of every line of a comment, as the YAML, JSON5 and TOML writers do.
+/// Splits text, such as a comment, into its lines. Useful for a [ValueWriter] that writes a comment
+/// marker in front of every line of a comment, as the YAML, JSON5 and TOML writers do.
 ///
 /// A line break is anything the regex `\R` matches: `\r\n`, `\n`, `\r`, vertical tab, form feed,
 /// next line (`U+0085`) and the line and paragraph separators (`U+2028`, `U+2029`). A writer for a

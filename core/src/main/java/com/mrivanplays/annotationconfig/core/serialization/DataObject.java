@@ -24,8 +24,10 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
+import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -430,10 +432,9 @@ public final class DataObject {
     /// Moves the value of the key `from` to the key `to`, both read and written the way `keyResolver`
     /// reads and writes the keys of options, so that a migration of a config can move an option
     /// between sections in any format. Pass the key resolver the values were read with: in a
-    /// [com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy], the one it
-    /// gets. It is [KeyResolver#DEFAULT] for `.properties`, which keeps `server.port` as one key, and
-    /// [com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver] for YAML and JSON, which
-    /// read it as the key `port` of the section `server`.
+    /// [MigrationStrategy], the one it gets. It is [KeyResolver#DEFAULT] for `.properties`, which keeps
+    /// `server.port` as one key, and [DottedResolver] for YAML and JSON, which read it as the key `port`
+    /// of the section `server`.
     ///
     /// As with [#renameKey(String,String)], if `to` has a value already, it is kept and the value of
     /// `from` is dropped. A section that the move leaves empty is removed. A key that holds `null`

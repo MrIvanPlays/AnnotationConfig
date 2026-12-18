@@ -334,6 +334,23 @@ private int maxPlayers = 20;
   read or written (also for a record `@ConfigObject`, which is read whole).
 - Remove a deprecated option for good with a `@ConfigVersion` migration.
 
+The setting `ACDefaultSettings.DEPRECATION_HANDLER` replaces the warning, such as to use the
+application's own logger:
+
+```java
+DeprecationHandler handler = (path, deprecation) ->
+    logger.warn("'{}' is deprecated since {}", path, deprecation.since());
+Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, handler);
+```
+
+- The handler gets the option's dotted path (`limits.max-players`) and its `@DeprecatedOption`,
+  after the option is read.
+- The default, `DeprecationHandler.DEFAULT`, logs the warning; a handler can call it too.
+- What a handler throws stops the load, also with `REPORT_ALL_ERRORS`, so it can reject files that
+  still have deprecated options.
+- One handler serves every load with its settings, also from several threads at once, so it must be
+  thread-safe.
+
 ### Fixes
 
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by

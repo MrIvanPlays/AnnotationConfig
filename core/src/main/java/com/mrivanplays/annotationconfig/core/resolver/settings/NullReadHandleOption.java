@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.resolver.settings;
 
+import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import org.jspecify.annotations.NullMarked;
 
 /// How the resolver handles an option that is read as no value (`null`): an empty number, or a
@@ -29,9 +30,8 @@ import org.jspecify.annotations.NullMarked;
 ///
 /// An option missing from the file is not read, so none of them applies to it: it keeps its value.
 /// An explicit `null` (YAML's `port: ~` or bare `port:`, JSON's `"port": null`) counts as a missing
-/// option, so it keeps its value too, also with [#SET_NULL].
-/// A field with [com.mrivanplays.annotationconfig.core.annotations.RejectNull] fails to load
-/// whichever is set.
+/// option, so it keeps its value too, also with [#SET_NULL]. A field with [RejectNull] fails to
+/// load whichever is set.
 ///
 /// More constants may be added in later versions, as [#FAIL] was in 3.2.0: a `switch` over this
 /// enum should have a `default` branch.

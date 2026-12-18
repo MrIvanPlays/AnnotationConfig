@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
+import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -50,9 +51,8 @@ import org.jspecify.annotations.Nullable;
 ///     amet: ipsum
 /// ```
 ///
-/// How to use: you have to register a [SectionObjectListSerializer] with the help of a
-/// [com.mrivanplays.annotationconfig.core.utils.TypeToken] in order for this list to properly
-/// (de)serialize.
+/// How to use: you have to register a [SectionObjectListSerializer] with the help of a [TypeToken]
+/// in order for this list to properly (de)serialize.
 ///
 /// A list is thread safe (since 3.1.2): it can be read and [`updated`][#update(String,Object)] by
 /// several threads at once. Every read sees the list as it was after some update, never in between:

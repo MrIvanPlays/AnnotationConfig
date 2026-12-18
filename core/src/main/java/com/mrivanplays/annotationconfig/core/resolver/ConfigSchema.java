@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.File;
 import java.io.IOException;
@@ -39,9 +40,8 @@ import org.jspecify.annotations.Nullable;
 
 /// A [JSON Schema](https://json-schema.org/) of a config's files, made by
 /// [ConfigResolver#schema(Object)]. Point an editor at the file [#write(Path)] writes to get
-/// completion and checks while a config is edited; with
-/// [com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings#SCHEMA_REFERENCE]
-/// set, a dump writes the reference into the config itself:
+/// completion and checks while a config is edited; with [ACDefaultSettings#SCHEMA_REFERENCE] set, a
+/// dump writes the reference into the config itself:
 ///
 /// - JSON: a `"$schema"` key, or `json.schemas` in the settings of VS Code
 /// - YAML: a `# yaml-language-server: $schema=config.schema.json` comment, with the YAML extension

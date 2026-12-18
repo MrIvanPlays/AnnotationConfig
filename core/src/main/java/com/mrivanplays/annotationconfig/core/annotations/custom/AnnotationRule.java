@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.annotations.custom;
 
+import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
 import java.util.Map;
@@ -76,12 +77,10 @@ public interface AnnotationRule<A extends Annotation> {
     ///   and logs a warning
     ValidationResult check(AnnotationRuleContext<A> context);
 
-    /// Adds what the annotation allows to the JSON Schema of the value it is on, which
-    /// [com.mrivanplays.annotationconfig.core.resolver.ConfigResolver#schema(Object)] generates; by
-    /// default nothing. For example, a rule of a `@Port` annotation can add
-    /// `schema.put("minimum", 1)` and `schema.put("maximum", 65535)`. It is not called for a value a
-    /// serializer writes, whose schema holds only its default: only the serializer knows what it
-    /// writes.
+    /// Adds what the annotation allows to the JSON Schema of the value it is on, which [ConfigResolver#schema(Object)]
+    /// generates; by default nothing. For example, a rule of a `@Port` annotation can add `schema.put("minimum", 1)`
+    /// and `schema.put("maximum", 65535)`. It is not called for a value a serializer writes, whose schema holds only
+    /// its default: only the serializer knows what it writes.
     ///
     /// @param annotation the annotation
     /// @param annotatedType the type the annotation is on: the field's type, or an element type
