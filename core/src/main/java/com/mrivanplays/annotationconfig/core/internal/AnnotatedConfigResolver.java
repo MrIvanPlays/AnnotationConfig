@@ -216,14 +216,11 @@ final class AnnotatedConfigResolver {
         // has none) it would be a stray leading line
         if (commentChar != null) {
             for (Class<?> commented : layout.commentedClasses()) {
-                List<String> comments = ClassInfo.of(commented).comments();
-                if (!comments.isEmpty()) {
-                    for (String comment : comments) {
-                        writer.print(commentChar + comment);
-                        writer.append('\n');
-                    }
+                for (String comment : ClassInfo.of(commented).comments()) {
+                    writer.print(commentChar + comment);
                     writer.append('\n');
                 }
+                writer.append('\n');
             }
         }
         Map<String, List<String>> fieldComments =

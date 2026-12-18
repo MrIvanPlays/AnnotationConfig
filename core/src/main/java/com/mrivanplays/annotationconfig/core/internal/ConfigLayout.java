@@ -30,7 +30,7 @@ import org.jspecify.annotations.NullMarked;
 /// the class a config extends before the config's class (see `FIND_PARENT_FIELDS`), and the fields
 /// that are options. [ClassInfo] computes it once per combination of settings.
 ///
-/// @param commentedClasses the classes with annotations, so possibly with comments; unmodifiable
+/// @param commentedClasses the classes with comments; unmodifiable
 /// @param fields the fields to write and read; unmodifiable
 @NullMarked
 record ConfigLayout(List<Class<?>> commentedClasses, List<FieldInfo> fields) {

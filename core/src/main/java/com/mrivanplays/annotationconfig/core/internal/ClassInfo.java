@@ -68,8 +68,6 @@ public final class ClassInfo {
     private final List<FieldInfo> fields;
     private final AnnotationAccessor accessor;
     private final List<String> comments;
-    private final boolean hasDeclaredAnnotations;
-    private final boolean hasAnnotations;
     private final List<FieldInfo> instanceFields;
     // an instance field that isn't ignored and is a @DeprecatedOption, which dataFields(boolean) rejects
     private final @Nullable FieldInfo deprecatedField;
@@ -111,8 +109,6 @@ public final class ClassInfo {
         this.deprecatedField = deprecatedField;
         this.accessor = AnnotationAccessor.createFromClass(type);
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
-        this.hasDeclaredAnnotations = type.getDeclaredAnnotations().length > 0;
-        this.hasAnnotations = type.getAnnotations().length > 0;
         this.version = type.getAnnotation(ConfigVersion.class);
         Class<?> versionClass = null;
         if (this.version != null) {
@@ -276,7 +272,7 @@ public final class ClassInfo {
                     parent != null && parent != Object.class;
                     parent = parent.getSuperclass()) {
                 ClassInfo parentInfo = of(parent);
-                if (parentInfo.hasAnnotations) {
+                if (!parentInfo.comments.isEmpty()) {
                     classes.add(parent);
                 }
                 for (FieldInfo field : parentInfo.fields) {
@@ -289,7 +285,7 @@ public final class ClassInfo {
             // that extend them
             Collections.reverse(classes);
         }
-        if (this.hasDeclaredAnnotations) {
+        if (!this.comments.isEmpty()) {
             classes.add(this.type);
         }
         // SHOULD_REVERSE_FIELDS gives declaration order, without it the reverse

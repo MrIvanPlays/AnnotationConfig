@@ -147,7 +147,7 @@ public interface CommentPlaceholder extends Function<String, String> {
 
             @Override
             public String apply(String comment, AnnotationAccessor annotations) {
-                if (!comment.contains(toReplace)) {
+                if (annotations.isEmpty() || !comment.contains(toReplace)) {
                     return comment;
                 }
                 return annotations

@@ -56,6 +56,17 @@ public sealed interface AnnotationAccessor permits AnnotationAccessorImpl {
         return new AnnotationAccessorImpl(clazz);
     }
 
+    /// Returns whether this annotation accessor holds no annotations: for [#EMPTY], and for a field or
+    /// class without annotations that are kept at runtime. [#getAnnotation(Class)] then always returns
+    /// [Optional#empty()].
+    ///
+    /// Only the annotations of the field or class itself count, not those on the element types of a
+    /// field's type (`List<@Min(minInt = 1) Integer>`), which an accessor doesn't hold.
+    ///
+    /// @return true if it holds no annotations, false otherwise
+    /// @since 3.2.0
+    boolean isEmpty();
+
     /// Returns whether this annotation accessor holds the specified [Class] `annotationClass`.
     ///
     /// @param annotationClass annotation class, not null

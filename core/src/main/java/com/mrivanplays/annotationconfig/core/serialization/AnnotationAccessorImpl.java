@@ -36,43 +36,51 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class AnnotationAccessorImpl implements AnnotationAccessor {
 
-    static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null);
+    static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null, true, null);
 
     private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
+
+    private final boolean empty;
 
     @Nullable
     private final SerializerNode elements;
 
     private AnnotationAccessorImpl(
             Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc,
+            boolean empty,
             @Nullable SerializerNode elements) {
         this.getAnnotationFunc = getAnnotationFunc;
+        this.empty = empty;
         this.elements = elements;
     }
 
-    private AnnotationAccessorImpl(Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc) {
-        this(getAnnotationFunc, null);
-    }
-
     AnnotationAccessorImpl(Field field) {
-        this(Objects.requireNonNull(field, "field")::getDeclaredAnnotation);
+        this(
+                Objects.requireNonNull(field, "field")::getDeclaredAnnotation,
+                field.getDeclaredAnnotations().length == 0,
+                null);
     }
 
     AnnotationAccessorImpl(Class<?> clazz) {
-        this(Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation);
+        this(
+                Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation,
+                clazz.getDeclaredAnnotations().length == 0,
+                null);
     }
 
     /// An accessor that holds only `annotation`.
     static AnnotationAccessorImpl only(Annotation annotation) {
         Class<? extends Annotation> type = annotation.annotationType();
-        return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null);
+        return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null, false, null);
     }
 
     /// These annotations, with `elements`, the tree of the Serializers on the element types of the
     /// value they are passed with; `null` for none.
     static AnnotationAccessor withElements(AnnotationAccessor annotations, @Nullable SerializerNode elements) {
         AnnotationAccessorImpl impl = (AnnotationAccessorImpl) annotations;
-        return impl.elements == elements ? impl : new AnnotationAccessorImpl(impl.getAnnotationFunc, elements);
+        return impl.elements == elements
+                ? impl
+                : new AnnotationAccessorImpl(impl.getAnnotationFunc, impl.empty, elements);
     }
 
     /// The tree of the Serializers on the type of the value `annotations` are passed with, `null` if
@@ -89,9 +97,14 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
     }
 
     @Override
+    public boolean isEmpty() {
+        return this.empty;
+    }
+
+    @Override
     public boolean hasAnnotation(Class<? extends Annotation> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");
-        return this.getAnnotationFunc.apply(annotationClass) != null;
+        return !this.empty && this.getAnnotationFunc.apply(annotationClass) != null;
     }
 
     @Override
@@ -102,6 +115,9 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
     @Override
     public <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");
+        if (this.empty) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(this.getAnnotationFunc.apply(annotationClass))
                 .map(annotationClass::cast);
     }

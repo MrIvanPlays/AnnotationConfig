@@ -196,6 +196,12 @@ private int players = 20;
   `CommentPlaceholder#apply(String, AnnotationAccessor)`, a default method. The
   `applyPlaceholders` methods of `CommentPlaceholderRegistry` take an `AnnotationAccessor` too.
 
+#### `AnnotationAccessor#isEmpty`
+
+`AnnotationAccessor#isEmpty` returns whether there are no annotations: for `AnnotationAccessor.EMPTY`,
+and for a field or class that has none. Annotations on the element types of a field don't count, as
+an accessor doesn't hold them.
+
 #### `@Serializer`
 
 `@Serializer` names the serializer that writes and reads values, instead of the one registered for
