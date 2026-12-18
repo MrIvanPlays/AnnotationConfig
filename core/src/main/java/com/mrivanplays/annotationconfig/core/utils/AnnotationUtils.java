@@ -172,13 +172,13 @@ public final class AnnotationUtils {
         if (comment != null) {
             return List.of(
                     applyPlaceholders
-                            ? CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comment)
+                            ? CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comment, annotationAccessor)
                             : comment.value());
         }
         Comments comments = annotationAccessor.getAnnotation(Comments.class).orElse(null);
         if (comments != null) {
             if (applyPlaceholders) {
-                return CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
+                return CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments, annotationAccessor);
             }
             Comment[] values = comments.value();
             String[] lines = new String[values.length];

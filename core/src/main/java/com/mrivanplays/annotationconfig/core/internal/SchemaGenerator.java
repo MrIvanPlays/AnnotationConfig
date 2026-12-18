@@ -110,7 +110,7 @@ final class SchemaGenerator {
         ConfigVersion version = ConfigMigrator.versionOf(config.getClass());
         if (version != null) {
             Map<String, Object> node = new LinkedHashMap<>();
-            describe(node, FieldInfo.applyPlaceholders(List.of(version.comments())));
+            describe(node, ClassInfo.of(config.getClass()).commentsOf(version));
             node.put("type", "integer");
             node.put("default", version.value());
             properties.put(version.key(), node);

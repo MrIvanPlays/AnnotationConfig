@@ -170,6 +170,32 @@ class ServerConfig {
   class, or write the dotted key out (`@Key("max.players")`). `AnnotationType.TO_DOTTED`
   is deprecated with it. Both keep working and aren't marked for removal.
 
+#### Comment placeholders for annotations
+
+`CommentPlaceholder.forAnnotation` creates a placeholder that takes its value from an annotation of
+the commented option, so that a comment doesn't repeat it and can't get out of step with it:
+
+```java
+CommentPlaceholderRegistry registry = CommentPlaceholderRegistry.INSTANCE;
+registry.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MIN));
+registry.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MAX));
+
+@Comment("Between {min} and {max} players") // Between 1 and 100 players
+@Min(minInt = 1)
+@Max(maxInt = 100)
+private int players = 20;
+```
+
+- `MIN`, `MAX`, `ONE_OF` and `MATCHES` have one, for `{min}`, `{max}`, `{one_of}` (`easy, hard`) and
+  `{matches}`. None is registered by default.
+- For another text or an annotation of your own, pass the text, the annotation's class and what gives
+  the value: `forAnnotation("{port}", Port.class, port -> port.min() + "-" + port.max())`.
+- A comment without the annotation next to it keeps the text. An annotation on an element type
+  (`List<@OneOf(...) String>`) isn't next to it.
+- A placeholder of your own gets the annotations by overriding
+  `CommentPlaceholder#apply(String, AnnotationAccessor)`, a default method. The
+  `applyPlaceholders` methods of `CommentPlaceholderRegistry` take an `AnnotationAccessor` too.
+
 #### `@Serializer`
 
 `@Serializer` names the serializer that writes and reads values, instead of the one registered for

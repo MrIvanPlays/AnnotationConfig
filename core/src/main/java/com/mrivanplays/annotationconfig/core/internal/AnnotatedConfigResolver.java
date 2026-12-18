@@ -273,9 +273,10 @@ final class AnnotatedConfigResolver {
         if (version != null) {
             toWrite.put(version.key(), version.value());
             if (comments != null) {
-                String[] versionComments = version.comments();
-                if (versionComments.length > 0) {
-                    comments.put(version.key(), FieldInfo.applyPlaceholders(List.of(versionComments)));
+                List<String> versionComments =
+                        ClassInfo.of(annotatedConfig.getClass()).commentsOf(version);
+                if (!versionComments.isEmpty()) {
+                    comments.put(version.key(), versionComments);
                 }
             }
         }

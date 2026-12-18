@@ -23,12 +23,19 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
+import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class TestCommentPlaceholderRegistry {
 
@@ -42,7 +49,7 @@ class TestCommentPlaceholderRegistry {
     // the registry is global, so no test may leave a placeholder registered
     @AfterEach
     void unregister() {
-        for (String token : List.of("%foo%", "%a%", "%b%")) {
+        for (String token : List.of("%foo%", "%a%", "%b%", "%range%")) {
             REGISTRY.unregisterPlaceholder(CommentPlaceholder.simple(token, ""));
         }
     }
@@ -108,6 +115,63 @@ class TestCommentPlaceholderRegistry {
         Assertions.assertEquals(comments, applied);
         applied.add("mutable");
         Assertions.assertEquals(List.of("no placeholders here"), comments);
+    }
+
+    @Test
+    void annotationPlaceholdersAreAppliedWithTheOthers() throws NoSuchFieldException {
+        REGISTRY.registerPlaceholder(
+                CommentPlaceholder.forAnnotation("%range%", Range.class, range -> range.from() + "%a%" + range.to()));
+        REGISTRY.registerPlaceholder(CommentPlaceholder.simple("%a%", "-"));
+        AnnotationAccessor accessor = AnnotationAccessor.createFromField(Ranged.class.getDeclaredField("port"));
+
+        // each placeholder gets what the one before it returned
+        Assertions.assertEquals("port 1-9, - ", REGISTRY.applyPlaceholders("port %range%, %a% ", accessor));
+        Assertions.assertEquals(List.of("in 1-9"), AnnotationUtils.getComments(accessor, true));
+        Assertions.assertEquals(
+                List.of("first 1-9", "second -"),
+                AnnotationUtils.getComments(
+                        AnnotationAccessor.createFromField(Ranged.class.getDeclaredField("several")), true));
+    }
+
+    @Test
+    void anAnnotationPlaceholderStaysWhereTheAnnotationIsMissing() {
+        REGISTRY.registerPlaceholder(CommentPlaceholder.forAnnotation("%range%", Range.class, _ -> "replaced"));
+
+        Assertions.assertEquals("%range%", REGISTRY.applyPlaceholders("%range%"));
+        Assertions.assertEquals("%range%", REGISTRY.applyPlaceholders("%range%", AnnotationAccessor.EMPTY));
+        // the comments of other configs are still written
+        Assertions.assertEquals("# I get that %foo%\nfoo=bar\n", dump());
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = AnnotationType.class,
+            names = {"MIN", "MAX", "ONE_OF", "MATCHES"},
+            mode = EnumSource.Mode.EXCLUDE)
+    void otherTypesHaveNoPlaceholder(AnnotationType type) {
+        IllegalArgumentException e =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> CommentPlaceholder.forAnnotation(type));
+        Assertions.assertTrue(e.getMessage().contains("for " + type.name() + ":"), e.getMessage());
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @interface Range {
+
+        int from();
+
+        int to();
+    }
+
+    static class Ranged {
+
+        @Comment("in %range%")
+        @Range(from = 1, to = 9)
+        private int port = 5;
+
+        @Comment("first %range%")
+        @Comment("second %a%")
+        @Range(from = 1, to = 9)
+        private int several = 5;
     }
 
     static class Subject {

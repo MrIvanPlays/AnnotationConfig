@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-final class MinMaxValidator {
+public final class MinMaxValidator {
 
     private MinMaxValidator() {
         throw new IllegalStateException("Instantiation of utility-type class");
@@ -96,7 +96,7 @@ final class MinMaxValidator {
     ///
     /// @param where what the annotation is on, for the message; `null` for none
     /// @throws IllegalArgumentException if it sets no member, or more than one
-    static Number minBound(@Nullable Object where, Min min) {
+    public static Number minBound(@Nullable Object where, Min min) {
         return singleBound(
                 where,
                 "@Min",
@@ -113,7 +113,7 @@ final class MinMaxValidator {
     ///
     /// @param where what the annotation is on, for the message; `null` for none
     /// @throws IllegalArgumentException if it sets no member, or more than one
-    static Number maxBound(@Nullable Object where, Max max) {
+    public static Number maxBound(@Nullable Object where, Max max) {
         return singleBound(
                 where,
                 "@Max",

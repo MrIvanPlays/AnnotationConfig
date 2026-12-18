@@ -159,10 +159,12 @@ public final class FieldInfo {
         return new IllegalArgumentException(this.describe() + ": " + reason, cause);
     }
 
-    static List<String> applyPlaceholders(List<String> comments) {
+    /// `comments` with the registered placeholders applied, for a field or class with the annotations of
+    /// `accessor`.
+    static List<String> applyPlaceholders(List<String> comments, AnnotationAccessor accessor) {
         return comments.isEmpty() || !CommentPlaceholderRegistry.INSTANCE.hasPlaceholders()
                 ? comments
-                : CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments);
+                : CommentPlaceholderRegistry.INSTANCE.applyPlaceholders(comments, accessor);
     }
 
     /// The rules the field's values are checked against, on the field and its element types, as
@@ -273,7 +275,7 @@ public final class FieldInfo {
     public List<String> comments() {
         return this.serializedSection && this.comments.isEmpty()
                 ? ClassInfo.of(this.field.getType()).comments()
-                : applyPlaceholders(this.comments);
+                : applyPlaceholders(this.comments, this.accessor);
     }
 
     /// Makes the field accessible, throwing the reason if it can't be.

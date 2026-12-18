@@ -66,6 +66,7 @@ public final class ClassInfo {
     };
     private final Class<?> type;
     private final List<FieldInfo> fields;
+    private final AnnotationAccessor accessor;
     private final List<String> comments;
     private final boolean hasDeclaredAnnotations;
     private final boolean hasAnnotations;
@@ -108,7 +109,8 @@ public final class ClassInfo {
         this.fields = List.copyOf(fields);
         this.instanceFields = List.copyOf(instanceFields);
         this.deprecatedField = deprecatedField;
-        this.comments = List.copyOf(AnnotationUtils.getComments(AnnotationAccessor.createFromClass(type), false));
+        this.accessor = AnnotationAccessor.createFromClass(type);
+        this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         this.hasDeclaredAnnotations = type.getDeclaredAnnotations().length > 0;
         this.hasAnnotations = type.getAnnotations().length > 0;
         this.version = type.getAnnotation(ConfigVersion.class);
@@ -229,7 +231,13 @@ public final class ClassInfo {
 
     /// The class comments with the registered placeholders applied.
     public List<String> comments() {
-        return FieldInfo.applyPlaceholders(this.comments);
+        return FieldInfo.applyPlaceholders(this.comments, this.accessor);
+    }
+
+    /// The comments of `version`, the [#version()] of this class, with the registered placeholders
+    /// applied.
+    List<String> commentsOf(ConfigVersion version) {
+        return FieldInfo.applyPlaceholders(List.of(version.comments()), this.accessor);
     }
 
     /// The layout `AnnotatedConfigResolver` writes and reads instances of this class with, for the

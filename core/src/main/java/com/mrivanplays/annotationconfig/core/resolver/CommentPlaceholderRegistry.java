@@ -24,10 +24,12 @@ package com.mrivanplays.annotationconfig.core.resolver;
 
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 
 /// Represents a registry for placeholders for [`comments`][Comment] content. These are applied
@@ -124,11 +126,23 @@ public enum CommentPlaceholderRegistry {
     /// @param comments comments to apply placeholders to
     /// @return comments with applied placeholders
     public List<String> applyPlaceholders(List<String> comments) {
+        return this.applyPlaceholders(comments, AnnotationAccessor.EMPTY);
+    }
+
+    /// The same as [#applyPlaceholders(List)], with the annotations that
+    /// [`annotation placeholders`][CommentPlaceholder#forAnnotation(String, Class, Function)] take their values from.
+    ///
+    /// @param comments comments to apply placeholders to
+    /// @param accessor the annotations of the field or the class the comments are on
+    /// @return comments with applied placeholders
+    /// @since 3.2.0
+    public List<String> applyPlaceholders(List<String> comments, AnnotationAccessor accessor) {
         Objects.requireNonNull(comments, "comments");
+        Objects.requireNonNull(accessor, "accessor");
         // always a copy, also when there is nothing to replace, so the input is never handed back
         List<String> ret = new ArrayList<>(comments.size());
         for (String comment : comments) {
-            ret.add(this.applyPlaceholders(comment));
+            ret.add(this.applyPlaceholders(comment, accessor));
         }
         return ret;
     }
@@ -140,10 +154,22 @@ public enum CommentPlaceholderRegistry {
     /// @return list of parsed comments
     /// @since 3.1.0
     public List<String> applyPlaceholders(Comments annotation) {
+        return this.applyPlaceholders(annotation, AnnotationAccessor.EMPTY);
+    }
+
+    /// The same as [#applyPlaceholders(Comments)], with the annotations that
+    /// [`annotation placeholders`][CommentPlaceholder#forAnnotation(String,Class,Function)] take their values from.
+    ///
+    /// @param annotation bulk representation of the [`comment`][Comment] annotation
+    /// @param accessor the annotations of the field or the class the comments are on
+    /// @return list of parsed comments
+    /// @since 3.2.0
+    public List<String> applyPlaceholders(Comments annotation, AnnotationAccessor accessor) {
         Objects.requireNonNull(annotation, "annotation");
+        Objects.requireNonNull(accessor, "accessor");
         List<String> ret = new ArrayList<>(annotation.value().length);
         for (Comment comment : annotation.value()) {
-            ret.add(this.applyPlaceholders(comment.value()));
+            ret.add(this.applyPlaceholders(comment.value(), accessor));
         }
         return ret;
     }
@@ -155,8 +181,20 @@ public enum CommentPlaceholderRegistry {
     /// @return comment with parsed placeholders
     /// @since 3.1.0
     public String applyPlaceholders(Comment annotation) {
+        return this.applyPlaceholders(annotation, AnnotationAccessor.EMPTY);
+    }
+
+    /// The same as [#applyPlaceholders(Comment)], with the annotations that
+    /// [`annotation placeholders`][CommentPlaceholder#forAnnotation(String,Class,Function)] take their values from.
+    ///
+    /// @param annotation the comment annotation
+    /// @param accessor the annotations of the field or the class the comments are on
+    /// @return comment with parsed placeholders
+    /// @since 3.2.0
+    public String applyPlaceholders(Comment annotation, AnnotationAccessor accessor) {
         Objects.requireNonNull(annotation, "annotation");
-        return this.applyPlaceholders(annotation.value());
+        Objects.requireNonNull(accessor, "accessor");
+        return this.applyPlaceholders(annotation.value(), accessor);
     }
 
     /// Applies (if there are any) placeholders to the specified comment, in the order they were
@@ -166,10 +204,22 @@ public enum CommentPlaceholderRegistry {
     /// @return comment with parsed placeholders
     /// @since 3.1.0
     public String applyPlaceholders(String comment) {
+        return this.applyPlaceholders(comment, AnnotationAccessor.EMPTY);
+    }
+
+    /// The same as [#applyPlaceholders(String)], with the annotations that
+    /// [`annotation placeholders`][CommentPlaceholder#forAnnotation(String,Class,Function)] take their values from.
+    ///
+    /// @param comment comment to apply placeholders to
+    /// @param accessor the annotations of the field or the class the comments are on
+    /// @return comment with parsed placeholders
+    /// @since 3.2.0
+    public String applyPlaceholders(String comment, AnnotationAccessor accessor) {
         Objects.requireNonNull(comment, "comment");
+        Objects.requireNonNull(accessor, "accessor");
         String ret = comment;
         for (CommentPlaceholder placeholder : this.placeholders) {
-            ret = placeholder.apply(ret);
+            ret = placeholder.apply(ret, accessor);
         }
         return ret;
     }
