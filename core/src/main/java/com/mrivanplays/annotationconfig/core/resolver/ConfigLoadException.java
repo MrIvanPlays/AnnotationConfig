@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.annotations.Validate;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import java.io.Serial;
 import java.util.List;
@@ -79,10 +80,12 @@ public final class ConfigLoadException extends IllegalArgumentException {
                 .append(source)
                 .append(" could not be read:");
         for (Problem problem : problems) {
-            message.append("\n- '")
-                    .append(problem.key())
-                    .append("': ")
-                    .append(problem.cause().getMessage());
+            message.append("\n- ");
+            // empty for a @Validate method of the config itself
+            if (!problem.key().isEmpty()) {
+                message.append('\'').append(problem.key()).append("': ");
+            }
+            message.append(problem.cause().getMessage());
         }
         return message.toString();
     }
@@ -98,10 +101,10 @@ public final class ConfigLoadException extends IllegalArgumentException {
         return this.problems != null ? this.problems : List.of();
     }
 
-    /// An option that could not be read.
+    /// An option that could not be read, or a config or section that a [Validate] method rejected.
     ///
     /// @param key the option's key, with the keys of the sections it is in, joined by dots (
-    ///   `server.port`)
+    ///   `server.port`); empty for the config itself
     /// @param value the value read from the file, as it is. Can be null
     /// @param cause why it could not be read: the exception loading would have stopped at without
     ///   [ACDefaultSettings#REPORT_ALL_ERRORS]

@@ -55,6 +55,11 @@ final class LoadErrors {
         errors.problems.add(new ConfigLoadException.Problem(key, value, error));
     }
 
+    /// How many problems were collected so far; 0 when `errors` is `null`.
+    static int count(@Nullable LoadErrors errors) {
+        return errors == null ? 0 : errors.problems.size();
+    }
+
     /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
     ///
     /// @param source what was loaded, for the message

@@ -31,6 +31,7 @@ import com.mrivanplays.annotationconfig.core.internal.PolymorphicSerializer;
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
 import com.mrivanplays.annotationconfig.core.internal.Serializers;
+import com.mrivanplays.annotationconfig.core.internal.ValidateMethods;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
@@ -642,6 +643,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         // its value is read as the value of a field of an object is: one read as no value keeps the
         // field's value with USE_DEFAULT_VALUE, as a primitive one always does
         setField(info, instance, this.readField(info, instance, data.getAsObject(), context, nullReadHandle(context)));
+        ValidateMethods.run(instance, context.getName().orElse(null));
         return instance;
     }
 
@@ -702,15 +704,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             // a primitive component without a value is zero
             ctorValues[i] = read != null ? read : record.primitiveDefault(i);
         }
+        Object instance;
         try {
-            return record.constructor().newInstance(ctorValues);
+            instance = record.constructor().newInstance(ctorValues);
         } catch (InvocationTargetException e) {
-            throw new IllegalArgumentException("ctor of '" + type.getName() + "' threw an exception", e);
+            throw new IllegalArgumentException(
+                    "ctor of '" + type.getName() + "' threw an exception: " + ValidateMethods.message(e.getCause()), e);
         } catch (InstantiationException e) {
             throw new IllegalStateException("could not instantiate '" + type.getName() + "'", e);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("ctor became inaccessible '" + type.getName() + "'", e);
         }
+        ValidateMethods.run(instance, context.getName().orElse(null));
+        return instance;
     }
 
     /// A value of the context's type, a custom data type, whose fields are read from the section
@@ -726,6 +732,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 setField(info, instance, this.readField(info, instance, raw, context, nullReadHandle));
             }
         }
+        ValidateMethods.run(instance, context.getName().orElse(null));
         return instance;
     }
 

@@ -7,6 +7,7 @@
 /// - [Min], [Max], [OneOf] and [Matches] check the values that are read. Annotations of your own
 ///   are checked by the rules registered for them, see
 ///   [com.mrivanplays.annotationconfig.core.annotations.custom].
+/// - [Validate] marks a method that checks the options of a class together.
 /// - [Polymorphic] reads and writes one of several implementations of a type, chosen by the value
 ///   of a key.
 /// - [ConfigVersion] gives a config a version, and its older files are migrated when they are

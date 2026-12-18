@@ -506,6 +506,7 @@ final class AnnotatedConfigResolver {
             String path,
             @Nullable List<Runnable> undo) {
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        int problems = LoadErrors.count(errors);
         boolean missingOptions = false;
         for (FieldInfo info : layout.fields()) {
             if (info.rawConfig()) {
@@ -528,6 +529,11 @@ final class AnnotatedConfigResolver {
                         .orElseThrow()
                         .handle(path + info.key(), deprecation);
             }
+        }
+        // not with options that failed and kept their values, which the file doesn't have
+        if (LoadErrors.count(errors) == problems) {
+            String section = path.isEmpty() ? path : path.substring(0, path.length() - 1);
+            ValidateMethods.run(annotatedConfig, section, values, errors);
         }
         return missingOptions;
     }

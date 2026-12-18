@@ -311,6 +311,32 @@ private List<String> admins = List.of("Ivan");
 - The schema describes the bounds as `minItems` / `maxItems` (lists, sets, arrays) and
   `minProperties` / `maxProperties` (maps).
 
+#### `@Validate`
+
+`@Validate` marks a method that checks the options of its class together, once they are read:
+
+```java
+private int minPlayers = 1;
+private int maxPlayers = 10;
+
+@Validate
+private void playersInOrder() {
+  if (minPlayers > maxPlayers) {
+    throw new IllegalArgumentException("minPlayers is above maxPlayers");
+  }
+}
+```
+
+- It rejects them by throwing. The load fails with an `IllegalArgumentException` that holds the
+  message, after the path of a section or the name of the field, before the file is backed
+  up or written back. `REPORT_ALL_ERRORS` lists each method that fails, under the path of the section (an
+  empty one for the config itself), and doesn't run them when an option in it failed already.
+- It is an instance method without parameters that returns nothing, and can be private. Any other
+  fails the load, naming it. A class can have several; inherited ones run first.
+- It can be in the class of a config, a section, a custom data type or a record, also of the
+  elements of lists, sets and arrays. It doesn't run for values read by a serializer of their own.
+- A section or value missing from the file is not checked, and dumping checks nothing.
+
 #### `@DeprecatedOption`
 
 `@DeprecatedOption` marks an option that a better one replaced, so that files that still have it
@@ -355,6 +381,8 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- The error of a record whose constructor rejects the values read now holds the message of what the
+  constructor threw. It was only in the cause, so `REPORT_ALL_ERRORS` didn't list it.
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by
   field, as a section, but read by its serializer, which got the section instead of what it writes.
   It is now one value, written and read by its serializer, as with `@Serializer` on the field.

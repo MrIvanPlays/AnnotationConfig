@@ -70,6 +70,8 @@ Java 25, Maven multi-module build.
 - `FieldValidation` applies annotation rules (`AnnotationRules`; the built-ins are the
   package-private enum `BuiltInRule`) on every path that sets a value: config fields, sections,
   data-type fields, record components, element types.
+- `ValidateMethods` finds and runs `@Validate` methods, at the end of `AnnotatedConfigResolver#setFields`
+  and where `DefaultSerializer` reads an object or a record.
 - `Serializers` picks every serializer. `@Serializer` and `@Polymorphic` are resolved on first use,
   so an invalid one on an ignored field breaks nothing.
 - `@Polymorphic` is handled in `AnnotatedConfigResolver` (config fields and sections) and
