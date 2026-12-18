@@ -43,7 +43,8 @@ import org.jspecify.annotations.NullMarked;
 /// strategy reads an older file without migrating it, and the file can then be replaced without the
 /// migration: a dump, or a load with `GENERATE_NEW_OPTIONS` that adds a missing option, writes the
 /// current version with only the values that were read, and makes no backup. Later loads count the
-/// file as current, so the strategies are never applied to it.
+/// file as current, so the strategies are never applied to it. With
+/// [ConfigVersion#requireMigration()] every load and dump fails instead while a strategy is missing.
 ///
 /// The registry is safe to use from several threads: every method is atomic, and a load uses the
 /// strategies that were registered when it started.

@@ -344,6 +344,23 @@ class Server {
 - `AnnotationType#isOfRuleType()` tells whether one of AnnotationConfig's annotations checks values
   with a built-in rule: `@Min`, `@Max`, `@OneOf` and `@Matches` do.
 
+#### `@ConfigVersion(requireMigration = true)`
+
+`requireMigration` requires a migration strategy for every step from version 1 to the current one:
+
+```java
+@ConfigVersion(value = 3, requireMigration = true)
+class ServerConfig {
+```
+
+- While one is missing, every load and dump of the config fails, whatever the version of the file, also
+  if there is no file. The `IllegalStateException` names the class and the version, and no file is
+  changed. So a version raised without its migration is noticed on the first run, and not when a user
+  loads an older file.
+- Without it, as before, a class without any strategy reads an older file as it is, with a warning, and
+  a step missing between others fails only the load of a file that needs it.
+- To stop supporting old versions, register one strategy for them that throws, such as from 1 to 4.
+
 #### `DataObject#transformKey` and `DataObject#transformDottedKey`
 
 `DataObject#transformDottedKey(key, keyResolver, transformation)` changes the value of an option in a

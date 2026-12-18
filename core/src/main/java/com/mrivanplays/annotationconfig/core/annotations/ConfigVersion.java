@@ -53,7 +53,7 @@ import java.lang.annotation.Target;
 /// `com.mrivanplays.annotationconfig.migration`) on every load. So register the strategies before
 /// the first load: a dump, or a load that writes missing options with `GENERATE_NEW_OPTIONS`, would
 /// replace such a file in the current version without migrating it or backing it up, and the
-/// strategies would never be applied to it.
+/// strategies would never be applied to it. [#requireMigration()] rules this out.
 ///
 /// Loading fails, and the file is left untouched, if the file is of a newer version than the class,
 /// if strategies are registered but none continues the chain at a version on the way, or if a
@@ -85,4 +85,19 @@ public @interface ConfigVersion {
     ///
     /// @return comments to write
     String[] comments() default {};
+
+    /// Whether every migration from version 1 to [#value()] must be registered in
+    /// [MigrationStrategies]. If one is missing, every load and dump of the config fails, whatever the
+    /// version of the file, also if there is no file. So a version raised without its migration, or a
+    /// config used before its migrations are registered, is noticed at once, and not when a user loads an
+    /// older file.
+    ///
+    /// Without it, a class without any strategy reads an older file as it is, with a warning, and a step
+    /// missing between others fails only the load of a file that needs it.
+    ///
+    /// To stop supporting old versions, register one strategy for them that throws, such as from 1 to 4.
+    ///
+    /// @return true if every migration must be registered, false otherwise
+    /// @since 3.2.0
+    boolean requireMigration() default false;
 }

@@ -187,6 +187,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     ///   deprecated options they have; `null` for a dump
     private void dumpWithPassedSettings(
             Object annotatedConfig, Path path, Settings passed, @Nullable Map<String, @Nullable Object> read) {
+        ConfigMigrator.checkRequired(annotatedConfig.getClass());
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
                 AnnotatedConfigResolver.layout(annotatedConfig, passed),
@@ -198,6 +199,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
+        ConfigMigrator.checkRequired(annotatedConfig.getClass());
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
                 AnnotatedConfigResolver.layout(annotatedConfig, passed),
@@ -243,6 +245,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
         // as dump does: a directory is never a config file
         checkNotDirectory(path);
         if (Files.notExists(path)) {
+            // nothing to load, but a migration that isn't registered is reported all the same
+            ConfigMigrator.checkRequired(annotatedConfig.getClass());
             return;
         }
         this.handlePathLoad(annotatedConfig, path, this.passSettings(settings));

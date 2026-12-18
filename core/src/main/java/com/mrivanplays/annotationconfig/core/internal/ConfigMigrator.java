@@ -83,6 +83,78 @@ final class ConfigMigrator {
         return version;
     }
 
+    /// Checks that the registered strategies lead from version 1 to the version of `type`, if its
+    /// `@ConfigVersion` requires that. Every load and dump does, as both can write a file in the current
+    /// version, and a missing step would otherwise be noticed only when an older file is loaded.
+    ///
+    /// @throws IllegalStateException if a step is missing
+    static void checkRequired(Class<?> type) {
+        ConfigVersion version = versionOf(type);
+        if (version != null && version.requireMigration()) {
+            Class<?> versionClass = versionClass(type);
+            steps(
+                    versionClass,
+                    MigrationStrategies.INSTANCE.getStrategiesFor(versionClass),
+                    1,
+                    version.value(),
+                    "older files",
+                    ", and its @ConfigVersion requires every migration");
+        }
+    }
+
+    /// The class that declares the `@ConfigVersion` of `type`, which has one.
+    private static Class<?> versionClass(Class<?> type) {
+        return Objects.requireNonNull(ClassInfo.of(type).versionClass(), "version class");
+    }
+
+    /// The strategies that migrate from version `from` to `current`, in order.
+    ///
+    /// @param source what is migrated, for the error message
+    /// @param reason the end of the error message of a missing step
+    /// @throws IllegalStateException if a step is missing or goes beyond `current`
+    private static List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps(
+            Class<?> versionClass,
+            Map<MigrationVersionRange, MigrationStrategy> registered,
+            int from,
+            int current,
+            String source,
+            String reason) {
+        Map<Integer, Map.Entry<MigrationVersionRange, MigrationStrategy>> byFrom = new HashMap<>();
+        for (Map.Entry<MigrationVersionRange, MigrationStrategy> entry : registered.entrySet()) {
+            byFrom.put(entry.getKey().from(), entry);
+        }
+        List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps = new ArrayList<>();
+        int at = from;
+        while (at < current) {
+            Map.Entry<MigrationVersionRange, MigrationStrategy> step = byFrom.get(at);
+            if (step == null) {
+                throw new IllegalStateException("Cannot migrate "
+                        + source
+                        + " from version "
+                        + from
+                        + " to version "
+                        + current
+                        + ": no migration of "
+                        + versionClass.getName()
+                        + " from version "
+                        + at
+                        + " is registered"
+                        + reason);
+            }
+            if (step.getKey().to() > current) {
+                throw new IllegalStateException("The migration "
+                        + step.getKey()
+                        + " of "
+                        + versionClass.getName()
+                        + " goes beyond its version "
+                        + current);
+            }
+            steps.add(step);
+            at = step.getKey().to();
+        }
+        return steps;
+    }
+
     /// Migrates `values`, read for `config`, to the version of its class.
     ///
     /// @param settings the settings the values are read with; their key resolver is passed to the
@@ -91,9 +163,11 @@ final class ConfigMigrator {
     /// @return the values to set the fields from: `values` itself if nothing was migrated
     /// @throws IllegalArgumentException if the version in the values is invalid or newer than the
     ///   class's
-    /// @throws IllegalStateException if a strategy is missing on the way or fails
+    /// @throws IllegalStateException if a strategy is missing on the way or fails, or if
+    ///   the version requires every migration and one is not registered
     static Result migrate(Object config, Map<String, @Nullable Object> values, Settings settings, String source) {
         Class<?> type = config.getClass();
+        checkRequired(type);
         ConfigVersion version = versionOf(type);
         // an empty file has no options to migrate: it misses all of them, the version included
         if (version == null || values.isEmpty()) {
@@ -117,9 +191,7 @@ final class ConfigMigrator {
             return new Result(values, 0, stored == null);
         }
 
-        // the whole chain is found first, so a missing step fails before any strategy runs
-        // a class with a version has the class that declares it
-        Class<?> versionClass = Objects.requireNonNull(ClassInfo.of(type).versionClass(), "version class");
+        Class<?> versionClass = versionClass(type);
         Map<MigrationVersionRange, MigrationStrategy> registered =
                 MigrationStrategies.INSTANCE.getStrategiesFor(versionClass);
         if (registered.isEmpty()) {
@@ -136,38 +208,9 @@ final class ConfigMigrator {
                     versionClass.getName());
             return new Result(values, 0, false);
         }
-        Map<Integer, Map.Entry<MigrationVersionRange, MigrationStrategy>> byFrom = new HashMap<>();
-        for (Map.Entry<MigrationVersionRange, MigrationStrategy> entry : registered.entrySet()) {
-            byFrom.put(entry.getKey().from(), entry);
-        }
-        List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps = new ArrayList<>();
-        int at = fileVersion;
-        while (at < current) {
-            Map.Entry<MigrationVersionRange, MigrationStrategy> step = byFrom.get(at);
-            if (step == null) {
-                throw new IllegalStateException("Cannot migrate "
-                        + source
-                        + " from version "
-                        + fileVersion
-                        + " to version "
-                        + current
-                        + ": no migration of "
-                        + versionClass.getName()
-                        + " from version "
-                        + at
-                        + " is registered");
-            }
-            if (step.getKey().to() > current) {
-                throw new IllegalStateException("The migration "
-                        + step.getKey()
-                        + " of "
-                        + versionClass.getName()
-                        + " goes beyond its version "
-                        + current);
-            }
-            steps.add(step);
-            at = step.getKey().to();
-        }
+        // the whole chain is found first, so a missing step fails before any strategy runs
+        List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps =
+                steps(versionClass, registered, fileVersion, current, source, "");
 
         // a mutable copy: the strategies can't change the values that were read, which can be the map
         // passed to load, or YAML values an alias shares. DataObject copies only the maps, and hands
@@ -206,18 +249,13 @@ final class ConfigMigrator {
             }
             return copy;
         }
-        if (value instanceof Object[] array) {
-            Object[] copy = array.clone();
-            for (int i = 0; i < copy.length; i++) {
-                copy[i] = copy(copy[i]);
-            }
-            return copy;
-        }
         if (value != null && value.getClass().isArray()) {
-            // an array of primitives
+            // also one of primitives, which is no Object[]
             int length = Array.getLength(value);
             Object copy = Array.newInstance(value.getClass().getComponentType(), length);
-            System.arraycopy(value, 0, copy, 0, length);
+            for (int i = 0; i < length; i++) {
+                Array.set(copy, i, copy(Array.get(value, i)));
+            }
             return copy;
         }
         return value;

@@ -57,6 +57,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -111,6 +112,13 @@ class TestMigration extends Scenario {
             first.put("n", 2);
             return values;
         });
+        // version 3 requires every migration: one class lacks the last, the other has both
+        strategies.registerStrategyFor(
+                LacksRequiredMigration.class, MigrationVersionRange.of(1, 2), (values, _) -> values);
+        strategies.registerStrategyFor(
+                HasRequiredMigrations.class, MigrationVersionRange.of(1, 2), (values, _) -> values);
+        strategies.registerStrategyFor(
+                HasRequiredMigrations.class, MigrationVersionRange.of(2, 3), (values, _) -> values);
         strategies.registerStrategyFor(FailingMigration.class, MigrationVersionRange.of(1, 2), (_, _) -> {
             throw new IllegalArgumentException("the strategy failed");
         });
@@ -124,6 +132,8 @@ class TestMigration extends Scenario {
         MigrationStrategies.INSTANCE.unregisterStrategiesFor(SeesKeyResolver.class);
         MigrationStrategies.INSTANCE.unregisterStrategiesFor(MissingStep.class);
         MigrationStrategies.INSTANCE.unregisterStrategiesFor(ChangesLists.class);
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(LacksRequiredMigration.class);
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(HasRequiredMigrations.class);
     }
 
     /// The names of the files in `dir`, sorted.
@@ -297,6 +307,43 @@ class TestMigration extends Scenario {
         Assertions.assertTrue(
                 warnings.getFirst().contains("no migration of " + WithoutMigrations.class.getName()),
                 warnings.getFirst());
+    }
+
+    @Test
+    void everyLoadAndDumpFailsWithoutARequiredMigration(@TempDir Path dir) throws IOException {
+        assertRequires(new WithoutRequiredMigrations(), 1, dir);
+        assertRequires(new LacksRequiredMigration(), 2, dir);
+    }
+
+    /// Asserts that no load or dump of `config` works, as the migration from version `missing` isn't
+    /// registered.
+    private void assertRequires(Object config, int missing, Path dir) throws IOException {
+        Path older = write(dir, "v1");
+        Path absent = dir.resolve("absent." + this.format.extension());
+        List<Executable> uses = List.of(
+                () -> this.resolver.load(config, older),
+                // a file of the current version needs no migration, nor does one that doesn't exist
+                () -> this.resolver.loadFromString(config, text("v3")),
+                () -> this.resolver.load(config, absent),
+                () -> this.resolver.loadOrDump(config, absent),
+                () -> this.resolver.dump(config, older),
+                () -> this.resolver.dumpToString(config));
+        for (Executable use : uses) {
+            IllegalStateException error = Assertions.assertThrows(IllegalStateException.class, use);
+            Assertions.assertEquals(
+                    "Cannot migrate older files from version 1 to version 3: no migration of "
+                            + config.getClass().getName() + " from version " + missing
+                            + " is registered, and its @ConfigVersion requires every migration",
+                    error.getMessage());
+        }
+        Assertions.assertEquals(text("v1"), Files.readString(older));
+        Assertions.assertEquals(List.of(configFile()), filesIn(dir));
+    }
+
+    @Test
+    void withItsRequiredMigrationsAConfigIsLoadedAndDumped() {
+        Assertions.assertEquals("Hello", load(new HasRequiredMigrations(), "v1").motd);
+        Assertions.assertEquals("A server", roundTrip(new HasRequiredMigrations(), new HasRequiredMigrations()).motd);
     }
 
     // </editor-fold>
@@ -518,6 +565,24 @@ class TestMigration extends Scenario {
 
     @ConfigVersion(2)
     static class WithoutMigrations {
+
+        String motd = "A server";
+    }
+
+    @ConfigVersion(value = 3, requireMigration = true)
+    static class WithoutRequiredMigrations {
+
+        String motd = "A server";
+    }
+
+    @ConfigVersion(value = 3, requireMigration = true)
+    static class LacksRequiredMigration {
+
+        String motd = "A server";
+    }
+
+    @ConfigVersion(value = 3, requireMigration = true)
+    static class HasRequiredMigrations {
 
         String motd = "A server";
     }
