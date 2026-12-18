@@ -24,7 +24,6 @@ package com.mrivanplays.annotationconfig.examples;
 
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.yaml.YamlConfig;
 import java.io.File;
 
@@ -59,12 +58,10 @@ public class ExampleMigrateConfig {
                 });
 
         // version 3 made the timeout a duration; it was a number of seconds
-        migrations.registerStrategyFor(ExampleVersionedConfig.class, MigrationVersionRange.of(2, 3), (values, _) -> {
-            DataObject timeout = values.get("timeout");
-            if (timeout != null) {
-                values.put("timeout", timeout.getAsLong() + "s");
-            }
-            return values;
-        });
+        migrations.registerStrategyFor(
+                ExampleVersionedConfig.class, MigrationVersionRange.of(2, 3), (values, keyResolver) -> {
+                    values.transformDottedKey("timeout", keyResolver, old -> old.getAsLong() + "s");
+                    return values;
+                });
     }
 }

@@ -381,6 +381,80 @@ class TestDataObject {
 
     // </editor-fold>
 
+    // <editor-fold desc="transformDottedKey">
+
+    @Test
+    void transformsNestedAndFlatOptions() {
+        DataObject nested = of("network", map("timeout", 30, "port", 25565));
+        assertTrue(nested.transformDottedKey("network.timeout", DOTTED, old -> old.getAsLong() + "s"));
+        assertEquals(map("network", map("timeout", "30s", "port", 25565)), nested.getAsMap());
+
+        DataObject flat = of("network.timeout", "30");
+        assertTrue(flat.transformDottedKey("network.timeout", KeyResolver.DEFAULT, old -> old.getAsLong() + "s"));
+        assertEquals(map("network.timeout", "30s"), flat.getAsMap());
+    }
+
+    @Test
+    void transformsOnlyTheEntryReadEvenWhenBothValuesAreIdentical() {
+        DataObject data = of("server.port", 1, "server", map("port", 1));
+        assertTrue(data.transformDottedKey("server.port", WHOLE_KEY_FIRST, old -> 2));
+        assertEquals(map("server.port", 2, "server", map("port", 1)), data.getAsMap());
+        assertTrue(data.transformDottedKey("server.port", DOTTED, old -> new DataObject(3)));
+        assertEquals(map("server.port", 2, "server", map("port", 3)), data.getAsMap());
+    }
+
+    @Test
+    void canEditAndReturnASection() {
+        DataObject data = of("network", map("server", map("port", 1)));
+        assertTrue(data.transformDottedKey("network.server", DOTTED, server -> {
+            server.put("host", "localhost");
+            return server;
+        }));
+        assertEquals(map("network", map("server", map("port", 1, "host", "localhost"))), data.getAsMap());
+    }
+
+    @Test
+    void missingNullAndBlockedKeysSkipTheTransformation() {
+        DataObject data = of("server", 1, "timeout", null);
+        for (String key : List.of("missing", "timeout", "server.port")) {
+            assertFalse(data.transformDottedKey(key, DOTTED, old -> {
+                throw new AssertionError(key);
+            }));
+        }
+        assertEquals(map("server", 1, "timeout", null), data.getAsMap());
+    }
+
+    @Test
+    void aFailedTransformationNamesTheKeyAndChangesNothing() {
+        DataObject data = of("network", map("timeout", "soon"));
+        DataObject network = data.get("network");
+        IllegalArgumentException thrown = assertThrows(
+                IllegalArgumentException.class,
+                () -> data.transformDottedKey("network", DOTTED, section -> {
+                    section.put("host", "localhost");
+                    return Objects.requireNonNull(section.get("timeout")).getAsLong();
+                }));
+        Assertions.assertInstanceOf(NumberFormatException.class, thrown.getCause());
+        assertEquals("Can't transform 'network': " + thrown.getCause().getMessage(), thrown.getMessage());
+        Assertions.assertSame(network, data.get("network"));
+        assertEquals(map("network", map("timeout", "soon")), data.getAsMap());
+    }
+
+    @Test
+    void rejectsInvalidTransformations() {
+        DataObject data = of("timeout", 30);
+        assertThrows(IllegalArgumentException.class, () -> data.transformDottedKey("", DOTTED, old -> old));
+        assertThrows(NullPointerException.class, () -> data.transformDottedKey("timeout", DOTTED, old -> null));
+        assertEquals(map("timeout", 30), data.getAsMap());
+        DataObject immutable = new DataObject(data.getAsMap(), true);
+        assertThrows(
+                UnsupportedOperationException.class, () -> immutable.transformDottedKey("timeout", DOTTED, old -> old));
+        DataObject scalar = new DataObject(30);
+        assertThrows(IllegalArgumentException.class, () -> scalar.transformDottedKey("timeout", DOTTED, old -> old));
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="renameDottedKey: Sections">
 
     @Test

@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
+import com.mrivanplays.annotationconfig.core.internal.ValidateMethods;
 import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -38,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -198,17 +200,31 @@ public final class DataObject {
         return MapUtils.copyWithStringKeys(map, value -> new DataObject(value, immutable));
     }
 
-    /// Removes `value`, which `keyResolver` read for `key`, from `values`: from the key `key` itself
-    /// if the resolver reads a dotted key as one key and the value is stored that way, and otherwise
-    /// from the sections the parts of the key name. Sections left empty are removed.
-    ///
-    /// @throws IllegalArgumentException if the value is in neither place, as for a key resolver that
-    ///   stores values another way
+    private static @Nullable Object readDottedKey(
+            String key, Map<String, @Nullable Object> values, KeyResolver keyResolver) {
+        try {
+            return keyResolver.unbox(key, values);
+        } catch (IllegalArgumentException e) {
+            // DottedResolver fails when a part of the key is a value instead of a section.
+            return null;
+        }
+    }
+
+    /// Replaces the entry the resolver read, or removes it and any sections left empty if
+    /// `replacement` is null. A literal dotted key and a path through sections can both exist.
     @SuppressWarnings("unchecked")
-    private static void removeRead(
-            String key, Object value, Map<String, @Nullable Object> values, KeyResolver keyResolver) {
+    private static void editRead(
+            String key,
+            Object value,
+            Map<String, @Nullable Object> values,
+            KeyResolver keyResolver,
+            @Nullable DataObject replacement) {
         if (values.get(key) == value && readsWholeKey(key, keyResolver)) {
-            values.remove(key);
+            if (replacement == null) {
+                values.remove(key);
+            } else {
+                values.put(key, replacement.writtenForm());
+            }
             return;
         }
         // the maps from the top down to the one that holds the last part, and the parts of the key
@@ -220,7 +236,7 @@ public final class DataObject {
         while (end != -1) {
             String part = key.substring(start, end);
             if (!(current.get(part) instanceof Map<?, ?> next)) {
-                throw cannotRemove(key);
+                throw cannotEdit(key);
             }
             maps.add(current);
             parts.add(part);
@@ -230,7 +246,11 @@ public final class DataObject {
         }
         String last = key.substring(start);
         if (current.get(last) != value) {
-            throw cannotRemove(key);
+            throw cannotEdit(key);
+        }
+        if (replacement != null) {
+            current.put(last, replacement.writtenForm());
+            return;
         }
         current.remove(last);
         // the sections on the way held the key, so the ones that are empty now were emptied by it
@@ -255,11 +275,11 @@ public final class DataObject {
         }
     }
 
-    private static IllegalArgumentException cannotRemove(String key) {
+    private static IllegalArgumentException cannotEdit(String key) {
         return new IllegalArgumentException("The key resolver read '"
                 + key
                 + "' from neither the key itself nor the sections its parts name, so it can't be"
-                + " moved");
+                + " edited");
     }
 
     /// `true`, `yes` and `on`, in any case, are `true`; anything else is `false`, as
@@ -470,26 +490,75 @@ public final class DataObject {
         final Map<String, DataObject> entries = mutableEntries("renameDottedKey");
         // a copy: if writing the new key fails, this data object is left as it was
         Map<String, @Nullable Object> values = getAsMap();
-        Object value;
-        try {
-            value = keyResolver.unbox(from, values);
-        } catch (IllegalArgumentException e) {
-            // DottedResolver fails when a part of the key is a value: then there is nothing to move
-            return false;
-        }
+        Object value = readDottedKey(from, values, keyResolver);
         if (value == null) {
             return false;
         }
         if (from.equals(to)) {
             return true;
         }
-        removeRead(from, value, values, keyResolver);
+        editRead(from, value, values, keyResolver, null);
         // a value under the new key is kept, as by renameKey
         if (keyResolver.unbox(to, values) == null) {
             keyResolver.boxTo(to, value, values);
         }
         entries.clear();
         entries.putAll(wrap(values, false));
+        return true;
+    }
+
+    /// Transforms an existing option in a migration, using the same key resolver as
+    /// [#renameDottedKey(String,String,KeyResolver)]. For example, to turn seconds into a duration:
+    ///
+    /// ```
+    /// values.transformDottedKey("network.timeout", keyResolver, old -> old.getAsLong() + "s");
+    /// ```
+    ///
+    /// A missing or null value, or a scalar in the way, skips the transformation. The transformation
+    /// returns the new value itself or a [DataObject] that holds it: to change a section, it can change
+    /// the data object it gets and return that. If it throws, this data object keeps its values, but a
+    /// list that was changed in place stays changed.
+    ///
+    /// The values are copied and wrapped again, as by [#renameDottedKey(String,String,KeyResolver)]:
+    /// data objects got from this one before are no longer part of it once a value was transformed.
+    ///
+    /// @param key the key of the option, not empty
+    /// @param keyResolver the key resolver of the format
+    /// @param transformation gets the value and returns its replacement, not null
+    /// @return whether the key had a value
+    /// @throws UnsupportedOperationException if this data object is immutable
+    /// @throws IllegalArgumentException if the key is empty, this data object holds a single value, the
+    ///   resolver read the value from neither a literal key nor the corresponding sections, or the
+    ///   transformation fails; it then names the key and has what the transformation threw as its cause
+    /// @throws NullPointerException if the transformation returns null
+    /// @since 3.2.0
+    public boolean transformDottedKey(
+            String key, KeyResolver keyResolver, Function<DataObject, Object> transformation) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(keyResolver, "keyResolver");
+        Objects.requireNonNull(transformation, "transformation");
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("The key of transformDottedKey is empty");
+        }
+        // first, so that an immutable data object fails before anything is read
+        final Map<String, DataObject> entries = mutableEntries("transformDottedKey");
+        Map<String, @Nullable Object> values = getAsMap();
+        Object value = readDottedKey(key, values, keyResolver);
+        if (value == null) {
+            return false;
+        }
+        Object result;
+        try {
+            result = transformation.apply(new DataObject(value));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Can't transform '" + key + "': " + ValidateMethods.message(e), e);
+        }
+        Objects.requireNonNull(result, () -> "The transformation of '" + key + "' returned null");
+        editRead(
+                key, value, values, keyResolver, result instanceof DataObject object ? object : new DataObject(result));
+        Map<String, DataObject> updated = wrap(values, false);
+        entries.clear();
+        entries.putAll(updated);
         return true;
     }
 

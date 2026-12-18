@@ -41,6 +41,7 @@ import org.jspecify.annotations.NullMarked;
 /// ```
 /// (values, keyResolver) -> {
 ///   values.renameDottedKey("server.port", "network.port", keyResolver);
+///   values.transformDottedKey("network.timeout", keyResolver, old -> old.getAsLong() + "s");
 ///   return values;
 /// }
 /// ```

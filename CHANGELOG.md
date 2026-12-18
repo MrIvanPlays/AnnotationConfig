@@ -344,6 +344,22 @@ class Server {
 - `AnnotationType#isOfRuleType()` tells whether one of AnnotationConfig's annotations checks values
   with a built-in rule: `@Min`, `@Max`, `@OneOf` and `@Matches` do.
 
+#### `DataObject#transformDottedKey`
+
+`DataObject#transformDottedKey(key, keyResolver, transformation)` changes the value of an option in a
+migration, in every format, as `renameDottedKey` moves one:
+
+```java
+(values, keyResolver) -> {
+  values.transformDottedKey("network.timeout", keyResolver, old -> old.getAsLong() + "s");
+  return values;
+}
+```
+
+- The transformation gets the old value as a `DataObject` and returns the new one, as it is or in a
+  `DataObject`. It isn't called for an option that is missing or `null`.
+- If it fails, the error names the key.
+
 #### Examples of the accepted schemes in `UriToStringSerializer`'s errors
 
 `UriToStringSerializer` has a constructor that takes examples of the schemes its predicate accepts,
