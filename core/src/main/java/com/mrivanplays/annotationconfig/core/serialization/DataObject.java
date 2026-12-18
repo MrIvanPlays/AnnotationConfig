@@ -507,6 +507,57 @@ public final class DataObject {
         return true;
     }
 
+    /// Replaces the value of `key` with what `transformation` returns for it, as a migration of a config
+    /// changes the value of an option. The key keeps its place among the other keys.
+    ///
+    /// Like [#renameKey(String,String)], this works on the keys of this data object only. For an option
+    /// in a section, in any format, use [#transformDottedKey(String,KeyResolver,Function)].
+    ///
+    /// A missing or null value skips the transformation. The transformation returns the new value itself
+    /// or a [DataObject] that holds it: to change a section, it can change the data object it gets, which
+    /// is a copy, and return that. If it throws, this data object keeps its values, but a list that was
+    /// changed in place stays changed.
+    ///
+    /// @param key the key of the value, not empty
+    /// @param transformation gets the value and returns its replacement, not null
+    /// @return whether the key had a value
+    /// @throws UnsupportedOperationException if this data object is immutable
+    /// @throws IllegalArgumentException if the key is empty, this data object holds a single value, or the
+    ///   transformation fails; it then names the key and has what the transformation threw as its cause
+    /// @throws NullPointerException if the transformation returns null
+    /// @since 3.2.0
+    public boolean transformKey(String key, Function<DataObject, Object> transformation) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(transformation, "transformation");
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("The key of transformKey is empty");
+        }
+        Map<String, DataObject> entries = mutableEntries("transformKey");
+        DataObject current = entries.get(key);
+        if (current == null) {
+            return false;
+        }
+        // a copy of a section, as the transformation can change it and then fail
+        Object value = current.isSingleValue() ? current.getAsObject() : current.getAsMap();
+        if (value == null) {
+            return false;
+        }
+        entries.put(key, new DataObject(transformed(key, value, transformation)));
+        return true;
+    }
+
+    /// What `transformation` returns for `value`, the value of `key`, as a data object holds it.
+    private static @Nullable Object transformed(String key, Object value, Function<DataObject, Object> transformation) {
+        Object result;
+        try {
+            result = transformation.apply(new DataObject(value));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Can't transform '" + key + "': " + ValidateMethods.message(e), e);
+        }
+        Objects.requireNonNull(result, () -> "The transformation of '" + key + "' returned null");
+        return result instanceof DataObject object ? object.writtenForm() : result;
+    }
+
     /// Transforms an existing option in a migration, using the same key resolver as
     /// [#renameDottedKey(String,String,KeyResolver)]. For example, to turn seconds into a duration:
     ///
@@ -547,15 +598,8 @@ public final class DataObject {
         if (value == null) {
             return false;
         }
-        Object result;
-        try {
-            result = transformation.apply(new DataObject(value));
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Can't transform '" + key + "': " + ValidateMethods.message(e), e);
-        }
-        Objects.requireNonNull(result, () -> "The transformation of '" + key + "' returned null");
-        editRead(
-                key, value, values, keyResolver, result instanceof DataObject object ? object : new DataObject(result));
+        Object result = transformed(key, value, transformation);
+        editRead(key, value, values, keyResolver, new DataObject(result));
         Map<String, DataObject> updated = wrap(values, false);
         entries.clear();
         entries.putAll(updated);

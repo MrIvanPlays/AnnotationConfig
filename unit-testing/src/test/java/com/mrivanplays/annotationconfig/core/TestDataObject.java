@@ -381,6 +381,65 @@ class TestDataObject {
 
     // </editor-fold>
 
+    // <editor-fold desc="transformKey">
+
+    @Test
+    void transformKeyReplacesTheValueInItsPlace() {
+        DataObject data = of("timeout", 30, "server.port", 1);
+        assertTrue(data.transformKey("timeout", old -> old.getAsLong() + "s"));
+        // a dotted key is one key
+        assertTrue(data.transformKey("server.port", old -> new DataObject(2)));
+        assertEquals(map("timeout", "30s", "server.port", 2), data.getAsMap());
+        assertEquals(
+                List.of("timeout", "server.port"), List.copyOf(data.getAsMap().keySet()));
+    }
+
+    @Test
+    void transformKeySkipsMissingAndNullValues() {
+        DataObject data = of("timeout", null, "server", map("port", 1));
+        for (String key : List.of("missing", "timeout", "server.port")) {
+            assertFalse(data.transformKey(key, old -> {
+                throw new AssertionError(key);
+            }));
+        }
+        assertEquals(map("timeout", null, "server", map("port", 1)), data.getAsMap());
+    }
+
+    @Test
+    void transformKeyChangesASectionOnlyIfTheTransformationSucceeds() {
+        DataObject data = of("server", map("port", 1));
+        IllegalArgumentException failure = new IllegalArgumentException("bad port");
+        IllegalArgumentException thrown = assertThrows(
+                IllegalArgumentException.class,
+                () -> data.transformKey("server", server -> {
+                    server.put("host", "localhost");
+                    throw failure;
+                }));
+        assertEquals("Can't transform 'server': bad port", thrown.getMessage());
+        Assertions.assertSame(failure, thrown.getCause());
+        assertEquals(map("server", map("port", 1)), data.getAsMap());
+
+        assertTrue(data.transformKey("server", server -> {
+            server.put("host", "localhost");
+            return server;
+        }));
+        assertEquals(map("server", map("port", 1, "host", "localhost")), data.getAsMap());
+    }
+
+    @Test
+    void transformKeyRejectsInvalidUses() {
+        DataObject data = of("timeout", 30);
+        assertThrows(IllegalArgumentException.class, () -> data.transformKey("", old -> old));
+        assertThrows(NullPointerException.class, () -> data.transformKey("timeout", old -> null));
+        assertEquals(map("timeout", 30), data.getAsMap());
+        DataObject immutable = new DataObject(data.getAsMap(), true);
+        assertThrows(UnsupportedOperationException.class, () -> immutable.transformKey("timeout", old -> old));
+        DataObject scalar = new DataObject(30);
+        assertThrows(IllegalArgumentException.class, () -> scalar.transformKey("timeout", old -> old));
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="transformDottedKey">
 
     @Test

@@ -344,7 +344,7 @@ class Server {
 - `AnnotationType#isOfRuleType()` tells whether one of AnnotationConfig's annotations checks values
   with a built-in rule: `@Min`, `@Max`, `@OneOf` and `@Matches` do.
 
-#### `DataObject#transformDottedKey`
+#### `DataObject#transformKey` and `DataObject#transformDottedKey`
 
 `DataObject#transformDottedKey(key, keyResolver, transformation)` changes the value of an option in a
 migration, in every format, as `renameDottedKey` moves one:
@@ -359,6 +359,8 @@ migration, in every format, as `renameDottedKey` moves one:
 - The transformation gets the old value as a `DataObject` and returns the new one, as it is or in a
   `DataObject`. It isn't called for an option that is missing or `null`.
 - If it fails, the error names the key.
+- `DataObject#transformKey(key, transformation)` does the same for a key of the data object itself, as
+  `renameKey` does: `values.transformKey("timeout", old -> old.getAsLong() + "s")`.
 
 #### Examples of the accepted schemes in `UriToStringSerializer`'s errors
 
