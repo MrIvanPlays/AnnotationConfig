@@ -156,6 +156,7 @@ final class SchemaGenerator {
                     describe(node, comments);
                     node.putAll(this.polymorphicSchema(polymorphic, sectionType, asMap(written), true));
                 } else {
+                    AnnotatedConfigResolver.checkRecordSection(sectionType);
                     ConfigLayout sectionLayout = this.layout(sectionType);
                     describe(node, comments.isEmpty() ? sectionLayout.classComments() : comments);
                     node.putAll(this.sectionSchema(section, sectionLayout, asMap(written)));

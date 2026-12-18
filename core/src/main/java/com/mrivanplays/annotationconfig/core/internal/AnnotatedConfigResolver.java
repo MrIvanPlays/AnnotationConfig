@@ -307,6 +307,13 @@ final class AnnotatedConfigResolver {
             String commentPath,
             @Nullable Map<String, @Nullable Object> read) {
         if (info.deprecation() != null && (read == null || context.keyResolver().unbox(info.key(), read) == null)) {
+            if (info.configObject()) {
+                // left out, but an invalid one fails as it does when it is written
+                Object section = fieldValue(info, annotatedConfig);
+                if (section != null && Serializers.implementation(section.getClass()) == null) {
+                    checkRecordSection(section.getClass());
+                }
+            }
             return;
         }
         if (info.configObject()) {
@@ -352,6 +359,14 @@ final class AnnotatedConfigResolver {
         }
     }
 
+    /// Fails if `type`, the class of a section, is a record with a deprecated component: a record is
+    /// written field by field, but read whole, as a data type is.
+    static void checkRecordSection(Class<?> type) {
+        if (type.isRecord()) {
+            ClassInfo.of(type).checkNoDeprecatedFields();
+        }
+    }
+
     /// Writes the section of the `@ConfigObject` or `@Polymorphic` field `info`: field by field, or
     /// by the serializer of a `@Polymorphic` implementation, below the discriminator.
     private static void writeSection(
@@ -391,6 +406,7 @@ final class AnnotatedConfigResolver {
         ConfigLayout layout = layout(section, context.settings());
         Map<String, List<String>> comments = context.comments();
         if (own == null) {
+            checkRecordSection(section.getClass());
             String sectionPath = comments == null ? "" : commentPath + key + ".";
             Map<String, @Nullable Object> sectionRead =
                     read != null && context.keyResolver().unbox(key, read) instanceof Map<?, ?> map
@@ -540,9 +556,7 @@ final class AnnotatedConfigResolver {
                         SerializationContext.ofField(info.ensureAccessible(), annotatedConfig, settings),
                         info.accessor());
             }
-            // a primitive field can't hold null, so it keeps its value even with SET_NULL
             if (!skipNull(info, deserialized, value == null, settings)
-                    && (deserialized != null || !info.type().isPrimitive())
                     && passesRules(info, deserialized, value, settings, errors, path)) {
                 set = true;
             }
@@ -641,10 +655,12 @@ final class AnnotatedConfigResolver {
         }
         if (own != null) {
             // read from the section without the discriminator; an empty section keeps the field's value
-            Object read = section.isEmpty()
-                    ? null
-                    : PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
-            if (read != null && passesRules(info, read, section, settings, errors, path)) {
+            if (section.isEmpty()) {
+                return missingOptions;
+            }
+            Object read =
+                    PolymorphicSerializer.read(polymorphic, own, section, type, current, annotatedConfig, settings);
+            if (!skipNull(info, read, false, settings) && passesRules(info, read, section, settings, errors, path)) {
                 setField(info, annotatedConfig, read, undo);
             }
             return missingOptions;
@@ -710,7 +726,8 @@ final class AnnotatedConfigResolver {
     }
 
     /// Whether a deserialized `null` should leave the field untouched: always when the option is
-    /// missing, and when it is present but read as null only with `USE_DEFAULT_VALUE`.
+    /// missing, or the field is primitive or a section, which can't be `null`; else only with
+    /// `USE_DEFAULT_VALUE`.
     ///
     /// @throws IllegalArgumentException if a present option is read as null and `@RejectNull` or `FAIL`
     ///   rejects that
@@ -721,7 +738,9 @@ final class AnnotatedConfigResolver {
                         || !FieldValidation.checkNullRead(
                                 info,
                                 settings.get(ACDefaultSettings.NULL_READ_HANDLER)
-                                        .orElseThrow()));
+                                        .orElseThrow())
+                        || info.type().isPrimitive()
+                        || info.section());
     }
 
     /// Puts the read or written values into a `@RawConfig` field.

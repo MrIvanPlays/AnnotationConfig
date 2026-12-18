@@ -289,6 +289,8 @@ private int port = 8080;
 - An option missing from the file isn't read, so it is not rejected: it keeps its value. An
   explicit `null` (`port: ~`, `"port": null`) is read as a missing option. An empty string read
   into a `String` field is the value `""`, which is accepted.
+- A section (a `@ConfigObject` or `@Polymorphic` field of a config) whose serializer returns `null`
+  is rejected too. Without either it keeps its value, also with `SET_NULL`.
 - `AnnotationUtils#rejectsNull(Field)` tells whether a field has `@RejectNull`.
 
 #### `@Min` and `@Max` bound the size of collections, maps and arrays

@@ -52,6 +52,7 @@ public final class FieldInfo {
     private final String key;
     private final Type genericType;
     private final boolean ignored;
+    private final boolean section;
     private final boolean configObject;
 
     @Nullable
@@ -101,8 +102,9 @@ public final class FieldInfo {
         // PolymorphicSerializer
         this.polymorphic = polymorphic;
         // a field with a serializer is one value, written by it, also a @ConfigObject's section
+        this.section = AnnotationUtils.isConfigObject(field) || polymorphic != null;
         this.serializedSection = this.serializer != null && AnnotationUtils.isConfigObject(field);
-        this.configObject = this.serializer == null && (AnnotationUtils.isConfigObject(field) || polymorphic != null);
+        this.configObject = this.serializer == null && this.section;
         this.recordSection = this.configObject && type.isRecord();
         this.rawConfig = AnnotationUtils.isRawConfigAccess(field);
         this.isStatic = Modifier.isStatic(field.getModifiers());
@@ -204,6 +206,12 @@ public final class FieldInfo {
     /// The field's `@DeprecatedOption`; `null` if it isn't deprecated.
     public @Nullable DeprecatedOption deprecation() {
         return this.deprecation;
+    }
+
+    /// Whether the field of a config is a section: a `@ConfigObject` or a `@Polymorphic` value, also
+    /// one that a serializer reads and writes as one value.
+    public boolean section() {
+        return this.section;
     }
 
     /// Whether the field is a section, read and written field by field: a `@ConfigObject` or a

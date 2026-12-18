@@ -23,12 +23,17 @@
 package com.mrivanplays.annotationconfig.scenarios.validation;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -82,9 +87,78 @@ class TestRejectNullInObjects extends Scenario {
                 new Range(5, 2, 1), load(new Nested(), "reject-null-record-missing", TestRejectNull.fail()).range);
     }
 
+    @Test
+    void aNullFromAnImplementationSerializerIsRejected() {
+        var config = new Sections();
+        var section = Map.of("type", "Empty", "value", 1);
+        var rejected = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> this.resolver.load(config, Map.of("guarded", section)));
+        Assertions.assertTrue(rejected.getMessage().contains("@RejectNull"));
+        var failed = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> this.resolver.load(config, Map.of("plain", section), TestRejectNull.fail()));
+        Assertions.assertTrue(failed.getMessage().contains("FAIL"));
+    }
+
+    @Test
+    void aSectionReadAsNullKeepsItsValue() {
+        // SET_NULL is the default: a section can't be null, however it is read
+        var config = new Sections();
+        Section plain = config.plain;
+        Empty serialized = config.serialized;
+        this.resolver.load(
+                config, Map.of("plain", Map.of("type", "Empty", "value", 1), "serialized", Map.of("value", 1)));
+        Assertions.assertSame(plain, config.plain);
+        Assertions.assertSame(serialized, config.serialized);
+
+        var failed = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> this.resolver.load(config, Map.of("serialized", Map.of("value", 1)), TestRejectNull.fail()));
+        Assertions.assertTrue(failed.getMessage().contains("FAIL"));
+    }
+
+    @Test
+    void anEmptySectionKeepsItsValue() {
+
+        var config = new Sections();
+        Section held = config.guarded;
+        this.resolver.load(config, Map.of("guarded", Map.of()), TestRejectNull.fail());
+        Assertions.assertSame(held, config.guarded);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Objects: subjects">
+
+    static class Sections {
+
+        @RejectNull
+        public Section guarded = new Empty();
+
+        public Section plain = new Empty();
+
+        @ConfigObject
+        public Empty serialized = new Empty();
+    }
+
+    @Polymorphic
+    sealed interface Section permits Empty {}
+
+    @Serializer(ReadNull.class)
+    record Empty() implements Section {}
+
+    static class ReadNull implements ContextFreeFieldTypeSerializer<Empty> {
+
+        @Override
+        public @Nullable Empty deserializeSimple(DataObject data) {
+            return null;
+        }
+
+        @Override
+        public DataObject serializeSimple(Empty value) {
+            return new DataObject(Map.of("value", 1));
+        }
+    }
 
     record Range(
             @RejectNull Integer max, Integer min, @Nullable Integer step) {}

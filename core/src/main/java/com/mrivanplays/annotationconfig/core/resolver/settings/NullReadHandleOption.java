@@ -22,6 +22,8 @@
 
 package com.mrivanplays.annotationconfig.core.resolver.settings;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import org.jspecify.annotations.NullMarked;
 
@@ -43,7 +45,8 @@ public enum NullReadHandleOption {
     /// The field is not set, so it keeps its value: its default value.
     USE_DEFAULT_VALUE,
 
-    /// The field is set to `null`. A primitive field, which can't be `null`, keeps its value.
+    /// The field is set to `null`. A primitive field, which can't be `null`, keeps its value, and so
+    /// does a section of a config (a [ConfigObject] or [Polymorphic] field), which a dump needs.
     SET_NULL,
 
     /// Loading fails with an [IllegalArgumentException] that names the option; with

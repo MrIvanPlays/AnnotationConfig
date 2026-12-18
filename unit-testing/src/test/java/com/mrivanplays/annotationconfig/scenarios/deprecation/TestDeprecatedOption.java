@@ -137,7 +137,26 @@ class TestDeprecatedOption extends Scenario {
     }
 
     @Test
+    void aDeprecatedComponentOfARecordSectionFailsOnDump() {
+        var error = Assertions.assertThrows(IllegalArgumentException.class, () -> dump(new WithRecordSection()));
+        Assertions.assertTrue(error.getMessage().contains("Field 'port' of "), error.getMessage());
+        Assertions.assertTrue(error.getMessage().contains("@DeprecatedOption"), error.getMessage());
+    }
+
+    @Test
+    void aDeprecatedComponentOfADeprecatedRecordSectionFails() {
+        // the dump leaves the section out, but fails as loading it does
+        var dumped =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> dump(new WithDeprecatedRecordSection()));
+        Assertions.assertTrue(dumped.getMessage().contains("Field 'port' of "), dumped.getMessage());
+        var described = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> this.resolver.schema(new WithDeprecatedRecordSection()));
+        Assertions.assertTrue(described.getMessage().contains("Field 'port' of "), described.getMessage());
+    }
+
+    @Test
     void aDeprecatedFieldOfADataTypeFails() {
+
         String message = rejected(new WithDataType(), "data-type");
 
         Assertions.assertTrue(message.contains("Field 'port' of "), message);
@@ -251,6 +270,23 @@ class TestDeprecatedOption extends Scenario {
             @DeprecatedOption(since = "1.5", message = "use players")
             public int maxPlayers = 0;
         }
+    }
+
+    static class WithRecordSection {
+
+        @ConfigObject
+        public Endpoint endpoint = new Endpoint("localhost", 80);
+
+        record Endpoint(
+                String host,
+                @DeprecatedOption(since = "1.0") int port) {}
+    }
+
+    static class WithDeprecatedRecordSection {
+
+        @ConfigObject
+        @DeprecatedOption(since = "1.0")
+        public WithRecordSection.Endpoint endpoint = new WithRecordSection.Endpoint("localhost", 80);
     }
 
     static class WithDataType {

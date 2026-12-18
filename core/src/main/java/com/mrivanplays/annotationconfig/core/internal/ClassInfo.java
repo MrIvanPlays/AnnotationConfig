@@ -202,13 +202,18 @@ public final class ClassInfo {
     /// @throws IllegalArgumentException if an instance field, not ignored, is a `@DeprecatedOption`,
     ///   which only options of configs and sections can be
     public List<FieldInfo> dataFields(boolean findStaticFields) {
+        this.checkNoDeprecatedFields();
+        return findStaticFields ? this.fields : this.instanceFields;
+    }
+
+    /// Fails if an instance field, not ignored, is a `@DeprecatedOption`.
+    void checkNoDeprecatedFields() {
         if (this.deprecatedField != null) {
             throw this.deprecatedField.invalid(
                     "@DeprecatedOption is only for the options of a config or a section, not for the fields of a"
                             + " data type or a record",
                     null);
         }
-        return findStaticFields ? this.fields : this.instanceFields;
     }
 
     /// The `@ConfigVersion` of the class, also an inherited one; `null` if none.
