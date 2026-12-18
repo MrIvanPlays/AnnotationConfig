@@ -31,6 +31,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
+import com.mrivanplays.annotationconfig.core.annotations.Validate;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -139,6 +140,14 @@ public class ExampleConfig {
     @Comment("This will be converted to.dotted")
     @Key.ToDotted
     private String toDotted = "This is 'dotted'";
+
+    /// Checks options together, once they are loaded: what it throws fails the load with its message.
+    @Validate
+    private void adminsFitOnTheServer() {
+        if (this.admins.size() > this.maxPlayers) {
+            throw new IllegalArgumentException("there are more admins than maxPlayers allows");
+        }
+    }
 
     private static Map<String, Object> defaultFooMap() {
         // a LinkedHashMap keeps the order of the entries in the file
