@@ -43,6 +43,10 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 
 /// An example config, written to `examples/application-config.(file format)`.
+///
+/// The comments hold placeholders, which [ExampleLoadConfig] registers: `%version%`, and `{min}`,
+/// `{max}`, `{one_of}` and `{matches}`, which take their values from the annotations next to the
+/// comment.
 @SuppressWarnings({"FieldMayBeFinal", "FieldCanBeLocal", "unused"})
 @Comment("Generated using AnnotationConfig v%version%")
 @NullMarked
@@ -51,16 +55,16 @@ public class ExampleConfig {
     @Comment("A boolean value, whether to allow stuff")
     private boolean allowOption = true;
 
-    @Comment("This value can only be between 1 and 3 (1 and 3 included)")
+    @Comment("This value can only be between {min} and {max} ({min} and {max} included)")
     @Min(minInt = 1)
     @Max(maxInt = 3)
     private int foo = 2;
 
-    @Comment("This string cannot be longer than 20 characters (spaces are included)")
+    @Comment("This string cannot be longer than {max} characters (spaces are included)")
     @Max(maxInt = 20)
     private String bar = "This is some string";
 
-    @Comment("This can only be one of: survival, creative, adventure")
+    @Comment("This can only be one of: {one_of}")
     @Comment("An enum field works too; @OneOf keeps the option a plain String")
     @OneOf({"survival", "creative", "adventure"})
     private String gamemode = "survival";
@@ -68,12 +72,12 @@ public class ExampleConfig {
     @Comment("@OneOf on an element type restricts every element of a list, map or array")
     private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
 
-    @Comment("@Matches checks the whole value against a regular expression")
+    @Comment("@Matches checks the whole value against a regular expression: {matches}")
     @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
     private String color = "#ffaa00";
 
     @Comment("@Min and @Max on a list, set, map or array bound its number of elements:")
-    @Comment("between 1 and 5 admins")
+    @Comment("between {min} and {max} admins")
     @Min(minInt = 1)
     @Max(maxInt = 5)
     private List<String> admins = List.of("Ivan");

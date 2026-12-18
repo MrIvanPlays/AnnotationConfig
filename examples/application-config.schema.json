@@ -48,7 +48,7 @@
       ]
     },
     "color": {
-      "description": "@Matches checks the whole value against a regular expression",
+      "description": "@Matches checks the whole value against a regular expression: #[0-9a-f]{6}",
       "type": "string",
       "default": "#ffaa00",
       "pattern": "^(?:#[0-9a-f]{6})$"

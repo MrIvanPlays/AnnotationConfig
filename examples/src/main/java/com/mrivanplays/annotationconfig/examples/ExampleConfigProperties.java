@@ -45,16 +45,16 @@ public class ExampleConfigProperties {
     @Comment("A boolean value, whether to allow stuff")
     private boolean allowOption = true;
 
-    @Comment("This value can only be between 1 and 3 (1 and 3 included)")
+    @Comment("This value can only be between {min} and {max} ({min} and {max} included)")
     @Min(minInt = 1)
     @Max(maxInt = 3)
     private int foo = 2;
 
-    @Comment("This string cannot be longer than 20 characters (spaces are included)")
+    @Comment("This string cannot be longer than {max} characters (spaces are included)")
     @Max(maxInt = 20)
     private String bar = "This is some string";
 
-    @Comment("This can only be one of: survival, creative, adventure")
+    @Comment("This can only be one of: {one_of}")
     @Comment("An enum field works too; @OneOf keeps the option a plain String")
     @OneOf({"survival", "creative", "adventure"})
     private String gamemode = "survival";
@@ -62,7 +62,7 @@ public class ExampleConfigProperties {
     @Comment("@OneOf on an element type restricts every element of a list or array")
     private List<@OneOf({"read", "write", "execute"}) String> permissions = List.of("read", "write");
 
-    @Comment("@Matches checks the whole value against a regular expression")
+    @Comment("@Matches checks the whole value against a regular expression: {matches}")
     @Matches(value = "#[0-9a-f]{6}", message = "a colour such as #ff00aa")
     private String color = "#ffaa00";
 

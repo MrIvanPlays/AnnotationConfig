@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.examples;
 
 import com.mrivanplays.annotationconfig.core.PropertyConfig;
+import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
@@ -45,13 +46,11 @@ public class ExampleLoadConfig {
 
     static void main() {
         SerializerRegistry serializers = SerializerRegistry.INSTANCE;
-        CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
 
         // register our custom serializers
         serializers.registerSerializer(SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
 
-        // register a custom placeholder; a real application would put its own version here
-        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
+        registerCommentPlaceholders();
 
         // loads if the file exists, otherwise writes the defaults to it
         ExampleConfig config = new ExampleConfig();
@@ -65,6 +64,19 @@ public class ExampleLoadConfig {
         loadProperties();
 
         // do stuff with config ...
+    }
+
+    static void registerCommentPlaceholders() {
+        CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
+
+        // register a custom placeholder; a real application would put its own version here
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
+
+        // {min}, {max}, {one_of} and {matches} in a comment are what the annotation next to it allows
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MIN));
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MAX));
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.ONE_OF));
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MATCHES));
     }
 
     private static void loadJson5(ExampleConfig cfg) {

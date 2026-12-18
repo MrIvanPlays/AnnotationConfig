@@ -22,8 +22,6 @@
 
 package com.mrivanplays.annotationconfig.examples;
 
-import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
-import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.examples.ExampleConfig.SomethingToSerialize;
@@ -42,7 +40,7 @@ public class ExampleSchema {
         // descriptions
         SerializerRegistry.INSTANCE.registerSerializer(
                 SomethingToSerialize.class, new ExampleConfig.SomethingToSerializeSerializer());
-        CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
+        ExampleLoadConfig.registerCommentPlaceholders();
 
         // the schema of the files this resolver writes; the config's values are the defaults
         ConfigSchema schema = JsonConfig.getConfigResolver().schema(new ExampleConfig());

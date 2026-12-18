@@ -16,7 +16,7 @@ gamemode = 'survival'
 # @OneOf on an element type restricts every element of a list, map or array
 permissions = ['read', 'write']
 
-# @Matches checks the whole value against a regular expression
+# @Matches checks the whole value against a regular expression: #[0-9a-f]{6}
 color = '#ffaa00'
 
 # @Min and @Max on a list, set, map or array bound its number of elements:
