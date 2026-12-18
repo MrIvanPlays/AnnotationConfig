@@ -167,6 +167,10 @@ public final class AnnotationUtils {
     /// @since 3.1.0
     public static List<String> getComments(AnnotationAccessor annotationAccessor, boolean applyPlaceholders) {
         Objects.requireNonNull(annotationAccessor, "annotationAccessor");
+        if (annotationAccessor.isEmpty()) {
+            // fast return when there's nothing to look up
+            return Collections.emptyList();
+        }
         // one @Comment is held as itself, several as their @Comments container
         Comment comment = annotationAccessor.getAnnotation(Comment.class).orElse(null);
         if (comment != null) {
