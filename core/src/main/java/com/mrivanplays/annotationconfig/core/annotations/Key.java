@@ -28,8 +28,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/// Sets the key of a field. Without an explicit key, [ToDotted] takes precedence over the
-/// declaring class's [Naming]. Without either, the key is the field name.
+/// Sets the key of a field. Without an explicit key, the key is the field name in the style of the
+/// [Naming] on the field, else of [ToDotted], else of the [Naming] on the declaring class. Without
+/// any of them, it is the field name as it is.
 ///
 /// @author Ivan Pekov
 /// @since 1.0.0
@@ -44,24 +45,27 @@ public @interface Key {
     String value();
 
     /// Turns the name of the field it is on into a dotted key, as [Naming.Style#DOTTED] does for the
-    /// fields of a class: `maxPlayers` becomes `max.players`. If the field also has a [Key], the
-    /// [Key]'s value is used and this annotation has no effect.
+    /// fields of a class: `maxPlayers` becomes `max.players`. If the field also has a [Key] or a
+    /// [Naming], that is used and this annotation has no effect.
     ///
     /// @since 3.1.2
-    /// @deprecated use [Naming] with [Naming.Style#DOTTED] on the class, or a dotted [Key] on the field
+    /// @deprecated use [Naming] with [Naming.Style#DOTTED] on the field or its class
     @Documented
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @Deprecated(since = "3.2.0")
     @interface ToDotted {}
 
-    /// Sets how the names of fields declared by this class become keys. A field's [Key] or
-    /// [ToDotted] takes precedence.
+    /// Sets how the names of the fields declared by a class become keys or, on a field, how its own name
+    /// does. One on a field takes precedence over its class's, and a [Key] over both.
     ///
     /// ```java
     /// @Key.Naming(Key.Naming.Style.KEBAB_CASE)
     /// class ServerConfig {
     ///     int maxPlayers = 100; // max-players
+    ///
+    ///     @Key.Naming(Key.Naming.Style.DOTTED)
+    ///     int chatMaxLength = 256; // chat.max.length
     ///
     ///     @Key("motd")
     ///     String messageOfTheDay = "Hello!";
@@ -69,7 +73,7 @@ public @interface Key {
     /// ```
     ///
     /// Each class chooses its own style. A section's field in the enclosing config follows the
-    /// enclosing class's style, while the options inside follow the section class's style. Fields
+    /// enclosing class's style (or its own), while the options inside follow the section class's style. Fields
     /// inherited from a parent keep the parent's style, and a subclass doesn't inherit the style:
     /// annotate it too. This also applies to record components through their fields. Map entries keep
     /// their keys.
@@ -77,10 +81,10 @@ public @interface Key {
     /// @since 3.2.0
     @Documented
     @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.TYPE)
+    @Target({ElementType.TYPE, ElementType.FIELD})
     @interface Naming {
 
-        /// @return the style for fields declared by this class
+        /// @return the style for the fields declared by the class, or for the field
         Style value();
 
         /// The styles for [Naming]. Except for [#IDENTITY], they split the field name into words, write

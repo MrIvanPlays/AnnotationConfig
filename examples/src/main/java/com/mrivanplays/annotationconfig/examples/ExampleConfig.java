@@ -123,6 +123,11 @@ public class ExampleConfig {
     @Key("inside.section.foo")
     private String fooInsideSection = "foo";
 
+    @Comment("@Key.Naming makes the key from the field's name: chatMaxLength is chat.max.length")
+    @Comment("On a class, it does so for all of its fields, as in the messages section")
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    private int chatMaxLength = 256;
+
     @ConfigObject
     @Key("section-inside-section")
     private SectionInsideSection insideSection = new SectionInsideSection();

@@ -96,6 +96,12 @@ inside:
     # You can create sections like this too
     foo: "foo"
 
+chat:
+  max:
+    # @Key.Naming makes the key from the field's name: chatMaxLength is chat.max.length
+    # On a class, it does so for all of its fields, as in the messages section
+    length: 256
+
 # This is a section inside a section example
 section-inside-section:
   pp:

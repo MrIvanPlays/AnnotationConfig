@@ -48,8 +48,9 @@ public final class AnnotationUtils {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Returns the field's [Key] if present, otherwise its name formatted by [Key.ToDotted]
-    /// or the declaring class's [Key.Naming], in that order. Without either, returns its name.
+    /// Returns the field's [Key] if present, otherwise its name formatted by its [Key.Naming], its
+    /// [Key.ToDotted] or the declaring class's [Key.Naming], in that order. Without any, returns its
+    /// name.
     ///
     /// @param field the field you want the key of
     /// @return the key, always a non-null value
@@ -61,12 +62,15 @@ public final class AnnotationUtils {
             return anno.value();
         }
         String fieldName = field.getName();
-        if (field.isAnnotationPresent(Key.ToDotted.class)) {
-            return separateWords(fieldName, '.');
-        }
-        Key.Naming naming = field.getDeclaringClass().getDeclaredAnnotation(Key.Naming.class);
+        Key.Naming naming = field.getDeclaredAnnotation(Key.Naming.class);
         if (naming == null) {
-            return fieldName;
+            if (field.isAnnotationPresent(Key.ToDotted.class)) {
+                return separateWords(fieldName, '.');
+            }
+            naming = field.getDeclaringClass().getDeclaredAnnotation(Key.Naming.class);
+            if (naming == null) {
+                return fieldName;
+            }
         }
         return switch (naming.value()) {
             case IDENTITY -> fieldName;

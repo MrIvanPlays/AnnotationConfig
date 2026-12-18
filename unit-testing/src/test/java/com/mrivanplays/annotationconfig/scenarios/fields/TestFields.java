@@ -182,7 +182,7 @@ class TestFields extends Scenario {
     // <editor-fold desc="Field names">
 
     @Test
-    void eachClassNamesItsOwnFields() {
+    void classesAndFieldsChooseTheirNames() {
         Settings settings = findParentFields();
         String written = dump(new Named(), settings);
         Assertions.assertEquals(dump(new Explicit(), settings), written);
@@ -190,10 +190,12 @@ class TestFields extends Scenario {
         read.server2Port = 0;
         read.maxHTTPConnections = 0;
         read.customKey = 0;
+        read.chatLimit = 0;
         loadText(read, written, settings);
         Assertions.assertEquals(1, read.server2Port);
         Assertions.assertEquals(2, read.maxHTTPConnections);
         Assertions.assertEquals(3, read.customKey);
+        Assertions.assertEquals(4, read.chatLimit);
     }
 
     @Test
@@ -269,6 +271,9 @@ class TestFields extends Scenario {
 
         @Key("customName")
         int customKey = 3;
+
+        @Key.Naming(Key.Naming.Style.DOTTED)
+        int chatLimit = 4;
     }
 
     static class Explicit {
@@ -278,6 +283,9 @@ class TestFields extends Scenario {
 
         @Key("customName")
         int key = 3;
+
+        @Key("chat.limit")
+        int limit = 4;
 
         @Key("server2_port")
         int port = 1;

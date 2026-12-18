@@ -59,6 +59,11 @@
       "foo": "foo"
     }
   },
+  "chat": {
+    "max": {
+      "length": 256
+    }
+  },
   "section-inside-section": {
     "pp": {
       "baz": 69420,

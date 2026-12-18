@@ -211,6 +211,21 @@
         }
       }
     },
+    "chat": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "description": "@Key.Naming makes the key from the field's name: chatMaxLength is chat.max.length\nOn a class, it does so for all of its fields, as in the messages section",
+              "type": "integer",
+              "default": 256
+            }
+          }
+        }
+      }
+    },
     "section-inside-section": {
       "description": "This is a section inside a section example",
       "type": "object",

@@ -142,12 +142,15 @@ An empty value (`world-name=`) still follows the null read handler.
 
 #### `@Key.Naming`
 
-Choose a key style for the fields declared by a class or record:
+Choose a key style for the fields declared by a class or record, or for a single field:
 
 ```java
 @Key.Naming(Key.Naming.Style.KEBAB_CASE)
 class ServerConfig {
     int maxHTTPConnections = 20; // max-http-connections
+
+    @Key.Naming(Key.Naming.Style.DOTTED)
+    int chatMaxLength = 256; // chat.max.length, like @Key("chat.max.length")
 
     @Key("motd")
     String messageOfTheDay = "Hello!";
@@ -158,14 +161,14 @@ class ServerConfig {
   `IDENTITY` keeps `maxHTTPConnections`, as without the annotation.
 - `KEBAB_CASE` also turns underscores into hyphens (`MAX_SIZE` is `max-size`); the other styles keep
   them.
-- An explicit `@Key` wins over `@Key.ToDotted`, which wins over the class's style. Parent classes
-  and sections each use their own style, and a subclass doesn't inherit its parent's. Map keys are
-  unchanged.
+- An explicit `@Key` wins over a style, and a field's own style over its class's: `IDENTITY` on a
+  field keeps its name in a class with another style.
+- Parent classes and sections each use their own style, and a subclass doesn't inherit its
+  parent's. Map keys are unchanged.
 - `AnnotationType.NAMING` represents `@Key.Naming`.
-- `@Key.ToDotted` is deprecated, as `DOTTED` does the same for a whole class. Use
-  `@Key.Naming(Key.Naming.Style.DOTTED)` on the class or, for a single field, a dotted `@Key`
-  (`@Key("max.players")`). `AnnotationType.TO_DOTTED` is deprecated with it. Both keep working and
-  aren't marked for removal.
+- `@Key.ToDotted` is deprecated: use `@Key.Naming(Key.Naming.Style.DOTTED)` on the field or its
+  class, or write the dotted key out (`@Key("max.players")`). `AnnotationType.TO_DOTTED`
+  is deprecated with it. Both keep working and aren't marked for removal.
 
 #### `@Serializer`
 

@@ -76,7 +76,39 @@ class TestKeyNaming {
         Assertions.assertEquals("maxSize", AnnotationUtils.getKey(KebabChild.class.getDeclaredField("maxSize")));
     }
 
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"maxPlayers, max-players", "chatLimit, chat.limit", "useHTTP, useHTTP", "keyWins, custom"})
+    void aFieldsOwnStyleWinsOverItsClasss(String field, String key) throws NoSuchFieldException {
+        Assertions.assertEquals(key, AnnotationUtils.getKey(OwnStyles.class.getDeclaredField(field)));
+    }
+
+    @Test
+    void aStyleOnAFieldNeedsNoneOnTheClass() throws NoSuchFieldException {
+        Assertions.assertEquals("pos.x", AnnotationUtils.getKey(Position.class.getDeclaredField("posX")));
+        Assertions.assertEquals("posZ", AnnotationUtils.getKey(Position.class.getDeclaredField("posZ")));
+    }
+
     // <editor-fold desc="subjects">
+
+    @SuppressWarnings("unused")
+    @Key.Naming(Key.Naming.Style.KEBAB_CASE)
+    static class OwnStyles {
+
+        int maxPlayers;
+
+        @Key.Naming(Key.Naming.Style.DOTTED)
+        int chatLimit;
+
+        @Key.Naming(Key.Naming.Style.IDENTITY)
+        int useHTTP;
+
+        @Key("custom")
+        @Key.Naming(Key.Naming.Style.DOTTED)
+        int keyWins;
+    }
+
+    /// On a record component, the annotation goes to its field.
+    record Position(@Key.Naming(Key.Naming.Style.DOTTED) int posX, int posZ) {}
 
     @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.KEBAB_CASE)
