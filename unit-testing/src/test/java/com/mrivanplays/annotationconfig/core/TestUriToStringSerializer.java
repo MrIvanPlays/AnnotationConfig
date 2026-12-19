@@ -23,17 +23,37 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSerializer;
 import java.net.URI;
+import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/// The scheme predicate of [UriToStringSerializer], called directly: the scenarios register one
-/// serializer for [URI] in the global registry, without a predicate.
-class TestUriToStringSerializer {
+/// The serializer called directly, with and without a predicate for the scheme, and registered by this
+/// class for [URI], which no other test class uses, without one.
+class TestUriToStringSerializer extends YamlTesting {
 
     private static final UriToStringSerializer WEB = new UriToStringSerializer(Set.of("http", "https")::contains);
+
+    private static final URI SITE = URI.create("https://example.com/path?query=1#top");
+
+    private static final URI RELATIVE = URI.create("docs/index.html");
+
+    private static final URI MAIL = URI.create("mailto:admin@example.com");
+
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(URI.class, new UriToStringSerializer());
+    }
+
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(URI.class);
+    }
 
     private static String rejection(UriToStringSerializer serializer, String text) {
         return Assertions.assertThrows(
@@ -106,4 +126,53 @@ class TestUriToStringSerializer {
     void anEmptyValueIsNoValue() {
         Assertions.assertNull(WEB.deserializeSimple(new DataObject("  ")));
     }
+
+    // <editor-fold desc="In a config">
+
+    @Test
+    void urisAreWrittenAsTextAndReadBack() {
+        final String written = assertDump("uri: \"https://example.com/path?query=1#top\"\n", new Uris());
+        Uris read = new Uris();
+        read.uri = null;
+        load(read, written);
+        Assertions.assertEquals(SITE, read.uri);
+    }
+
+    @Test
+    void urisInListsAndRecordsAreWrittenAsTextAndReadBack() {
+        final String written = assertDump("""
+            list:
+              - "https://example.com/path?query=1#top"
+              - "docs/index.html"
+
+            link:
+              name: "contact"
+              uri: "mailto:admin@example.com"
+            """, new Elements());
+        Elements read = new Elements();
+        read.list = null;
+        read.link = null;
+        load(read, written);
+        Assertions.assertEquals(List.of(SITE, RELATIVE), read.list);
+        Assertions.assertEquals(new Link("contact", MAIL), read.link);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="In a config: subjects">
+
+    static class Uris {
+
+        public URI uri = SITE;
+    }
+
+    record Link(String name, URI uri) {}
+
+    static class Elements {
+
+        public List<URI> list = List.of(SITE, RELATIVE);
+        public Link link = new Link("contact", MAIL);
+    }
+
+    // </editor-fold>
 }

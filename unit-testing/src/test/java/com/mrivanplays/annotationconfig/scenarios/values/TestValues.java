@@ -23,15 +23,16 @@
 package com.mrivanplays.annotationconfig.scenarios.values;
 
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
-import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
-import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -40,6 +41,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestValues extends Scenario {
+
+    private static final BigInteger HUGE = new BigInteger("123456789012345678901234567890");
 
     TestValues(Format format) {
         super(format, "values");
@@ -108,6 +111,50 @@ class TestValues extends Scenario {
         Assertions.assertEquals(2_000_000_000, load(new Floating(), "exponent").whole);
     }
 
+    @Test
+    void specialFloatsAreWrittenAndReadBack() {
+        Assumptions.assumeTrue(this.format.has(Format.Feature.SPECIAL_FLOATS));
+        final String written = assertDump("special-floats", new SpecialFloats());
+        SpecialFloats read = new SpecialFloats();
+        read.notANumber = 0;
+        read.positiveInfinity = 0;
+        read.negativeInfinity = 0;
+        read.floatInfinity = 0;
+        loadText(read, written);
+        Assertions.assertTrue(Double.isNaN(read.notANumber));
+        Assertions.assertEquals(Double.POSITIVE_INFINITY, read.positiveInfinity);
+        Assertions.assertEquals(Double.NEGATIVE_INFINITY, read.negativeInfinity);
+        Assertions.assertEquals(Float.POSITIVE_INFINITY, read.floatInfinity);
+    }
+
+    @Test
+    void numbersInMapsAndListsAreWrittenAndReadBack() {
+        // TOML writes integers beyond 64 bits as strings, .properties has no maps
+        Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS, Format.Feature.BIG_INTEGERS));
+        // numbers in maps were read as doubles (1 came back as 1.0), and numbers in lists were written
+        // as doubles, or as strings beyond the long range
+        final String written = assertDump("untyped-numbers", new UntypedNumbers());
+        UntypedNumbers read = new UntypedNumbers();
+        read.map = Map.of();
+        read.objects = List.of();
+        read.integers = List.of();
+        loadText(read, written);
+        UntypedNumbers expected = new UntypedNumbers();
+        Assertions.assertEquals(numbersAsDecimals(expected.map), numbersAsDecimals(read.map));
+        Assertions.assertEquals(numbersAsDecimals(expected.objects), numbersAsDecimals(read.objects));
+        Assertions.assertEquals(expected.integers, read.integers);
+    }
+
+    @Test
+    void bigIntegersInMapsAreRead() {
+        // TOML writes integers beyond 64 bits as strings, .properties has no maps
+        Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS, Format.Feature.BIG_INTEGERS));
+        // values in maps were turned into ints, which threw beyond the int range
+        UntypedNumbers config = load(new UntypedNumbers(), "untyped-numbers-read");
+        Assertions.assertEquals(new BigDecimal(HUGE), numbersAsDecimals(config.map.get("big")));
+        Assertions.assertEquals(BigDecimal.ONE, numbersAsDecimals(config.map.get("small")));
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Text">
@@ -146,19 +193,11 @@ class TestValues extends Scenario {
     }
 
     @Test
-    void anEmptyValueIsNoValueForOtherTypes() {
-        EmptyValues config = load(new EmptyValues(), "empty-values");
-        // a primitive can't hold null, so it keeps its value; this threw an IllegalArgumentException
-        Assertions.assertEquals(1, config.number);
-        Assertions.assertTrue(config.flag);
-        // SET_NULL, the default, sets the others to null
-        Assertions.assertNull(config.boxed);
-        // and text is a value of its own
-        Assertions.assertEquals("", config.text);
-        // USE_DEFAULT_VALUE keeps their value
-        Settings useDefault =
-                new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE);
-        Assertions.assertEquals(2, load(new EmptyValues(), "empty-values", useDefault).boxed);
+    void numbersAndBooleansAreReadIntoTextFields() {
+        // every format but .properties reads 2 as a number, and YAML reads "yes" as true
+        Unquoted config = load(new Unquoted(), "unquoted-text");
+        Assertions.assertEquals("2", config.version);
+        Assertions.assertEquals("true", config.enabled);
     }
 
     @Test
@@ -170,11 +209,6 @@ class TestValues extends Scenario {
         loadText(read, written);
         Assertions.assertEquals(new MultilineText().text, read.text);
         Assertions.assertEquals(new MultilineText().tricky, read.tricky);
-    }
-
-    @Test
-    void multilineOnlyFitsStrings() {
-        Assertions.assertThrowsExactly(IllegalArgumentException.class, () -> dump(new MultilineNumber()));
     }
 
     // </editor-fold>
@@ -202,25 +236,6 @@ class TestValues extends Scenario {
         config.enabled = false;
         // yes turned the option off before, in every format but YAML, which reads it as true itself
         Assertions.assertTrue(load(config, "enabled-yes").enabled);
-    }
-
-    @Test
-    void enumsAreReadCaseInsensitively() {
-        Choices config = load(new Choices(), "choices-read");
-        Assertions.assertFalse(config.enabled);
-        Assertions.assertEquals(Mode.SPECIAL, config.mode);
-        Assertions.assertEquals(Mode.fastMode, config.special);
-    }
-
-    @Test
-    void anUnknownEnumValueNamesTheEnumAndItsValues() {
-        Throwable error = Assertions.assertThrows(RuntimeException.class, () -> load(new Choices(), "unknown-enum"));
-        while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
-            error = error.getCause();
-        }
-        Assertions.assertTrue(error.getMessage().contains("Mode"), error.getMessage());
-        // the constants are listed as they are written, not by toString(), which SPECIAL overrides
-        Assertions.assertTrue(error.getMessage().contains("[fastmode, special]"), error.getMessage());
     }
 
     // </editor-fold>
@@ -268,6 +283,31 @@ class TestValues extends Scenario {
         }
     }
 
+    static class SpecialFloats {
+
+        public double notANumber = Double.NaN;
+        public double positiveInfinity = Double.POSITIVE_INFINITY;
+        public double negativeInfinity = Double.NEGATIVE_INFINITY;
+        public float floatInfinity = Float.POSITIVE_INFINITY;
+    }
+
+    static class UntypedNumbers {
+
+        public Map<String, Object> map = map();
+        public List<Object> objects = List.of(1, 2.5);
+        public List<BigInteger> integers = List.of(HUGE);
+
+        private static Map<String, Object> map() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("whole", 1);
+            map.put("decimal", 2.5);
+            // YAML read it back as the double 0.12345678901234568
+            map.put("exact", new BigDecimal("0.12345678901234567890"));
+            map.put("big", HUGE);
+            return map;
+        }
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Text: subjects">
@@ -277,14 +317,6 @@ class TestValues extends Scenario {
         public double decimal = 0;
         public float single = 0;
         public int whole = 0;
-    }
-
-    static class EmptyValues {
-
-        public int number = 1;
-        public boolean flag = true;
-        public Integer boxed = 2;
-        public String text = "aa";
     }
 
     static class Text {
@@ -304,6 +336,12 @@ class TestValues extends Scenario {
         public char nextLine = '\u0085';
     }
 
+    static class Unquoted {
+
+        String version = "1";
+        String enabled = "auto";
+    }
+
     static class MultilineText {
 
         @Multiline
@@ -316,12 +354,6 @@ class TestValues extends Scenario {
     // </editor-fold>
 
     // <editor-fold desc="Booleans and enums: subjects">
-
-    static class MultilineNumber {
-
-        @Multiline
-        public int number = 1;
-    }
 
     static class Choices {
 

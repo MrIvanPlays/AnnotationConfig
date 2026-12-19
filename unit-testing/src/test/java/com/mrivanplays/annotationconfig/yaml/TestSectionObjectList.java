@@ -27,11 +27,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -47,22 +52,28 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/// [SectionObjectList]: dumping, loading and streaming it, equality (the same type and the same
-/// entries), its values and its thread safety.
+/// [SectionObjectList]: dumping, loading and streaming it, lists of records, equality (the same
+/// type and the same entries), its values and its thread safety.
 class TestSectionObjectList {
 
-    private static final Type LIST_TYPE = new TypeToken<SectionObjectList<SerializedObject>>() {}.getType();
+    private static final List<Type> LIST_TYPES = List.of(
+            new TypeToken<SectionObjectList<SerializedObject>>() {}.getType(),
+            new TypeToken<SectionObjectList<KeyedRecord>>() {}.getType());
 
     private static final ConfigResolver resolver = YamlConfig.getConfigResolver();
 
     @BeforeAll
-    static void registerSerializer() {
-        SerializerRegistry.INSTANCE.registerSerializer(LIST_TYPE, new SectionObjectListSerializer<SerializedObject>());
+    static void registerSerializers() {
+        for (Type type : LIST_TYPES) {
+            SerializerRegistry.INSTANCE.registerSerializer(type, new SectionObjectListSerializer<>());
+        }
     }
 
     @AfterAll
-    static void unregisterSerializer() {
-        SerializerRegistry.INSTANCE.unregisterSerializer(LIST_TYPE);
+    static void unregisterSerializers() {
+        for (Type type : LIST_TYPES) {
+            SerializerRegistry.INSTANCE.unregisterSerializer(type);
+        }
     }
 
     private static SectionObjectList<Kit> kits(String first, String second) {
@@ -128,6 +139,29 @@ class TestSectionObjectList {
     }
 
     @Test
+    void anEmptiedListIsLeftOut() {
+        WithOtherOption config = new WithOtherOption();
+        Assertions.assertEquals("""
+            list:
+              baz:
+                foo: 3
+                baz: "dolor"
+
+            controlInteger: 1
+            """, resolver.dumpToString(config));
+
+        config.list.update("baz", null);
+        Assertions.assertEquals("controlInteger: 1\n", resolver.dumpToString(config));
+    }
+
+    @Test
+    void theSerializerDescribesASectionOfSections() {
+        Map<String, Object> schema = new HashMap<>();
+        new SectionObjectListSerializer<>().populateSchema(schema);
+        Assertions.assertEquals(Map.of("type", "object", "additionalProperties", Map.of("type", "object")), schema);
+    }
+
+    @Test
     void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
         // threw a ConcurrentModificationException before 3.1.2
         SectionObjectList<SerializedObject> list = new Subject().list;
@@ -172,6 +206,97 @@ class TestSectionObjectList {
                 .build();
     }
 
+    static class WithOtherOption {
+
+        public SectionObjectList<SerializedObject> list = SectionObjectList.newBuilderForType(SerializedObject.class)
+                .defaultValue("baz", new SerializedObject(3, "dolor"))
+                .build();
+
+        private int controlInteger = 1;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Lists of records">
+
+    @Test
+    void recordsAreWritten() {
+        Assertions.assertEquals("""
+            list:
+              pump:
+                super-cool-key: "JAVA"
+                num: 25
+                persist: true
+              llll:
+                super-cool-key: "wh"
+                num: 34
+                persist: false
+            """, resolver.dumpToString(new RecordSubject()));
+    }
+
+    @Test
+    void recordsAreLoaded() {
+        RecordSubject subject = new RecordSubject();
+        resolver.loadFromString(subject, """
+            list:
+              foo:
+                super-cool-key: "Lepa"
+                num: -5
+                persist: false
+            """);
+
+        Assertions.assertEquals(Map.of("foo", new KeyedRecord("Lepa", -5, false)), subject.list.getAsMap());
+    }
+
+    @Test
+    void aMissingComponentOfANewEntryIsNull() {
+        RecordSubject subject = new RecordSubject();
+        resolver.loadFromString(subject, """
+            list:
+              foo:
+                num: -5
+                persist: false
+            """);
+
+        Assertions.assertEquals(Map.of("foo", new KeyedRecord(null, -5, false)), subject.list.getAsMap());
+    }
+
+    @Test
+    void aMissingComponentOfADefaultEntryKeepsItsValue() {
+        RecordSubject subject = new RecordSubject();
+        resolver.loadFromString(
+                subject,
+                """
+                list:
+                  pump:
+                    num: -5
+                    persist: false
+                """,
+                new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.USE_DEFAULT_VALUE));
+
+        Assertions.assertEquals(new KeyedRecord("JAVA", -5, false), subject.list.get("pump"));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Lists of records: subjects">
+
+    /// Has another constructor than the canonical one, which must not be used.
+    record KeyedRecord(@Key("super-cool-key") String key, int num, boolean persist) {
+
+        KeyedRecord(String key) {
+            this(key, -1, false);
+        }
+    }
+
+    static class RecordSubject {
+
+        public SectionObjectList<KeyedRecord> list = SectionObjectList.newBuilderForType(KeyedRecord.class)
+                .defaultValue("pump", new KeyedRecord("JAVA", 25, true))
+                .defaultValue("llll", new KeyedRecord("wh", 34, false))
+                .build();
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Equality">
@@ -198,13 +323,6 @@ class TestSectionObjectList {
                 .defaultValue("vip", new Kit(3))
                 .build();
         Assertions.assertNotEquals(kits("starter", "vip"), objects);
-    }
-
-    @Test
-    void toStringShowsTheTypeAndEntries() {
-        Assertions.assertEquals(
-                "SectionObjectList{type=" + Kit.class.getName() + ", values={starter=Kit[items=7], vip=Kit[items=3]}}",
-                kits("starter", "vip").toString());
     }
 
     // </editor-fold>

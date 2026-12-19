@@ -980,8 +980,11 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                     }
                     lines.addAll(found);
                 }
+                // SnakeYAML quotes a plain key where it has to, but writes one with a line break over several
+                // lines, which can't be read back if a line ends with a colon
                 //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
-                ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, ScalarStyle.PLAIN);
+                ScalarStyle style = LinesHelper.hasLineBreak(key) ? ScalarStyle.DOUBLE_QUOTED : ScalarStyle.PLAIN;
+                ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, style);
                 if (lines != null) {
                     keyNode.setBlockComments(lines);
                 }

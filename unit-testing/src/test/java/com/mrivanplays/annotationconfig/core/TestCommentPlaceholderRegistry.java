@@ -49,7 +49,7 @@ class TestCommentPlaceholderRegistry {
     }
 
     // the registry is global, so no test may leave a placeholder registered; other classes run in
-    // parallel, so these are texts that no other class uses ({max} is in TestComments)
+    // parallel, so these are texts that no other class uses ({max} is in TestConfigComments)
     @AfterEach
     void unregister() {
         for (String token : List.of("%foo%", "%a%", "%b%", "%range%", "%version%", "%max%")) {

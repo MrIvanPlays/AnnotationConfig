@@ -1,8 +1,3 @@
-// --- assertion-flag
-{
-  "c": "z"
-}
-
 // --- child-sections-read
 {"foo": {"barSect": {"bar": "foo"}, "control": "fff"}}
 
@@ -110,33 +105,6 @@
         "baz": -1
       }
     }
-  }
-}
-
-// --- inner-section-read
-{"a": "read", "inner": {"b": "read too"}}
-
-// --- inner-section
-{
-  "a": "y",
-  "inner": {
-    "b": "x"
-  }
-}
-
-// --- missing-section-options
-{
-  "test": {
-    "foo": "foo",
-    "bar": "bar"
-  }
-}
-
-// --- parent-class-section
-{
-  "section": {
-    "childValue": 2,
-    "parentValue": 1
   }
 }
 

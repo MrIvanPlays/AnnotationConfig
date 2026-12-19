@@ -114,6 +114,36 @@ class TestConfigFiles {
         Assertions.assertThrows(IllegalArgumentException.class, () -> RESOLVER.load(new Subject(), dir));
     }
 
+    @Test
+    void dumpReplacesTheFileAndLoadReadsItBack(@TempDir Path dir) {
+        Path file = dir.resolve("config.properties");
+        Subject subject = new Subject();
+        RESOLVER.dump(subject, file);
+
+        subject.value = 3;
+        RESOLVER.dump(subject, file);
+
+        subject.value = 4;
+        RESOLVER.load(subject, file);
+        Assertions.assertEquals(3, subject.value);
+    }
+
+    @Test
+    void aByteOrderMarkIsSkipped(@TempDir Path dir) throws IOException {
+        // UTF-8 with a byte order mark, as Windows Notepad can save it: it was read as part of the first
+        // key, which was then missing and rewritten with its default
+        String text = (char) 0xFEFF + "value=7\n";
+        Path file = Files.writeString(dir.resolve("config.properties"), text);
+        Subject config = new Subject();
+        RESOLVER.load(config, file);
+        Assertions.assertEquals(7, config.value);
+        Assertions.assertEquals(text, Files.readString(file), "the file was rewritten");
+
+        Subject read = new Subject();
+        RESOLVER.loadFromString(read, text);
+        Assertions.assertEquals(7, read.value);
+    }
+
     static class Subject {
 
         int value = 1;

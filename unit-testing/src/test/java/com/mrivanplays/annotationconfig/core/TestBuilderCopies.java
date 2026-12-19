@@ -24,19 +24,16 @@ package com.mrivanplays.annotationconfig.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
-import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.DataObjectBuilder;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/// Copies of builders are independent of the original, and settings compare by key and type.
+/// Copies of builders are independent of the original.
 class TestBuilderCopies {
 
     @Test
@@ -65,16 +62,5 @@ class TestBuilderCopies {
                 .settings()
                 .get(ACDefaultSettings.FIND_STATIC_FIELDS)
                 .orElseThrow());
-    }
-
-    @Test
-    void settingsWithTheSameKeyAndTypeAreEqual() {
-        Setting<String> unnamed = Setting.of(String.class);
-        assertEquals(unnamed, Setting.of(String.class));
-        assertEquals(unnamed.hashCode(), Setting.of(String.class).hashCode());
-        assertEquals(Setting.of("key", String.class), Setting.of("key", String.class));
-        assertNotEquals(Setting.of("key", String.class), Setting.of("Key", String.class));
-        assertNotEquals(Setting.of("key", String.class), Setting.of("key", Object.class));
-        assertTrue(Setting.of("key", String.class).toString().contains("key"));
     }
 }

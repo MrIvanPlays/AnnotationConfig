@@ -31,7 +31,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// [ConfigLoadException] outside of a load: loads that throw it are in the `validation` scenarios.
+/// [ConfigLoadException] outside of a load: loads that throw it are in `TestReportAllErrors`.
 class TestConfigLoadException {
 
     private static ConfigLoadException exception() {

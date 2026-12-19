@@ -22,11 +22,6 @@
 
 package com.mrivanplays.annotationconfig.scenarios.collections;
 
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
-import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
@@ -34,49 +29,22 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.SortedSet;
-import java.util.TreeSet;
-import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
-import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedClass;
-import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /// Arrays, lists and lists of objects and maps, in every format with sections.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestCollections extends Scenario {
 
-    private static final String SINGLE_FIELD_SERIALIZER = "TestCollections.SingleField.Serializer";
-
     TestCollections(Format format) {
         super(format, "collections");
-    }
-
-    /// Runs `test`, with the serializer of [SingleField] registered if requested.
-    private static void withSerializer(boolean register, Runnable test) {
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        if (register) {
-            registry.registerSerializer(SingleField.class, new SingleField.Serializer());
-        }
-        try {
-            test.run();
-        } finally {
-            if (register) {
-                registry.unregisterSerializer(SingleField.class);
-            }
-        }
     }
 
     // <editor-fold desc="Arrays and lists">
@@ -126,11 +94,6 @@ class TestCollections extends Scenario {
     }
 
     @Test
-    void aSingleValueIsReadAsAListOfIt() {
-        Assertions.assertEquals(List.of("aabb"), load(new SingleValueList(), "single-value-list").foo);
-    }
-
-    @Test
     void elementsAreConvertedToTheDeclaredType() {
         TypedElements config = load(new TypedElements(), "typed-elements");
         // parsers read small numbers as Integer; they used to end up in the List<Long> unconverted
@@ -172,60 +135,6 @@ class TestCollections extends Scenario {
 
     // </editor-fold>
 
-    // <editor-fold desc="Sets">
-
-    @Test
-    void setsAreWrittenAsListsAndReadBack() {
-        final String written = assertDump("sets", new Sets());
-        Sets read = new Sets();
-        read.names = Set.of("other");
-        read.sorted = new TreeSet<>();
-        read.units = EnumSet.noneOf(TimeUnit.class);
-        read.items = Set.of();
-        read.groups = Map.of();
-        read.empty = Set.of("not", "empty");
-        loadText(read, written);
-        // in the order of the file
-        Assertions.assertEquals(LinkedHashSet.class, read.names.getClass());
-        Assertions.assertEquals(List.of("b", "a"), List.copyOf(read.names));
-        Assertions.assertEquals(TreeSet.class, read.sorted.getClass());
-        Assertions.assertEquals(List.of(1, 2, 3), List.copyOf(read.sorted));
-        Assertions.assertEquals(EnumSet.of(TimeUnit.SECONDS, TimeUnit.MINUTES), read.units);
-        Assertions.assertEquals(Set.of(new Item("a", 1)), read.items);
-        Assertions.assertEquals(Map.of("odd", Set.of(1L, 3L)), read.groups);
-        Assertions.assertEquals(
-                Long.class, read.groups.get("odd").iterator().next().getClass());
-        Assertions.assertEquals(Set.of(), read.empty);
-    }
-
-    @Test
-    void setsLoadAndReadARepeatedElementOnce() {
-        Sets config = load(new Sets(), "sets-read");
-        Assertions.assertEquals(List.of("y", "x"), List.copyOf(config.names));
-        Assertions.assertEquals(List.of(4, 5), List.copyOf(config.sorted));
-        // enum elements, read case-insensitively
-        Assertions.assertEquals(EnumSet.of(TimeUnit.MINUTES, TimeUnit.HOURS), config.units);
-        Assertions.assertEquals(Set.of(new Item("x", 7)), config.items);
-        Assertions.assertEquals(Map.of("even", Set.of(2L)), config.groups);
-        Assertions.assertEquals(Set.of("now"), config.empty);
-    }
-
-    @Test
-    void aSingleValueIsReadAsASetOfIt() {
-        SingleValueSet config = load(new SingleValueSet(), "single-value-list");
-        Assertions.assertEquals(LinkedHashSet.class, config.foo.getClass());
-        Assertions.assertEquals(Set.of("aabb"), config.foo);
-    }
-
-    @Test
-    void aSetTypeThatIsNotCreatedIsRejected() {
-        String message = rejected(new UnsupportedSet(), "single-value-list");
-        Assertions.assertTrue(message.contains("'foo': Can't read a " + CopyOnWriteArraySet.class.getName()), message);
-        Assertions.assertTrue(message.contains("declare the field as a Set"), message);
-    }
-
-    // </editor-fold>
-
     // <editor-fold desc="Lists of objects">
 
     @Test
@@ -238,20 +147,6 @@ class TestCollections extends Scenario {
         Assertions.assertEquals("electricity", config.objects.get(2).value);
     }
 
-    // a list of single field objects is a list of plain values, with a serializer and without
-    @ParameterizedTest(name = "with serializer: {0}")
-    @ValueSource(booleans = {true, false})
-    @ResourceLock(SINGLE_FIELD_SERIALIZER)
-    void listsOfSingleFieldObjects(boolean registerSerializer) {
-        withSerializer(registerSerializer, () -> {
-            assertDump("single-field-objects", new SingleFieldList());
-            SingleFieldList config = load(new SingleFieldList(), "single-field-objects-read");
-            Assertions.assertEquals(2, config.objects.size());
-            Assertions.assertEquals("baz", config.objects.get(0).foo);
-            Assertions.assertEquals("aabb", config.objects.get(1).foo);
-        });
-    }
-
     @Test
     void mapsWithListsOfMaps() {
         final String written = assertDump("maps-with-lists-of-maps", new MapOfLists());
@@ -259,26 +154,6 @@ class TestCollections extends Scenario {
         read.values = Map.of();
         loadText(read, written);
         Assertions.assertEquals(numbersAsDecimals(new MapOfLists().values), numbersAsDecimals(read.values));
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="Empty texts">
-
-    @Test
-    void anEmptyTextIsNoEntries() {
-        // as it is no elements in a list, set or array (TestScalarCollections); it failed to load
-        EmptyTexts config = load(new EmptyTexts(), "empty-map-text");
-        Assertions.assertEquals(Map.of(), config.limits);
-        config.limits.put("added", 1);
-    }
-
-    @Test
-    void anEmptyElementIsStillAnEmptyString() {
-        EmptyTexts config = load(new EmptyTexts(), "empty-elements");
-        Assertions.assertEquals(List.of(""), config.names);
-        Assertions.assertArrayEquals(new String[] {""}, config.array);
-        Assertions.assertEquals(Map.of("a", ""), config.texts);
     }
 
     // </editor-fold>
@@ -324,11 +199,6 @@ class TestCollections extends Scenario {
         public String toString() {
             return "Item[" + name + ", " + amount + "]";
         }
-    }
-
-    static class SingleValueList {
-
-        public List<String> foo;
     }
 
     static class TypedElements {
@@ -380,30 +250,6 @@ class TestCollections extends Scenario {
 
     // </editor-fold>
 
-    // <editor-fold desc="Sets: subjects">
-
-    static class Sets {
-
-        public Set<String> names = new LinkedHashSet<>(List.of("b", "a"));
-        public SortedSet<Integer> sorted = new TreeSet<>(List.of(3, 1, 2));
-        public EnumSet<TimeUnit> units = EnumSet.of(TimeUnit.SECONDS, TimeUnit.MINUTES);
-        public Set<Item> items = Set.of(new Item("a", 1));
-        public Map<String, Set<Long>> groups = Map.of("odd", new LinkedHashSet<>(List.of(1L, 3L)));
-        public Set<String> empty = Set.of();
-    }
-
-    static class SingleValueSet {
-
-        public Set<String> foo;
-    }
-
-    static class UnsupportedSet {
-
-        public CopyOnWriteArraySet<String> foo;
-    }
-
-    // </editor-fold>
-
     // <editor-fold desc="Lists of objects: subjects">
 
     static class ObjectList {
@@ -421,38 +267,6 @@ class TestCollections extends Scenario {
         Named(String name, Object value) {
             this.name = name;
             this.value = value;
-        }
-    }
-
-    static class SingleFieldList {
-
-        List<SingleField> objects = List.of(new SingleField("foo"), new SingleField("bar"));
-    }
-
-    static class SingleField {
-
-        String foo;
-
-        public SingleField() {}
-
-        SingleField(String foo) {
-            this.foo = foo;
-        }
-
-        @NullMarked
-        static class Serializer implements FieldTypeSerializer<SingleField> {
-
-            @Override
-            public SingleField deserialize(
-                    DataObject data, SerializationContext<SingleField> context, AnnotationAccessor annotations) {
-                return new SingleField(data.getAsString());
-            }
-
-            @Override
-            public DataObject serialize(
-                    SingleField value, SerializationContext<SingleField> context, AnnotationAccessor annotations) {
-                return new DataObject(value.foo);
-            }
         }
     }
 
@@ -479,18 +293,6 @@ class TestCollections extends Scenario {
             entries.add(second);
             return entries;
         }
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="Empty texts: subjects">
-
-    static class EmptyTexts {
-
-        public Map<String, Integer> limits = new LinkedHashMap<>(Map.of("max", 1));
-        public List<String> names = List.of("a");
-        public String[] array = {"a"};
-        public Map<String, String> texts = Map.of("a", "b");
     }
 
     // </editor-fold>

@@ -30,6 +30,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,7 @@ class TestAnnotationAccessor {
     }
 
     /// Writes whether the annotations it gets are empty.
+    @NullMarked
     static class WritesIsEmpty implements FieldTypeSerializer<String> {
 
         @Override

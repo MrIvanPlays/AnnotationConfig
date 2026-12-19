@@ -24,15 +24,28 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-class TestDurationSerializer {
+class TestDurationSerializer extends YamlTesting {
+
+    @BeforeAll
+    static void registerSerializer() {
+        SerializerRegistry.INSTANCE.registerSerializer(Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
+    }
+
+    @AfterAll
+    static void unregisterSerializer() {
+        SerializerRegistry.INSTANCE.unregisterSerializer(Duration.class);
+    }
 
     private static String write(ChronoUnit unit, Duration duration) {
         // the serializer uses neither the context nor the annotations
@@ -121,6 +134,46 @@ class TestDurationSerializer {
                     Assertions.assertThrowsExactly(IllegalArgumentException.class, () -> read(text), text);
             Assertions.assertTrue(error.getMessage().contains("'" + text + "'"), error.getMessage());
             Assertions.assertTrue(error.getMessage().contains("PT1H30M"), error.getMessage());
+        }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="In a config">
+
+    @Test
+    void durationsAreWrittenExactlyAndReadBack() {
+        final String written = assertDump("""
+            timeout: "5m"
+
+            retry: "90s"
+
+            precise: "PT1.5S"
+            """, new Durations());
+        Durations read = load(Durations.zero(), written);
+        Durations expected = new Durations();
+        Assertions.assertEquals(expected.timeout, read.timeout);
+        Assertions.assertEquals(expected.retry, read.retry);
+        Assertions.assertEquals(expected.precise, read.precise);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="In a config: subjects">
+
+    static class Durations {
+
+        public Duration timeout = Duration.ofMinutes(5);
+        // not a whole number of minutes, so written in seconds
+        public Duration retry = Duration.ofSeconds(90);
+        public Duration precise = Duration.ofMillis(1500);
+
+        static Durations zero() {
+            Durations durations = new Durations();
+            durations.timeout = Duration.ZERO;
+            durations.retry = Duration.ZERO;
+            durations.precise = Duration.ZERO;
+            return durations;
         }
     }
 

@@ -27,10 +27,6 @@ tablesOnly:
     deeper:
       value: 2
 
-# --- one-section-for-lists
-locations: {world-name: end, x: 1, y: 2, z: 3.5, safe: false}
-plains: {foo: a, bar: 2, baz: 0.5}
-
 # --- objects
 plain:
   foo: "foo string"
@@ -40,13 +36,6 @@ plain:
 without-empty-constructor:
   world: "world"
   x: 20
-
-# --- records-empty-component
-spawn: {world-name: end, x: '', y: 2, z: 3.5, safe: false}
-home: {world-name: end, x: '', y: 2, z: 3.5, safe: false}
-
-# --- records-missing-component
-spawn: {x: 1, y: 2, z: 3.5, safe: false}
 
 # --- records
 spawn:

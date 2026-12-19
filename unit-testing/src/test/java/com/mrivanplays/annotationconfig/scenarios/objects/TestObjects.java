@@ -24,9 +24,6 @@ package com.mrivanplays.annotationconfig.scenarios.objects;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
-import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
-import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
@@ -39,8 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/// Maps, [DataObject]s, records and other objects, in every format with sections, and keys that
-/// need quoting.
+/// Maps, [DataObject]s and records, in every format with sections, and keys that need quoting.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
 class TestObjects extends Scenario {
@@ -113,56 +109,9 @@ class TestObjects extends Scenario {
         Assertions.assertEquals(new Records().home, read.home);
     }
 
-    @Test
-    void aMissingComponentKeepsItsValue() {
-        // world-name is missing: it keeps its value in the record the field held, with every null read
-        // handler, as a missing option does; until 3.1.2 it was null with SET_NULL, the default
-        for (NullReadHandleOption option : NullReadHandleOption.values()) {
-            Settings settings = new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, option);
-            Records config = load(new Records(), "records-missing-component", settings);
-            Assertions.assertEquals(new Location("world", 1, 2, 3.5, false), config.spawn, option.name());
-        }
-    }
-
-    @Test
-    void anEmptyPrimitiveComponentKeepsItsValue() {
-        // an empty number is no value, which keeps a primitive field's value; a component was 0
-        Records config = load(new Records(), "records-empty-component");
-        Assertions.assertEquals(new Location("end", 20, 2, 3.5, false), config.spawn);
-        Assertions.assertEquals(new Location("end", -1, 2, 3.5, false), config.home);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Other objects">
-
-    @Test
-    void objectsAreWrittenAndReadBackByTheDefaultSerializer() {
-        final String written = assertDump("objects", new Objects());
-        Objects read = new Objects();
-        read.plain.foo = null;
-        read.plain.bar = 0;
-        read.plain.baz = 0;
-        read.withoutEmptyConstructor = new WithoutEmptyConstructor("x", 0);
-        loadText(read, written);
-        Assertions.assertEquals("foo string", read.plain.foo);
-        Assertions.assertEquals(1, read.plain.bar);
-        Assertions.assertEquals(0.555, read.plain.baz);
-        // a type without an empty constructor is filled in the instance the field holds
-        Assertions.assertEquals("world", read.withoutEmptyConstructor.world);
-        Assertions.assertEquals(20, read.withoutEmptyConstructor.x);
-    }
-
-    @Test
-    void aSectionWhereAListIsExpectedIsOneElement() {
-        // as any other single value is; it was read as the element type (a record) or as the list
-        // type itself (an object), which failed
-        ListsOfObjects config = load(new ListsOfObjects(), "one-section-for-lists");
-        Assertions.assertEquals(List.of(new Location("end", 1, 2, 3.5, false)), config.locations);
-        Assertions.assertEquals(1, config.plains.length);
-        Assertions.assertEquals("a", config.plains[0].foo);
-        Assertions.assertEquals(2, config.plains[0].bar);
-    }
 
     @Test
     void aConfigWithoutOptions() {
@@ -255,13 +204,6 @@ class TestObjects extends Scenario {
 
         @Key("without-empty-constructor")
         public WithoutEmptyConstructor withoutEmptyConstructor = new WithoutEmptyConstructor("world", 20);
-    }
-
-    static class ListsOfObjects {
-
-        List<Location> locations = List.of();
-
-        Plain[] plains = {};
     }
 
     public static class Plain {

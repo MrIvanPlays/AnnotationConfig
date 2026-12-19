@@ -234,7 +234,6 @@ class TestRoundTrip {
 
     @Property
     void mapsAreReadBack(@ForAll("withSections") Format format, @ForAll("maps") Map<String, String> value) {
-        assumeNoNextLineInKeys(format, value);
         assertRoundTrip(format, value, TextMap::new, (config, v) -> config.value = v, c -> c.value);
     }
 
@@ -276,13 +275,6 @@ class TestRoundTrip {
     private static void assumeNoNegativeZero(Format format, double value) {
         boolean negativeZero = value == 0 && Double.doubleToRawLongBits(value) != 0;
         Assume.that(!negativeZero || format == Format.YAML || format == Format.PROPERTIES);
-    }
-
-    /// SnakeYAML reads NEL (U+0085, a YAML 1.1 line break) in a map key back as a space (written
-    /// single-quoted) or `\n` (as plain SnakeYAML writes it, a block scalar). Left to SnakeYAML: a
-    /// workaround in the writer isn't wanted.
-    private static void assumeNoNextLineInKeys(Format format, Map<String, String> value) {
-        Assume.that(format != Format.YAML || value.keySet().stream().noneMatch(k -> k.indexOf(0x85) >= 0));
     }
 
     // </editor-fold>

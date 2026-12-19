@@ -39,11 +39,5 @@ public final class Sources {
     /// [Format#withNulls()].
     public static final String WITH_NULLS = FORMAT + "withNulls";
 
-    /// [Format#withBigIntegers()].
-    public static final String WITH_BIG_INTEGERS = FORMAT + "withBigIntegers";
-
-    /// [Format#withSpecialFloats()].
-    public static final String WITH_SPECIAL_FLOATS = FORMAT + "withSpecialFloats";
-
     private Sources() {}
 }

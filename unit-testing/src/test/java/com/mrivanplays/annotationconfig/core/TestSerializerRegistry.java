@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,19 +49,19 @@ class TestSerializerRegistry {
         return PropertyConfig.getConfigResolver().dumpToString(new Subject());
     }
 
-    private static Point load(String properties) {
+    private static Point load() {
         Subject subject = new Subject();
-        PropertyConfig.getConfigResolver().loadFromString(subject, properties);
+        PropertyConfig.getConfigResolver().loadFromString(subject, "point=5:6");
         return subject.point;
     }
 
     private static final Type BOX_OF_POINT = new TypeToken<Box<Point>>() {}.getType();
     private static final Type BOX_OF_STRING = new TypeToken<Box<String>>() {}.getType();
 
-    // the registry is global, so no test may leave a serializer for Point or Box behind
+    // the registry is global, so no test may leave a serializer for these types behind
     @AfterEach
     void unregister() {
-        for (Type type : List.of(Point.class, BOX_OF_POINT, BOX_OF_STRING)) {
+        for (Type type : List.of(Point.class, Wrapped.class, BOX_OF_POINT, BOX_OF_STRING)) {
             if (REGISTRY.hasSerializer(type)) {
                 REGISTRY.unregisterSerializer(type);
             }
@@ -197,7 +198,7 @@ class TestSerializerRegistry {
         REGISTRY.registerSimpleValueDeserializer(Point.class, data -> Point.parse(data.getAsString()));
 
         Assertions.assertEquals("point=1:2\n", dump());
-        Assertions.assertEquals(5, load("point=5:6").x);
+        Assertions.assertEquals(5, load().x);
     }
 
     @Test
@@ -206,7 +207,23 @@ class TestSerializerRegistry {
         REGISTRY.registerSimpleValueSerializer(Point.class, value -> new DataObject(value.x + ":" + value.y));
 
         Assertions.assertEquals("point=1:2\n", dump());
-        Assertions.assertEquals(6, load("point=5:6").y);
+        Assertions.assertEquals(6, load().y);
+    }
+
+    @Test
+    void aRecordComponentWithoutADeserializerIsReadByTheDefaultSerializer() {
+        // a record component has no annotated config
+        REGISTRY.registerSimpleValueSerializer(Wrapped.class, wrapped -> new DataObject(wrapped.text));
+        WithHolder config = new WithHolder();
+        PropertyConfig.getConfigResolver().load(config, Map.of("holder", Map.of("wrapped", "read")));
+        Assertions.assertEquals("read", config.holder.wrapped().text);
+    }
+
+    @Test
+    void aSimpleSerializerIsContextFree() {
+        REGISTRY.registerSimpleSerializer(
+                Point.class, data -> Point.parse(data.getAsString()), value -> new DataObject(value.x + ":" + value.y));
+        Assertions.assertTrue(REGISTRY.getSerializer(Point.class).orElseThrow().isContextFree());
     }
 
     @Test
@@ -255,6 +272,25 @@ class TestSerializerRegistry {
             String[] parts = text.split(":");
             return new Point(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
         }
+    }
+
+    /// Read by the default serializer, so it needs an empty constructor.
+    public static final class Wrapped {
+
+        String text = "";
+
+        public Wrapped() {}
+
+        Wrapped(String text) {
+            this.text = text;
+        }
+    }
+
+    record Holder(Wrapped wrapped) {}
+
+    static class WithHolder {
+
+        Holder holder = new Holder(new Wrapped("default"));
     }
 
     static class Subject {

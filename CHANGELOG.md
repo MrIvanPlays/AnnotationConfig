@@ -590,6 +590,9 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   other single value is. It was read as the element type or as the list type itself, which failed.
 - A serializer that returns `null` for a map value now fails with the message it gives for a list
   element or a field, instead of a bare `NullPointerException`.
+- A map key with a line break is written in double quotes in YAML (`"a:\nb"`). It was written over
+  several lines, which couldn't be loaded again when a line ended with a colon, and a next line
+  character (`U+0085`) was read back as a space. Files written before that load still do.
 
 ## Version 3.1.2
 

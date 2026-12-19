@@ -28,21 +28,18 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/// Config files in every format: missing options are added, changes are saved, an empty file gets
-/// the defaults, and `resolveMultiple` reads the files with the format's extension.
+/// Config files in every format: missing options are added, an empty file gets the defaults,
+/// and `resolveMultiple` reads the files with the format's extension.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestFiles extends Scenario {
@@ -83,17 +80,19 @@ class TestFiles extends Scenario {
     }
 
     @Test
-    void dumpReplacesTheFileAndLoadReadsItBack(@TempDir Path dir) {
-        Path file = dir.resolve(file("save-changes"));
-        Subject subject = new Subject();
-        this.resolver.dump(subject, file);
+    void onlyTomlLeavesMissingOptionsOutByDefault(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve(file("defaults-of-the-format"));
+        this.resolver.dump(new OlderSubject(), file);
+        final String written = Files.readString(file);
 
-        subject.foo = 3;
-        this.resolver.dump(subject, file);
-
-        subject.foo = 4;
-        this.resolver.load(subject, file);
-        Assertions.assertEquals(3, subject.foo);
+        NewerSubject config = new NewerSubject();
+        this.resolver.load(config, file);
+        Assertions.assertEquals("bar", config.bar);
+        if (this.format.has(Format.Feature.GENERATES_NEW_OPTIONS)) {
+            assertOutput("missing-options-added", Files.readString(file));
+        } else {
+            Assertions.assertEquals(written, Files.readString(file));
+        }
     }
 
     @Test
@@ -102,20 +101,6 @@ class TestFiles extends Scenario {
         this.resolver.loadOrDump(new Subject(), file, generateNewOptions());
         // left empty before: nothing was read, so nothing counted as missing
         assertOutput("defaults", Files.readString(file));
-    }
-
-    @Test
-    void aByteOrderMarkIsSkipped(@TempDir Path dir) throws IOException {
-        // UTF-8 with a byte order mark, as Windows Notepad can save it: .properties read it as part of
-        // the first key, which was then missing and rewritten with its default, and TOML failed
-        String text = (char) 0xFEFF + foo(7);
-        Path file = Files.writeString(dir.resolve(file("byte-order-mark")), text);
-        Subject config = new Subject();
-        this.resolver.load(config, file, generateNewOptions());
-        Assertions.assertEquals(7, config.foo);
-        Assertions.assertEquals(text, Files.readString(file), "the file was rewritten");
-
-        Assertions.assertEquals(7, loadText(new Subject(), text).foo);
     }
 
     // </editor-fold>
@@ -135,59 +120,6 @@ class TestFiles extends Scenario {
         Assertions.assertEquals(1001, loaded.get(file("test1")).foo);
         Assertions.assertEquals(1002, loaded.get(file("test2")).foo);
         Assertions.assertTrue(Files.notExists(dir.resolve(file("default"))));
-    }
-
-    @Test
-    void resolveMultipleWithAFileGivesTheSameResult(@TempDir Path dir) throws IOException {
-        Files.writeString(dir.resolve(file("a")), foo(1));
-        Map<String, Subject> loaded = this.resolver.resolveMultiple(
-                dir.toFile(), Subject::new, WritableObject.createFromPath(dir.resolve(file("default"))));
-        Assertions.assertEquals(List.of(file("a")), List.copyOf(loaded.keySet()));
-        Assertions.assertEquals(1, loaded.get(file("a")).foo);
-    }
-
-    @Test
-    void resolveMultipleCreatesAMissingDirectoryAndDumpsTheDefaults(@TempDir Path dir) throws IOException {
-        Path configs = dir.resolve("configs");
-        Path defaultFile = configs.resolve(file("default"));
-
-        Map<String, Subject> loaded = resolve(configs, defaultFile);
-
-        Assertions.assertTrue(loaded.isEmpty());
-        Assertions.assertTrue(Files.isDirectory(configs));
-        assertOutput("defaults", Files.readString(defaultFile));
-    }
-
-    @Test
-    void resolveMultipleIgnoresOtherFilesAndDirectories(@TempDir Path dir) throws IOException {
-        Files.writeString(dir.resolve("README.txt"), "not a config");
-        Files.createDirectory(dir.resolve(file("nested")));
-        Path defaultFile = dir.resolve(file("default"));
-
-        Map<String, Subject> loaded = resolve(dir, defaultFile);
-
-        // no configs found, so the defaults are dumped as for an empty directory
-        Assertions.assertTrue(loaded.isEmpty());
-        assertOutput("defaults", Files.readString(defaultFile));
-    }
-
-    @Test
-    void resolveMultipleIgnoresTheCaseOfExtensions(@TempDir Path dir) throws IOException {
-        String upper = "UPPER." + this.format.extension().toUpperCase(Locale.ROOT);
-        Files.writeString(dir.resolve(upper), foo(2));
-        Files.writeString(dir.resolve(file("lower")), foo(3));
-        Files.writeString(dir.resolve("no" + this.format.extension()), foo(4));
-        Map<String, Subject> read =
-                this.resolver.resolveMultiple(dir, Subject::new, WritableObject.createFromWriter(new StringWriter()));
-        // UPPER.PROPERTIES was not found before
-        Assertions.assertEquals(Set.of(upper, file("lower")), read.keySet());
-        Assertions.assertEquals(2, read.get(upper).foo);
-    }
-
-    @Test
-    void resolveMultipleRejectsAFileInsteadOfADirectory(@TempDir Path dir) throws IOException {
-        Path file = Files.writeString(dir.resolve(file("file")), foo(1));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> resolve(file, dir.resolve(file("default"))));
     }
 
     // </editor-fold>

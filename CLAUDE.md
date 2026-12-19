@@ -55,8 +55,8 @@ Java 25, Maven multi-module build.
 - `ACDefaultSettings.SCHEMA_REFERENCE` has no default: a dump writes a schema reference only when set.
 - `CONFIG_CHARSET` isn't strict by default: a file with malformed bytes still loads, with U+FFFD.
   Writing a file always fails on text the charset can't hold, strict or not.
-- Not fixed: `-0.0` reading back as `0.0`; SnakeYAML quirks such as NEL in keys (no SnakeYAML
-  workarounds in the writer).
+- Not fixed: `-0.0` reading back as `0.0`; SnakeYAML quirks (no SnakeYAML workarounds
+  in the writer).
 - Kept as they are: `DefaultSerializer`'s `LOGGER` warning and error, `DataObject#putAll`,
   `@author claude, Ivan Pekov`.
 - Every module `pom.xml` repeats `url`, `developers`, `licenses` and `scm`: Maven Central requires
@@ -110,7 +110,8 @@ Java 25, Maven multi-module build.
   (`//` comments, unquoted keys, `NaN` / `Infinity`; `@Multiline` as `\n` escapes). The limits are
   listed in the CHANGELOG and `JsonConfig#getJson5ConfigResolver()`'s Javadoc; keep them in sync.
 - Every writer ends lines with `'\n'`, never `println()` or `System.lineSeparator()`, and every file
-  ends with a line break. The `lineendings` scenarios catch regressions only on Windows.
+  ends with a line break. Every scenario that compares a dump catches
+  regressions, but only on Windows.
 - `TomlConfig` registers the `java.time` serializers in the shared registry on first use.
 - Jackson's TOML parser before 2.23 misreads 19-digit integers (`TestValues#numbersAreReadExactly`).
 
@@ -161,7 +162,7 @@ Java 25, Maven multi-module build.
 ## Tests
 
 - All tests are in `unit-testing`, in the package of the module they test.
-- Every test that loads or dumps a config is a scenario in `scenarios.<topic>`: a
+- Behaviour that depends on the format is tested as a scenario in `scenarios.<topic>`: a
   `@ParameterizedClass` extending `Scenario` with a `Sources` method (`ALL`, `WITH_SECTIONS`, ...).
   A check only some formats pass goes in a class with a narrower source, or branches on
   `format.has(...)`. Formats and their features are `scenarios.Format`.
@@ -171,14 +172,16 @@ Java 25, Maven multi-module build.
   `mvn -o test -pl unit-testing -Dscenarios.record=<directory>`. Review them before copying them in.
 - `TestRoundTrip` uses jqwik properties; what a format can't hold is skipped with `Assume`, with the
   reason, in its "Format limits" fold.
-- Tests of one format's syntax stay in its package; `core` tests cover logic no file reaches.
+- Tests of one format's syntax stay in its package. What `core` decides before a format writes a config
+  or after it read one (which fields are options, serializers, validation, `@Polymorphic`, migrations,
+  schemas, charsets) is tested once: in a `core` test that extends `YamlTesting`, with the texts inline.
 - Enable non-default behaviour per call with a `Settings` passthrough; never change the shared
   resolvers' settings.
 - `SerializerRegistry`, `AnnotationRules` and `CommentPlaceholderRegistry` are global: unregister in
   `@AfterEach` / `@AfterAll`.
 - Test classes run in parallel in one JVM. Change global state only under keys no other class uses,
-  or mark the class `@Isolated`; a scenario that changes a static field or registry uses
-  `@ResourceLock`.
+  or mark the class `@Isolated`; a scenario that changes a static field or registry during
+  a test uses `@ResourceLock`, as the formats run in parallel.
 - Surefire runs only classes named `Test*`, `*Test`, `*Tests` or `*TestCase`.
 - Use `@TempDir` for files. Expected writer output ends with a line break (closing `"""` on its own
   line). Writer tests compare exact output and read it back.

@@ -12,12 +12,6 @@
   "timeout": "30s"
 }
 
-// --- invalid-version
-{
-  "config-version": "two",
-  "motd": "Hello"
-}
-
 // --- migrated
 {
   "config-version": 3,
@@ -50,28 +44,6 @@
   "motd": "Hello",
   "port": 25565,
   "timeout": 10
-}
-
-// --- v2
-{
-  "config-version": 2,
-  "motd": "Hello",
-  "server-port": 25566,
-  "timeout": 20
-}
-
-// --- v3
-{
-  "config-version": 3,
-  "motd": "Hello",
-  "server-port": 25567,
-  "timeout": "40s"
-}
-
-// --- v4
-{
-  "config-version": 4,
-  "motd": "Hello"
 }
 
 // --- version-added

@@ -36,11 +36,6 @@ foo = 'bb'
 # foo inside sectionTwo
 foo = 'cc'
 
-# --- section-class-comment
-# Section without its own comment
-[section]
-value = 1
-
 # --- similar-keys
 # portal comment
 portal = 1

@@ -219,7 +219,6 @@ class TestDataObject {
         Assertions.assertEquals(immutable, mutable);
         Assertions.assertEquals(mutable.hashCode(), immutable.hashCode());
         Assertions.assertEquals(mutable.getAsMap(), immutable.getAsMap());
-        Assertions.assertEquals(mutable.toString().replace("false", "true"), immutable.toString());
     }
 
     @Test

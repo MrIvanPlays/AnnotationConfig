@@ -75,19 +75,6 @@ values:
         baba: "yaga"
         lorem: "ipsum"
 
-# --- single-field-objects-read
-objects:
-  - "baz"
-  - "aabb"
-
-# --- single-field-objects
-objects:
-  - "foo"
-  - "bar"
-
-# --- single-value-list
-foo: "aabb"
-
 # --- typed-elements
 longs: [1, 2]
 nested: [[a, b], [c]]
@@ -117,41 +104,6 @@ bigInteger: [1, 2]
 bigDecimal: [1.2, 3.4]
 
 stringArray: ["make", "america", "great", "again"]
-
-# --- sets-read
-names: [y, x, y]
-sorted: [5, 4, 5]
-units: [hours, Minutes]
-items:
-  - {name: x, amount: 7}
-  - {name: x, amount: 7}
-groups: {even: [2, 2]}
-empty: [now]
-
-# --- sets
-names:
-  - "b"
-  - "a"
-
-sorted:
-  - 1
-  - 2
-  - 3
-
-units:
-  - "seconds"
-  - "minutes"
-
-items:
-  - name: "a"
-    amount: 1
-
-groups:
-  odd:
-    - 1
-    - 3
-
-empty: []
 
 # --- empty-texts
 names: ""
@@ -183,13 +135,4 @@ empty: []
 emptyArray: []
 
 noNumbers: []
-
-# --- empty-map-text
-limits: ''
-
-# --- empty-elements
-names: ['']
-array: ['']
-texts:
-  a: ''
 

@@ -22,31 +22,17 @@
 
 package com.mrivanplays.annotationconfig.scenarios.schema;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.ToNumberPolicy;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
-import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
-import com.mrivanplays.annotationconfig.core.annotations.Matches;
-import com.mrivanplays.annotationconfig.core.annotations.Max;
-import com.mrivanplays.annotationconfig.core.annotations.Min;
-import com.mrivanplays.annotationconfig.core.annotations.OneOf;
-import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
-import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
@@ -55,43 +41,14 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/// The schema of a config without sections, in every format. Sections, collections and the values
-/// of the default serializer are in [TestSchemaSections].
+/// The schema of a config in every format: the order and the nesting of its options follow the format's
+/// settings. The rest of it is the same in every format: `core.TestSchemaGenerator` and
+/// `core.TestConfigSchema` check it.
 ///
 /// `SCHEMA_REFERENCE` makes a dump reference a schema the way each format's editors read.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestSchema extends Scenario {
-
-    /// Asserts that the JSON of `schema` reads back as [ConfigSchema#asMap()].
-    static void assertReadsBack(ConfigSchema schema) {
-        Gson gson = new GsonBuilder()
-                .setObjectToNumberStrategy(ToNumberPolicy.BIG_DECIMAL)
-                .create();
-        Map<?, ?> read = gson.fromJson(schema.toJson(), Map.class);
-        Assertions.assertEquals(exactNumbers(schema.asMap()), read);
-    }
-
-    /// `value` with every number as the [BigDecimal] Gson reads its JSON as.
-    private static Object exactNumbers(Object value) {
-        if (value instanceof Map<?, ?> map) {
-            Map<Object, Object> converted = new LinkedHashMap<>();
-            map.forEach((key, entry) -> converted.put(key, exactNumbers(entry)));
-            return converted;
-        }
-        if (value instanceof List<?> list) {
-            return list.stream().map(TestSchema::exactNumbers).toList();
-        }
-        if (value instanceof Float f) {
-            return new BigDecimal(Float.toString(f));
-        }
-        return value instanceof Number number ? new BigDecimal(number.toString()) : value;
-    }
-
-    @SuppressWarnings("unchecked")
-    static Map<String, Object> properties(Map<String, Object> schema) {
-        return (Map<String, Object>) schema.get("properties");
-    }
 
     private static Settings reference(String schema) {
         return new Settings().put(ACDefaultSettings.SCHEMA_REFERENCE, schema);
@@ -101,132 +58,28 @@ class TestSchema extends Scenario {
         super(format, "schema");
     }
 
-    // <editor-fold desc="Values">
+    // <editor-fold desc="Options">
 
     @Test
-    void optionsAreDescribedWithTheirAnnotations() {
-        ConfigSchema schema = this.resolver.schema(new Server());
-
-        assertOutput("flat", schema.toJson());
-        assertReadsBack(schema);
-    }
-
-    @Test
-    void theDefaultsAreTheValuesOfTheConfig() {
-        Server server = new Server();
-        server.port = 8080;
-        server.mode = "creative";
-        Map<String, Object> properties = properties(this.resolver.schema(server).asMap());
-
-        Assertions.assertEquals(8080, ((Map<?, ?>) properties.get("port")).get("default"));
-        Assertions.assertEquals("creative", ((Map<?, ?>) properties.get("mode")).get("default"));
-    }
-
-    @Test
-    void theSettingsPassedAreUsed() {
-        // in reverse declaration order, as .properties writes them
-        Settings settings = new Settings().put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, false);
-        Map<String, Object> properties =
-                properties(this.resolver.schema(new Ordered(), settings).asMap());
-
-        Assertions.assertEquals(List.of("second", "first"), List.copyOf(properties.keySet()));
-    }
-
-    @Test
-    void matchesBecomesAnAnchoredPattern() {
-        ConfigSchema schema = this.resolver.schema(new Patterned());
-        Map<String, Object> properties = properties(schema.asMap());
-
-        // JSON Schema's pattern matches anywhere in the value, @Matches the whole value
-        Assertions.assertEquals("^(?:[a-z]+)$", ((Map<?, ?>) properties.get("name")).get("pattern"));
-        Map<?, ?> ids = (Map<?, ?>) properties.get("ids");
-        Assertions.assertEquals("^(?:[0-9]+)$", ((Map<?, ?>) ids.get("items")).get("pattern"));
-        // JavaScript's expressions can't ignore case inside them; an invalid one fails loading
-        Assertions.assertFalse(((Map<?, ?>) properties.get("loose")).containsKey("pattern"));
-        Assertions.assertFalse(((Map<?, ?>) properties.get("invalid")).containsKey("pattern"));
-        assertReadsBack(schema);
+    void theOrderAndTheNestingFollowTheFormat() {
+        Map<?, ?> properties =
+                (Map<?, ?>) this.resolver.schema(new Options()).asMap().get("properties");
+        // .properties writes the fields in reverse and keeps a dotted key whole
+        List<String> expected =
+                this.format == Format.PROPERTIES ? List.of("server.name", "port") : List.of("port", "server");
+        Assertions.assertEquals(expected, List.copyOf(properties.keySet()));
     }
 
     // </editor-fold>
 
-    // <editor-fold desc="Values: subjects">
+    // <editor-fold desc="Options: subjects">
 
-    enum Level {
-        EASY,
-        HARD
-    }
+    static class Options {
 
-    @Comment("The server's settings")
-    @ConfigVersion(value = 2, comments = "Don't change this")
-    static class Server {
+        int port = 80;
 
-        @Comment("The port to listen on")
-        @Comment("between 1 and 65535")
-        @Min(minInt = 1)
-        @Max(maxInt = 65535)
-        int port = 25565;
-
-        @OneOf({"survival", "creative"})
-        String mode = "survival";
-
-        @OneOf(
-                value = {"easy", "hard"},
-                ignoreCase = true)
-        String difficulty = "easy";
-
-        @Comment("Quotes \"and\" a back\\slash")
-        @Min(minInt = 3)
-        @Max(maxInt = 16)
-        String name = "server";
-
-        Level level = Level.HARD;
-
-        boolean whitelist = true;
-
-        @Min(minDouble = 0.5)
-        double ratio = 1.5;
-
-        @Max(maxFloat = 0.9f)
-        float speed = 0.25f;
-
-        long seed = 42;
-
-        BigInteger big = BigInteger.valueOf(7);
-
-        char marker = '#';
-
-        @Max(maxInt = 5)
-        int[] levels = {1, 2};
-
-        @Key("dotted.key")
-        String dotted = "value";
-
-        @Ignore
-        int ignored = 1;
-
-        @RawConfig
-        DataObject raw;
-    }
-
-    static class Ordered {
-
-        int first = 1;
-
-        int second = 2;
-    }
-
-    static class Patterned {
-
-        @Matches("[a-z]+")
-        String name = "a";
-
-        List<@Matches("[0-9]+") String> ids = List.of("1");
-
-        @Matches(value = "[a-z]+", ignoreCase = true)
-        String loose = "a";
-
-        @Matches("[")
-        String invalid = "a";
+        @Key("server.name")
+        String name = "lobby";
     }
 
     // </editor-fold>
@@ -256,21 +109,13 @@ class TestSchema extends Scenario {
     @Test
     void aFileWrittenAgainKeepsTheReference(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("config." + this.format.extension());
-        Files.writeString(file, dump(new Older(), reference("config.schema.json")));
+        Files.writeString(file, dump(new Limits(), reference("config.schema.json")));
 
-        // the file misses an option, so it is written again with it
+        // the file has none of the options, so it is written again with them
         Settings settings = reference("config.schema.json").put(ACDefaultSettings.GENERATE_NEW_OPTIONS, true);
         this.resolver.load(new Referenced(), file, settings);
 
         Assertions.assertEquals(dump(new Referenced(), settings), Files.readString(file));
-    }
-
-    @Test
-    void aReferenceWithALineBreakIsRejected() {
-        IllegalArgumentException e = Assertions.assertThrows(
-                IllegalArgumentException.class, () -> dump(new Referenced(), reference("a.json\n# injected")));
-
-        Assertions.assertTrue(e.getMessage().contains("line break"), e.getMessage());
     }
 
     @Test
@@ -290,6 +135,11 @@ class TestSchema extends Scenario {
 
     // <editor-fold desc="Reference: subjects">
 
+    static class Limits {
+
+        int rate = 5;
+    }
+
     @Comment("The server's settings")
     @ConfigVersion(1)
     static class Referenced {
@@ -297,13 +147,6 @@ class TestSchema extends Scenario {
         int port = 25565;
 
         String motd = "hi";
-    }
-
-    @Comment("The server's settings")
-    @ConfigVersion(1)
-    static class Older {
-
-        int port = 25565;
     }
 
     static class SchemaKey {

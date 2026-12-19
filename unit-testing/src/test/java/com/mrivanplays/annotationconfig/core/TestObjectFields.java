@@ -1,0 +1,195 @@
+/*
+ * Copyright (c) Ivan Pekov 2026
+ * Copyright (c) Contributors 2026
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.mrivanplays.annotationconfig.core;
+
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+/// Records and other objects as the default serializer reads and writes them.
+class TestObjectFields extends YamlTesting {
+
+    // <editor-fold desc="Records">
+
+    @Test
+    void aMissingComponentKeepsItsValue() {
+        // world-name is missing: it keeps its value in the record the field held, with every null read
+        // handler, as a missing option does; until 3.1.2 it was null with SET_NULL, the default
+        for (NullReadHandleOption option : NullReadHandleOption.values()) {
+            Settings settings = new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, option);
+            Records config = load(new Records(), "spawn: {x: 1, y: 2, z: 3.5, safe: false}\n", settings);
+            Assertions.assertEquals(new Location("world", 1, 2, 3.5, false), config.spawn, option.name());
+        }
+    }
+
+    @Test
+    void anEmptyPrimitiveComponentKeepsItsValue() {
+        // an empty number is no value, which keeps a primitive field's value; a component was 0
+        Records config = load(new Records(), """
+            spawn: {world-name: end, x: '', y: 2, z: 3.5, safe: false}
+            home: {world-name: end, x: '', y: 2, z: 3.5, safe: false}
+            """);
+        Assertions.assertEquals(new Location("end", 20, 2, 3.5, false), config.spawn);
+        Assertions.assertEquals(new Location("end", -1, 2, 3.5, false), config.home);
+    }
+
+    @Test
+    void aComponentReadAsNullKeepsItsValue() {
+        // a primitive one made the record's constructor fail with an IllegalArgumentException before;
+        // until 3.1.2 the boxed one was null with SET_NULL
+        Components config = load(new Components(), "held: {a: ~, b: ~, c: ~}\n");
+        Assertions.assertEquals(new Component(3, true, 4), config.held);
+    }
+
+    @Test
+    void aPrimitiveComponentWithoutAHeldRecordIsZero() {
+        // an element of a list has no record whose values it could keep
+        Components config = load(new Components(), "list: [{a: ~, b: ~, c: ~}]\n");
+        Assertions.assertEquals(List.of(new Component(0, false, null)), config.list);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Records: subjects">
+
+    record Component(int a, boolean b, @Nullable Integer c) {}
+
+    static class Components {
+
+        Component held = new Component(3, true, 4);
+        List<Component> list = List.of();
+    }
+
+    record Location(@Key("world-name") String world, int x, int y, double z, boolean safe) {
+
+        // records with more than one constructor are supported
+        Location(String world) {
+            this(world, 0, 0, 0, false);
+        }
+    }
+
+    static class Records {
+
+        @ConfigObject
+        public Location spawn = new Location("world", 20, 2, 1.5, true);
+
+        public Location home = new Location("nether", -1, 64, 3.0, false);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Other objects">
+
+    @Test
+    void objectsAreWrittenAndReadBackByTheDefaultSerializer() {
+        final String written = assertDump("""
+            plain:
+              foo: "foo string"
+              bar: 1
+              baz: 0.555
+
+            without-empty-constructor:
+              world: "world"
+              x: 20
+            """, new Objects());
+        Objects read = new Objects();
+        read.plain.foo = null;
+        read.plain.bar = 0;
+        read.plain.baz = 0;
+        read.withoutEmptyConstructor = new WithoutEmptyConstructor("x", 0);
+        load(read, written);
+        Assertions.assertEquals("foo string", read.plain.foo);
+        Assertions.assertEquals(1, read.plain.bar);
+        Assertions.assertEquals(0.555, read.plain.baz);
+        // a type without an empty constructor is filled in the instance the field holds
+        Assertions.assertEquals("world", read.withoutEmptyConstructor.world);
+        Assertions.assertEquals(20, read.withoutEmptyConstructor.x);
+    }
+
+    @Test
+    void aSectionWhereAListIsExpectedIsOneElement() {
+        // as any other single value is; it was read as the element type (a record) or as the list
+        // type itself (an object), which failed
+        ListsOfObjects config = load(new ListsOfObjects(), """
+            locations: {world-name: end, x: 1, y: 2, z: 3.5, safe: false}
+            plains: {foo: a, bar: 2, baz: 0.5}
+            """);
+        Assertions.assertEquals(List.of(new Location("end", 1, 2, 3.5, false)), config.locations);
+        Assertions.assertEquals(1, config.plains.length);
+        Assertions.assertEquals("a", config.plains[0].foo);
+        Assertions.assertEquals(2, config.plains[0].bar);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Other objects: subjects">
+
+    static class Objects {
+
+        public Plain plain = new Plain("foo string", 1, 0.555);
+
+        @Key("without-empty-constructor")
+        public WithoutEmptyConstructor withoutEmptyConstructor = new WithoutEmptyConstructor("world", 20);
+    }
+
+    static class ListsOfObjects {
+
+        List<Location> locations = List.of();
+
+        Plain[] plains = {};
+    }
+
+    public static class Plain {
+
+        private String foo;
+        private int bar;
+        private double baz;
+
+        public Plain() {}
+
+        Plain(String foo, int bar, double baz) {
+            this.foo = foo;
+            this.bar = bar;
+            this.baz = baz;
+        }
+    }
+
+    public static class WithoutEmptyConstructor {
+
+        private String world;
+        private int x;
+
+        WithoutEmptyConstructor(String world, int x) {
+            this.world = world;
+            this.x = x;
+        }
+    }
+
+    // </editor-fold>
+}

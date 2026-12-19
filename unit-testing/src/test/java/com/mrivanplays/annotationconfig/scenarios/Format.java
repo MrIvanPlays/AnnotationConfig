@@ -148,16 +148,6 @@ public enum Format {
         return having(Feature.SECTIONS, Feature.NULLS);
     }
 
-    /// The formats with sections and big integers; a `@MethodSource` of the scenarios.
-    public static Stream<Format> withBigIntegers() {
-        return having(Feature.SECTIONS, Feature.BIG_INTEGERS);
-    }
-
-    /// The formats that write NaN and the infinities; a `@MethodSource` of the scenarios.
-    public static Stream<Format> withSpecialFloats() {
-        return having(Feature.SPECIAL_FLOATS);
-    }
-
     /// The line that starts a section, followed by its name, in a file with `extension`.
     private static String marker(String extension) {
         return extension.startsWith("json") ? "// --- " : "# --- ";

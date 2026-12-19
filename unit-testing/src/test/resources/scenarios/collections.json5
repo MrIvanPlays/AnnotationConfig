@@ -86,14 +86,6 @@
   }
 }
 
-// --- single-field-objects
-{
-  objects: [
-    "foo",
-    "bar"
-  ]
-}
-
 // --- arrays
 {
   charArray: [
@@ -128,36 +120,6 @@
     "great",
     "again"
   ]
-}
-
-// --- sets
-{
-  names: [
-    "b",
-    "a"
-  ],
-  sorted: [
-    1,
-    2,
-    3
-  ],
-  units: [
-    "seconds",
-    "minutes"
-  ],
-  items: [
-    {
-      name: "a",
-      amount: 1
-    }
-  ],
-  groups: {
-    odd: [
-      1,
-      3
-    ]
-  },
-  empty: []
 }
 
 // --- scalar-collections

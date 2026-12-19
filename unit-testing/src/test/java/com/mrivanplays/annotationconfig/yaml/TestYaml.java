@@ -50,7 +50,7 @@ import org.yaml.snakeyaml.Yaml;
 /// hold exactly as a `BigDecimal`, so that it reads back what was written. That a `BigDecimal`
 /// field reads back is in the `values` scenarios.
 ///
-/// What only YAML reads differently for `@Polymorphic`; the rest is in the `polymorphic` scenarios.
+/// What only YAML reads differently for `@Polymorphic`; the rest is in `core.TestPolymorphic`.
 ///
 /// The default instance reads a document from the parser's events (`YamlHandler.EventReader`)
 /// instead of through SnakeYAML's composer and constructor. It has to give the same maps, lists,
@@ -319,6 +319,36 @@ class TestYaml {
             Assertions.assertSame(values.get("a"), values.get("b"));
             Assertions.assertSame(values.get("c"), values.get("d"));
         }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Keys">
+
+    @Test
+    void keysWithLineBreaksAreQuoted() {
+        // a line break after a colon was written as a plain key over several lines, which failed to load
+        Map<String, String> breaks =
+                Map.of("\n", "\\n", "\r", "\\r", "\u0085", "\\N", "\u2028", "\\L", "\u2029", "\\P");
+        breaks.forEach((lineBreak, escaped) -> {
+            Keys config = new Keys();
+            config.values = Map.of("a:" + lineBreak + "b", 1);
+            String written = YamlConfig.getConfigResolver().dumpToString(config);
+            Assertions.assertTrue(written.contains("\"a:" + escaped + "b\""), written);
+
+            Keys read = new Keys();
+            YamlConfig.getConfigResolver().loadFromString(read, written);
+            Assertions.assertEquals(config.values, read.values);
+        });
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Keys: subjects">
+
+    static class Keys {
+
+        Map<String, Integer> values = Map.of();
     }
 
     // </editor-fold>

@@ -22,7 +22,18 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Min;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
+import com.mrivanplays.annotationconfig.core.serialization.AdvancedEnumSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
@@ -31,16 +42,20 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/// [ConfigSchema] writes JSON by hand; what a generated schema holds is in the scenarios.
-class TestConfigSchema {
+/// [ConfigSchema] writes JSON by hand, and serializers describe their values in it; what else a generated
+/// schema holds is in `TestSchemaGenerator`.
+class TestConfigSchema extends YamlTesting {
 
     private static final ConfigSchema SCHEMA = new ConfigSchema(Map.of("type", "object"));
 
@@ -197,4 +212,242 @@ class TestConfigSchema {
         Assertions.assertEquals("{\n  \"a\": true\n}\n", writer.toString());
         Assertions.assertEquals(schema.toJson(), schema.toString());
     }
+
+    // <editor-fold desc="Serializers">
+
+    private static Map<String, Object> described(ContextFreeFieldTypeSerializer<?> serializer) {
+        Map<String, Object> schema = new LinkedHashMap<>();
+        serializer.populateSchema(schema);
+        return schema;
+    }
+
+    /// Asserts that the pattern of `serializer` accepts the texts of `valid` and none of `invalid`, as
+    /// reading them does.
+    private static void assertPattern(
+            ContextFreeFieldTypeSerializer<?> serializer, List<String> valid, List<String> invalid) {
+        Pattern pattern = Pattern.compile((String) described(serializer).get("pattern"));
+        for (String text : valid) {
+            Assertions.assertDoesNotThrow(() -> serializer.deserializeSimple(new DataObject(text)), text);
+            Assertions.assertTrue(pattern.matcher(text).find(), text);
+        }
+        for (String text : invalid) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> serializer.deserializeSimple(new DataObject(text)), text);
+            Assertions.assertFalse(pattern.matcher(text).find(), text);
+        }
+    }
+
+    @Test
+    void theLibrarysSerializersDescribeWhatTheyRead() {
+        assertPattern(
+                new UuidToStringSerializer(),
+                List.of("", " 123E4567-e89b-12d3-a456-426614174000 "),
+                List.of("1-2-3-4-5", "123e4567e89b12d3a456426614174000", "nothing"));
+        assertPattern(
+                new DurationSerializer(ChronoUnit.MINUTES),
+                List.of("", "30s", "-5M", "+2h", " 1d ", "PT1H30M", "-pt1.5s"),
+                List.of("30", "s", "5 m", "1.5h", "2w"));
+        assertPattern(
+                new UriToStringSerializer("https"::equals),
+                List.of("", "https://example.com", " HTTPS://example.com/a?b=c "),
+                List.of("example.com/path", "//example.com", "1https://example.com"));
+        Assertions.assertEquals(Map.of("type", "string"), described(new UriToStringSerializer()));
+        Assertions.assertEquals(
+                Map.of("type", "string", "examples", List.of("very hard", "easy")),
+                described(AdvancedEnumSerializer.forEnum(Level.class)));
+    }
+
+    private static final Map<String, Object> POINT = Map.of("type", "string", "description", "x and y");
+
+    private static Map<String, Object> with(Map<String, Object> schema, String key, Object value) {
+        Map<String, Object> added = new LinkedHashMap<>(schema);
+        added.put(key, value);
+        return added;
+    }
+
+    @Test
+    void aValueIsDescribedWhereverItsSerializerWritesIt() {
+        Map<String, Object> properties = schemaOf(new Points());
+
+        Assertions.assertEquals(with(POINT, "default", "1,2"), properties.get("plain"));
+        // the comment replaces the description, and @Min adds nothing
+        Assertions.assertEquals(
+                Map.of("type", "string", "description", "the spawn", "default", "1,2"), properties.get("commented"));
+        Assertions.assertEquals(POINT, ((Map<?, ?>) properties.get("list")).get("items"));
+        Assertions.assertEquals(POINT, ((Map<?, ?>) properties.get("map")).get("additionalProperties"));
+        // a section, which the serializer writes as a value
+        Assertions.assertEquals(with(POINT, "default", "1,2"), properties.get("section"));
+        // a serializer that describes nothing
+        Assertions.assertEquals(Map.of("default", "1,2"), properties.get("undescribed"));
+    }
+
+    @Test
+    void anImplementationIsDescribedBelowItsDiscriminator() {
+        Map<String, Object> properties = schemaOf(new Shapes());
+
+        for (String key : List.of("section", "data")) {
+            Map<?, ?> schema = (Map<?, ?>) properties.get(key);
+            if (key.equals("data")) {
+                schema = (Map<?, ?>) schema.get("items");
+            }
+            Assertions.assertEquals(
+                    List.of(Map.of(
+                            "properties",
+                            Map.of("type", Map.of("const", "circle"), "size", Map.of("type", "integer")),
+                            "required",
+                            List.of("size"))),
+                    schema.get("anyOf"),
+                    key);
+        }
+        // a serializer on the field, which writes the section of each implementation
+        Map<?, ?> named = (Map<?, ?>) properties.get("named");
+        Assertions.assertEquals(
+                Map.of(
+                        "type", Map.of("type", "string", "enum", List.of("circle")),
+                        "size", Map.of("type", "integer")),
+                named.get("properties"));
+        Assertions.assertEquals(List.of("size"), named.get("required"));
+    }
+
+    @Test
+    void elementSchemasReuseTheSerializerThatWroteTheDefault() {
+        Points config = new Points();
+        Map<String, Object> properties = schemaOf(config);
+        Assertions.assertEquals(properties, schemaOf(config));
+        Map<?, ?> list = (Map<?, ?>) properties.get("identified");
+        Object written = ((List<?>) list.get("default")).getFirst();
+        Assertions.assertEquals(Map.of("const", written), list.get("items"));
+        Map<?, ?> map = (Map<?, ?>) properties.get("groups");
+        Map<?, ?> group = (Map<?, ?>) map.get("additionalProperties");
+        Object nested = ((List<?>) ((Map<?, ?>) map.get("default")).get("a")).getFirst();
+        Assertions.assertEquals(Map.of("const", nested), group.get("items"));
+    }
+
+    @Test
+    void aPolymorphicListUsesTheElementSerializerBelowTheDiscriminator() {
+        Map<?, ?> list = (Map<?, ?>) schemaOf(new Shapes()).get("drawings");
+        Assertions.assertEquals(List.of(Map.of("kind", "dot", "size", 7)), list.get("default"));
+        Map<?, ?> items = (Map<?, ?>) list.get("items");
+        Assertions.assertEquals(
+                Map.of(
+                        "kind", Map.of("type", "string", "enum", List.of("dot")),
+                        "size", Map.of("type", "integer")),
+                items.get("properties"));
+        Assertions.assertEquals(List.of("size"), items.get("required"));
+        Assertions.assertFalse(items.containsKey("anyOf"));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Serializers: subjects">
+
+    enum Level {
+        VERY_HARD,
+        EASY
+    }
+
+    record Point(int x, int y) {}
+
+    static class Undescribed implements ContextFreeFieldTypeSerializer<Point> {
+
+        @Override
+        public Point deserializeSimple(DataObject data) {
+            String[] parts = data.getAsString().split(",");
+            return new Point(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        }
+
+        @Override
+        public DataObject serializeSimple(Point value) {
+            return new DataObject(value.x() + "," + value.y());
+        }
+    }
+
+    static class PointSerializer extends Undescribed {
+
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.putAll(POINT);
+        }
+    }
+
+    static class Identifying extends Undescribed {
+
+        private static final AtomicInteger IDS = new AtomicInteger();
+
+        private final String id = IDS.incrementAndGet() + ",0";
+
+        @Override
+        public DataObject serializeSimple(Point value) {
+            return new DataObject(this.id);
+        }
+
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.put("const", this.id);
+        }
+    }
+
+    static class Points {
+
+        @Serializer(PointSerializer.class)
+        Point plain = new Point(1, 2);
+
+        @Comment("the spawn")
+        @Min(minInt = 1)
+        @Serializer(PointSerializer.class)
+        Point commented = new Point(1, 2);
+
+        List<@Serializer(PointSerializer.class) Point> list = List.of();
+        Map<String, @Serializer(PointSerializer.class) Point> map = Map.of();
+
+        @ConfigObject
+        @Serializer(PointSerializer.class)
+        Point section = new Point(1, 2);
+
+        @Serializer(Undescribed.class)
+        Point undescribed = new Point(1, 2);
+
+        List<@Serializer(Identifying.class) Point> identified = List.of(new Point(1, 2));
+        Map<String, List<@Serializer(Identifying.class) Point>> groups = Map.of("a", List.of(new Point(3, 4)));
+    }
+
+    @Polymorphic(@Polymorphic.Subtype(name = "circle", type = Disc.class))
+    interface Shape {}
+
+    @Serializer(DiscSerializer.class)
+    record Disc(int radius) implements Shape {}
+
+    static class DiscSerializer implements ContextFreeFieldTypeSerializer<Disc> {
+
+        @Override
+        public Disc deserializeSimple(DataObject data) {
+            return new Disc(1);
+        }
+
+        @Override
+        public DataObject serializeSimple(Disc value) {
+            return new DataObject(Map.of("size", value.radius()));
+        }
+
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.put("properties", Map.of("size", Map.of("type", "integer")));
+            schema.put("required", List.of("size"));
+        }
+    }
+
+    static class Shapes {
+
+        Shape section = new Disc(1);
+
+        List<Shape> data = List.of(new Disc(2));
+
+        @Serializer(DiscSerializer.class)
+        Shape named = new Disc(3);
+
+        @Polymorphic(discriminator = "kind", value = @Polymorphic.Subtype(name = "dot", type = Disc.class))
+        List<@Serializer(DiscSerializer.class) Shape> drawings = List.of(new Disc(7));
+    }
+
+    // </editor-fold>
 }
