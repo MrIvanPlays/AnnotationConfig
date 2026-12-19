@@ -1,5 +1,5 @@
 /// AnnotationConfig's implementation: the resolver (`ConfigResolverImpl`,
-/// `AnnotatedConfigResolver`), what is read once per class (`ClassInfo`, `FieldInfo`), checking
+/// `ConfigDumper`, `ConfigLoader`), what is read once per class (`ClassInfo`, `FieldInfo`), checking
 /// values (`FieldValidation` and the validators), `@Polymorphic`, migrations, JSON Schemas and
 /// collecting the errors of a load.
 ///

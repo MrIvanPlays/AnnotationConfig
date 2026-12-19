@@ -94,11 +94,9 @@ public final class MinMaxValidator {
 
     /// The bound `min` sets.
     ///
-    /// @param where what the annotation is on, for the message; `null` for none
     /// @throws IllegalArgumentException if it sets no member, or more than one
-    public static Number minBound(@Nullable Object where, Min min) {
+    public static Number minBound(Min min) {
         return singleBound(
-                where,
                 "@Min",
                 "@Min(minInt = 1)",
                 min.minByte() != Byte.MIN_VALUE ? min.minByte() : null,
@@ -111,11 +109,9 @@ public final class MinMaxValidator {
 
     /// The bound `max` sets.
     ///
-    /// @param where what the annotation is on, for the message; `null` for none
     /// @throws IllegalArgumentException if it sets no member, or more than one
-    public static Number maxBound(@Nullable Object where, Max max) {
+    public static Number maxBound(Max max) {
         return singleBound(
-                where,
                 "@Max",
                 "@Max(maxInt = 3)",
                 max.maxByte() != Byte.MAX_VALUE ? max.maxByte() : null,
@@ -126,9 +122,7 @@ public final class MinMaxValidator {
                 max.maxDouble() != Double.POSITIVE_INFINITY ? max.maxDouble() : null);
     }
 
-    private static Number singleBound(
-            @Nullable Object where, String annotation, String example, @Nullable Number... members) {
-        String prefix = where == null ? "" : where + " ; ";
+    private static Number singleBound(String annotation, String example, @Nullable Number... members) {
         Number bound = null;
         for (Number member : members) {
             if (member == null) {
@@ -136,17 +130,13 @@ public final class MinMaxValidator {
             }
             if (bound != null) {
                 throw new IllegalArgumentException(
-                        prefix + "invalid " + annotation + " specified - it should set only one annotation member");
+                        "invalid " + annotation + " specified - it should set only one annotation member");
             }
             bound = member;
         }
         if (bound == null) {
-            throw new IllegalArgumentException(prefix
-                    + "invalid "
-                    + annotation
-                    + " specified - it should set an annotation member (e.g. "
-                    + example
-                    + ")");
+            throw new IllegalArgumentException(
+                    "invalid " + annotation + " specified - it should set an annotation member (e.g. " + example + ")");
         }
         return bound;
     }

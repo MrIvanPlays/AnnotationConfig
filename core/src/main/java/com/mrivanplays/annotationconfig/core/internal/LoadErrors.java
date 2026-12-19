@@ -39,40 +39,39 @@ final class LoadErrors {
 
     private final List<ConfigLoadException.Problem> problems = new ArrayList<>();
 
-    private LoadErrors() {}
+    private final boolean collect;
 
-    /// A collector if `settings` turn `REPORT_ALL_ERRORS` on, `null` otherwise.
-    static @Nullable LoadErrors of(Settings settings) {
-        return settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElseThrow() ? new LoadErrors() : null;
+    /// Collects if `settings` turn `REPORT_ALL_ERRORS` on, else the first error is thrown.
+    LoadErrors(Settings settings) {
+        this.collect = settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElseThrow();
     }
 
-    /// Collects `error`, which reading the option at `key` failed with, or throws it when `errors` is
-    /// `null`.
-    static void report(@Nullable LoadErrors errors, String key, @Nullable Object value, RuntimeException error) {
-        if (errors == null) {
+    /// Collects `error`, which reading the option at `key` failed with, or throws it.
+    void report(String key, @Nullable Object value, RuntimeException error) {
+        if (!this.collect) {
             throw error;
         }
-        errors.problems.add(new ConfigLoadException.Problem(key, value, error));
+        this.problems.add(new ConfigLoadException.Problem(key, value, error));
         if (error instanceof ValidateMethods.Failure) {
             for (Throwable other : error.getSuppressed()) {
                 if (other instanceof ValidateMethods.Failure failure) {
-                    errors.problems.add(new ConfigLoadException.Problem(key, value, failure));
+                    this.problems.add(new ConfigLoadException.Problem(key, value, failure));
                 }
             }
         }
     }
 
-    /// How many problems were collected so far; 0 when `errors` is `null`.
-    static int count(@Nullable LoadErrors errors) {
-        return errors == null ? 0 : errors.problems.size();
+    /// How many problems were collected so far.
+    int count() {
+        return this.problems.size();
     }
 
     /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
     ///
     /// @param source what was loaded, for the message
-    static void throwIfAny(@Nullable LoadErrors errors, String source) {
-        if (errors != null && !errors.problems.isEmpty()) {
-            throw new ConfigLoadException(source, errors.problems);
+    void throwIfAny(String source) {
+        if (!this.problems.isEmpty()) {
+            throw new ConfigLoadException(source, this.problems);
         }
     }
 }

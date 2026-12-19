@@ -55,45 +55,6 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
                 .orElseGet(() -> "a value of type " + context.getClassType().getName());
     }
 
-    /// The section of `value`, an implementation of `polymorphic`: the discriminator first, then what
-    /// `serializer` writes for it, which must be a section without the discriminator's key.
-    ///
-    /// @throws IllegalArgumentException if the serializer doesn't write such a section
-    public static DataObject write(
-            PolymorphicInfo polymorphic,
-            FieldTypeSerializer<Object> serializer,
-            Object value,
-            SerializationContext<?> context,
-            AnnotationAccessor annotations) {
-        Class<?> type = value.getClass();
-        // first, so that a type that is not listed fails before the serializer runs
-        final String name = polymorphic.nameOf(type, () -> describe(context));
-        DataObject written = serializer.serialize(
-                value,
-                SerializationContext.of(
-                        context.getName().orElse(null),
-                        value,
-                        type,
-                        type,
-                        context.getAnnotatedConfig(),
-                        context.getSettings()),
-                annotations);
-        if (written.isEmpty()) {
-            // writes nothing, as the serializer does
-            return written;
-        }
-        String discriminator = polymorphic.discriminator();
-        if (written.isSingleValue() || written.getAsMap().containsKey(discriminator)) {
-            throw new IllegalArgumentException("Can't write " + describe(context) + ": it is @Polymorphic, so "
-                    + serializer.getClass().getName() + " must write a section without the key '" + discriminator
-                    + "', which names its type, but wrote " + written.getAsObject());
-        }
-        Map<String, @Nullable Object> section = new LinkedHashMap<>();
-        section.put(discriminator, name);
-        section.putAll(written.getAsMap());
-        return new DataObject(section);
-    }
-
     /// The implementation `section` holds, of `type`, which the discriminator named: read by
     /// `serializer` from the section without the discriminator. `current` is the default only if it
     /// is of `type`.
@@ -137,9 +98,39 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
         schema.put("properties", properties);
     }
 
+    /// The section of `value`, an implementation of the `@Polymorphic` type: the discriminator first, then what
+    /// `serializer` writes for it, which must be a section without the discriminator's key.
+    ///
+    /// @throws IllegalArgumentException if the serializer doesn't write such a section
     @Override
     public DataObject serialize(Object value, SerializationContext<Object> context, AnnotationAccessor annotations) {
-        return write(this.polymorphic, this.serializer, value, context, annotations);
+        Class<?> type = value.getClass();
+        // first, so that a type that is not listed fails before the serializer runs
+        final String name = this.polymorphic.nameOf(type, () -> describe(context));
+        DataObject written = this.serializer.serialize(
+                value,
+                SerializationContext.of(
+                        context.getName().orElse(null),
+                        value,
+                        type,
+                        type,
+                        context.getAnnotatedConfig(),
+                        context.getSettings()),
+                annotations);
+        if (written.isEmpty()) {
+            // writes nothing, as the serializer does
+            return written;
+        }
+        String discriminator = this.polymorphic.discriminator();
+        if (written.isSingleValue() || written.getAsMap().containsKey(discriminator)) {
+            throw new IllegalArgumentException("Can't write " + describe(context) + ": it is @Polymorphic, so "
+                    + this.serializer.getClass().getName() + " must write a section without the key '" + discriminator
+                    + "', which names its type, but wrote " + written.getAsObject());
+        }
+        Map<String, @Nullable Object> section = new LinkedHashMap<>();
+        section.put(discriminator, name);
+        section.putAll(written.getAsMap());
+        return new DataObject(section);
     }
 
     @Override

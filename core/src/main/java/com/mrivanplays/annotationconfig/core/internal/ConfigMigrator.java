@@ -40,7 +40,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,13 +92,7 @@ final class ConfigMigrator {
         ConfigVersion version = versionOf(type);
         if (version != null && version.requireMigration()) {
             Class<?> versionClass = versionClass(type);
-            steps(
-                    versionClass,
-                    MigrationStrategies.INSTANCE.getStrategiesFor(versionClass),
-                    1,
-                    version.value(),
-                    "older files",
-                    ", and its @ConfigVersion requires every migration");
+            steps(versionClass, 1, version.value(), "older files", ", and its @ConfigVersion requires every migration");
         }
     }
 
@@ -112,21 +106,19 @@ final class ConfigMigrator {
     /// @param source what is migrated, for the error message
     /// @param reason the end of the error message of a missing step
     /// @throws IllegalStateException if a step is missing or goes beyond `current`
-    private static List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps(
-            Class<?> versionClass,
-            Map<MigrationVersionRange, MigrationStrategy> registered,
-            int from,
-            int current,
-            String source,
-            String reason) {
-        Map<Integer, Map.Entry<MigrationVersionRange, MigrationStrategy>> byFrom = new HashMap<>();
-        for (Map.Entry<MigrationVersionRange, MigrationStrategy> entry : registered.entrySet()) {
-            byFrom.put(entry.getKey().from(), entry);
-        }
-        List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps = new ArrayList<>();
+    private static Map<MigrationVersionRange, MigrationStrategy> steps(
+            Class<?> versionClass, int from, int current, String source, String reason) {
+        Map<MigrationVersionRange, MigrationStrategy> registered =
+                MigrationStrategies.INSTANCE.getStrategiesFor(versionClass);
+        Map<MigrationVersionRange, MigrationStrategy> steps = new LinkedHashMap<>();
         int at = from;
         while (at < current) {
-            Map.Entry<MigrationVersionRange, MigrationStrategy> step = byFrom.get(at);
+            MigrationVersionRange step = null;
+            for (MigrationVersionRange range : registered.keySet()) {
+                if (range.from() == at) {
+                    step = range;
+                }
+            }
             if (step == null) {
                 throw new IllegalStateException("Cannot migrate "
                         + source
@@ -141,16 +133,16 @@ final class ConfigMigrator {
                         + " is registered"
                         + reason);
             }
-            if (step.getKey().to() > current) {
+            if (step.to() > current) {
                 throw new IllegalStateException("The migration "
-                        + step.getKey()
+                        + step
                         + " of "
                         + versionClass.getName()
                         + " goes beyond its version "
                         + current);
             }
-            steps.add(step);
-            at = step.getKey().to();
+            steps.put(step, registered.get(step));
+            at = step.to();
         }
         return steps;
     }
@@ -192,9 +184,7 @@ final class ConfigMigrator {
         }
 
         Class<?> versionClass = versionClass(type);
-        Map<MigrationVersionRange, MigrationStrategy> registered =
-                MigrationStrategies.INSTANCE.getStrategiesFor(versionClass);
-        if (registered.isEmpty()) {
+        if (MigrationStrategies.INSTANCE.getStrategiesFor(versionClass).isEmpty()) {
             // the class migrates nothing: the values are read as they are, and the file is neither
             // copied nor rewritten. A chain with a step missing still fails below.
             LOGGER.log(
@@ -209,8 +199,7 @@ final class ConfigMigrator {
             return new Result(values, 0, false);
         }
         // the whole chain is found first, so a missing step fails before any strategy runs
-        List<Map.Entry<MigrationVersionRange, MigrationStrategy>> steps =
-                steps(versionClass, registered, fileVersion, current, source, "");
+        Map<MigrationVersionRange, MigrationStrategy> steps = steps(versionClass, fileVersion, current, source, "");
 
         // a mutable copy: the strategies can't change the values that were read, which can be the map
         // passed to load, or YAML values an alias shares. DataObject copies only the maps, and hands
@@ -218,7 +207,7 @@ final class ConfigMigrator {
         DataObject tree = new DataObject(MapUtils.copyWithStringKeys(values, ConfigMigrator::copy));
         tree.remove(key);
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        for (Map.Entry<MigrationVersionRange, MigrationStrategy> step : steps) {
+        for (Map.Entry<MigrationVersionRange, MigrationStrategy> step : steps.entrySet()) {
             MigrationVersionRange range = step.getKey();
             DataObject migrated;
             try {

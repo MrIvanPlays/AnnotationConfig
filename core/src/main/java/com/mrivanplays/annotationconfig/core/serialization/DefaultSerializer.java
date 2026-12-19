@@ -229,12 +229,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
     }
 
-    /// The serializer of the field, see [Serializers#of(FieldInfo,FieldTypeSerializer)]; this one if
-    /// there is no other.
-    private FieldTypeSerializer<Object> serializerFor(FieldInfo info) {
-        return Serializers.of(info, this);
-    }
-
     /// `value` written by `serializer`, as the writers take it (see [#written(DataObject,FieldTypeSerializer)]);
     /// [#NO_VALUE] if it writes nothing (an empty data object), which leaves the element, map entry or
     /// field out.
@@ -256,15 +250,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     + context.getClassType().getName());
         }
         return serialized.isEmpty() ? NO_VALUE : written(serialized, serializer);
-    }
-
-    /// The value of the field `info` of `instance`.
-    private static @Nullable Object fieldValue(FieldInfo info, Object instance) {
-        try {
-            return info.ensureAccessible().get(instance);
-        } catch (IllegalAccessException e) {
-            throw new IllegalArgumentException(INACCESSIBLE, e);
-        }
     }
 
     /// The context of a field of a custom data type or record, which holds `value`.
@@ -701,7 +686,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     current = currentValue(context);
                     currentRead = true;
                 }
-                read = current != null ? fieldValue(component, current) : null;
+                read = current != null ? component.get(current) : null;
             }
             // a primitive component without a value is zero
             ctorValues[i] = read != null ? read : record.primitiveDefault(i);
@@ -751,7 +736,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             @Nullable Object raw,
             SerializationContext<?> context,
             NullReadHandleOption nullReadHandle) {
-        FieldTypeSerializer<Object> serializer = this.serializerFor(info);
+        FieldTypeSerializer<Object> serializer = Serializers.of(info);
         Object read = serializer == this ? readScalarField(raw, info.type()) : SerializationAccess.NOT_SCALAR;
         if (read == SerializationAccess.NOT_SCALAR) {
             read = serializer.deserialize(
@@ -770,13 +755,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Sets the field `info` of `instance` to `value`, unless it is [#NO_VALUE].
     private static void setField(FieldInfo info, Object instance, @Nullable Object value) {
-        if (value == NO_VALUE) {
-            return;
-        }
-        try {
-            info.ensureAccessible().set(instance, value);
-        } catch (IllegalAccessException e) {
-            throw new IllegalArgumentException(INACCESSIBLE, e);
+        if (value != NO_VALUE) {
+            info.set(instance, value);
         }
     }
 
@@ -798,7 +778,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// this one.
     private FieldTypeSerializer<Object> elementSerializer(Type type, AnnotationAccessor annotations) {
         FieldTypeSerializer<Object> own = this.ownSerializer(ClassInfo.rawClass(type), annotations);
-        return own != null ? own : Serializers.registered(type, this);
+        return own != null ? own : Serializers.registered(type);
     }
 
     /// The serializer of the elements (or map values) of `type` that a `@Serializer` names: on their
@@ -975,7 +955,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private DataObject serializeOneFieldType(
             Object value, List<FieldInfo> fields, SerializationContext<Object> context) {
         FieldInfo info = onlyField(value, fields, "write");
-        Object fieldValue = fieldValue(info, value);
+        Object fieldValue = info.get(value);
         if (fieldValue == null) {
             throw new IllegalArgumentException(
                     "Can't write a " + value.getClass().getName() + ": its only field is null");
@@ -986,10 +966,10 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (validate) {
             FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
         }
-        DataObject result = this.serializerFor(info)
-                .serialize(fieldValue, fieldContext(info, fieldValue, context), info.accessor());
+        DataObject result =
+                Serializers.of(info).serialize(fieldValue, fieldContext(info, fieldValue, context), info.accessor());
         if (validate) {
-            ValidateMethods.runForDump(value, context.getName().orElse(null));
+            ValidateMethods.run(value, context.getName().orElse(null), null);
         }
         return result;
     }
@@ -1004,7 +984,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             AnnotationAccessor annotations) {
         FieldTypeSerializer<Object> own = Serializers.implementation(value.getClass());
         if (own != null) {
-            return PolymorphicSerializer.write(polymorphic, own, value, context, annotations);
+            return Serializers.polymorphic(polymorphic, own).serialize(value, context, annotations);
         }
         boolean findStaticFields = findStaticFields(context);
         polymorphic.checkStaticFields(findStaticFields);
@@ -1074,21 +1054,21 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 .get(ACDefaultSettings.VALIDATE_BEFORE_DUMP)
                 .orElse(false);
         for (FieldInfo info : fields) {
-            Object fieldValue = info.ignored() ? null : fieldValue(info, value);
+            Object fieldValue = info.ignored() ? null : info.get(value);
             if (fieldValue == null) {
                 continue;
             }
             if (validate) {
                 FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
             }
-            Object written = write(
-                    this.serializerFor(info), fieldValue, fieldContext(info, fieldValue, context), info.accessor());
+            Object written =
+                    write(Serializers.of(info), fieldValue, fieldContext(info, fieldValue, context), info.accessor());
             if (written != NO_VALUE) {
                 section.put(info.key(), written);
             }
         }
         if (validate) {
-            ValidateMethods.runForDump(value, context.getName().orElse(null));
+            ValidateMethods.run(value, context.getName().orElse(null), null);
         }
         return section;
     }

@@ -101,7 +101,7 @@ class TestScalarFields {
         List<String> mismatches = new ArrayList<>();
         for (Class<?> type : TYPES) {
             for (Object value : VALUES) {
-                Outcome shortcut = outcome(() -> SerializationAccess.readScalar(value, type));
+                Outcome shortcut = outcome(() -> SerializationAccess.get().readScalar(value, type));
                 if (shortcut.value() == SerializationAccess.NOT_SCALAR) {
                     continue;
                 }
@@ -117,10 +117,12 @@ class TestScalarFields {
     @Test
     void otherValuesAreLeftToDeserialize() {
         for (Class<?> type : List.of(Color.class, List.class, Map.class, DataObject.class)) {
-            Assertions.assertSame(SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar("RED", type));
+            Assertions.assertSame(
+                    SerializationAccess.NOT_SCALAR, SerializationAccess.get().readScalar("RED", type));
         }
         for (Class<?> type : List.of(Object.class, String.class, int.class)) {
-            Assertions.assertSame(SerializationAccess.NOT_SCALAR, SerializationAccess.readScalar(Map.of("a", 1), type));
+            Assertions.assertSame(
+                    SerializationAccess.NOT_SCALAR, SerializationAccess.get().readScalar(Map.of("a", 1), type));
         }
     }
 

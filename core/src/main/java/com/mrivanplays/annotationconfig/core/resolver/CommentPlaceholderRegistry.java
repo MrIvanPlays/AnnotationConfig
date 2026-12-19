@@ -218,7 +218,7 @@ public enum CommentPlaceholderRegistry {
     public String applyPlaceholders(String comment, AnnotationAccessor accessor) {
         Objects.requireNonNull(comment, "comment");
         Objects.requireNonNull(accessor, "accessor");
-        AnnotationAccessor own = SerializationAccess.own(accessor);
+        AnnotationAccessor own = SerializationAccess.get().own(accessor);
         String ret = comment;
         for (CommentPlaceholder placeholder : this.placeholders) {
             ret = placeholder.apply(ret, own);

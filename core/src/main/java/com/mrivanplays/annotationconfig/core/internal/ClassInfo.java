@@ -205,8 +205,15 @@ public final class ClassInfo {
         return findStaticFields ? this.fields : this.instanceFields;
     }
 
-    /// Fails if an instance field, not ignored, is a `@DeprecatedOption`.
-    void checkNoDeprecatedFields() {
+    /// Fails if this class, the class of a section, is a record with a deprecated component: a record is
+    /// written field by field, but read whole, as a data type is.
+    void checkSection() {
+        if (this.type.isRecord()) {
+            this.checkNoDeprecatedFields();
+        }
+    }
+
+    private void checkNoDeprecatedFields() {
         if (this.deprecatedField != null) {
             throw this.deprecatedField.invalid(
                     "@DeprecatedOption is only for the options of a config or a section, not for the fields of a"
@@ -238,8 +245,8 @@ public final class ClassInfo {
         return FieldInfo.applyPlaceholders(List.of(version.comments()), owner.accessor);
     }
 
-    /// The layout `AnnotatedConfigResolver` writes and reads instances of this class with, for the
-    /// settings that shape it: `FIND_PARENT_FIELDS`, `SHOULD_REVERSE_FIELDS` and `FIND_STATIC_FIELDS`.
+    /// The options of this class when it is a config or a section, for the settings that shape them:
+    /// `FIND_PARENT_FIELDS`, `SHOULD_REVERSE_FIELDS` and `FIND_STATIC_FIELDS`.
     /// Computed once per combination of them.
     ConfigLayout layout(Settings settings) {
         boolean findParentFields =
@@ -255,9 +262,8 @@ public final class ClassInfo {
         }
         // computed twice at worst, by threads that get here at the same time; both are equal
         ConfigLayout computed = this.computeLayout(findParentFields, reverseFields, findStaticFields);
-        ConfigLayout stored = this.layouts.compareAndExchange(index, null, computed);
-        // the layout another thread stored first, so that every caller gets the same one
-        return stored != null ? stored : computed;
+        this.layouts.set(index, computed);
+        return computed;
     }
 
     private ConfigLayout computeLayout(boolean findParentFields, boolean reverseFields, boolean findStaticFields) {

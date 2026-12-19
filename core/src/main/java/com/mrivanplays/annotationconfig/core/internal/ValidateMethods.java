@@ -59,61 +59,46 @@ public final class ValidateMethods {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
-    /// Runs the methods of `value`, a custom data type or record that a dump writes.
+    /// Runs the methods of `value`.
     ///
-    /// @param name the name of the field it is written for; `null` if it is an element
-    /// @throws Failure if one rejects it, the first that does
-    public static void runForDump(Object value, @Nullable String name) {
-        run(value, name != null ? name : value.getClass().getSimpleName(), null, null, null);
-    }
-
-    /// Runs the methods of `value`, a custom data type or record that was read.
-    ///
-    /// @param name the name of the field it is read for; `null` if it is an element
-    /// @param settings whether to run the remaining methods after one fails
+    /// @param name what is checked: the path of a section, empty for the config itself, or the name of
+    ///   the field a custom data type or record is in; `null` if it is an element
+    /// @param settings the settings of the load, see [#failure]; `null` for a dump
     /// @throws Failure if one rejects it
-    public static void run(Object value, @Nullable String name, Settings settings) {
-        run(value, name != null ? name : value.getClass().getSimpleName(), null, null, settings);
+    public static void run(Object value, @Nullable String name, @Nullable Settings settings) {
+        Failure failure = failure(value, name != null ? name : value.getClass().getSimpleName(), settings);
+        if (failure != null) {
+            throw failure;
+        }
     }
 
-    /// Runs the methods of `instance`, reporting each that rejects it.
+    /// Runs the methods of `value` until one rejects it; with `REPORT_ALL_ERRORS` in `settings` all of
+    /// them, and the further failures are suppressed by the first.
     ///
-    /// @param where what is checked: the path of a section, empty for the config itself
-    /// @param read the values `instance` was read from, for `errors`
-    /// @param errors where the failures go; `null` to throw the first
-    static void run(Object instance, String where, @Nullable Object read, @Nullable LoadErrors errors) {
-        run(instance, where, read, errors, null);
-    }
-
-    private static void run(
-            Object instance,
-            String where,
-            @Nullable Object read,
-            @Nullable LoadErrors errors,
-            @Nullable Settings settings) {
+    /// @param name what is checked, for the message; empty for the config itself
+    /// @param settings the settings of the load; `null` for a dump, which stops at the first
+    /// @return the first failure, `null` if no method rejects it
+    static @Nullable Failure failure(Object value, String name, @Nullable Settings settings) {
         Failure first = null;
-        for (MethodHandle method : METHODS.get(instance.getClass())) {
+        for (MethodHandle method : METHODS.get(value.getClass())) {
             try {
-                method.invokeExact(instance);
+                method.invokeExact(value);
             } catch (Error e) {
                 throw e;
             } catch (Throwable e) {
                 String message = message(e);
-                Failure failure = new Failure(where.isEmpty() ? message : where + " ; " + message, e);
-                if (settings == null) {
-                    LoadErrors.report(errors, where, read, failure);
-                } else if (first != null) {
+                Failure failure = new Failure(name.isEmpty() ? message : name + " ; " + message, e);
+                if (first != null) {
                     first.addSuppressed(failure);
-                } else if (settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false)) {
+                } else if (settings != null
+                        && settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElse(false)) {
                     first = failure;
                 } else {
-                    throw failure;
+                    return failure;
                 }
             }
         }
-        if (first != null) {
-            throw first;
-        }
+        return first;
     }
 
     /// A rejected value must not fall back to the raw input when converting a map. Its enclosing

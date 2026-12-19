@@ -55,32 +55,24 @@ public final class Serializers {
     }
 
     /// The serializer of the field `info`: [FieldInfo#serializer()], else the one registered for its
-    /// type, else `fallback`.
+    /// type, else the default serializer.
     ///
     /// @throws IllegalArgumentException if a [Serializer] that applies can't be created
-    public static FieldTypeSerializer<Object> of(FieldInfo info, FieldTypeSerializer<Object> fallback) {
+    public static FieldTypeSerializer<Object> of(FieldInfo info) {
         FieldTypeSerializer<Object> own = info.serializer();
-        return own != null ? own : registered(info.genericType(), fallback);
+        return own != null ? own : registered(info.genericType());
     }
 
-    /// The serializer of a value of `type`: the one its declaration names, else the one registered for
-    /// it, else `fallback`.
-    ///
-    /// @throws IllegalArgumentException if the declaration's [Serializer] can't be created
-    public static FieldTypeSerializer<Object> of(Class<?> type, FieldTypeSerializer<Object> fallback) {
-        FieldTypeSerializer<Object> own = implementation(type);
-        return own != null ? own : fallback;
-    }
-
-    /// The serializer registered for `type`, else `fallback`.
+    /// The serializer registered for `type`, else the default serializer.
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-    public static FieldTypeSerializer<Object> registered(Type type, FieldTypeSerializer<Object> fallback) {
-        return (FieldTypeSerializer<Object>)
-                SerializerRegistry.INSTANCE.getSerializer(type).orElse(fallback);
+    public static FieldTypeSerializer<Object> registered(Type type) {
+        SerializerRegistry registry = SerializerRegistry.INSTANCE;
+        return (FieldTypeSerializer<Object>) registry.getSerializer(type).orElse(registry.getDefaultSerializer());
     }
 
     /// The serializer of an implementation of a `@Polymorphic` type, which writes and reads its section
-    /// below the discriminator: [#of(Class,FieldTypeSerializer)], `null` if it has none.
+    /// below the discriminator: the one its declaration names, else the one registered for it, else
+    /// `null`.
     ///
     /// @throws IllegalArgumentException if the declared serializer can't be created
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object

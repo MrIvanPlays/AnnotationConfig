@@ -29,7 +29,6 @@ import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -90,29 +89,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
         }
     }
 
-    /// Reads `values` into `annotatedConfig`; with `REPORT_ALL_ERRORS`, throws the options that could
-    /// not be read once every option is read.
-    ///
-    /// @param source what is loaded, for the error message
-    /// @return whether options are missing
-    private static boolean setFields(
-            Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings, String source) {
-        LoadErrors errors = LoadErrors.of(settings);
-        boolean missingOptions = AnnotatedConfigResolver.setFields(
-                annotatedConfig,
-                values,
-                AnnotatedConfigResolver.layout(annotatedConfig, settings),
-                settings,
-                errors,
-                "");
-        LoadErrors.throwIfAny(errors, source);
-        return missingOptions;
-    }
-
     /// Reads `values`, migrated, into `annotatedConfig`; nothing is written back, as there is no file.
     private static void setMigrated(Object annotatedConfig, Map<String, @Nullable Object> values, Settings passed) {
         String source = "the configuration";
-        setFields(
+        ConfigLoader.load(
                 annotatedConfig,
                 ConfigMigrator.migrate(annotatedConfig, values, passed, source).values(),
                 passed,
@@ -120,11 +100,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     private static PrintWriter newWriter(Writer out) {
-        if (out instanceof PrintWriter) {
-            // dev already passed a print writer, do not create a new one
-            return (PrintWriter) out;
-        }
-        return new PrintWriter(out);
+        return out instanceof PrintWriter writer ? writer : new PrintWriter(out);
     }
 
     @Override
@@ -153,33 +129,12 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public void dump(Object annotatedConfig, File file) {
-        this.dump(annotatedConfig, file, this.settings);
-    }
-
-    @Override
-    public void dump(Object annotatedConfig, File file, Settings settings) {
-        Objects.requireNonNull(file, "file");
-        this.dump(annotatedConfig, file.toPath(), settings);
-    }
-
-    @Override
-    public void dump(Object annotatedConfig, Path path) {
-        this.dump(annotatedConfig, path, this.settings);
-    }
-
-    @Override
     public void dump(Object annotatedConfig, Path path, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(settings, "settings");
         checkNotDirectory(path);
         this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings), null, null);
-    }
-
-    @Override
-    public void dump(Object annotatedConfig, OutputStream os) {
-        this.dump(annotatedConfig, os, this.settings);
     }
 
     @Override
@@ -192,22 +147,12 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public void dump(Object annotatedConfig, WritableObject writableObject) {
-        this.dump(annotatedConfig, writableObject, this.settings);
-    }
-
-    @Override
     public void dump(Object annotatedConfig, WritableObject writableObject, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(writableObject, "writableObject");
         Objects.requireNonNull(settings, "settings");
         Settings passed = this.passSettings(settings);
         this.dumpWithPassedSettings(annotatedConfig, writableObject.writer(passed), passed);
-    }
-
-    @Override
-    public void dump(Object annotatedConfig, Writer writer) {
-        this.dump(annotatedConfig, writer, this.settings);
     }
 
     @Override
@@ -230,31 +175,21 @@ public final class ConfigResolverImpl implements ConfigResolver {
             @Nullable Map<String, @Nullable Object> read,
             @Nullable Runnable beforeReplace) {
         ConfigMigrator.checkRequired(annotatedConfig.getClass());
-        AnnotatedConfigResolver.dump(
-                annotatedConfig,
-                AnnotatedConfigResolver.layout(annotatedConfig, passed),
+        ConfigStreams.writeFile(
                 path,
                 passed,
-                this.commentPrefix,
-                this.valueWriter,
-                read,
+                writer ->
+                        ConfigDumper.write(annotatedConfig, writer, passed, this.commentPrefix, this.valueWriter, read),
                 beforeReplace);
     }
 
     private void dumpWithPassedSettings(Object annotatedConfig, PrintWriter writer, Settings passed) {
         ConfigMigrator.checkRequired(annotatedConfig.getClass());
-        AnnotatedConfigResolver.dump(
-                annotatedConfig,
-                AnnotatedConfigResolver.layout(annotatedConfig, passed),
-                writer,
-                passed,
-                this.commentPrefix,
-                this.valueWriter);
-    }
-
-    @Override
-    public String dumpToString(Object annotatedConfig) {
-        return this.dumpToString(annotatedConfig, this.settings);
+        try (writer) {
+            ConfigDumper.write(annotatedConfig, writer, passed, this.commentPrefix, this.valueWriter, null);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to dump configuration to writer", e);
+        }
     }
 
     @Override
@@ -264,22 +199,6 @@ public final class ConfigResolverImpl implements ConfigResolver {
         StringWriter writer = new StringWriter();
         this.dumpWithPassedSettings(annotatedConfig, newWriter(writer), this.passSettings(settings));
         return writer.toString();
-    }
-
-    @Override
-    public void load(Object annotatedConfig, File file) {
-        this.load(annotatedConfig, file, this.settings);
-    }
-
-    @Override
-    public void load(Object annotatedConfig, Path path) {
-        this.load(annotatedConfig, path, this.settings);
-    }
-
-    @Override
-    public void load(Object annotatedConfig, File file, Settings settings) {
-        Objects.requireNonNull(file, "file");
-        this.load(annotatedConfig, file.toPath(), settings);
     }
 
     @Override
@@ -298,11 +217,6 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public void load(Object annotatedConfig, Map<String, @Nullable Object> values) {
-        this.load(annotatedConfig, values, this.settings);
-    }
-
-    @Override
     public void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(values, "values");
@@ -312,22 +226,12 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public void load(Object annotatedConfig, InputStream in) {
-        this.load(annotatedConfig, in, this.settings);
-    }
-
-    @Override
     public void load(Object annotatedConfig, InputStream in, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(in, "in");
         Objects.requireNonNull(settings, "settings");
         Settings passed = this.passSettings(settings);
         this.loadWithPassedSettings(annotatedConfig, ConfigStreams.reader(in, passed), passed);
-    }
-
-    @Override
-    public void load(Object annotatedConfig, Reader reader) {
-        this.load(annotatedConfig, reader, this.settings);
     }
 
     @Override
@@ -350,30 +254,9 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public void loadFromString(Object annotatedConfig, String text) {
-        this.loadFromString(annotatedConfig, text, this.settings);
-    }
-
-    @Override
     public void loadFromString(Object annotatedConfig, String text, Settings settings) {
         Objects.requireNonNull(text, "text");
         this.load(annotatedConfig, new StringReader(text), settings);
-    }
-
-    @Override
-    public void loadOrDump(Object annotatedConfig, File file) {
-        this.loadOrDump(annotatedConfig, file, this.settings);
-    }
-
-    @Override
-    public void loadOrDump(Object annotatedConfig, Path path) {
-        this.loadOrDump(annotatedConfig, path, this.settings);
-    }
-
-    @Override
-    public void loadOrDump(Object annotatedConfig, File file, Settings settings) {
-        Objects.requireNonNull(file, "file");
-        this.loadOrDump(annotatedConfig, file.toPath(), settings);
     }
 
     @Override
@@ -388,23 +271,6 @@ public final class ConfigResolverImpl implements ConfigResolver {
         } else {
             this.handlePathLoad(annotatedConfig, path, passed);
         }
-    }
-
-    @Override
-    public <T> Map<String, T> resolveMultiple(File dir, Supplier<T> configToResolveTo, WritableObject dumpFile) {
-        return this.resolveMultiple(dir, configToResolveTo, dumpFile, this.settings);
-    }
-
-    @Override
-    public <T> Map<String, T> resolveMultiple(
-            File dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings) {
-        Objects.requireNonNull(dir, "dir");
-        return this.resolveMultiple(dir.toPath(), configToResolveTo, dumpFile, settings);
-    }
-
-    @Override
-    public <T> Map<String, T> resolveMultiple(Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile) {
-        return this.resolveMultiple(dir, configToResolveTo, dumpFile, this.settings);
     }
 
     @Override
@@ -476,9 +342,9 @@ public final class ConfigResolverImpl implements ConfigResolver {
         String source = "the configuration " + path;
         ConfigMigrator.Result migration = ConfigMigrator.migrate(annotatedConfig, values, settings, source);
         // an empty file misses every option, so with GENERATE_NEW_OPTIONS it gets them written. A file
-        // with options that can't be read is not written: setFields throws first
+        // with options that can't be read is not written: load throws first
         boolean missingOptions =
-                setFields(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
+                ConfigLoader.load(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
         // a migrated file is always rewritten in the current version, also in formats that keep
         // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off).
         // It is copied only when the new one is complete: a dump that fails leaves the old version in
@@ -515,17 +381,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
-    public ConfigSchema schema(Object annotatedConfig) {
-        return this.schema(annotatedConfig, this.settings);
-    }
-
-    @Override
     public ConfigSchema schema(Object annotatedConfig, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(settings, "settings");
-        Settings passed = this.passSettings(settings);
-        return new ConfigSchema(SchemaGenerator.generate(
-                annotatedConfig, AnnotatedConfigResolver.layout(annotatedConfig, passed), passed));
+        return new ConfigSchema(SchemaGenerator.generate(annotatedConfig, this.passSettings(settings)));
     }
 
     private Settings passSettings(Settings passed) {

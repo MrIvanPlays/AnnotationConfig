@@ -57,7 +57,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
 
         @Override
         Object prepare(Annotation annotation) {
-            return MinMaxValidator.minBound(null, (Min) annotation);
+            return MinMaxValidator.minBound((Min) annotation);
         }
 
         @Override
@@ -74,7 +74,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
 
         @Override
         Object prepare(Annotation annotation) {
-            return MinMaxValidator.maxBound(null, (Max) annotation);
+            return MinMaxValidator.maxBound((Max) annotation);
         }
 
         @Override
@@ -223,10 +223,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
         } else {
             return;
         }
-        String where = type.getType().getTypeName();
-        Number bound = min
-                ? MinMaxValidator.minBound(where, (Min) annotation)
-                : MinMaxValidator.maxBound(where, (Max) annotation);
+        Number bound = min ? MinMaxValidator.minBound((Min) annotation) : MinMaxValidator.maxBound((Max) annotation);
         if (counted == null) {
             schema.put(min ? "minimum" : "maximum", bound);
         } else if (min) {

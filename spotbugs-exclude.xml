@@ -100,32 +100,11 @@
         <Bug pattern="DCN_NULLPOINTER_EXCEPTION"/>
     </Match>
 
-    <!-- A collector with state of its own, not a class of static methods -->
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.internal.LoadErrors"/>
-        <Bug pattern="ISC_INSTANTIATE_STATIC_CLASS"/>
-    </Match>
-
     <!-- A class with a version always has the class that declares it -->
     <Match>
         <Class name="com.mrivanplays.annotationconfig.core.internal.ConfigMigrator"/>
         <Method name="migrate"/>
         <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
-    </Match>
-
-    <!-- A false positive: the comments are read twice from a record, after a null check -->
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.internal.AnnotatedConfigResolver"/>
-        <Method name="values"/>
-        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
-    </Match>
-
-    <!-- The array is never changed once cached: volatile only publishes the reference, and two
-         threads that fill it at once store equal copies of the same annotation's values -->
-    <Match>
-        <Class name="com.mrivanplays.annotationconfig.core.internal.FieldValidation$Node"/>
-        <Field name="allowed"/>
-        <Bug pattern="VO_VOLATILE_REFERENCE_TO_ARRAY"/>
     </Match>
 
     <!-- EMPTY must be an instance of the only implementation. Without default methods in the

@@ -66,17 +66,18 @@ Java 25, Maven multi-module build.
 
 - Modules: `core` (annotations, resolver, serialization, settings, `.properties`), `yaml`, `json`
   (JSON and JSON5), `toml`, `examples` (compiled in the build), `unit-testing` (every test).
+- `ConfigDumper` writes one config and `ConfigLoader` reads one; `ConfigStreams` opens and replaces files.
 - `core.internal.ClassInfo` / `FieldInfo` cache reflection per class. The serializer, rule and
   comment placeholder registries can change at runtime, so they are consulted per use (rules
   through a version counter), never cached for good.
 - `FieldValidation` applies annotation rules (`AnnotationRules`; the built-ins are the
   package-private enum `BuiltInRule`) on every path that sets a value: config fields, sections,
   data-type fields, record components, element types.
-- `ValidateMethods` finds and runs `@Validate` methods, at the end of `AnnotatedConfigResolver#setFields`
+- `ValidateMethods` finds and runs `@Validate` methods, at the end of `ConfigLoader#setFields`
   and where `DefaultSerializer` reads an object or a record.
 - `Serializers` picks every serializer. `@Serializer` and `@Polymorphic` are resolved on first use,
   so an invalid one on an ignored field breaks nothing.
-- `@Polymorphic` is handled in `AnnotatedConfigResolver` (config fields and sections) and
+- `@Polymorphic` is handled in `ConfigDumper` and `ConfigLoader` (config fields and sections) and
   `DefaultSerializer` (everything else).
 - Wherever a `List` field is special, a `Set` field is too.
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`
@@ -96,7 +97,7 @@ Java 25, Maven multi-module build.
   and put new branches in methods of their own.
 - Each writer builds its whole output in one `StringBuilder` and writes it once; SnakeYAML and Gson
   get a `utils.StringBuilderWriter` (Gson must get a `Writer`, not an `Appendable`). Buffering
-  centrally in `AnnotatedConfigResolver` was measured slower.
+  centrally in `ConfigDumper` was measured slower.
 - YAML is read from SnakeYAML's parser events by `YamlHandler.EventReader`, which leaves what it
   doesn't handle to `Yaml#loadAs`. Decide that from the events, never by searching the text.
   `TestYaml` compares the event reader and the scalars with plain SnakeYAML.

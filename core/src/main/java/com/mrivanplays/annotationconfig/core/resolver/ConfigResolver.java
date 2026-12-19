@@ -110,7 +110,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param file the file you want to dump the annotated config to
-    void dump(Object annotatedConfig, File file);
+    default void dump(Object annotatedConfig, File file) {
+        this.dump(annotatedConfig, file, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [`file`][File], using the specified
     /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
@@ -127,7 +129,10 @@ public interface ConfigResolver {
     /// @param settings the settings to use
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.0
-    void dump(Object annotatedConfig, File file, Settings settings);
+    default void dump(Object annotatedConfig, File file, Settings settings) {
+        Objects.requireNonNull(file, "file");
+        this.dump(annotatedConfig, file.toPath(), settings);
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [Path] `path`. An existing file is
     /// replaced once the new one is written, and keeps its permissions; missing directories are
@@ -138,7 +143,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param path the file path you want to dump the annotation config to
-    void dump(Object annotatedConfig, Path path);
+    default void dump(Object annotatedConfig, Path path) {
+        this.dump(annotatedConfig, path, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [`path`][Path], using the specified
     /// [`settings`][Settings]. An existing file is replaced once the new one is written, and keeps
@@ -163,7 +170,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param os the output stream to dump the annotated config to
-    void dump(Object annotatedConfig, OutputStream os);
+    default void dump(Object annotatedConfig, OutputStream os) {
+        this.dump(annotatedConfig, os, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [`output stream`][OutputStream],
     /// using the specified [`settings`][Settings]. It is written in their
@@ -185,7 +194,9 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config to dump
     /// @param writableObject the writable object to dump to
     /// @since 3.1.0
-    void dump(Object annotatedConfig, WritableObject writableObject);
+    default void dump(Object annotatedConfig, WritableObject writableObject) {
+        this.dump(annotatedConfig, writableObject, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject]
     /// using the specified [`settings`][Settings]. Its writer is closed afterwards.
@@ -205,7 +216,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param writer the writer to dump the annotated config to
-    void dump(Object annotatedConfig, Writer writer);
+    default void dump(Object annotatedConfig, Writer writer) {
+        this.dump(annotatedConfig, writer, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to the specified [`writer`][Writer], using the provided
     /// [`settings`][Settings]. The writer is closed afterwards.
@@ -231,7 +244,9 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config to dump
     /// @return the config as text in this resolver's format
     /// @since 3.1.1
-    String dumpToString(Object annotatedConfig);
+    default String dumpToString(Object annotatedConfig) {
+        return this.dumpToString(annotatedConfig, this.settings());
+    }
 
     /// Dumps the specified `annotatedConfig` to a [String], using the specified
     /// [`settings`][Settings]. The text is what [#dump(Object,File,Settings)] would write to a file,
@@ -254,7 +269,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param file the file you want to load
-    void load(Object annotatedConfig, File file);
+    default void load(Object annotatedConfig, File file) {
+        this.load(annotatedConfig, file, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the default
     /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].
@@ -263,7 +280,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param path the file path you want to load
-    void load(Object annotatedConfig, Path path);
+    default void load(Object annotatedConfig, Path path) {
+        this.load(annotatedConfig, path, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [File] `file` using the [Settings]
     /// `settings` specified.
@@ -278,7 +297,10 @@ public interface ConfigResolver {
     /// @param file the file you want to load
     /// @param settings the load settings
     /// @throws IllegalArgumentException if the provided settings are immutable
-    void load(Object annotatedConfig, File file, Settings settings);
+    default void load(Object annotatedConfig, File file, Settings settings) {
+        Objects.requireNonNull(file, "file");
+        this.load(annotatedConfig, file.toPath(), settings);
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Path] `path` using the [Settings]
     /// `settings` specified.
@@ -300,7 +322,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param values the values you want to load
-    void load(Object annotatedConfig, Map<String, @Nullable Object> values);
+    default void load(Object annotatedConfig, Map<String, @Nullable Object> values) {
+        this.load(annotatedConfig, values, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Map] `values` using the [Settings]
     /// `settings` specified.
@@ -324,7 +348,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param in the input stream you want to load
-    void load(Object annotatedConfig, InputStream in);
+    default void load(Object annotatedConfig, InputStream in) {
+        this.load(annotatedConfig, in, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [InputStream] `in` using the
     /// [Settings] `settings` specified.
@@ -352,7 +378,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param reader the reader you want to load
-    void load(Object annotatedConfig, Reader reader);
+    default void load(Object annotatedConfig, Reader reader) {
+        this.load(annotatedConfig, reader, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the
     /// [Settings] `settings` specified. The reader is closed afterwards.
@@ -385,7 +413,9 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config to load to
     /// @param text the text to load
     /// @since 3.1.1
-    void loadFromString(Object annotatedConfig, String text);
+    default void loadFromString(Object annotatedConfig, String text) {
+        this.loadFromString(annotatedConfig, text, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from `text`, the text of a config in this resolver's
     /// format, using the [Settings] `settings` specified.
@@ -410,7 +440,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param file the file you want to load/dump to
-    void loadOrDump(Object annotatedConfig, File file);
+    default void loadOrDump(Object annotatedConfig, File file) {
+        this.loadOrDump(annotatedConfig, file, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
     /// dumps the specified `annotatedConfig` to the specified file, using the default [Settings] from
@@ -418,7 +450,9 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param path the file path you want to load/dump to
-    void loadOrDump(Object annotatedConfig, Path path);
+    default void loadOrDump(Object annotatedConfig, Path path) {
+        this.loadOrDump(annotatedConfig, path, this.settings());
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [File] `file`, if it exists, if not,
     /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
@@ -431,7 +465,10 @@ public interface ConfigResolver {
     /// @param file the file you want to load/dump to
     /// @param settings the load settings
     /// @throws IllegalArgumentException if the provided settings are immutable
-    void loadOrDump(Object annotatedConfig, File file, Settings settings);
+    default void loadOrDump(Object annotatedConfig, File file, Settings settings) {
+        Objects.requireNonNull(file, "file");
+        this.loadOrDump(annotatedConfig, file.toPath(), settings);
+    }
 
     /// Loads the specified `annotatedConfig` from the specified [Path] `path`, if it exists, if not,
     /// dumps the specified `annotatedConfig` to the specified file, using the [Settings] `settings`
@@ -459,7 +496,9 @@ public interface ConfigResolver {
     ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
     ///   the defaults.
     /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-    <T> Map<String, T> resolveMultiple(File dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
+    default <T> Map<String, T> resolveMultiple(File dir, Supplier<T> configToResolveTo, WritableObject dumpFile) {
+        return this.resolveMultiple(dir, configToResolveTo, dumpFile, this.settings());
+    }
 
     /// Loads the configurations in the [File] `dir` specified. If it holds none, the defaults are
     /// dumped to the specified [WritableObject] `dumpFile`.
@@ -479,8 +518,11 @@ public interface ConfigResolver {
     /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @param <T> configuration type needed
-    <T> Map<String, T> resolveMultiple(
-            File dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings);
+    default <T> Map<String, T> resolveMultiple(
+            File dir, Supplier<T> configToResolveTo, WritableObject dumpFile, Settings settings) {
+        Objects.requireNonNull(dir, "dir");
+        return this.resolveMultiple(dir.toPath(), configToResolveTo, dumpFile, settings);
+    }
 
     /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
     /// dumped to the specified [WritableObject] `dumpFile`.
@@ -495,7 +537,9 @@ public interface ConfigResolver {
     ///   AnnotationConfig couldn't find any configurations in the folder, and you should fall back to
     ///   the defaults.
     /// @throws IllegalArgumentException if the specified `dir` exists and is not a directory
-    <T> Map<String, T> resolveMultiple(Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile);
+    default <T> Map<String, T> resolveMultiple(Path dir, Supplier<T> configToResolveTo, WritableObject dumpFile) {
+        return this.resolveMultiple(dir, configToResolveTo, dumpFile, this.settings());
+    }
 
     /// Loads the configurations in the [Path] `dir` specified. If it holds none, the defaults are
     /// dumped to the specified [WritableObject] `dumpFile`.
@@ -525,7 +569,9 @@ public interface ConfigResolver {
     /// @param annotatedConfig the config to describe; its values are the defaults of the schema
     /// @return the schema
     /// @since 3.1.1
-    ConfigSchema schema(Object annotatedConfig);
+    default ConfigSchema schema(Object annotatedConfig) {
+        return this.schema(annotatedConfig, this.settings());
+    }
 
     /// Generates a [JSON Schema](https://json-schema.org/) (draft-07) of the files this resolver
     /// writes for `annotatedConfig`. Editors use it to complete and check a config as it is typed: VS

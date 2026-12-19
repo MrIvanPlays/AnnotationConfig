@@ -82,7 +82,7 @@ class TestCommentLookup {
                 .copyWithOverrides(new Settings()
                         .put(ACDefaultSettings.FIND_PARENT_FIELDS, true)
                         .put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, reverseFields));
-        return AnnotatedConfigResolver.layout(new Child(), settings);
+        return ClassInfo.of(Child.class).layout(settings);
     }
 
     private static List<String> names(ConfigLayout layout) {

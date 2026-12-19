@@ -58,7 +58,7 @@ import org.jspecify.annotations.Nullable;
 /// Generates the JSON Schema (draft-07) of the files a config is written to, from the same layout
 /// and settings a dump uses. The defaults are the values a dump writes.
 ///
-/// Config fields and sections are described from their layout, as `AnnotatedConfigResolver` writes
+/// Config fields and sections are described from their layout, as `ConfigDumper` writes
 /// them (dotted keys boxed by the key resolver); the values of fields, list elements, records and
 /// custom data types from their types, as `DefaultSerializer` writes them.
 ///
@@ -99,8 +99,9 @@ final class SchemaGenerator {
                 settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
     }
 
-    /// The schema of `config`, written with `layout`.
-    static Map<String, Object> generate(Object config, ConfigLayout layout, Settings settings) {
+    /// The schema of `config`, written with `settings`.
+    static Map<String, Object> generate(Object config, Settings settings) {
+        ConfigLayout layout = ClassInfo.of(config.getClass()).layout(settings);
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("$schema", DRAFT);
         describe(schema, layout.classComments());
@@ -114,7 +115,7 @@ final class SchemaGenerator {
             node.put("default", version.value());
             properties.put(version.key(), node);
         }
-        Map<String, @Nullable Object> values = AnnotatedConfigResolver.values(config, layout, settings);
+        Map<String, @Nullable Object> values = ConfigDumper.values(config, layout, settings);
         new SchemaGenerator(settings).putFields(config, layout, values, properties);
         schema.put("properties", properties);
         return schema;
@@ -149,18 +150,19 @@ final class SchemaGenerator {
                 // a serializer's description doesn't replace the comments
                 this.fieldSchema(info, written).forEach(node::putIfAbsent);
             } else {
-                Object section = instance == null ? null : AnnotatedConfigResolver.fieldValue(info, instance);
+                Object section = instance == null ? null : info.get(instance);
                 Class<?> sectionType = section != null ? section.getClass() : info.type();
                 PolymorphicInfo polymorphic = info.polymorphic();
                 List<String> comments = info.comments();
                 if (polymorphic != null) {
                     describe(node, comments);
-                    node.putAll(this.polymorphicSchema(polymorphic, sectionType, asMap(written), true));
+                    node.putAll(
+                            this.polymorphicSchema(polymorphic, sectionType, ConfigLoader.asSection(written), true));
                 } else {
-                    AnnotatedConfigResolver.checkRecordSection(sectionType);
+                    ClassInfo.of(sectionType).checkSection();
                     ConfigLayout sectionLayout = this.layout(sectionType);
                     describe(node, comments.isEmpty() ? sectionLayout.classComments() : comments);
-                    node.putAll(this.sectionSchema(section, sectionLayout, asMap(written)));
+                    node.putAll(this.sectionSchema(section, sectionLayout, ConfigLoader.asSection(written)));
                 }
             }
             DeprecatedOption deprecation = info.deprecation();
@@ -245,14 +247,10 @@ final class SchemaGenerator {
         if (serializer != null) {
             return withDefault(serializedSchema(serializer), written);
         }
-        Map<String, Object> node = rules(
+        return rules(
                 this.typeSchema(type, written, info.elementPolymorphic(), info.elements()),
                 type,
-                Arrays.asList(type.getAnnotations()));
-        // Apply the annotations Java puts on the field only.
-        List<Annotation> fieldOnly = new ArrayList<>(FieldValidation.fieldAnnotations(info.field()));
-        fieldOnly.removeAll(Arrays.asList(type.getAnnotations()));
-        return rules(node, type, fieldOnly);
+                FieldValidation.fieldAnnotations(info.field()));
     }
 
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
@@ -289,20 +287,9 @@ final class SchemaGenerator {
         }
         Class<?> raw = ClassInfo.rawClass(annotated.getType());
         Map<String, Object> node = new LinkedHashMap<>();
-        if (raw == String.class || raw == char.class || raw == Character.class) {
-            node.put("type", "string");
-            return withDefault(node, written);
-        }
-        if (raw == boolean.class || raw == Boolean.class) {
-            node.put("type", "boolean");
-            return withDefault(node, written);
-        }
-        if (INTEGERS.contains(raw)) {
-            node.put("type", "integer");
-            return withDefault(node, written);
-        }
-        if (NUMBERS.contains(raw)) {
-            node.put("type", "number");
+        String scalar = scalarType(raw);
+        if (scalar != null) {
+            node.put("type", scalar);
             return withDefault(node, written);
         }
         if (raw.isEnum()) {
@@ -352,7 +339,7 @@ final class SchemaGenerator {
         }
         PolymorphicInfo polymorphic = PolymorphicInfo.ofType(raw);
         if (polymorphic != null) {
-            return this.polymorphicSchema(polymorphic, null, asMap(written), false);
+            return this.polymorphicSchema(polymorphic, null, ConfigLoader.asSection(written), false);
         }
         if (raw == Object.class
                 || raw == DataObject.class
@@ -362,6 +349,20 @@ final class SchemaGenerator {
             return withDefault(node, written);
         }
         return this.dataSchema(raw, written);
+    }
+
+    /// The JSON Schema type of the scalar type `raw`; `null` if it is no scalar type, or an enum.
+    private static @Nullable String scalarType(Class<?> raw) {
+        if (raw == String.class || raw == char.class || raw == Character.class) {
+            return "string";
+        }
+        if (raw == boolean.class || raw == Boolean.class) {
+            return "boolean";
+        }
+        if (INTEGERS.contains(raw)) {
+            return "integer";
+        }
+        return NUMBERS.contains(raw) ? "number" : null;
     }
 
     private static @Nullable SerializerNode child(@Nullable SerializerNode elements, int index) {
@@ -406,7 +407,7 @@ final class SchemaGenerator {
             }
             Map<String, Object> node = new LinkedHashMap<>();
             node.put("type", "object");
-            node.put("properties", this.dataProperties(fields, asMap(written)));
+            node.put("properties", this.dataProperties(fields, ConfigLoader.asSection(written)));
             return node;
         } finally {
             this.describing.remove(type);
@@ -479,7 +480,7 @@ final class SchemaGenerator {
                 // discriminator
                 describe(branch, ClassInfo.of(type).comments());
                 Map<String, Object> serialized = serializedSchema(serializer);
-                Map<String, @Nullable Object> written = asMap(serialized.remove("properties"));
+                Map<String, @Nullable Object> written = ConfigLoader.asSection(serialized.remove("properties"));
                 if (written != null) {
                     written.forEach(branchProperties::putIfAbsent);
                 }
@@ -580,11 +581,6 @@ final class SchemaGenerator {
                 yield written.toString();
             }
         };
-    }
-
-    @SuppressWarnings("unchecked")
-    private static @Nullable Map<String, @Nullable Object> asMap(@Nullable Object value) {
-        return value instanceof Map<?, ?> map ? (Map<String, @Nullable Object>) map : null;
     }
 
     // </editor-fold>

@@ -51,7 +51,7 @@ import org.jspecify.annotations.Nullable;
 public final class DataObject {
 
     static {
-        // before any data object exists, so before AnnotatedConfigResolver can have one
+        // before any data object exists, so before a ConfigDumper or ConfigLoader can have one
         SerializationAccess.init(new SerializationAccess.Access() {
             @Override
             public @Nullable Object writtenForm(DataObject data) {

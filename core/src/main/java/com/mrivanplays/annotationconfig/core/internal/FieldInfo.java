@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
@@ -37,6 +38,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +49,8 @@ import org.jspecify.annotations.Nullable;
 /// @hidden
 @NullMarked
 public final class FieldInfo {
+
+    private static final String INACCESSIBLE = "A field became inaccessible";
 
     private final Field field;
     private final String key;
@@ -81,8 +85,7 @@ public final class FieldInfo {
     private volatile FieldTypeSerializer<Object> ownSerializer;
 
     private volatile FieldValidation.@Nullable Node checks;
-    // set once the field is accessible; written by any thread, as setAccessible may be repeated
-    private volatile boolean accessible;
+    private final boolean accessible;
 
     FieldInfo(Field field) {
         this.field = field;
@@ -113,7 +116,8 @@ public final class FieldInfo {
         AnnotationAccessor accessor = AnnotationAccessor.createFromField(field);
         this.elements = SerializerNode.of(null, annotatedType, this.describe());
         // the annotations carry the Serializers of the element types to the default serializer
-        this.accessor = this.elements == null ? accessor : SerializationAccess.withElements(accessor, this.elements);
+        this.accessor =
+                this.elements == null ? accessor : SerializationAccess.get().withElements(accessor, this.elements);
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         // an inaccessible field fails with the reason in ensureAccessible(), when it is used
         this.accessible = field.trySetAccessible();
@@ -289,9 +293,52 @@ public final class FieldInfo {
     public Field ensureAccessible() {
         if (!this.accessible) {
             this.field.setAccessible(true);
-            this.accessible = true;
         }
         return this.field;
+    }
+
+    /// The value of the field in `target`.
+    public @Nullable Object get(Object target) {
+        try {
+            return this.ensureAccessible().get(target);
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException(INACCESSIBLE, e);
+        }
+    }
+
+    public void set(Object target, @Nullable Object value) {
+        try {
+            this.ensureAccessible().set(target, value);
+        } catch (IllegalAccessException e) {
+            throw new IllegalArgumentException(INACCESSIBLE, e);
+        }
+    }
+
+    /// The value of this `@ConfigObject` or `@Polymorphic` field in `config`, which must be initialized.
+    Object sectionOf(Object config) {
+        Object section = this.get(config);
+        if (section == null) {
+            throw new IllegalArgumentException("Non initialized config object '"
+                    + this.name()
+                    + "' found in annotated config '"
+                    + config.getClass().getSimpleName()
+                    + "'");
+        }
+        return section;
+    }
+
+    /// The section of this field in `config`, for error messages.
+    String describeSection(Object config) {
+        return "the section '" + this.key + "' (field " + this.name() + " of "
+                + config.getClass().getName() + ")";
+    }
+
+    /// What this `@RawConfig` field is set to when `values` are read or written.
+    DataObject rawConfigValue(Map<String, @Nullable Object> values) {
+        if (!this.type().isAssignableFrom(DataObject.class)) {
+            throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
+        }
+        return new DataObject(values, true);
     }
 
     /// The serializer of the field's own `@Serializer`, else of the one on the declaration of its type;

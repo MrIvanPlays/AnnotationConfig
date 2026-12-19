@@ -95,14 +95,10 @@ public interface CommentPlaceholder extends Function<String, String> {
         return switch (type) {
             case MIN ->
                 forAnnotation(
-                        "{min}",
-                        Min.class,
-                        min -> MinMaxValidator.minBound(null, min).toString());
+                        "{min}", Min.class, min -> MinMaxValidator.minBound(min).toString());
             case MAX ->
                 forAnnotation(
-                        "{max}",
-                        Max.class,
-                        max -> MinMaxValidator.maxBound(null, max).toString());
+                        "{max}", Max.class, max -> MinMaxValidator.maxBound(max).toString());
             case ONE_OF -> forAnnotation("{one_of}", OneOf.class, oneOf -> String.join(", ", oneOf.value()));
             case MATCHES -> forAnnotation("{matches}", Matches.class, Matches::value);
             default ->

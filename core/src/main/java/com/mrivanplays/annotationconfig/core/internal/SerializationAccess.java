@@ -50,21 +50,30 @@ public final class SerializationAccess {
     /// The package-private methods, implemented in the `serialization` package.
     public interface Access {
 
-        /// See [SerializationAccess#writtenForm(DataObject)].
+        /// What a writer gets of `data`, which the default serializer returned: its value, or its map,
+        /// without a copy where the default serializer made the map. `data` must not be used afterwards.
         @Nullable
         Object writtenForm(DataObject data);
 
-        /// See [SerializationAccess#readScalar(Object,Class)].
+        /// What the default serializer reads from `raw` for a field of `type`, if it reads it as a
+        /// scalar: `raw` is not a map, and `type` is a scalar type (other than an enum) or a supertype of
+        /// one. [#NOT_SCALAR] otherwise, then the value is read through the default serializer's
+        /// `deserialize`. Reading a scalar this way skips the data object and the context that
+        /// `deserialize` takes, and gives the same value or failure.
         @Nullable
         Object readScalar(@Nullable Object raw, Class<?> type);
 
-        /// See [SerializationAccess#withElements(AnnotationAccessor,SerializerNode)].
+        /// `annotations`, the annotations of a field, carrying `elements`, the `@Serializer`s on the
+        /// element types of its type, to the default serializer, which reads and writes the elements.
         AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements);
 
-        /// See [SerializationAccess#own(AnnotationAccessor)].
+        /// `annotations`, for an array field only those of the array itself, without its elements', as
+        /// its values are checked. Comment placeholders use these; serializers get all of them.
         AnnotationAccessor own(AnnotationAccessor annotations);
 
-        /// See [SerializationAccess#contextForField(Field,Object,Object,Settings)].
+        /// A context for `field` whose default value is `def`, as it is (not read from the field), and
+        /// which [SerializationContext#originatesFromField()]: for a value of the field that has
+        /// already been read.
         <T> SerializationContext<T> contextForField(
                 Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings);
     }
@@ -79,7 +88,7 @@ public final class SerializationAccess {
         }
     }
 
-    private static Access access() {
+    public static Access get() {
         Access access = ACCESS.get();
         if (access != null) {
             return access;
@@ -93,40 +102,5 @@ public final class SerializationAccess {
             throw new IllegalStateException(e);
         }
         return Objects.requireNonNull(ACCESS.get(), "DataObject did not initialize the access");
-    }
-
-    /// What a writer gets of `data`, which the default serializer returned: its value, or its map,
-    /// without a copy where the default serializer made the map. `data` must not be used afterwards.
-    public static @Nullable Object writtenForm(DataObject data) {
-        return access().writtenForm(data);
-    }
-
-    /// What the default serializer reads from `raw` for a field of `type`, if it reads it as a
-    /// scalar: `raw` is not a map, and `type` is a scalar type (other than an enum) or a supertype of
-    /// one. [#NOT_SCALAR] otherwise, then the value is read through the default serializer's
-    /// `deserialize`. Reading a scalar this way skips the data object and the context that
-    /// `deserialize` takes, and gives the same value or failure.
-    public static @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
-        return access().readScalar(raw, type);
-    }
-
-    /// `annotations`, the annotations of a field, carrying `elements`, the `@Serializer`s on the
-    /// element types of its type, to the default serializer, which reads and writes the elements.
-    public static AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
-        return access().withElements(annotations, elements);
-    }
-
-    /// `annotations`, for an array field only those of the array itself, without its elements', as its
-    /// values are checked. Comment placeholders use these; serializers get all of them.
-    public static AnnotationAccessor own(AnnotationAccessor annotations) {
-        return access().own(annotations);
-    }
-
-    /// A context for `field` whose default value is `def`, as it is (not read from the field), and
-    /// which [SerializationContext#originatesFromField()]: for a value of the field that has
-    /// already been read.
-    public static <T> SerializationContext<T> contextForField(
-            Field field, @Nullable Object def, @Nullable Object annotatedConfig, @Nullable Settings settings) {
-        return access().contextForField(field, def, annotatedConfig, settings);
     }
 }
