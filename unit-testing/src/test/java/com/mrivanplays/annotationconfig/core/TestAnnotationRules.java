@@ -52,6 +52,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// Rules registered in [AnnotationRules] for annotations of the tests' own, on fields, element types,
 /// sections, records and custom data types.
@@ -222,6 +224,24 @@ class TestAnnotationRules extends YamlTesting {
         InPlaceSection config = new InPlaceSection();
         Endpoint held = config.endpoint;
         load(config, RULES_SECTIONS);
+        Assertions.assertSame(held, config.endpoint);
+        Assertions.assertEquals("localhost", held.host);
+        Assertions.assertEquals(80, held.port);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aRejectedSectionGetsItsValuesBackInBothErrorModes(boolean reportAll) {
+        InPlaceSection config = new InPlaceSection();
+        Endpoint held = config.endpoint;
+        String input = "endpoint: {host: '', port: 443}\n";
+        if (reportAll) {
+            ConfigLoadException failure = Assertions.assertThrows(
+                    ConfigLoadException.class, () -> load(config, input, TestReportAllErrors.reportAll()));
+            Assertions.assertEquals(List.of("endpoint"), TestReportAllErrors.keys(failure));
+        } else {
+            assertRejected(config, input, "endpoint", "empty host");
+        }
         Assertions.assertSame(held, config.endpoint);
         Assertions.assertEquals("localhost", held.host);
         Assertions.assertEquals(80, held.port);
@@ -487,7 +507,7 @@ class TestAnnotationRules extends YamlTesting {
         }
     }
 
-    /// An endpoint on localhost; others keep the default.
+    /// Only localhost is accepted. An empty host fails the load and other hosts keep the default.
     @Retention(RetentionPolicy.RUNTIME)
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     @interface Local {}
@@ -496,9 +516,12 @@ class TestAnnotationRules extends YamlTesting {
 
         @Override
         public ValidationResult check(@NonNull AnnotationRuleContext<Local> context) {
-            return context.value() instanceof Endpoint endpoint && endpoint.host.equals("localhost")
-                    ? ValidationResult.valid()
-                    : ValidationResult.useDefault();
+            Endpoint endpoint = (Endpoint) context.value();
+            return switch (endpoint.host) {
+                case "localhost" -> ValidationResult.valid();
+                case "" -> ValidationResult.invalid("empty host");
+                default -> ValidationResult.useDefault();
+            };
         }
     }
 

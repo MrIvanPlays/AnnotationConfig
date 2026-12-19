@@ -559,6 +559,11 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- A `@RawConfig` field in a section was treated as an option when a config was dumped: the dump failed
+  with "No default value for field" if the field was `null`, and wrote the section's values a second
+  time under the field's key after a load. The field is now never written, and a dump sets it to the
+  values of its section, as it does for the config's own. With several `@RawConfig` fields in one
+  class, a dump now sets all of them, not only the last.
 - An empty element of a primitive array (`[1, '']` for an `int[]`) failed with an error without a
   message. It now says which element has no value.
 - The error of a record whose constructor rejects the values read now holds the message of what the

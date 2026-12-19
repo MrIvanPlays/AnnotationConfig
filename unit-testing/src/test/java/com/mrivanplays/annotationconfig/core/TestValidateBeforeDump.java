@@ -132,6 +132,31 @@ class TestValidateBeforeDump extends YamlTesting {
         Assertions.assertEquals(2, config.seen);
     }
 
+    @Test
+    void nestedRawConfigIsSetBeforeValidationAndNeverWrittenAsAnOption() {
+        WithRawSection config = new WithRawSection();
+        String written = dump(config, checked());
+        Assertions.assertEquals(1, config.server.seen);
+        load(config, written);
+        config.server.value = 2;
+        String updated = dump(config, checked());
+        Assertions.assertEquals(2, config.server.seen);
+        Assertions.assertEquals("server:\n  value: 2\n", updated);
+        Assertions.assertEquals(updated, dump(load(config, updated)));
+    }
+
+    @Test
+    void generatingASchemaLeavesNestedRawConfigUntouched() {
+        WithRawSection config = new WithRawSection();
+        RESOLVER.schema(config, checked());
+        Assertions.assertNull(config.server.raw);
+    }
+
+    static class WithRawSection {
+        @ConfigObject
+        WithRaw server = new WithRaw();
+    }
+
     static class WithRaw {
         int value = 1;
 

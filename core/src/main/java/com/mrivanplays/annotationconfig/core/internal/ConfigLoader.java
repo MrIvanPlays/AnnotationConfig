@@ -230,10 +230,11 @@ final class ConfigLoader {
         int before = undo == null ? 0 : undo.size();
         final boolean missingOptions = this.setFields(section, values, path);
         boolean accepted;
+        RuntimeException failure = null;
         try {
             accepted = FieldValidation.validate(info, info.key(), section, this.settings);
         } catch (RuntimeException e) {
-            this.errors.report(path, values, e);
+            failure = e;
             accepted = false;
         }
         if (!accepted && undo != null) {
@@ -242,7 +243,10 @@ final class ConfigLoader {
             }
         }
         this.undo = outer;
-        if (replace && accepted) {
+        if (failure != null) {
+            // Report after undoing the changes, as reporting can throw.
+            this.errors.report(path, values, failure);
+        } else if (replace && accepted) {
             this.set(info, config, section);
         }
         return missingOptions;

@@ -53,6 +53,7 @@ final class ConfigDumper {
 
     private final Settings settings;
     private final KeyResolver keyResolver;
+    private final boolean forSchema;
     private final boolean validate;
     private final boolean findStaticFields;
     // the comments of all options, under their dotted path from the root; null when the writer doesn't
@@ -61,9 +62,10 @@ final class ConfigDumper {
     // reused for every KeyResolver#boxTo call, instead of a new map per option
     private final Map<String, @Nullable Object> boxed = new LinkedHashMap<>(4);
 
-    private ConfigDumper(Settings settings, @Nullable Map<String, List<String>> comments) {
+    private ConfigDumper(Settings settings, @Nullable Map<String, List<String>> comments, boolean forSchema) {
         this.settings = settings;
         this.keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        this.forSchema = forSchema;
         this.validate = settings.get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false);
         this.findStaticFields =
                 settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
@@ -84,14 +86,9 @@ final class ConfigDumper {
             @Nullable Map<String, @Nullable Object> read)
             throws IOException {
         Map<String, List<String>> comments = new LinkedHashMap<>();
-        ConfigDumper dumper = new ConfigDumper(settings, valueWriter.writesComments() ? comments : null);
+        ConfigDumper dumper = new ConfigDumper(settings, valueWriter.writesComments() ? comments : null, false);
         ConfigLayout layout = ClassInfo.of(config.getClass()).layout(settings);
         Map<String, @Nullable Object> values = dumper.collect(config, layout, read);
-        for (FieldInfo field : layout.fields()) {
-            if (field.rawConfig()) {
-                field.set(config, field.rawConfigValue(values));
-            }
-        }
         // after the raw config is set, as on a load: a method can read it
         if (dumper.validate) {
             ValidateMethods.run(config, "", null);
@@ -152,7 +149,7 @@ final class ConfigDumper {
         if (settings.get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false)) {
             settings = settings.copy().put(ACDefaultSettings.VALIDATE_BEFORE_DUMP, false);
         }
-        return new ConfigDumper(settings, null).collect(config, layout, null);
+        return new ConfigDumper(settings, null, true).collect(config, layout, null);
     }
 
     private Map<String, @Nullable Object> collect(
@@ -166,12 +163,34 @@ final class ConfigDumper {
             values.put(version.key(), version.value());
             this.comment(version.key(), ClassInfo.of(config.getClass()).commentsOf(version));
         }
+        this.writeFields(config, layout, values, "", read);
+        return values;
+    }
+
+    /// Writes the options of a config or section, then sets its `@RawConfig` fields from the
+    /// completed map before validation. Generating a schema leaves the fields untouched.
+    private void writeFields(
+            Object config,
+            ConfigLayout layout,
+            Map<String, @Nullable Object> values,
+            String path,
+            @Nullable Map<String, @Nullable Object> read) {
+        boolean hasRawConfig = false;
         for (FieldInfo field : layout.fields()) {
-            if (!field.rawConfig()) {
-                this.writeField(config, field, values, "", read);
+            // @RawConfig is ignored on record components.
+            if (field.rawConfig() && !config.getClass().isRecord()) {
+                hasRawConfig = true;
+            } else {
+                this.writeField(config, field, values, path, read);
             }
         }
-        return values;
+        if (hasRawConfig && !this.forSchema) {
+            for (FieldInfo field : layout.fields()) {
+                if (field.rawConfig()) {
+                    field.set(config, field.rawConfigValue(values));
+                }
+            }
+        }
     }
 
     /// Serializes `info` of `config` into `values`, the values of the section it is in, and its comments
@@ -276,10 +295,7 @@ final class ConfigDumper {
             ClassInfo.of(section.getClass()).checkSection();
             Map<String, @Nullable Object> sectionRead =
                     read == null ? null : ConfigLoader.asSection(this.keyResolver.unbox(info.key(), read));
-            String childPath = path + ".";
-            for (FieldInfo child : layout.fields()) {
-                this.writeField(section, child, sectionValues, childPath, sectionRead);
-            }
+            this.writeFields(section, layout, sectionValues, path + ".", sectionRead);
         }
         if (this.validate) {
             if (own == null) {
