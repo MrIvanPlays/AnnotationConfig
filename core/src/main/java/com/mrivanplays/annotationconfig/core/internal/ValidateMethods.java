@@ -59,6 +59,14 @@ public final class ValidateMethods {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
+    /// Runs the methods of `value`, a custom data type or record that a dump writes.
+    ///
+    /// @param name the name of the field it is written for; `null` if it is an element
+    /// @throws Failure if one rejects it, the first that does
+    public static void runForDump(Object value, @Nullable String name) {
+        run(value, name != null ? name : value.getClass().getSimpleName(), null, null, null);
+    }
+
     /// Runs the methods of `value`, a custom data type or record that was read.
     ///
     /// @param name the name of the field it is read for; `null` if it is an element

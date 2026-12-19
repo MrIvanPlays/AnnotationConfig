@@ -457,7 +457,43 @@ private void playersInOrder() {
   fails the load, naming it. A class can have several; inherited ones run first.
 - It can be in the class of a config, a section, a custom data type or a record, also of the
   elements of lists, sets and arrays. It doesn't run for values read by a serializer of their own.
-- A section or value missing from the file is not checked, and dumping checks nothing.
+- A section or value missing from the file is not checked. Dumping checks nothing, unless
+  [`VALIDATE_BEFORE_DUMP`](#checking-values-before-a-dump) is on.
+
+#### Checking values before a dump
+
+With `ACDefaultSettings.VALIDATE_BEFORE_DUMP` on (off by default), a dump checks the values it
+writes as a load checks those it reads: the rules of fields and element types (`@Min`, `@OneOf`,
+your own, ...) and the `@Validate` methods. An invalid default is then noticed when the file is
+first written, not when it is next loaded:
+
+```java
+resolver.loadOrDump(config, path, new Settings().put(ACDefaultSettings.VALIDATE_BEFORE_DUMP, true));
+```
+
+- The first value rejected fails the dump with an `IllegalArgumentException`, also with
+  `REPORT_ALL_ERRORS`. Nothing is written: an existing file stays as it was.
+- A rule that returns `ValidationResult.useDefault()` fails the dump too, as there is no other
+  value to write.
+- It also applies when a load writes the file back, for missing options or after a migration. A
+  migration that fails this way makes no backup.
+- Values written by a serializer of their own are checked by the rules on their field, but their
+  own fields and `@Validate` methods are not. `ConfigResolver#schema` checks nothing.
+
+#### Rejecting duplicate keys in YAML
+
+With `YamlConfig.REJECT_DUPLICATE_KEYS` on (off by default), a YAML file with a key twice in the
+same mapping fails to load with a `DuplicateKeyException` naming the key and where it is, before any
+option is set or the file is written back. Otherwise the last value wins, unnoticed:
+
+```yaml
+port: 8080
+port: 9090    # Duplicate key 'port' at line 2, column 1
+```
+
+- Keys are compared as the text they are read as: `1` and `'1'` are the same key.
+- Overriding a key merged with `<<` is not a duplicate.
+- It also works with a `YamlConfig.YAML_INSTANCE` of your own, whose options it doesn't change.
 
 #### `@DeprecatedOption`
 

@@ -49,7 +49,7 @@ import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Checks a read value against the [AnnotationRule]s that [AnnotationRules] holds for the annotations
+/// Checks a value against the [AnnotationRule]s that [AnnotationRules] holds for the annotations
 /// of its field and of the element types of its type (`List<@Max(...) Integer>`, map keys and
 /// values, nested types, wildcard bounds, arrays). Used for the fields of a config and its config
 /// objects, the fields of custom data types and the components of records alike.
@@ -68,6 +68,9 @@ public final class FieldValidation {
     // compiled once per expression and flag: element type annotations are new instances on every
     // walk, so they can't be the key
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
+
+    /// What the messages of the built-in rules for a read value start with.
+    private static final String READ_PREFIX = "deserialized ";
 
     private static final AtomicInteger RULES_VERSION = new AtomicInteger();
 
@@ -122,7 +125,15 @@ public final class FieldValidation {
             return true;
         }
         Node root = field.checks();
-        return !root.any || value(root, value, new Where(field, key), settings);
+        return !root.any || value(root, value, new Where(field, key, false), settings);
+    }
+
+    /// Checks the Java value before it is written. A dump has no other value to fall back to.
+    public static void validateForDump(FieldInfo field, String key, Object value, Settings settings) {
+        Node root = field.checks();
+        if (root.any) {
+            value(root, value, new Where(field, key, true), settings);
+        }
     }
 
     /// Whether `field` or one of its element types has a rule.
@@ -264,7 +275,7 @@ public final class FieldValidation {
                     throw new IllegalArgumentException(where + " ; " + e.getMessage(), e.getCause());
                 }
                 if (failure != null) {
-                    throw new IllegalArgumentException(where + " ; " + failure);
+                    throw new IllegalArgumentException(where + " ; " + (where.writing ? forDump(failure) : failure));
                 }
                 return true;
             }
@@ -276,6 +287,11 @@ public final class FieldValidation {
                 case SUCCESS -> true;
                 case FAIL_WITH_MESSAGE -> throw new IllegalArgumentException(where + " ; " + result.invalidMessage());
                 case USE_DEFAULT -> {
+                    if (where.writing) {
+                        throw new IllegalArgumentException(where + " ; @"
+                                + this.annotation.annotationType().getSimpleName()
+                                + " rejected the value to write");
+                    }
                     LOGGER.log(
                             System.Logger.Level.WARNING,
                             "{0} ; @{1} rejected the value read, the option keeps its default value",
@@ -287,6 +303,11 @@ public final class FieldValidation {
         }
     }
 
+    /// The message of a built-in rule for a value that is written: it was not deserialized.
+    private static String forDump(String failure) {
+        return failure.startsWith(READ_PREFIX) ? failure.substring(READ_PREFIX.length()) : failure;
+    }
+
     /// Where a value is, turned into text only when a check needs it: the field's value
     /// (`java.lang.Integer port`) or an element of the value of `parent` (`[3]`, ` key 'a'`, `.a`).
     /// One per container being walked, changed for each of its elements, so a check must not keep it.
@@ -294,11 +315,13 @@ public final class FieldValidation {
         private final @Nullable Where parent;
         private final FieldInfo field;
         private final String key;
+        private final boolean writing;
         private int index;
         private @Nullable Object entryKey;
         private int kind;
 
-        Where(FieldInfo field, String key) {
+        Where(FieldInfo field, String key, boolean writing) {
+            this.writing = writing;
             this.parent = null;
             this.field = field;
             this.key = key;
@@ -308,6 +331,7 @@ public final class FieldValidation {
             this.parent = parent;
             this.field = parent.field;
             this.key = parent.key;
+            this.writing = parent.writing;
         }
 
         private String suffix() {

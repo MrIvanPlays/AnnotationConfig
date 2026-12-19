@@ -108,6 +108,17 @@ public final class ACDefaultSettings {
     /// @since 3.1.1
     public static final Setting<Boolean> REPORT_ALL_ERRORS = Setting.of("report_all_errors", Boolean.class);
 
+    /// Whether a dump checks field and element rules and runs `@Validate` methods before writing
+    /// any output. Defaults to `false`. Also applies to files created by `loadOrDump` and files
+    /// rewritten on load, so a check may run both on load and on dump. Schema generation is unaffected.
+    ///
+    /// The first rejection fails the dump with an [IllegalArgumentException], even with
+    /// [#REPORT_ALL_ERRORS]. A rule asking to keep the default also rejects the dump: the value being
+    /// written is itself the default in a new file.
+    ///
+    /// @since 3.2.0
+    public static final Setting<Boolean> VALIDATE_BEFORE_DUMP = Setting.of("validate_before_dump", Boolean.class);
+
     /// The JSON Schema a dumped file references, so that an editor completes and checks the file with
     /// it: a path, relative to the file, or a URL, such as `config.schema.json`. The schema itself
     /// comes from [ConfigResolver#schema(Object)].
@@ -165,6 +176,7 @@ public final class ACDefaultSettings {
                 .put(FIND_PARENT_FIELDS, false)
                 .put(FIND_STATIC_FIELDS, false)
                 .put(REPORT_ALL_ERRORS, false)
+                .put(VALIDATE_BEFORE_DUMP, false)
                 .put(BACKUP_MIGRATED_FILES, true)
                 .put(KEY_RESOLVER, KeyResolver.DEFAULT)
                 .put(DEPRECATION_HANDLER, DeprecationHandler.DEFAULT)

@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core.annotations.custom;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
@@ -61,8 +62,10 @@ import org.jspecify.annotations.NullMarked;
 /// it is set. Null values, and null elements, are not checked. The rules of the built-in annotations
 /// run first, then the others, in the order of their annotations.
 ///
-/// One instance checks the values of every load, also from several threads at once, so it must be
-/// thread-safe.
+/// With [ACDefaultSettings#VALIDATE_BEFORE_DUMP], the rule also checks the Java value before
+/// writing. Both [ValidationResult#invalid(String)] and [ValidationResult#useDefault()] fail the dump.
+///
+/// One instance checks values from several threads at once, so it must be thread-safe.
 ///
 /// @param <A> the annotation type
 /// @since 3.2.0
@@ -70,7 +73,7 @@ import org.jspecify.annotations.NullMarked;
 @FunctionalInterface
 public interface AnnotationRule<A extends Annotation> {
 
-    /// Checks a value read for the annotation.
+    /// Checks a value of the annotated type.
     ///
     /// @param context the value, the annotation and where they are
     /// @return whether the value is valid: [ValidationResult#invalid(String)] fails the load with the

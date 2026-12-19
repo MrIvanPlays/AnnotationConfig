@@ -165,7 +165,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(settings, "settings");
         checkNotDirectory(path);
-        this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings), null);
+        this.dumpWithPassedSettings(annotatedConfig, path, this.passSettings(settings), null, null);
     }
 
     @Override
@@ -185,8 +185,13 @@ public final class ConfigResolverImpl implements ConfigResolver {
     ///
     /// @param read the values a load read from `path` when it writes the file back, which keeps the
     ///   deprecated options they have; `null` for a dump
+    /// @param beforeReplace run before the new file replaces an existing one; `null` for nothing
     private void dumpWithPassedSettings(
-            Object annotatedConfig, Path path, Settings passed, @Nullable Map<String, @Nullable Object> read) {
+            Object annotatedConfig,
+            Path path,
+            Settings passed,
+            @Nullable Map<String, @Nullable Object> read,
+            @Nullable Runnable beforeReplace) {
         ConfigMigrator.checkRequired(annotatedConfig.getClass());
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
@@ -195,7 +200,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 passed,
                 this.commentPrefix,
                 this.valueWriter,
-                read);
+                read,
+                beforeReplace);
     }
 
     private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
@@ -321,7 +327,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         checkNotDirectory(path);
         Settings passed = this.passSettings(settings);
         if (Files.notExists(path)) {
-            this.dumpWithPassedSettings(annotatedConfig, path, passed, null);
+            this.dumpWithPassedSettings(annotatedConfig, path, passed, null, null);
         } else {
             this.handlePathLoad(annotatedConfig, path, passed);
         }
@@ -417,16 +423,18 @@ public final class ConfigResolverImpl implements ConfigResolver {
         boolean missingOptions =
                 setFields(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
         // a migrated file is always rewritten in the current version, also in formats that keep
-        // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off)
-        if (migration.migrated()
-                && settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()) {
-            ConfigMigrator.backup(path, migration.fromVersion());
-        }
+        // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off).
+        // It is copied only when the new one is complete: a dump that fails leaves the old version in
+        // place, so each load would add another copy
+        Runnable backup = migration.migrated()
+                        && settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()
+                ? () -> ConfigMigrator.backup(path, migration.fromVersion())
+                : null;
         if (migration.migrated()
                 || (missingOptions
                         && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow())) {
             // the deprecated options the file has stay in it
-            this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values());
+            this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
         }
     }
 

@@ -79,6 +79,8 @@ final class AnnotatedConfigResolver {
     ///
     /// @param read the values the file was read from when a load writes it back, so that the
     ///   deprecated options it has are kept; `null` for a dump, which leaves them out
+    /// @param beforeReplace run once the new content is complete, before it replaces an existing
+    ///   file; not run if writing it failed. `null` for nothing
     public static void dump(
             Object annotatedConfig,
             ConfigLayout layout,
@@ -86,7 +88,8 @@ final class AnnotatedConfigResolver {
             Settings settings,
             @Nullable String commentChar,
             ValueWriter valueWriter,
-            @Nullable Map<String, @Nullable Object> read) {
+            @Nullable Map<String, @Nullable Object> read,
+            @Nullable Runnable beforeReplace) {
         Path tmp = null;
         Path created = null;
         try {
@@ -116,6 +119,9 @@ final class AnnotatedConfigResolver {
             //noinspection ConstantValue: null where the file system has no POSIX permissions
             if (Files.getFileAttributeView(target, PosixFileAttributeView.class) != null) {
                 Files.setPosixFilePermissions(tmp, Files.getPosixFilePermissions(target));
+            }
+            if (beforeReplace != null) {
+                beforeReplace.run();
             }
             try {
                 Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -180,7 +186,7 @@ final class AnnotatedConfigResolver {
 
     /// Writes `annotatedConfig` to `writer`.
     ///
-    /// @param read see [#dump(Object,ConfigLayout,Path,Settings,String,ValueWriter,Map)]
+    /// @param read see [#dump(Object,ConfigLayout,Path,Settings,String,ValueWriter,Map,Runnable)]
     /// @throws IOException if writing failed
     private static void write(
             Object annotatedConfig,
@@ -247,6 +253,11 @@ final class AnnotatedConfigResolver {
     /// The values a dump of `annotatedConfig` with `settings` writes, as the map the [ValueWriter]
     /// gets. The `@RawConfig` field is left as it is.
     public static Map<String, @Nullable Object> values(Object annotatedConfig, ConfigLayout layout, Settings settings) {
+        // The default serializer also checks the fields of custom data types when dumping.
+        // Describing their defaults for a schema is not a dump.
+        if (settings.get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false)) {
+            settings = settings.copy().put(ACDefaultSettings.VALIDATE_BEFORE_DUMP, false);
+        }
         KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
         return values(annotatedConfig, layout, new WriteContext(settings, keyResolver, null), false, null);
     }
@@ -288,6 +299,10 @@ final class AnnotatedConfigResolver {
         if (rawConfigField != null && setRawConfig) {
             setRawConfig(rawConfigField, annotatedConfig, toWrite, null);
         }
+        // after the raw config is set, as on a load: a method can read it
+        if (context.validate()) {
+            ValidateMethods.run(annotatedConfig, "", null, null);
+        }
         return toWrite;
     }
 
@@ -321,6 +336,9 @@ final class AnnotatedConfigResolver {
         Object value = fieldValue(info, annotatedConfig);
         if (value == null) {
             throw new IllegalArgumentException("No default value for field '" + info.name() + "'");
+        }
+        if (context.validate()) {
+            FieldValidation.validateForDump(info, commentPath + info.key(), value, context.settings());
         }
         FieldTypeSerializer<Object> serializer = serializerFor(info);
         DataObject serialized = serializer.serialize(
@@ -405,7 +423,7 @@ final class AnnotatedConfigResolver {
         Map<String, List<String>> comments = context.comments();
         if (own == null) {
             checkRecordSection(section.getClass());
-            String sectionPath = comments == null ? "" : commentPath + key + ".";
+            String sectionPath = comments == null && !context.validate() ? "" : commentPath + key + ".";
             Map<String, @Nullable Object> sectionRead =
                     read != null && context.keyResolver().unbox(key, read) instanceof Map<?, ?> map
                             ? asSection(map)
@@ -413,6 +431,13 @@ final class AnnotatedConfigResolver {
             for (FieldInfo child : layout.fields()) {
                 writeField(section, child, context, sectionValues, sectionPath, sectionRead);
             }
+        }
+        if (context.validate()) {
+            String path = commentPath + key;
+            if (own == null) {
+                ValidateMethods.run(section, path, null, null);
+            }
+            FieldValidation.validateForDump(info, path, section, context.settings());
         }
         // boxed as an option is, so that a dotted key is nested as loading reads it
         boxInto(context, toWrite, key, sectionValues);
@@ -834,10 +859,16 @@ final class AnnotatedConfigResolver {
             Settings settings,
             KeyResolver keyResolver,
             @Nullable Map<String, List<String>> comments,
+            boolean validate,
             Map<String, @Nullable Object> boxed) {
 
         WriteContext(Settings settings, KeyResolver keyResolver, @Nullable Map<String, List<String>> comments) {
-            this(settings, keyResolver, comments, new LinkedHashMap<>(4));
+            this(
+                    settings,
+                    keyResolver,
+                    comments,
+                    settings.get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false),
+                    new LinkedHashMap<>(4));
         }
     }
 }

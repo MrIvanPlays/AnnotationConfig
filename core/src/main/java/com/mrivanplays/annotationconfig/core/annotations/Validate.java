@@ -68,7 +68,8 @@ import java.lang.annotation.Target;
 /// any value of a map that can't be converted.
 ///
 /// An option missing from the file has the value its field holds. A section or value missing from it
-/// is not read, so it is not checked, and neither is anything when dumping.
+/// is not read, so it is not checked. A dump checks the values being written only with
+/// [ACDefaultSettings#VALIDATE_BEFORE_DUMP].
 ///
 /// The method should only check: whether a value it sets reaches the file depends on whether the
 /// load writes the file back. To check one value, use [Min], [Max], [OneOf], [Matches] or an

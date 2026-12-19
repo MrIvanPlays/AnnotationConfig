@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueReader;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
@@ -42,6 +43,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +60,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.comments.CommentLine;
 import org.yaml.snakeyaml.comments.CommentType;
+import org.yaml.snakeyaml.constructor.AbstractConstruct;
 import org.yaml.snakeyaml.constructor.Construct;
 import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.emitter.Emitter;
@@ -114,10 +118,12 @@ public final class YamlHandler implements ValueReader, ValueWriter {
 
     @Override
     public Map<String, @Nullable Object> read(Reader reader, Settings settings) {
+        boolean rejectDuplicates =
+                settings.get(YamlConfig.REJECT_DUPLICATE_KEYS).orElse(false);
         Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
         if (configured != null) {
             synchronized (configured) {
-                return load(configured, reader);
+                return rejectDuplicates ? loadChecked(configured, readAll(reader)) : load(configured, reader);
             }
         }
         DefaultInstance instance = defaultInstance();
@@ -129,8 +135,13 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             // "&aHello", "Welcome!") are common, and only the parser tells them from anchors, aliases
             // and tags. What EventReader leaves to SnakeYAML is read twice, which only rare documents
             // need.
-            Map<String, @Nullable Object> values = new EventReader(instance).read(text);
-            return values != null ? values : load(instance.yaml(), new StringReader(text));
+            Map<String, @Nullable Object> values = new EventReader(instance, rejectDuplicates).read(text);
+            if (values != null) {
+                return values;
+            }
+            return rejectDuplicates
+                    ? loadChecked(instance.yaml(), text)
+                    : load(instance.yaml(), new StringReader(text));
         }
     }
 
@@ -140,7 +151,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     Map<String, @Nullable Object> readEvents(String text) {
         DefaultInstance instance = defaultInstance();
         synchronized (instance.yaml()) {
-            return new EventReader(instance).read(text);
+            return new EventReader(instance, false).read(text);
         }
     }
 
@@ -155,6 +166,77 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     private static Map<String, @Nullable Object> load(Yaml yaml, Reader reader) {
         //noinspection unchecked: SnakeYAML returns a raw map
         return Objects.requireNonNullElse(yaml.loadAs(reader, LinkedHashMap.class), Collections.emptyMap());
+    }
+
+    /// Only for a configured instance or a document the event reader cannot handle. Check the
+    /// composed mappings before SnakeYAML flattens merges, without changing a shared Yaml's options.
+    private static Map<String, @Nullable Object> loadChecked(Yaml yaml, String text) {
+        try {
+            Node root = yaml.compose(new StringReader(text));
+            if (root != null) {
+                new DuplicateChecker().check(root);
+            }
+            return load(yaml, new StringReader(text));
+        } catch (org.yaml.snakeyaml.constructor.DuplicateKeyException e) {
+            throw new DuplicateKeyException(e);
+        }
+    }
+
+    /// Compares the keys of mappings as [DataObject] reads them, as text. A tag it has no constructor
+    /// for, which a configured instance may have, is compared as it is written.
+    private static final class DuplicateChecker extends ExactDecimalConstructor {
+
+        // An alias can refer back to a node we are visiting.
+        private final Set<Node> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        DuplicateChecker() {
+            super(new LoaderOptions());
+            // SnakeYAML's constructor for unknown tags, which fails, is under the null key
+            this.yamlConstructors.put(null, new AbstractConstruct() {
+                @Override
+                public Object construct(Node node) {
+                    return node.getTag() + " "
+                            + switch (node) {
+                                case ScalarNode scalar -> scalar.getValue();
+                                case SequenceNode sequence -> constructSequence(sequence);
+                                case MappingNode mapping -> constructMapping(mapping);
+                                default -> throw new IllegalStateException("Unexpected node " + node);
+                            };
+                }
+            });
+        }
+
+        void check(Node node) {
+            if (node instanceof ScalarNode || !this.visited.add(node)) {
+                return;
+            }
+            if (node instanceof MappingNode mapping) {
+                Set<String> keys = new HashSet<>();
+                for (NodeTuple tuple : mapping.getValue()) {
+                    Node keyNode = tuple.getKeyNode();
+                    this.check(keyNode);
+                    if (!Tag.MERGE.equals(keyNode.getTag())) {
+                        String key = this.text(keyNode);
+                        if (key != null && !keys.add(key)) {
+                            throw new DuplicateKeyException(key, keyNode.getStartMark());
+                        }
+                    }
+                    this.check(tuple.getValueNode());
+                }
+            } else if (node instanceof SequenceNode sequence) {
+                sequence.getValue().forEach(this::check);
+            }
+        }
+
+        /// The text of a key, or `null` if it can't be built: a malformed or recursive one, which is
+        /// left to the load.
+        private @Nullable String text(Node key) {
+            try {
+                return String.valueOf(this.constructObject(key));
+            } catch (RuntimeException | StackOverflowError e) {
+                return null;
+            }
+        }
     }
 
     private static String readAll(Reader reader) {
@@ -281,6 +363,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         private final Resolver resolver;
         private final ExactDecimalConstructor constructor;
         private final LoaderOptions options;
+        private final boolean rejectDuplicates;
 
         /// The anchors read so far, created by the first one.
         @Nullable
@@ -289,7 +372,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         private int depth;
         private int collectionAliases;
 
-        EventReader(DefaultInstance instance) {
+        EventReader(DefaultInstance instance, boolean rejectDuplicates) {
+            this.rejectDuplicates = rejectDuplicates;
             this.resolver = instance.resolver();
             this.constructor = instance.constructor();
             this.options = instance.loaderOptions();
@@ -313,6 +397,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 expect(parser.getEvent(), Event.ID.StreamEnd);
                 //noinspection unchecked,rawtypes: a key can be a number, which DataObject reads as text
                 return (Map) root;
+            } catch (DuplicateKeyException e) {
+                throw e;
             } catch (RuntimeException e) {
                 // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
                 return null;
@@ -341,6 +427,9 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
             // the keys and values in order once a merge key is read, MERGE followed by the merged maps
             List<@Nullable Object> tuples = null;
+            // the mapping's own keys as text, which DataObject reads them as; overriding a merged key is
+            // legal
+            Set<String> ownKeys = rejectDuplicates ? new HashSet<>() : null;
             for (Event event = parser.getEvent(); !(event instanceof MappingEndEvent); event = parser.getEvent()) {
                 Object key = key(event);
                 if (key == MERGE) {
@@ -354,6 +443,9 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                     tuples.add(MERGE);
                     tuples.add(merged(parser, parser.getEvent()));
                     continue;
+                }
+                if (ownKeys != null && !ownKeys.add(String.valueOf(key))) {
+                    throw new DuplicateKeyException(key, event.getStartMark());
                 }
                 Object value = node(parser, parser.getEvent());
                 if (tuples != null) {
@@ -746,7 +838,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
     /// `double`, so a `BigDecimal` field wouldn't read back what was written. Other decimals are
     /// read as `Double`.
-    private static final class ExactDecimalConstructor extends Constructor {
+    private static class ExactDecimalConstructor extends Constructor {
 
         ExactDecimalConstructor(LoaderOptions options) {
             super(options);

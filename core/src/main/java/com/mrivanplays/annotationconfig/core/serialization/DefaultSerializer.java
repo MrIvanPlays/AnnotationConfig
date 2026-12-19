@@ -969,13 +969,29 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return DataObject.owning(
                     this.serializeFields(value, fields, context, LinkedHashMap.newLinkedHashMap(fields.size())));
         }
+        return this.serializeOneFieldType(value, fields, context);
+    }
+
+    private DataObject serializeOneFieldType(
+            Object value, List<FieldInfo> fields, SerializationContext<Object> context) {
         FieldInfo info = onlyField(value, fields, "write");
         Object fieldValue = fieldValue(info, value);
         if (fieldValue == null) {
             throw new IllegalArgumentException(
                     "Can't write a " + value.getClass().getName() + ": its only field is null");
         }
-        return this.serializerFor(info).serialize(fieldValue, fieldContext(info, fieldValue, context), info.accessor());
+        boolean validate = context.getSettings()
+                .get(ACDefaultSettings.VALIDATE_BEFORE_DUMP)
+                .orElse(false);
+        if (validate) {
+            FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
+        }
+        DataObject result = this.serializerFor(info)
+                .serialize(fieldValue, fieldContext(info, fieldValue, context), info.accessor());
+        if (validate) {
+            ValidateMethods.runForDump(value, context.getName().orElse(null));
+        }
+        return result;
     }
 
     /// `value`, of an implementation of a `@Polymorphic` type, as a section with the discriminator
@@ -1054,16 +1070,25 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             List<FieldInfo> fields,
             SerializationContext<Object> context,
             Map<String, @Nullable Object> section) {
+        boolean validate = context.getSettings()
+                .get(ACDefaultSettings.VALIDATE_BEFORE_DUMP)
+                .orElse(false);
         for (FieldInfo info : fields) {
             Object fieldValue = info.ignored() ? null : fieldValue(info, value);
             if (fieldValue == null) {
                 continue;
+            }
+            if (validate) {
+                FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
             }
             Object written = write(
                     this.serializerFor(info), fieldValue, fieldContext(info, fieldValue, context), info.accessor());
             if (written != NO_VALUE) {
                 section.put(info.key(), written);
             }
+        }
+        if (validate) {
+            ValidateMethods.runForDump(value, context.getName().orElse(null));
         }
         return section;
     }

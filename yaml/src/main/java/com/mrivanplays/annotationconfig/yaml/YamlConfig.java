@@ -42,6 +42,14 @@ public final class YamlConfig {
     /// dropped.
     public static final Setting<Yaml> YAML_INSTANCE = Setting.of("yaml", Yaml.class);
 
+    /// Whether to reject a repeated explicit key in the same mapping with [DuplicateKeyException]
+    /// before loading any options. Keys are compared as the text they are read as, so `1` and `'1'`
+    /// are the same key. A key inherited through `<<` can still be overridden. Defaults to `false`,
+    /// which leaves the policy to SnakeYAML (the last value wins by default).
+    ///
+    /// @since 3.2.0
+    public static final Setting<Boolean> REJECT_DUPLICATE_KEYS = Setting.of("reject_duplicate_keys", Boolean.class);
+
     static final YamlHandler HANDLER = new YamlHandler();
 
     private YamlConfig() {
@@ -62,6 +70,7 @@ public final class YamlConfig {
                 .withValueWriter(HANDLER)
                 .withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, true)
                 .withSetting(ACDefaultSettings.KEY_RESOLVER, DottedResolver.getInstance())
+                .withSetting(REJECT_DUPLICATE_KEYS, false)
                 .withCommentPrefix("# ")
                 .withFileExtension(".yml")
                 .withFileExtension(".yaml")
