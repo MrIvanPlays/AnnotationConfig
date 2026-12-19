@@ -480,6 +480,26 @@ resolver.loadOrDump(config, path, new Settings().put(ACDefaultSettings.VALIDATE_
 - Values written by a serializer of their own are checked by the rules on their field, but their
   own fields and `@Validate` methods are not. `ConfigResolver#schema` checks nothing.
 
+#### The charset of files and streams
+
+`ACDefaultSettings.CONFIG_CHARSET` sets the charset files and streams are read and written in. It
+was always UTF-8, which is still the default:
+
+```java
+Charset cyrillic = Charset.forName("windows-1251");
+resolver.load(config, path, new Settings().put(ACDefaultSettings.CONFIG_CHARSET, new ConfigCharset(cyrillic, false)));
+```
+
+- With `strict` (`new ConfigCharset(StandardCharsets.UTF_8, true)`), a load fails on bytes that
+  aren't valid in the charset, before any option is set or the file is written back. Without it, the
+  default, they are replaced with U+FFFD as before, and a load that writes the file back, for
+  missing options or after a migration, writes the replacements.
+- Dumping text the charset can't hold to a file always fails, and an existing file stays as it was.
+  Dumping it to an `OutputStream` fails with `strict` and writes `?` without it.
+- The new `WritableObject#writer(Settings)` gets the settings of the dump, so that the files and
+  streams of `WritableObject` use the charset too. By default it calls `writer()`.
+- Readers, writers and strings hold text already: the setting doesn't apply to them.
+
 #### Rejecting duplicate keys in YAML
 
 With `YamlConfig.REJECT_DUPLICATE_KEYS` on (off by default), a YAML file with a key twice in the

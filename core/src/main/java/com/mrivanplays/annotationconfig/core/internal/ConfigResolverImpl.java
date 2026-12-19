@@ -31,14 +31,15 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PrintWriter;
 import java.io.PushbackReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -118,6 +119,14 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 source);
     }
 
+    private static PrintWriter newWriter(Writer out) {
+        if (out instanceof PrintWriter) {
+            // dev already passed a print writer, do not create a new one
+            return (PrintWriter) out;
+        }
+        return new PrintWriter(out);
+    }
+
     @Override
     public ValueReader valueReader() {
         return this.valueReader;
@@ -169,6 +178,34 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
+    public void dump(Object annotatedConfig, OutputStream os) {
+        this.dump(annotatedConfig, os, this.settings);
+    }
+
+    @Override
+    public void dump(Object annotatedConfig, OutputStream os, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(os, "os");
+        Objects.requireNonNull(settings, "settings");
+        Settings passed = this.passSettings(settings);
+        this.dumpWithPassedSettings(annotatedConfig, ConfigStreams.writer(os, passed), passed);
+    }
+
+    @Override
+    public void dump(Object annotatedConfig, WritableObject writableObject) {
+        this.dump(annotatedConfig, writableObject, this.settings);
+    }
+
+    @Override
+    public void dump(Object annotatedConfig, WritableObject writableObject, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(writableObject, "writableObject");
+        Objects.requireNonNull(settings, "settings");
+        Settings passed = this.passSettings(settings);
+        this.dumpWithPassedSettings(annotatedConfig, writableObject.writer(passed), passed);
+    }
+
+    @Override
     public void dump(Object annotatedConfig, Writer writer) {
         this.dump(annotatedConfig, writer, this.settings);
     }
@@ -178,7 +215,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(writer, "writer");
         Objects.requireNonNull(settings, "settings");
-        this.dumpWithPassedSettings(annotatedConfig, writer, this.passSettings(settings));
+        this.dumpWithPassedSettings(annotatedConfig, newWriter(writer), this.passSettings(settings));
     }
 
     /// Dumps with settings combined already, so they aren't passed through passSettings again.
@@ -204,7 +241,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 beforeReplace);
     }
 
-    private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
+    private void dumpWithPassedSettings(Object annotatedConfig, PrintWriter writer, Settings passed) {
         ConfigMigrator.checkRequired(annotatedConfig.getClass());
         AnnotatedConfigResolver.dump(
                 annotatedConfig,
@@ -222,8 +259,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
     @Override
     public String dumpToString(Object annotatedConfig, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(settings, "settings");
         StringWriter writer = new StringWriter();
-        this.dump(annotatedConfig, writer, settings);
+        this.dumpWithPassedSettings(annotatedConfig, newWriter(writer), this.passSettings(settings));
         return writer.toString();
     }
 
@@ -273,6 +312,20 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
+    public void load(Object annotatedConfig, InputStream in) {
+        this.load(annotatedConfig, in, this.settings);
+    }
+
+    @Override
+    public void load(Object annotatedConfig, InputStream in, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(in, "in");
+        Objects.requireNonNull(settings, "settings");
+        Settings passed = this.passSettings(settings);
+        this.loadWithPassedSettings(annotatedConfig, ConfigStreams.reader(in, passed), passed);
+    }
+
+    @Override
     public void load(Object annotatedConfig, Reader reader) {
         this.load(annotatedConfig, reader, this.settings);
     }
@@ -282,7 +335,11 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(reader, "reader");
         Objects.requireNonNull(settings, "settings");
-        Settings passed = this.passSettings(settings);
+        this.loadWithPassedSettings(annotatedConfig, reader, this.passSettings(settings));
+    }
+
+    /// Loads with settings combined already, so they aren't passed through passSettings again.
+    private void loadWithPassedSettings(Object annotatedConfig, Reader reader, Settings passed) {
         Map<String, @Nullable Object> values;
         try (reader) {
             values = this.valueReader.read(withoutByteOrderMark(reader), passed);
@@ -377,7 +434,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         }
         if (configFiles.isEmpty()) {
             // the settings are combined already: they aren't passed through passSettings again
-            this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile.writer(), passed);
+            this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile.writer(passed), passed);
             return Collections.emptyMap();
         }
         Map<String, T> ret = new LinkedHashMap<>();
@@ -410,8 +467,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
     private void handlePathLoad(Object annotatedConfig, Path path, Settings settings) {
         Map<String, @Nullable Object> values;
-        // not Files.newBufferedReader: it rejects malformed input, which this replaces
-        try (Reader reader = new InputStreamReader(Files.newInputStream(path), StandardCharsets.UTF_8)) {
+        // not Files.newBufferedReader: it always rejects malformed input, which this replaces by default
+        try (Reader reader = ConfigStreams.reader(Files.newInputStream(path), settings)) {
             values = this.valueReader.read(withoutByteOrderMark(reader), settings);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the configuration " + path, e);

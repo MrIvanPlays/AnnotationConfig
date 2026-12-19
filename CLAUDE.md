@@ -53,6 +53,8 @@ Java 25, Maven multi-module build.
 - Records are created with their canonical constructor, in `Class#getRecordComponents()` order;
   never by parameter names (obfuscators strip them).
 - `ACDefaultSettings.SCHEMA_REFERENCE` has no default: a dump writes a schema reference only when set.
+- `CONFIG_CHARSET` isn't strict by default: a file with malformed bytes still loads, with U+FFFD.
+  Writing a file always fails on text the charset can't hold, strict or not.
 - Not fixed: `-0.0` reading back as `0.0`; SnakeYAML quirks such as NEL in keys (no SnakeYAML
   workarounds in the writer).
 - Kept as they are: `DefaultSerializer`'s `LOGGER` warning and error, `DataObject#putAll`,

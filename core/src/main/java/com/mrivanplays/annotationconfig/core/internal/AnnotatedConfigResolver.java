@@ -38,9 +38,7 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
-import java.io.Writer;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -147,11 +145,11 @@ final class AnnotatedConfigResolver {
     public static void dump(
             Object annotatedConfig,
             ConfigLayout layout,
-            Writer writerFeed,
+            PrintWriter writer,
             Settings settings,
             @Nullable String commentChar,
             ValueWriter valueWriter) {
-        try (PrintWriter writer = new PrintWriter(writerFeed)) {
+        try (writer) {
             write(annotatedConfig, writer, layout, commentChar, valueWriter, settings, null);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to dump configuration to writer", e);
@@ -167,7 +165,7 @@ final class AnnotatedConfigResolver {
             Settings settings,
             @Nullable Map<String, @Nullable Object> read)
             throws IOException {
-        try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
+        try (PrintWriter writer = ConfigStreams.fileWriter(file, settings)) {
             write(annotatedConfig, writer, layout, commentChar, valueWriter, settings, read);
         }
     }

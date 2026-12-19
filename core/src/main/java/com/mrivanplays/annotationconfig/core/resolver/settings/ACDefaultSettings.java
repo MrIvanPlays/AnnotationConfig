@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.NullMarked;
 
 /// Represents a holder of the default [Settings] for AnnotationConfig.
@@ -156,6 +157,15 @@ public final class ACDefaultSettings {
     public static final Setting<DeprecationHandler> DEPRECATION_HANDLER =
             Setting.of("deprecation_handler", DeprecationHandler.class);
 
+    /// The charset files and streams are read and written in, and whether a load fails on bytes that
+    /// aren't valid in it. Defaults to UTF-8, not strict: such bytes are replaced with U+FFFD. See
+    /// [ConfigCharset].
+    ///
+    /// A reader, a writer or a string holds text already, so this setting doesn't apply to it.
+    ///
+    /// @since 3.2.0
+    public static final Setting<ConfigCharset> CONFIG_CHARSET = Setting.of("config_charset", ConfigCharset.class);
+
     private ACDefaultSettings() {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
@@ -180,6 +190,7 @@ public final class ACDefaultSettings {
                 .put(BACKUP_MIGRATED_FILES, true)
                 .put(KEY_RESOLVER, KeyResolver.DEFAULT)
                 .put(DEPRECATION_HANDLER, DeprecationHandler.DEFAULT)
+                .put(CONFIG_CHARSET, new ConfigCharset(StandardCharsets.UTF_8, false))
                 .copy(true);
     }
 

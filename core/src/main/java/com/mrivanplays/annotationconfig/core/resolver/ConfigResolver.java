@@ -32,14 +32,11 @@ import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.io.File;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -160,17 +157,17 @@ public interface ConfigResolver {
     /// @since 3.1.0
     void dump(Object annotatedConfig, Path path, Settings settings);
 
-    /// Dumps the specified `annotatedConfig` to the specified [OutputStream] `os`, written as UTF-8.
-    /// The stream is closed afterwards.
+    /// Dumps the specified `annotatedConfig` to the specified [OutputStream] `os`, written in the
+    /// [ACDefaultSettings#CONFIG_CHARSET] of this config resolver, UTF-8 by default. The stream is closed
+    /// afterwards.
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param os the output stream to dump the annotated config to
-    default void dump(Object annotatedConfig, OutputStream os) {
-        dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8));
-    }
+    void dump(Object annotatedConfig, OutputStream os);
 
     /// Dumps the specified `annotatedConfig` to the specified [`output stream`][OutputStream],
-    /// written as UTF-8, using the specified [`settings`][Settings]. The stream is closed afterwards.
+    /// using the specified [`settings`][Settings]. It is written in their
+    /// [ACDefaultSettings#CONFIG_CHARSET], UTF-8 by default. The stream is closed afterwards.
     ///
     /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
     /// they are missing.
@@ -180,9 +177,7 @@ public interface ConfigResolver {
     /// @param settings the settings to use
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.0
-    default void dump(Object annotatedConfig, OutputStream os, Settings settings) {
-        this.dump(annotatedConfig, new OutputStreamWriter(os, StandardCharsets.UTF_8), settings);
-    }
+    void dump(Object annotatedConfig, OutputStream os, Settings settings);
 
     /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject].
     /// Its writer is closed afterwards.
@@ -190,9 +185,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config to dump
     /// @param writableObject the writable object to dump to
     /// @since 3.1.0
-    default void dump(Object annotatedConfig, WritableObject writableObject) {
-        this.dump(annotatedConfig, writableObject.writer());
-    }
+    void dump(Object annotatedConfig, WritableObject writableObject);
 
     /// Dumps the specified `annotatedConfig` to the specified [`writable object`][WritableObject]
     /// using the specified [`settings`][Settings]. Its writer is closed afterwards.
@@ -205,9 +198,7 @@ public interface ConfigResolver {
     /// @param settings the settings to use
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.0
-    default void dump(Object annotatedConfig, WritableObject writableObject, Settings settings) {
-        this.dump(annotatedConfig, writableObject.writer(), settings);
-    }
+    void dump(Object annotatedConfig, WritableObject writableObject, Settings settings);
 
     /// Dumps the specified `annotatedConfig` to the specified [Writer] `writer`. The writer is closed
     /// afterwards.
@@ -323,25 +314,25 @@ public interface ConfigResolver {
     /// @throws IllegalArgumentException if the provided settings are immutable
     void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings);
 
-    /// Loads the specified `annotatedConfig` from the specified [InputStream] `in`, read as UTF-8,
-    /// using the default [Settings] from the builder of this config resolver, or
-    /// [ACDefaultSettings#getDefault()]. The stream is closed afterwards.
+    /// Loads the specified `annotatedConfig` from the specified [InputStream] `in` using the
+    /// default [Settings] from the builder of this config resolver, or
+    /// [ACDefaultSettings#getDefault()]. The stream is read in their
+    /// [ACDefaultSettings#CONFIG_CHARSET], UTF-8 by default, and closed afterwards.
     ///
     /// If you have a [File] or [Path], consider using [#load(Object,File)] or [#load(Object,Path)].
     /// This way AnnotationConfig can add missing options to the file if the load settings allow it.
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param in the input stream you want to load
-    default void load(Object annotatedConfig, InputStream in) {
-        load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8));
-    }
+    void load(Object annotatedConfig, InputStream in);
 
     /// Loads the specified `annotatedConfig` from the specified [InputStream] `in` using the
     /// [Settings] `settings` specified.
     ///
-    /// The stream is read as UTF-8 and closed afterwards. If you have a [File] or [Path], consider
-    /// using [#load(Object,File,Settings)] or [#load(Object,Path,Settings)]. This way
-    /// AnnotationConfig can add missing options to the file if the load settings allow it.
+    /// The stream is read in the settings' [ACDefaultSettings#CONFIG_CHARSET], UTF-8 by default, and
+    /// closed afterwards. If you have a [File] or [Path], consider using
+    /// [#load(Object,File,Settings)] or [#load(Object,Path,Settings)]. This way AnnotationConfig can
+    /// add missing options to the file if the load settings allow it.
     ///
     /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
     /// they are missing.
@@ -350,9 +341,7 @@ public interface ConfigResolver {
     /// @param in the input stream you want to load
     /// @param settings the load settings
     /// @throws IllegalArgumentException if the provided settings are immutable
-    default void load(Object annotatedConfig, InputStream in, Settings settings) {
-        load(annotatedConfig, new InputStreamReader(in, StandardCharsets.UTF_8), settings);
-    }
+    void load(Object annotatedConfig, InputStream in, Settings settings);
 
     /// Loads the specified `annotatedConfig` from the specified [Reader] `reader` using the default
     /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()]. The

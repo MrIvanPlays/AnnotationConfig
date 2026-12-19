@@ -22,15 +22,15 @@
 
 package com.mrivanplays.annotationconfig.core.resolver;
 
+import com.mrivanplays.annotationconfig.core.internal.ConfigStreams;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
@@ -59,12 +59,21 @@ public interface WritableObject {
     /// @return new writable object
     static WritableObject createFromPath(Path path) {
         Objects.requireNonNull(path, "path");
-        return () -> {
-            try {
-                // creates the file, or replaces what it holds
-                return new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8));
-            } catch (IOException e) {
-                throw new UncheckedIOException("Could not open " + path + " for writing", e);
+        return new WritableObject() {
+            @Override
+            public PrintWriter writer() {
+                return this.writer(new Settings());
+            }
+
+            @Override
+            public PrintWriter writer(Settings settings) {
+                Objects.requireNonNull(settings, "settings");
+                try {
+                    // creates the file, or replaces what it holds
+                    return ConfigStreams.fileWriter(path, settings);
+                } catch (IOException e) {
+                    throw new UncheckedIOException("Could not open " + path + " for writing", e);
+                }
             }
         };
     }
@@ -84,11 +93,34 @@ public interface WritableObject {
     /// @return new writable object
     static WritableObject createFromOutputStream(OutputStream os) {
         Objects.requireNonNull(os, "os");
-        return () -> new PrintWriter(new OutputStreamWriter(os, StandardCharsets.UTF_8));
+        return new WritableObject() {
+            @Override
+            public PrintWriter writer() {
+                return this.writer(new Settings());
+            }
+
+            @Override
+            public PrintWriter writer(Settings settings) {
+                Objects.requireNonNull(settings, "settings");
+                return ConfigStreams.writer(os, settings);
+            }
+        };
     }
 
-    /// Returns a [PrintWriter] object, which suits AnnotationConfig's needs.
+    /// Returns a [PrintWriter] object, which suits AnnotationConfig's needs. One to a file or an
+    /// output stream writes UTF-8.
     ///
     /// @return writer
     PrintWriter writer();
+
+    /// Returns a [PrintWriter] object for a dump with `settings`; a [ConfigResolver] calls this one.
+    /// One to a file or an output stream writes in the settings' [ACDefaultSettings#CONFIG_CHARSET],
+    /// UTF-8 if they have none. By default, this is [#writer()].
+    ///
+    /// @param settings the settings of the dump
+    /// @return writer
+    /// @since 3.2.0
+    default PrintWriter writer(Settings settings) {
+        return this.writer();
+    }
 }
