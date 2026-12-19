@@ -49,10 +49,20 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
         this.serializer = serializer;
     }
 
-    private static String describe(SerializationContext<?> context) {
+    /// The value's place in the config, for error messages.
+    public static String describe(SerializationContext<?> context) {
         return context.getName()
                 .map(name -> "the field '" + name + "'")
                 .orElseGet(() -> "a value of type " + context.getClassType().getName());
+    }
+
+    /// Fails if `data`, read for a value of `polymorphic`, is no section.
+    public static void requireSection(PolymorphicInfo polymorphic, DataObject data, SerializationContext<?> context) {
+        if (data.isSingleValue()) {
+            throw new IllegalArgumentException("Can't read " + describe(context) + " from " + data
+                    + ": it is @Polymorphic, so it needs a section with a '" + polymorphic.discriminator()
+                    + "' key naming its type");
+        }
     }
 
     /// The implementation `section` holds, of `type`, which the discriminator named: read by
@@ -137,11 +147,7 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
     public @Nullable Object deserialize(
             DataObject data, SerializationContext<Object> context, AnnotationAccessor annotations) {
         Object current = context.getDefaultValue().orElse(null);
-        if (data.isSingleValue()) {
-            throw new IllegalArgumentException("Can't read " + describe(context) + " from " + data
-                    + ": it is @Polymorphic, so it needs a section with a '" + this.polymorphic.discriminator()
-                    + "' key naming its type");
-        }
+        requireSection(this.polymorphic, data, context);
         Map<String, @Nullable Object> section = data.getAsMap();
         Class<?> type = this.polymorphic.typeOf(section, current, () -> describe(context));
         // as for any @Polymorphic value: an empty section keeps the value the field holds

@@ -36,7 +36,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.lang.reflect.Array;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
@@ -57,7 +56,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -67,11 +65,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     static final DefaultSerializer INSTANCE = new DefaultSerializer();
 
-    private static final String INACCESSIBLE = "A field became inaccessible";
-
     private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.serialization");
-
-    private static final Set<Class<?>> NAGGED_RECORDS = ConcurrentHashMap.newKeySet();
 
     // no value: what readField returns for a field that keeps its value, and write for a value
     // written as nothing
@@ -107,10 +101,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     private static boolean findStaticFields(SerializationContext<?> context) {
         return context.getSettings().get(ACDefaultSettings.FIND_STATIC_FIELDS).orElse(false);
-    }
-
-    private static boolean isListOrArray(Class<?> type) {
-        return type.isArray() || List.class.isAssignableFrom(type) || isSet(type);
     }
 
     /// Whether `type` is a `Set`, which is read from a list and written as one.
@@ -171,7 +161,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// else the one on the declaration of `type`. On a list or array field, the field's annotation
     /// applies to the elements, see [#elementAnnotations].
     private static @Nullable PolymorphicInfo polymorphic(Class<?> type, AnnotationAccessor annotations) {
-        if (isListOrArray(type)) {
+        if (FieldInfo.holdsElements(type)) {
             return null;
         }
         return annotations
@@ -180,20 +170,16 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 .orElseGet(() -> PolymorphicInfo.ofType(type));
     }
 
-    /// What the elements of a list or array read of the field's annotations: only its [Polymorphic],
-    /// which applies to them. Writing passes the elements all of them.
+    /// What the elements of a list or array are read with of its annotations: its [Polymorphic], which
+    /// applies to them, and the subtree of element serializers of their type. Writing passes the
+    /// elements all of them.
     private static AnnotationAccessor elementAnnotations(AnnotationAccessor annotations) {
-        return annotations
-                .getAnnotation(Polymorphic.class)
-                .<AnnotationAccessor>map(AnnotationAccessorImpl::only)
-                .orElse(AnnotationAccessor.EMPTY);
-    }
-
-    /// The value's place in the config, for error messages.
-    private static String describe(SerializationContext<?> context) {
-        return context.getName()
-                .map(name -> "the field '" + name + "'")
-                .orElseGet(() -> "an element of type " + context.getClassType().getName());
+        return AnnotationAccessorImpl.withElements(
+                annotations
+                        .getAnnotation(Polymorphic.class)
+                        .<AnnotationAccessor>map(AnnotationAccessorImpl::only)
+                        .orElse(AnnotationAccessor.EMPTY),
+                AnnotationAccessorImpl.element(annotations, 0));
     }
 
     /// The value the context's field holds: its default value, or the field of the annotated config
@@ -234,7 +220,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// field out.
     ///
     /// @throws NullPointerException if the serializer returns `null`
-    private static @Nullable Object write(
+    private static @Nullable Object writtenBy(
             FieldTypeSerializer<Object> serializer,
             Object value,
             SerializationContext<Object> context,
@@ -256,12 +242,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private static SerializationContext<Object> fieldContext(
             FieldInfo info, Object value, SerializationContext<?> context) {
         return SerializationContext.forField(info.field(), value, context.getAnnotatedConfig(), context.getSettings());
-    }
-
-    /// The context of the elements or map values of the context's value, which are of `type`.
-    private static SerializationContext<Object> elementContext(Type type, SerializationContext<?> context) {
-        return SerializationContext.of(
-                ClassInfo.rawClass(type), type, context.getAnnotatedConfig(), context.getSettings());
     }
 
     /// The written form of `serialized`, which `by` returned: its value, or its map. The map of a
@@ -315,7 +295,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Whether `raw`, read for an element or value of a type of `kind`, is a scalar to convert.
     private static boolean readsAsScalar(Object raw, Kind kind) {
-        return kind.scalar() && Scalars.isType(raw.getClass());
+        return kind.scalar() && holdsScalars(raw.getClass());
     }
 
     /// Whether a value of `type` can be a scalar: `type` is a scalar type (text, a character, a boolean
@@ -328,7 +308,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Whether `value` is handed to the writers as it is: a scalar, or a map.
     private static boolean writesAsIs(Object value) {
-        return value instanceof Map || Scalars.isType(value.getClass());
+        return value instanceof Map || holdsScalars(value.getClass());
     }
 
     private static final ClassValue<Object[]> ENUM_CONSTANTS = new ClassValue<>() {
@@ -386,13 +366,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return null;
     }
 
-    /// What the values of a map are read and written with of the map's annotations: the subtree of
-    /// element serializers of its value type (`Map<K, @Serializer(...) V>`), nothing else.
-    private static AnnotationAccessor mapValueAnnotations(AnnotationAccessor annotations) {
-        return AnnotationAccessorImpl.withElements(
-                AnnotationAccessor.EMPTY, AnnotationAccessorImpl.element(annotations, 1));
-    }
-
     /// A list or array read from a config as a list, an empty string as an empty list (so that
     /// `names: ''` is no elements, and `.properties` reads back the empty list it writes as `names=`),
     /// and any other single value as a 1 element list.
@@ -428,70 +401,35 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return type.isArray() && Scalars.kind(type.getComponentType()).converts();
     }
 
-    /// `source`, an array, as an array of `arrayType`, whose components are scalars.
-    private static Object castArray(Class<?> arrayType, Object source) {
-        Class<?> component = arrayType.getComponentType();
-        Kind kind = Scalars.kind(component);
-        int length = Array.getLength(source);
-        Object result = Array.newInstance(component, length);
-        Object[] objects = source instanceof Object[] array ? array : null;
-        if (component.isPrimitive()) {
-            for (int i = 0; i < length; i++) {
-                Object converted = readScalar(objects != null ? objects[i] : Array.get(source, i), kind);
-                if (converted == null) {
-                    throw new IllegalArgumentException(
-                            "No value for element " + i + " of " + component.getName() + " array");
-                }
-                Array.set(result, i, converted);
-            }
-        } else {
-            @Nullable Object[] out = (Object[]) result;
-            for (int i = 0; i < length; i++) {
-                out[i] = readScalar(objects != null ? objects[i] : Array.get(source, i), kind);
-            }
-        }
-        return result;
-    }
-
     /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
     /// type, lists and maps by their own type arguments. A value that can't be converted is kept as
-    /// it was read, unless a `@Validate` method rejected it. A `V` with a serializer (see [#mapValueSerializer])
-    /// is read by it, which doesn't keep a value it can't read.
-    private void convertMapValues(
+    /// it was read, unless a `@Validate` method rejected it. A `V` with a serializer is read by it, which
+    /// doesn't keep a value it can't read.
+    private static void readMapValues(
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
-        Type valueType = typeArgument(context, 1);
-        if (valueType == null) {
+        Elements values = Elements.ofMap(context, annotations);
+        if (values == null) {
             return;
         }
-        Class<?> valueClass = ClassInfo.rawClass(valueType);
-        AnnotationAccessor valueAnnotations = mapValueAnnotations(annotations);
-        FieldTypeSerializer<Object> serializer = this.mapValueSerializer(valueType, valueAnnotations);
-        if (serializer != null) {
-            // in a method of its own, so that this one stays small enough for the JIT to inline it
-            this.readMapValues(map, valueType, serializer, valueAnnotations, context);
+        if (values.serialized()) {
+            map.replaceAll((_, value) -> values.read(value));
             return;
         }
-        if (valueClass == Object.class) {
-            return;
-        }
-        Kind kind = Scalars.kind(valueClass);
-        boolean scalar = kind.scalar();
-        boolean container =
-                List.class.isAssignableFrom(valueClass) || isSet(valueClass) || Map.class.isAssignableFrom(valueClass);
-        if (!scalar && !container) {
+        Class<?> type = values.context.getClassType();
+        boolean container = List.class.isAssignableFrom(type) || isSet(type) || Map.class.isAssignableFrom(type);
+        if (type == Object.class || (!values.kind.scalar() && !container)) {
             // other objects are not supported as values of maps
             return;
         }
-        SerializationContext<Object> valueContext = elementContext(valueType, context);
         for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
             Object value = entry.getValue();
+            if (value == null
+                    || !(readsAsScalar(value, values.kind)
+                            || (container && (value instanceof List || value instanceof Map)))) {
+                continue;
+            }
             try {
-                if (value != null && readsAsScalar(value, kind)) {
-                    entry.setValue(readScalar(value, kind));
-                } else if (container && (value instanceof List || value instanceof Map)) {
-                    entry.setValue(
-                            this.deserialize(new DataObject(value, true), valueContext, AnnotationAccessor.EMPTY));
-                }
+                entry.setValue(values.read(value));
             } catch (ValidateMethods.Failure e) {
                 throw e;
             } catch (RuntimeException e) {
@@ -529,17 +467,15 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (fieldType.isAssignableFrom(DataObject.class)) {
             return data;
         }
-        if (singleValue) {
-            if (fieldType.isArray()) {
-                return this.readArray(dataRaw, fieldType, context, annotations);
-            }
-            if (dataRaw instanceof List<?> list) {
-                return this.readList(list, fieldType, context, annotations);
-            }
-            if (fieldType.isAssignableFrom(List.class) || isSet(fieldType)) {
-                // an empty string is no elements, any other single value a list of that one element
-                return this.readList(asList(dataRaw), fieldType, context, annotations);
-            }
+        if (fieldType.isArray()
+                || dataRaw instanceof List
+                || fieldType.isAssignableFrom(List.class)
+                || isSet(fieldType)) {
+            // an empty string is no elements, any other single value or a section is one element
+            List<?> read = asList(singleValue ? dataRaw : data.mapView());
+            return fieldType.isArray()
+                    ? readArray(read, fieldType, context, annotations)
+                    : readList(read, fieldType, context, annotations);
         }
         if (checkPolymorphic) {
             PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
@@ -550,28 +486,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (!singleValue && fieldType.isAssignableFrom(Map.class)) {
             // also an empty map; the field gets its own copy
             Map<String, @Nullable Object> map = data.getAsMap();
-            this.convertMapValues(map, context, annotations);
+            readMapValues(map, context, annotations);
             return map;
         }
-        return this.readValue(data, fieldType, context, annotations);
+        return readValue(data, fieldType, context);
     }
 
-    /// The enum constant, object or record of the type `fieldType` read from `data`, or a list, set
-    /// or array of the one section `data` holds. Not part of
+    /// The enum constant, object or record of the type `fieldType` read from `data`. Not part of
     /// [#deserialize(DataObject,SerializationContext,AnnotationAccessor,boolean)], so that it stays
     /// small enough for the JIT to inline it into the loops that call it (325 bytes of bytecode):
     /// only then can it leave out the data object and context those create for every value read.
-    private Object readValue(
-            DataObject data, Class<?> fieldType, SerializationContext<Object> context, AnnotationAccessor annotations) {
+    private static Object readValue(DataObject data, Class<?> fieldType, SerializationContext<Object> context) {
         // read only: the maps in it are the read maps themselves, not copies
         Map<String, @Nullable Object> dataMap = data.mapView();
-        // a section where a list is expected is one element, as any other single value is
-        if (fieldType.isArray()) {
-            return this.readArray(dataMap, fieldType, context, annotations);
-        }
-        if (fieldType.isAssignableFrom(List.class) || isSet(fieldType)) {
-            return this.readList(List.of(dataMap), fieldType, context, annotations);
-        }
         if (dataMap.isEmpty()) {
             if (isEmptyText(data.getAsObject()) && fieldType.isAssignableFrom(Map.class)) {
                 // an empty string is no entries, as it is no elements in a list, set or array
@@ -579,41 +506,38 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             }
             return fieldType.isEnum()
                     ? deserializeEnum(fieldType, data.getAsString())
-                    : this.readOneFieldType(data, context);
+                    : readOneFieldType(data, context);
         }
-        return fieldType.isRecord() ? this.readRecord(fieldType, dataMap, context) : this.readObject(dataMap, context);
+        return fieldType.isRecord() ? readRecord(fieldType, dataMap, context) : readObject(dataMap, context);
     }
 
-    /// The array read from `dataRaw` for a field of the array type `fieldType`.
-    private Object readArray(
-            Object dataRaw, Class<?> fieldType, SerializationContext<?> context, AnnotationAccessor annotations) {
-        if (dataRaw.getClass().isArray()
-                && isScalarArray(fieldType)
-                && AnnotationAccessorImpl.element(annotations, 0) == null) {
-            return castArray(fieldType, dataRaw);
-        }
+    /// The array of the type `fieldType` with the elements `read`.
+    private static Object readArray(
+            List<?> read, Class<?> fieldType, SerializationContext<?> context, AnnotationAccessor annotations) {
         Class<?> type = fieldType.getComponentType();
-        // SnakeYAML (and others) return a list instead of an array for all types
-        List<?> read = asList(dataRaw);
-        Object arr = Array.newInstance(type, read.size());
+        Object array = Array.newInstance(type, read.size());
         if (read.isEmpty()) {
-            return arr;
+            return array;
         }
-        ElementReader reader = this.elementReader(type, context, annotations);
+        Elements elements = Elements.of(type, context, elementAnnotations(annotations));
         for (int i = 0; i < read.size(); i++) {
-            Array.set(arr, i, reader.read(read.get(i)));
+            Object element = elements.read(read.get(i));
+            if (element == null && type.isPrimitive()) {
+                throw new IllegalArgumentException("No value for element " + i + " of " + type.getName() + " array");
+            }
+            Array.set(array, i, element);
         }
-        return arr;
+        return array;
     }
 
     /// The list, or set for a set field, read from `read` for a field of the type `fieldType`.
-    private Object readList(
+    private static Object readList(
             List<?> read, Class<?> fieldType, SerializationContext<?> context, AnnotationAccessor annotations) {
         List<@Nullable Object> ret = new ArrayList<>(read.size());
         if (!read.isEmpty()) {
-            ElementReader reader = this.elementReader(listElementGenericType(context), context, annotations);
+            Elements elements = Elements.of(listElementGenericType(context), context, elementAnnotations(annotations));
             for (Object o : read) {
-                ret.add(reader.read(o));
+                ret.add(elements.read(o));
             }
         }
         return isSet(fieldType) ? toSet(fieldType, ret, context) : ret;
@@ -621,7 +545,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// A value of the context's type, a type with exactly one field, whose field is read from the
     /// single value `data`.
-    private Object readOneFieldType(DataObject data, SerializationContext<Object> context) {
+    private static Object readOneFieldType(DataObject data, SerializationContext<Object> context) {
         Object instance = instanceFor(context);
         FieldInfo info = onlyField(
                 instance,
@@ -629,7 +553,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 "read " + data + " as");
         // its value is read as the value of a field of an object is: one read as no value keeps the
         // field's value with USE_DEFAULT_VALUE, as a primitive one always does
-        setField(info, instance, this.readField(info, instance, data.getAsObject(), context, nullReadHandle(context)));
+        setField(info, instance, readField(info, instance, data.getAsObject(), context, nullReadHandle(context)));
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
@@ -654,61 +578,33 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// The record of the type `type` read from the section `dataMap`.
-    private Object readRecord(
+    private static Object readRecord(
             Class<?> type, Map<String, @Nullable Object> dataMap, SerializationContext<Object> context) {
         ClassInfo.RecordInfo record = ClassInfo.of(type).record();
-        if (!record.accessible()) {
-            throw new IllegalStateException("ctor of record is not accessible '" + type.getName() + "'");
-        }
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         List<FieldInfo> components = record.components();
         @Nullable Object[] ctorValues = new @Nullable Object[components.size()];
-        Object current = null;
-        boolean currentRead = false;
+        Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            if ((component.ignored() || component.rawConfig()) && NAGGED_RECORDS.add(type)) {
-                LOGGER.log(
-                        System.Logger.Level.WARNING,
-                        "@Ignore and @RawConfig are not supported on record components and are"
-                                + " ignored, which may become an error in a future release. Record: {0}, "
-                                + "component: {1}",
-                        type.getName(),
-                        component.name());
-            }
             Object raw = dataMap.get(component.key());
             // a missing component (or null, which counts as missing) is not read, as a missing option
             // of a config: it keeps its value with every null read handler, and isn't rejected
-            Object read = raw != null ? this.readField(component, null, raw, context, nullReadHandle) : NO_VALUE;
+            Object read = raw != null ? readField(component, null, raw, context, nullReadHandle) : NO_VALUE;
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
-                if (!currentRead) {
-                    current = currentValue(context);
-                    currentRead = true;
-                }
                 read = current != null ? component.get(current) : null;
             }
-            // a primitive component without a value is zero
-            ctorValues[i] = read != null ? read : record.primitiveDefault(i);
+            ctorValues[i] = read;
         }
-        Object instance;
-        try {
-            instance = record.constructor().newInstance(ctorValues);
-        } catch (InvocationTargetException e) {
-            throw new IllegalArgumentException(
-                    "ctor of '" + type.getName() + "' threw an exception: " + ValidateMethods.message(e.getCause()), e);
-        } catch (InstantiationException e) {
-            throw new IllegalStateException("could not instantiate '" + type.getName() + "'", e);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("ctor became inaccessible '" + type.getName() + "'", e);
-        }
+        Object instance = record.newInstance(ctorValues);
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
 
     /// A value of the context's type, a custom data type, whose fields are read from the section
     /// `dataMap`.
-    private Object readObject(Map<String, @Nullable Object> dataMap, SerializationContext<Object> context) {
+    private static Object readObject(Map<String, @Nullable Object> dataMap, SerializationContext<Object> context) {
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         Object instance = instanceFor(context);
         for (FieldInfo info : ClassInfo.of(instance.getClass()).dataFields(findStaticFields(context))) {
@@ -716,7 +612,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             // as for the options of a config: a field missing from the file keeps its value, and
             // so does one read as null; an empty value is no value, which SET_NULL sets
             if (!info.ignored() && raw != null) {
-                setField(info, instance, this.readField(info, instance, raw, context, nullReadHandle));
+                setField(info, instance, readField(info, instance, raw, context, nullReadHandle));
             }
         }
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
@@ -730,14 +626,14 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     ///
     /// @throws IllegalArgumentException if it is read as no value and has `@RejectNull`, or
     ///   `NULL_READ_HANDLER` is `FAIL`
-    private @Nullable Object readField(
+    private static @Nullable Object readField(
             FieldInfo info,
             @Nullable Object instance,
             @Nullable Object raw,
             SerializationContext<?> context,
             NullReadHandleOption nullReadHandle) {
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
-        Object read = serializer == this ? readScalarField(raw, info.type()) : SerializationAccess.NOT_SCALAR;
+        Object read = serializer == INSTANCE ? readScalarField(raw, info.type()) : SerializationAccess.NOT_SCALAR;
         if (read == SerializationAccess.NOT_SCALAR) {
             read = serializer.deserialize(
                     new DataObject(raw, true),
@@ -764,82 +660,59 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return context.getSettings().get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow();
     }
 
-    /// The reader of the elements of a list or array whose elements are of `elementType`.
-    private ElementReader elementReader(
-            Type elementType, SerializationContext<?> context, AnnotationAccessor annotations) {
-        AnnotationAccessor elementAnnotations = AnnotationAccessorImpl.withElements(
-                elementAnnotations(annotations), AnnotationAccessorImpl.element(annotations, 0));
-        return ElementReader.of(
-                this.elementSerializer(elementType, elementAnnotations), elementType, context, elementAnnotations);
-    }
-
-    /// The serializer of the elements or map values of `type`, read and written with `annotations`:
-    /// the one a `@Serializer` names (see [#ownSerializer]), else the one registered for `type`, else
-    /// this one.
-    private FieldTypeSerializer<Object> elementSerializer(Type type, AnnotationAccessor annotations) {
-        FieldTypeSerializer<Object> own = this.ownSerializer(ClassInfo.rawClass(type), annotations);
-        return own != null ? own : Serializers.registered(type);
-    }
-
-    /// The serializer of the elements (or map values) of `type` that a `@Serializer` names: on their
-    /// type where it is used (the tree `annotations` carry, as in `List<@Serializer(...) Foo>`), else
-    /// on the declaration of `type`; `null` if neither does. With a `@Polymorphic` of the elements
-    /// (`annotations`, or the declaration of `type`), it writes and reads the sections of the
-    /// implementations, see [PolymorphicSerializer].
+    /// How the elements of a list, set or array, or the values of a map, are read and written: found
+    /// once for all of them.
     ///
-    /// @throws IllegalArgumentException if the serializer can't be created
-    private @Nullable FieldTypeSerializer<Object> ownSerializer(Class<?> type, AnnotationAccessor annotations) {
-        SerializerNode node = AnnotationAccessorImpl.node(annotations);
-        FieldTypeSerializer<Object> own = node == null ? null : node.serializer();
-        if (own == null) {
-            own = Serializers.declared(type);
-        }
-        return own == null ? null : Serializers.polymorphic(polymorphic(type, annotations), own);
-    }
-
-    /// The values of a `Map<K, V>` field, of `valueType`, read in place by `serializer` (see
-    /// [#mapValueSerializer]).
-    private void readMapValues(
-            Map<String, @Nullable Object> map,
-            Type valueType,
-            FieldTypeSerializer<Object> serializer,
-            AnnotationAccessor valueAnnotations,
-            SerializationContext<?> context) {
-        ElementReader reader = ElementReader.of(serializer, valueType, context, valueAnnotations);
-        map.replaceAll((_, value) -> reader.read(value));
-    }
-
-    /// The serializer of the values of a map, of `valueType`, read and written with
-    /// `valueAnnotations` (see [#elementSerializer]); `null` if that is this one and no `@Serializer`
-    /// is deeper in their type (`Map<K, List<@Serializer(...) V>>`): the values are then read and
-    /// written as they are.
-    private @Nullable FieldTypeSerializer<Object> mapValueSerializer(
-            Type valueType, AnnotationAccessor valueAnnotations) {
-        FieldTypeSerializer<Object> serializer = this.elementSerializer(valueType, valueAnnotations);
-        return serializer != this || AnnotationAccessorImpl.node(valueAnnotations) != null ? serializer : null;
-    }
-
-    /// Reads the elements of a list or array, or the values of a map, of a type of `kind`: a scalar
-    /// by its reader, as a parser may read small numbers as `Integer` even for a `List<Long>`, and
-    /// anything else by `serializer`. The kind is looked up once per list, not once per element.
-    private record ElementReader(
+    /// @param kind the kind of their type if the default serializer reads them, which reads a scalar by
+    ///   its reader, as a parser may read small numbers as `Integer` even for a `List<Long>`; else
+    ///   [Kind#NONE], as any other serializer reads every value, also a scalar
+    private record Elements(
             Kind kind,
             FieldTypeSerializer<Object> serializer,
             SerializationContext<Object> context,
             AnnotationAccessor annotations) {
 
-        /// A reader of values of `type` by `serializer`, their serializer. Only the default serializer
-        /// reads scalars by their readers: any other reads every value, also a scalar.
-        static ElementReader of(
-                FieldTypeSerializer<Object> serializer,
-                Type type,
-                SerializationContext<?> context,
-                AnnotationAccessor annotations) {
-            return new ElementReader(
-                    serializer == INSTANCE ? Scalars.kind(ClassInfo.rawClass(type)) : Kind.NONE,
+        /// The elements, of `type`, of the value of `context`. Their serializer is the one a
+        /// `@Serializer` names where their type is used (in the tree `annotations` carry, as in
+        /// `List<@Serializer(...) Foo>`), else on its declaration, which with a `@Polymorphic` writes and
+        /// reads the sections of the implementations, see [PolymorphicSerializer]; else the one
+        /// registered for `type`, else the default serializer.
+        ///
+        /// @throws IllegalArgumentException if a `@Serializer` can't be created
+        static Elements of(Type type, SerializationContext<?> context, AnnotationAccessor annotations) {
+            Class<?> raw = ClassInfo.rawClass(type);
+            SerializerNode node = AnnotationAccessorImpl.node(annotations);
+            FieldTypeSerializer<Object> own = node == null ? null : node.serializer();
+            if (own == null) {
+                own = Serializers.declared(raw);
+            }
+            FieldTypeSerializer<Object> serializer = own != null
+                    ? Serializers.polymorphic(polymorphic(raw, annotations), own)
+                    : Serializers.registered(type);
+            return new Elements(
+                    serializer == INSTANCE ? Scalars.kind(raw) : Kind.NONE,
                     serializer,
-                    elementContext(type, context),
+                    SerializationContext.of(raw, type, context.getAnnotatedConfig(), context.getSettings()),
                     annotations);
+        }
+
+        /// The values of the map of `context`, with the serializers on their type (`Map<K,
+        /// @Serializer(...) V>`) and none of its other annotations; `null` if the map is raw.
+        static @Nullable Elements ofMap(SerializationContext<?> context, AnnotationAccessor annotations) {
+            Type type = typeArgument(context, 1);
+            return type == null
+                    ? null
+                    : of(
+                            type,
+                            context,
+                            AnnotationAccessorImpl.withElements(
+                                    AnnotationAccessor.EMPTY, AnnotationAccessorImpl.element(annotations, 1)));
+        }
+
+        /// Whether another serializer than the default one reads and writes them, or the elements in
+        /// them, at any depth (`Map<K, List<@Serializer(...) V>>`).
+        boolean serialized() {
+            return this.serializer != INSTANCE || AnnotationAccessorImpl.node(this.annotations) != null;
         }
 
         @Nullable
@@ -851,6 +724,12 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 return readScalar(raw, this.kind);
             }
             return this.serializer.deserialize(new DataObject(raw, true), this.context, this.annotations);
+        }
+
+        /// `value` written, or [#NO_VALUE], see [#writtenBy].
+        @Nullable
+        Object write(Object value) {
+            return writtenBy(this.serializer, value, this.context, this.annotations);
         }
     }
 
@@ -865,18 +744,10 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private @Nullable Object deserializePolymorphic(
             PolymorphicInfo polymorphic, DataObject data, SerializationContext<Object> context) {
         polymorphic.checkStaticFields(findStaticFields(context));
-        if (data.isSingleValue()) {
-            throw new IllegalArgumentException("Can't read "
-                    + describe(context)
-                    + " from "
-                    + data
-                    + ": it is @Polymorphic, so it needs a section with a '"
-                    + polymorphic.discriminator()
-                    + "' key naming its type");
-        }
+        PolymorphicSerializer.requireSection(polymorphic, data, context);
         Map<String, @Nullable Object> section = data.mapView();
         Object current = currentValue(context);
-        Class<?> type = polymorphic.typeOf(section, current, () -> describe(context));
+        Class<?> type = polymorphic.typeOf(section, current, () -> PolymorphicSerializer.describe(context));
         if (section.isEmpty()) {
             // an empty section, so typeOf took the type of the value the field holds: it keeps it
             return current;
@@ -890,15 +761,14 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         // only a value of the same type is filled; the context of a new one has no name, so nothing
         // reads the field's value of the other type
-        SerializationContext<Object> typed = current != null && current.getClass() == type
-                ? SerializationContext.of(
-                        context.getName().orElse(null),
-                        current,
-                        type,
-                        type,
-                        context.getAnnotatedConfig(),
-                        context.getSettings())
-                : SerializationContext.of(type, type, context.getAnnotatedConfig(), context.getSettings());
+        boolean sameType = current != null && current.getClass() == type;
+        SerializationContext<Object> typed = SerializationContext.of(
+                sameType ? context.getName().orElse(null) : null,
+                sameType ? current : null,
+                type,
+                type,
+                context.getAnnotatedConfig(),
+                context.getSettings());
         // the discriminator stays in the data: no field has its key, so it is not read
         return this.deserialize(data, typed, AnnotationAccessor.EMPTY, false);
     }
@@ -908,9 +778,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (value instanceof Map<?, ?> map) {
             // one copy, which the caller takes as it is; a data object made from the map copied it, and
             // the caller copied it again out of the data object
-            return DataObject.owning(this.serializeMap(map, context, annotations));
+            return DataObject.owning(serializeMap(map, context, annotations));
         }
-        if (Scalars.isType(value.getClass())) {
+        if (holdsScalars(value.getClass())) {
             return new DataObject(value);
         }
         if (value instanceof DataObject data) {
@@ -920,8 +790,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (fieldType.isEnum()) {
             // name() rather than toString(): toString may be overridden, and constants with a body are
             // subclasses of the enum, which broke the old reflective lookup of name()
-            return new DataObject(
-                    value instanceof Enum<?> constant ? constant.name().toLowerCase(Locale.ROOT) : value.toString());
+            return new DataObject(((Enum<?>) value).name().toLowerCase(Locale.ROOT));
         }
         if (value instanceof List<?> || value instanceof Set<?>) {
             // a set is written as a list, in its iteration order
@@ -929,30 +798,34 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             if (values.isEmpty()) {
                 return new DataObject(values instanceof List ? values : new ArrayList<>());
             }
-            return this.serializeElements(values, listElementGenericType(context), context, annotations);
+            return serializeElements(values, listElementGenericType(context), context, annotations);
         }
         if (fieldType.isArray()) {
             if (isScalarArray(fieldType) && AnnotationAccessorImpl.element(annotations, 0) == null) {
                 return new DataObject(value);
             }
-            return this.serializeElements(
+            return serializeElements(
                     Arrays.asList((Object[]) value), fieldType.getComponentType(), context, annotations);
         }
         PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
         if (polymorphic != null) {
-            return this.serializePolymorphic(polymorphic, value, context, annotations);
+            return serializePolymorphic(polymorphic, value, context, annotations);
         }
         // static fields only with FIND_STATIC_FIELDS, and never synthetic ones: a class with one field
         // and a constant is written as that one field's value, as a class with only the field is
         List<FieldInfo> fields = ClassInfo.of(value.getClass()).dataFields(findStaticFields(context));
         if (fields.size() > 1) {
             return DataObject.owning(
-                    this.serializeFields(value, fields, context, LinkedHashMap.newLinkedHashMap(fields.size())));
+                    serializeFields(value, fields, context, LinkedHashMap.newLinkedHashMap(fields.size())));
         }
-        return this.serializeOneFieldType(value, fields, context);
+        return serializeOneFieldType(value, fields, context);
     }
 
-    private DataObject serializeOneFieldType(
+    private static boolean validates(SerializationContext<?> context) {
+        return context.getSettings().get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false);
+    }
+
+    private static DataObject serializeOneFieldType(
             Object value, List<FieldInfo> fields, SerializationContext<Object> context) {
         FieldInfo info = onlyField(value, fields, "write");
         Object fieldValue = info.get(value);
@@ -960,9 +833,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             throw new IllegalArgumentException(
                     "Can't write a " + value.getClass().getName() + ": its only field is null");
         }
-        boolean validate = context.getSettings()
-                .get(ACDefaultSettings.VALIDATE_BEFORE_DUMP)
-                .orElse(false);
+        boolean validate = validates(context);
         if (validate) {
             FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
         }
@@ -977,7 +848,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// `value`, of an implementation of a `@Polymorphic` type, as a section with the discriminator
     /// first, also for a class with one field or none. An implementation with a serializer (declared
     /// or registered) writes the rest of the section.
-    private DataObject serializePolymorphic(
+    private static DataObject serializePolymorphic(
             PolymorphicInfo polymorphic,
             Object value,
             SerializationContext<Object> context,
@@ -990,27 +861,27 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         polymorphic.checkStaticFields(findStaticFields);
         List<FieldInfo> fields = ClassInfo.of(value.getClass()).dataFields(findStaticFields);
         Map<String, @Nullable Object> section = LinkedHashMap.newLinkedHashMap(fields.size() + 1);
-        section.put(polymorphic.discriminator(), polymorphic.nameOf(value.getClass(), () -> describe(context)));
-        return DataObject.owning(this.serializeFields(value, fields, context, section));
+        section.put(
+                polymorphic.discriminator(),
+                polymorphic.nameOf(value.getClass(), () -> PolymorphicSerializer.describe(context)));
+        return DataObject.owning(serializeFields(value, fields, context, section));
     }
 
     /// The elements of a list, set or array, whose elements are of `elementType`, as a list.
-    private DataObject serializeElements(
+    private static DataObject serializeElements(
             Collection<?> values, Type elementType, SerializationContext<?> context, AnnotationAccessor annotations) {
-        AnnotationAccessor elementAnnotations =
-                AnnotationAccessorImpl.withElements(annotations, AnnotationAccessorImpl.element(annotations, 0));
-        FieldTypeSerializer<Object> serializer = this.elementSerializer(elementType, elementAnnotations);
-        SerializationContext<Object> elementContext = elementContext(elementType, context);
+        Elements elements = Elements.of(
+                elementType,
+                context,
+                AnnotationAccessorImpl.withElements(annotations, AnnotationAccessorImpl.element(annotations, 0)));
         List<@Nullable Object> list = new ArrayList<>(values.size());
         for (Object element : values) {
-            if (element == null || (serializer == this && writesAsIs(element))) {
-                // null is kept; BigDecimal and BigInteger are kept as they are: every writer writes them
-                // exactly. An element type with a serializer
-                // of its own or a registered one is written by it, also a scalar
-                list.add(element);
-                continue;
-            }
-            Object written = write(serializer, element, elementContext, elementAnnotations);
+            // null is kept; BigDecimal and BigInteger are kept as they are: every writer writes them
+            // exactly. An element type with a serializer of its own or a registered one is written by
+            // it, also a scalar
+            Object written = element == null || (elements.serializer == INSTANCE && writesAsIs(element))
+                    ? element
+                    : elements.write(element);
             if (written != NO_VALUE) {
                 list.add(written);
             }
@@ -1019,23 +890,18 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// The entries of `map`, the value of a `Map<K, V>` field, with each key turned into its text and
-    /// each value written by the serializer of `V` (see [#mapValueSerializer]); as they are if `V`
-    /// has none.
-    private Map<String, @Nullable Object> serializeMap(
+    /// each value written by the serializer of `V`; as they are if `V` has none.
+    private static Map<String, @Nullable Object> serializeMap(
             Map<?, ?> map, SerializationContext<?> context, AnnotationAccessor annotations) {
-        Type valueType = typeArgument(context, 1);
-        AnnotationAccessor valueAnnotations = mapValueAnnotations(annotations);
-        FieldTypeSerializer<Object> serializer =
-                valueType == null ? null : this.mapValueSerializer(valueType, valueAnnotations);
-        if (serializer == null) {
+        Elements values = Elements.ofMap(context, annotations);
+        if (values == null || !values.serialized()) {
             return MapUtils.deepCopyWithStringKeys(map);
         }
-        SerializationContext<Object> valueContext = elementContext(valueType, context);
         Map<String, @Nullable Object> written = LinkedHashMap.newLinkedHashMap(map.size());
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             Object value = entry.getValue();
             // as for the elements of a list: a serializer that writes nothing leaves the entry out
-            Object writtenValue = value == null ? null : write(serializer, value, valueContext, valueAnnotations);
+            Object writtenValue = value == null ? null : values.write(value);
             if (writtenValue != NO_VALUE) {
                 written.put(String.valueOf(entry.getKey()), writtenValue);
             }
@@ -1045,14 +911,12 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Puts the written values of `value`'s `fields` into `section`, which it returns. Ignored fields
     /// and fields without a value are left out.
-    private Map<String, @Nullable Object> serializeFields(
+    private static Map<String, @Nullable Object> serializeFields(
             Object value,
             List<FieldInfo> fields,
             SerializationContext<Object> context,
             Map<String, @Nullable Object> section) {
-        boolean validate = context.getSettings()
-                .get(ACDefaultSettings.VALIDATE_BEFORE_DUMP)
-                .orElse(false);
+        boolean validate = validates(context);
         for (FieldInfo info : fields) {
             Object fieldValue = info.ignored() ? null : info.get(value);
             if (fieldValue == null) {
@@ -1061,8 +925,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             if (validate) {
                 FieldValidation.validateForDump(info, info.key(), fieldValue, context.getSettings());
             }
-            Object written =
-                    write(Serializers.of(info), fieldValue, fieldContext(info, fieldValue, context), info.accessor());
+            Object written = writtenBy(
+                    Serializers.of(info), fieldValue, fieldContext(info, fieldValue, context), info.accessor());
             if (written != NO_VALUE) {
                 section.put(info.key(), written);
             }
@@ -1079,8 +943,8 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// or `Duration`, needs a serializer in [SerializerRegistry].
     ///
     /// A field of a supertype of a scalar type (`Object`, `Number`, `CharSequence`, `Comparable`,
-    /// ...) counts as scalar too, see [#isType]: it is of [Kind#AS_READ], so it gets the value as
-    /// read.
+    /// ...) counts as scalar too, see [DefaultSerializer#holdsScalars(Class)]: it is of [Kind#AS_READ],
+    /// so it gets the value as read.
     ///
     /// The readers are static methods that `readScalar` picks with a `switch`: they were lambdas
     /// called through one `Function#apply`, which has too many implementations for the JIT to inline,
@@ -1096,9 +960,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 Kind kind = KINDS_BY_CLASS.get(type);
                 if (kind != null) {
                     return kind;
-                }
-                if (type.isPrimitive()) {
-                    return Kind.AS_READ;
                 }
                 for (Class<?> valueClass : KINDS_BY_CLASS.keySet()) {
                     if (type.isAssignableFrom(valueClass)) {
@@ -1130,13 +991,6 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         /// one, [Kind#NONE] for any other type.
         static Kind kind(Class<?> type) {
             return KINDS.get(type);
-        }
-
-        /// Whether `type` is a scalar type, primitive or boxed, or a supertype of one. Values of other
-        /// types are written by their serializer, and a value read for a field of another type is
-        /// converted by its serializer.
-        static boolean isType(Class<?> type) {
-            return KINDS.get(type).scalar();
         }
 
         /// Registers `kind` for `type` and for its primitive type, if it has one.

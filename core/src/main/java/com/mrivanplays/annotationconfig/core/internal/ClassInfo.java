@@ -59,6 +59,8 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 public final class ClassInfo {
 
+    private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.serialization");
+
     private static final ClassValue<ClassInfo> CACHE = new ClassValue<>() {
         @Override
         protected ClassInfo computeValue(Class<?> type) {
@@ -343,6 +345,15 @@ public final class ClassInfo {
                         components[i] = field;
                     }
                 }
+                if (components[i].ignored() || components[i].rawConfig()) {
+                    LOGGER.log(
+                            System.Logger.Level.WARNING,
+                            "@Ignore and @RawConfig are not supported on record components and are"
+                                    + " ignored, which may become an error in a future release. Record: {0}, "
+                                    + "component: {1}",
+                            type.getName(),
+                            name);
+                }
                 if (types[i].isPrimitive()) {
                     this.primitiveDefaults[i] = Array.get(Array.newInstance(types[i], 1), 0);
                 }
@@ -363,18 +374,27 @@ public final class ClassInfo {
             return this.components;
         }
 
-        /// The boxed zero value of the component at `index` if it is primitive, else `null`.
-        public @Nullable Object primitiveDefault(int index) {
-            return this.primitiveDefaults[index];
-        }
-
-        public Constructor<?> constructor() {
-            return this.constructor;
-        }
-
-        /// Whether [#constructor()] could be made accessible.
-        public boolean accessible() {
-            return this.accessible;
+        /// Creates a record of `values`, one per component; `null` for a primitive one is zero.
+        public Object newInstance(@Nullable Object[] values) {
+            String name = this.constructor.getDeclaringClass().getName();
+            if (!this.accessible) {
+                throw new IllegalStateException("ctor of record is not accessible '" + name + "'");
+            }
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] == null) {
+                    values[i] = this.primitiveDefaults[i];
+                }
+            }
+            try {
+                return this.constructor.newInstance(values);
+            } catch (InvocationTargetException e) {
+                throw new IllegalArgumentException(
+                        "ctor of '" + name + "' threw an exception: " + ValidateMethods.message(e.getCause()), e);
+            } catch (InstantiationException e) {
+                throw new IllegalStateException("could not instantiate '" + name + "'", e);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("ctor became inaccessible '" + name + "'", e);
+            }
         }
     }
 }

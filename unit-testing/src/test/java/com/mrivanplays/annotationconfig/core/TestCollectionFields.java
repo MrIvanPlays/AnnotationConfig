@@ -61,6 +61,26 @@ class TestCollectionFields extends YamlTesting {
         }
     }
 
+    // <editor-fold desc="Arrays">
+
+    @Test
+    void anEmptyElementOfAPrimitiveArrayIsNamed() {
+        IllegalArgumentException error = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> load(new Numbers(), "numbers: [1, '']\n"));
+        Assertions.assertEquals("No value for element 1 of int array", error.getMessage());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Arrays: subjects">
+
+    static class Numbers {
+
+        int[] numbers = {1};
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Sets">
 
     @Test

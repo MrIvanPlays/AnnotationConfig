@@ -23,10 +23,7 @@
          writer -->
     <Match>
         <Class name="com.mrivanplays.annotationconfig.core.internal.ClassInfo$RecordInfo"/>
-        <Or>
-            <Method name="components"/>
-            <Method name="constructor"/>
-        </Or>
+        <Method name="components"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </Match>
     <Match>

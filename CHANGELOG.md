@@ -559,6 +559,8 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- An empty element of a primitive array (`[1, '']` for an `int[]`) failed with an error without a
+  message. It now says which element has no value.
 - The error of a record whose constructor rejects the values read now holds the message of what the
   constructor threw. It was only in the cause, so `REPORT_ALL_ERRORS` didn't list it.
 - A record `@ConfigObject` with a registered serializer couldn't be loaded: it was written field by

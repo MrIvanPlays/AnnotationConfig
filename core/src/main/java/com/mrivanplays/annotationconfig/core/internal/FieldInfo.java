@@ -144,7 +144,7 @@ public final class FieldInfo {
 
     /// Whether a field of `type` holds elements that its `@Polymorphic` applies to: a list, set or
     /// array.
-    private static boolean holdsElements(Class<?> type) {
+    public static boolean holdsElements(Class<?> type) {
         return type.isArray() || List.class.isAssignableFrom(type) || Set.class.isAssignableFrom(type);
     }
 
