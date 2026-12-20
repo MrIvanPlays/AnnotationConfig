@@ -266,6 +266,28 @@ class TestRawConfig extends YamlTesting {
     }
 
     @Test
+    void aMissingListChecksTheValuesOfEveryGroupInEitherOrder() {
+        WithGroups config = new WithGroups();
+        Group empty = new Group();
+        Group invalid = new Group();
+        invalid.entries = List.of(new TwoRaw());
+        config.groups = List.of(empty, invalid);
+        assertRejected(config, "other: 1\n", ONE);
+        config.groups = List.of(invalid, empty);
+        assertRejected(config, "other: 1\n", ONE);
+    }
+
+    @Test
+    void checkingMissingValuesStopsAtACycle() {
+        WithGroups config = new WithGroups();
+        Group group = new Group();
+        group.next = group;
+        config.groups = List.of(group);
+        load(config, "other: 1\n");
+        Assertions.assertSame(group, config.groups.getFirst().next);
+    }
+
+    @Test
     void aClassNeedsAnOption() {
         assertInvalid(NOTHING, new OnlyRaw(), new OnlyIgnored(), new NoOptions());
         assertInvalid(
@@ -334,6 +356,15 @@ class TestRawConfig extends YamlTesting {
 
     static class TwoRawRecords {
         List<TwoRawRecord> value = List.of(new TwoRawRecord(1, null, null));
+    }
+
+    static class Group {
+        Group next;
+        List<TwoRaw> entries = List.of();
+    }
+
+    static class WithGroups {
+        List<Group> groups = List.of();
     }
 
     static class OnlyRaw {

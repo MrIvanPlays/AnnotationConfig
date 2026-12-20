@@ -29,7 +29,8 @@ import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,8 +49,9 @@ import org.jspecify.annotations.Nullable;
 public final class UnreadValues {
 
     private final Settings settings;
-    // each class once, which also ends at values that hold each other
-    private final Set<Class<?>> checked = new HashSet<>();
+    // Two instances of the same class can hold different values. Follow each instance once,
+    // falling back to its class for a null value so recursive types also terminate.
+    private final Set<Object> checked = Collections.newSetFromMap(new IdentityHashMap<>(4));
 
     private UnreadValues(Settings settings) {
         this.settings = settings;
@@ -109,7 +111,7 @@ public final class UnreadValues {
 
     /// Checks the values of `fields`, the fields of `type`, in `holder`.
     private void checkFields(Class<?> type, List<FieldInfo> fields, @Nullable Object holder) {
-        if (this.checked.add(type)) {
+        if (this.checked.add(holder != null ? holder : type)) {
             for (FieldInfo field : fields) {
                 if (!field.ignored() && !field.rawConfig()) {
                     this.checkField(field, holder);
