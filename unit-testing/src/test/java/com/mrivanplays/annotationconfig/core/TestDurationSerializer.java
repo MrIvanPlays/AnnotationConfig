@@ -22,12 +22,15 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -157,6 +160,25 @@ class TestDurationSerializer extends YamlTesting {
         Assertions.assertEquals(expected.precise, read.precise);
     }
 
+    @Test
+    void aFieldNamesItsUnitInsteadOfTheRegisteredOne() {
+        final String written = assertDump("""
+            registered: "2880m"
+
+            seconds: "172800s"
+
+            minutes: "2880m"
+
+            hours: "48h"
+
+            days: "2d"
+            """, new Units(Duration.ofDays(2)));
+        Units read = load(new Units(Duration.ZERO), written);
+        Assertions.assertEquals(
+                Collections.nCopies(5, Duration.ofDays(2)),
+                List.of(read.registered, read.seconds, read.minutes, read.hours, read.days));
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="In a config: subjects">
@@ -174,6 +196,31 @@ class TestDurationSerializer extends YamlTesting {
             durations.retry = Duration.ZERO;
             durations.precise = Duration.ZERO;
             return durations;
+        }
+    }
+
+    static class Units {
+
+        public Duration registered;
+
+        @Serializer(DurationSerializer.Seconds.class)
+        public Duration seconds;
+
+        @Serializer(DurationSerializer.Minutes.class)
+        public Duration minutes;
+
+        @Serializer(DurationSerializer.Hours.class)
+        public Duration hours;
+
+        @Serializer(DurationSerializer.Days.class)
+        public Duration days;
+
+        Units(Duration duration) {
+            this.registered = duration;
+            this.seconds = duration;
+            this.minutes = duration;
+            this.hours = duration;
+            this.days = duration;
         }
     }
 

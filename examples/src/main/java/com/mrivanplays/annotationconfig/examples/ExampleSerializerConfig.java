@@ -43,8 +43,8 @@ import org.jspecify.annotations.NonNull;
 /// [Polymorphic]. Run it to write the defaults to `examples/serializer-config.yaml`, or load that
 /// file if it exists.
 ///
-/// A serializer named by `@Serializer` is created with its empty constructor; one that takes
-/// parameters, such as `DurationSerializer`, is registered in the `SerializerRegistry` instead.
+/// A serializer named by `@Serializer` is created with its empty constructor; one whose constructors all take
+/// parameters is registered in the `SerializerRegistry` instead.
 public class ExampleSerializerConfig {
 
     static void main() {

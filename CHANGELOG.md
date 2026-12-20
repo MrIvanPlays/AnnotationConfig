@@ -475,8 +475,8 @@ class Subject {
   included.
 - A value gets the serializer named where its type is used, else the one named on its type's
   declaration, else the one registered for its type.
-- The serializer is created with its empty constructor, which may be private. A serializer that
-  takes parameters, such as `DurationSerializer`, still has to be registered in the
+- The serializer is created with its empty constructor, which may be private. A serializer whose
+  constructors all take parameters still has to be registered in the
   `SerializerRegistry`. One instance serves every place that names the class, and every load and
   dump, also from several threads at once, so it must be thread-safe.
 - On a `@ConfigObject` (or for a field of a type whose declaration has it), the serializer writes
@@ -621,6 +621,20 @@ migration, in every format, as `renameDottedKey` moves one:
 - If it fails, the error names the key.
 - `DataObject#transformKey(key, transformation)` does the same for a key of the data object itself, as
   `renameKey` does: `values.transformKey("timeout", old -> old.getAsLong() + "s")`.
+
+#### `DurationSerializer` with a unit per field
+
+`DurationSerializer.Seconds`, `Minutes`, `Hours` and `Days` write durations in their unit and can be
+named with `@Serializer`, so that a field or an element type doesn't have to use the unit of the
+registered `DurationSerializer`:
+
+```java
+@Serializer(DurationSerializer.Seconds.class)
+private Duration timeout = Duration.ofMinutes(2); // 120s
+```
+
+- They don't have to be registered. What they read, and how they write a duration that isn't a whole
+  number of their unit, is the same as with `new DurationSerializer(unit)`.
 
 #### `LocaleToStringSerializer`
 

@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.serialization.helpers;
 
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -47,6 +48,15 @@ import org.jspecify.annotations.Nullable;
 ///     Duration.class, new DurationSerializer(ChronoUnit.MINUTES));
 /// ```
 ///
+/// The unit of the registered serializer is the one of every [Duration]. To write some in another, name the
+/// serializer of that unit ([Seconds], [Minutes], [Hours] or [Days]) with [Serializer], which needs no
+/// registration:
+///
+/// ```java
+/// @Serializer(DurationSerializer.Seconds.class)
+/// Duration timeout = Duration.ofMinutes(2); // 120s
+/// ```
+///
 /// A duration is written in the unit passed to the constructor when it is a whole number of it, and
 /// otherwise in the largest smaller unit it is a whole number of: with [ChronoUnit#MINUTES], five
 /// minutes are written as `5m` and 90 seconds as `90s`. A duration with a fraction of a second is
@@ -60,7 +70,11 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 /// @since 3.1.1
 @NullMarked
-public final class DurationSerializer implements ContextFreeFieldTypeSerializer<Duration> {
+public sealed class DurationSerializer implements ContextFreeFieldTypeSerializer<Duration>
+        permits DurationSerializer.Seconds,
+                DurationSerializer.Minutes,
+                DurationSerializer.Hours,
+                DurationSerializer.Days {
 
     // largest first: a duration is written in the first one, from the configured unit on, that it
     // is a whole number of
@@ -159,5 +173,49 @@ public final class DurationSerializer implements ContextFreeFieldTypeSerializer<
         schema.put("type", "string");
         // a number and a unit, or the start of an ISO-8601 duration; an empty value is accepted
         schema.put("pattern", "^\\s*([+-]?([0-9]+[sSmMhHdD]|[pP].+))?\\s*$");
+    }
+
+    /// A [DurationSerializer] that writes durations in seconds, to name with [Serializer].
+    ///
+    /// @since 3.2.0
+    public static final class Seconds extends DurationSerializer {
+
+        /// Creates a serializer that writes durations in seconds.
+        public Seconds() {
+            super(ChronoUnit.SECONDS);
+        }
+    }
+
+    /// A [DurationSerializer] that writes durations in minutes, to name with [Serializer].
+    ///
+    /// @since 3.2.0
+    public static final class Minutes extends DurationSerializer {
+
+        /// Creates a serializer that writes durations in minutes.
+        public Minutes() {
+            super(ChronoUnit.MINUTES);
+        }
+    }
+
+    /// A [DurationSerializer] that writes durations in hours, to name with [Serializer].
+    ///
+    /// @since 3.2.0
+    public static final class Hours extends DurationSerializer {
+
+        /// Creates a serializer that writes durations in hours.
+        public Hours() {
+            super(ChronoUnit.HOURS);
+        }
+    }
+
+    /// A [DurationSerializer] that writes durations in days, to name with [Serializer].
+    ///
+    /// @since 3.2.0
+    public static final class Days extends DurationSerializer {
+
+        /// Creates a serializer that writes durations in days.
+        public Days() {
+            super(ChronoUnit.DAYS);
+        }
     }
 }

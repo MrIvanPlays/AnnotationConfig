@@ -63,8 +63,7 @@ import java.lang.annotation.Target;
 /// declaration, else the one registered for its type, else the default serializer.
 ///
 /// - The serializer is created with its empty constructor, which may be private, when it is first used.
-///   A serializer that takes parameters, such as `DurationSerializer`,
-///   still has to be registered in the `SerializerRegistry`.
+///   A serializer whose constructors all take parameters still has to be registered in the `SerializerRegistry`.
 /// - One instance serves every place that names the class, and every load and dump, also from several threads at once,
 /// so it must be thread-safe; a
 ///   serializer without state is.
