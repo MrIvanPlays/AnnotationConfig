@@ -24,10 +24,12 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -100,6 +102,125 @@ class TestObjectFields extends YamlTesting {
         public Location spawn = new Location("world", 20, 2, 1.5, true);
 
         public Location home = new Location("nether", -1, 64, 3.0, false);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Types with one field">
+
+    @Test
+    void aTypeWithOneFieldIsReadFromTheValueItIsWrittenAs() {
+        OneField config = new OneField();
+        final String written = assertDump("""
+            id: 3
+
+            ids:
+              - 1
+              - 2
+
+            lists:
+              -   - 1
+                  - 2
+
+            maps:
+              - a: 1
+
+            wrappers:
+              - first: 1
+                second: 2
+
+            holders:
+              - a: 1
+            """, config);
+        OneField read = new OneField();
+        read.id = new Id(0);
+        read.ids = new Id[0];
+        read.lists = List.of();
+        read.maps = List.of();
+        read.wrappers = List.of();
+        read.holders = List.of();
+        load(read, written);
+        Assertions.assertEquals(config.id, read.id);
+        Assertions.assertArrayEquals(config.ids, read.ids);
+        Assertions.assertEquals(config.lists, read.lists);
+        Assertions.assertEquals(config.maps, read.maps);
+        Assertions.assertEquals(config.wrappers, read.wrappers);
+        Assertions.assertEquals(Map.of("a", 1), read.holders.getFirst().map);
+    }
+
+    @Test
+    void aTypeWithOneFieldIsReadFromItsSection() {
+        OneField config = load(new OneField(), """
+            id: {value: 8}
+            maps: [{values: {b: 2}}]
+            wrappers: [{pair: {first: 3, second: 4}}]
+            holders: [{map: {b: 2}}]
+            """);
+        Assertions.assertEquals(new Id(8), config.id);
+        Assertions.assertEquals(List.of(new Numbers(Map.of("b", 2))), config.maps);
+        Assertions.assertEquals(List.of(new Wrapper(new Pair(3, 4))), config.wrappers);
+        Assertions.assertEquals(Map.of("b", 2), config.holders.getFirst().map);
+    }
+
+    @Test
+    void aRecordWithOneComponentReadAsNoValueKeepsIt() {
+        for (String none : List.of("''", "{}")) {
+            Assertions.assertEquals(new Id(3), load(new OneField(), "id: " + none + "\n").id);
+        }
+        assertRejected(new OneField(), "id: {value: [1]}\n", "[1]");
+    }
+
+    @Test
+    void aSectionOfARecordWithOneComponentHasItsKey() {
+        // a section doesn't hold the bare value of the component, so what it has is an unknown key
+        Sections config =
+                load(new Sections(), "record: {a: 5}\nshape: {type: Tagged, a: 5}\nshapes: [{type: Tagged}]\n");
+        Assertions.assertEquals(new Numbers(Map.of("x", 1)), config.record);
+        Assertions.assertEquals(new Tagged(Map.of("x", 1)), config.shape);
+        Assertions.assertEquals(1, config.shapes.size());
+        Assertions.assertNull(((Tagged) config.shapes.getFirst()).tags);
+        Sections read = roundTrip(new Sections(), new Sections());
+        Assertions.assertEquals(new Sections().shapes, read.shapes);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Types with one field: subjects">
+
+    record Id(int value) {}
+
+    record Numbers(Map<String, Integer> values) {}
+
+    record Items(List<Integer> items) {}
+
+    record Pair(int first, int second) {}
+
+    record Wrapper(Pair pair) {}
+
+    static class MapHolder {
+        Map<String, Integer> map = Map.of("a", 1);
+    }
+
+    static class OneField {
+        Id id = new Id(3);
+        Id[] ids = {new Id(1), new Id(2)};
+        List<Items> lists = List.of(new Items(List.of(1, 2)));
+        List<Numbers> maps = List.of(new Numbers(Map.of("a", 1)));
+        List<Wrapper> wrappers = List.of(new Wrapper(new Pair(1, 2)));
+        List<MapHolder> holders = List.of(new MapHolder());
+    }
+
+    @Polymorphic
+    sealed interface Shape permits Tagged {}
+
+    record Tagged(Map<String, Integer> tags) implements Shape {}
+
+    static class Sections {
+        @ConfigObject
+        Numbers record = new Numbers(Map.of("x", 1));
+
+        Shape shape = new Tagged(Map.of("x", 1));
+        List<Shape> shapes = List.of(new Tagged(Map.of("y", 2)));
     }
 
     // </editor-fold>

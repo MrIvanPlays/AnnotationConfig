@@ -321,9 +321,10 @@ final class SchemaGenerator {
             node.put("type", "object");
             if (annotated instanceof AnnotatedParameterizedType parameterized) {
                 AnnotatedType[] arguments = parameterized.getAnnotatedActualTypeArguments();
-                Map<String, Object> keys = this.elementSchema(arguments[0], AnnotationAccessor.EMPTY);
-                if (TypeUtils.rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
-                    // a String key with @OneOf, @Matches or a length
+                Map<String, Object> keys = this.keySchema(arguments[0], annotations.element(0));
+                if ("string".equals(keys.get("type")) && keys.size() > 1) {
+                    // an enum or a String with @OneOf, @Matches or a length; a key is always a text, so a
+                    // schema of numbers doesn't describe it
                     node.put("propertyNames", keys);
                 }
                 node.put("additionalProperties", this.elementSchema(arguments[1], annotations.element(1)));
@@ -356,6 +357,21 @@ final class SchemaGenerator {
             return "integer";
         }
         return NUMBERS.contains(raw) ? "number" : null;
+    }
+
+    /// The schema of the keys of the type `key` of a map.
+    private Map<String, Object> keySchema(AnnotatedType key, AnnotationAccessor annotations) {
+        Map<String, Object> keys = this.elementSchema(key, annotations);
+        Class<?> raw = TypeUtils.rawClass(key.getType());
+        if (raw.isEnum() && Serializers.ofElement(raw, annotations) == null && registered(key) == null) {
+            // as they are written, not in lower case as values; they are read ignoring case
+            List<Object> names = new ArrayList<>();
+            for (Object constant : raw.getEnumConstants()) {
+                names.add(((Enum<?>) constant).name());
+            }
+            keys.put("enum", names);
+        }
+        return keys;
     }
 
     /// The schema of the elements of the type `element`, whose serializer is found as the default

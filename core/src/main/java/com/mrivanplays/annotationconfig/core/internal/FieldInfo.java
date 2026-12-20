@@ -307,6 +307,11 @@ final class FieldInfo {
                 : applyPlaceholders(this.comments, this.accessor);
     }
 
+    /// Whether the field can be read and set.
+    boolean accessible() {
+        return this.accessible;
+    }
+
     /// Makes the field accessible, throwing the reason if it can't be.
     Field ensureAccessible() {
         if (!this.accessible) {

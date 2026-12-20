@@ -29,9 +29,12 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -154,6 +157,49 @@ class TestCollections extends Scenario {
         read.values = Map.of();
         loadText(read, written);
         Assertions.assertEquals(numbersAsDecimals(new MapOfLists().values), numbersAsDecimals(read.values));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Keys of maps">
+
+    // each format quotes some keys and not others
+    @Test
+    void keysAreWrittenAsTextAndReadBackAsTheirType() {
+        final Keys expected = new Keys();
+        Keys read = new Keys();
+        read.longs = Map.of();
+        read.decimals = null;
+        read.booleans = null;
+        read.characters = null;
+        read.units = null;
+        read.unitValues = null;
+        read.nested = null;
+        loadText(read, assertDump("map-keys", expected));
+        Assertions.assertEquals(expected.longs, read.longs);
+        Assertions.assertEquals(expected.decimals, read.decimals);
+        Assertions.assertEquals(expected.booleans, read.booleans);
+        Assertions.assertEquals(expected.characters, read.characters);
+        Assertions.assertEquals(expected.units, read.units);
+        Assertions.assertEquals(EnumMap.class, read.units.getClass());
+        Assertions.assertEquals(expected.unitValues, read.unitValues);
+        Assertions.assertEquals(expected.nested, read.nested);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Keys of maps: subjects">
+
+    static class Keys {
+
+        public Map<Long, String> longs = Map.of(9_007_199_254_740_993L, "a");
+        public SortedMap<BigDecimal, Integer> decimals =
+                new TreeMap<>(Map.of(new BigDecimal("1.50"), 1, new BigDecimal("-2"), 2));
+        public SortedMap<Boolean, Integer> booleans = new TreeMap<>(Map.of(true, 1, false, 2));
+        public SortedMap<Character, Integer> characters = new TreeMap<>(Map.of('.', 1, '#', 2, ' ', 3));
+        public EnumMap<TimeUnit, Integer> units = new EnumMap<>(Map.of(TimeUnit.SECONDS, 1, TimeUnit.DAYS, 2));
+        public Map<String, List<TimeUnit>> unitValues = Map.of("a", List.of(TimeUnit.HOURS));
+        public Map<TimeUnit, Map<Integer, List<Long>>> nested = Map.of(TimeUnit.HOURS, Map.of(1, List.of(2L)));
     }
 
     // </editor-fold>

@@ -426,13 +426,14 @@ class TestYaml {
         @Multiline('|')
         public String block = "first\nsecond";
 
-        public Map<String, Word> words = words();
+        // Object: the default serializer writes the enum values of a Map<String, Word> as text
+        public Map<String, Object> words = words();
         public Map<String, Object> keys = keys();
         public List<Word> wordList = List.of(Word.on, Word.NULL, Word.plain);
         public List<Object> withNull = Arrays.asList("a", null, 1);
 
-        private static Map<String, Word> words() {
-            Map<String, Word> words = new LinkedHashMap<>();
+        private static Map<String, Object> words() {
+            Map<String, Object> words = new LinkedHashMap<>();
             words.put("yes", Word.on);
             words.put("123", Word.plain);
             words.put("plain", Word.plain);

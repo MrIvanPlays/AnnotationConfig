@@ -191,6 +191,22 @@ final class ConfigDumper {
         }
     }
 
+    /// `value`, the value of `info` in `config`, as `serializer` writes it.
+    ///
+    /// @throws NullPointerException if the serializer returns `null`
+    private DataObject serialize(Object config, FieldInfo info, Object value, FieldTypeSerializer<Object> serializer) {
+        DataObject serialized = serializer.serialize(
+                value,
+                SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
+                info.accessor());
+        //noinspection ConstantValue: a serializer written in Java can still return null
+        if (serialized == null) {
+            throw new NullPointerException("Expected DataObject, but got null ; Field: " + info.name()
+                    + " ; Field type: " + info.type().getName());
+        }
+        return serialized;
+    }
+
     /// Serializes `info` of `config` into `values`, the values of the section it is in, and its comments
     /// under `path` + its key.
     ///
@@ -224,26 +240,12 @@ final class ConfigDumper {
         if (DefaultSerializer.writesAsIs(info, serializer)) {
             written = value;
         } else {
-            DataObject serialized = serializer.serialize(
-                    value,
-                    SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
-                    info.accessor());
-            //noinspection ConstantValue: a serializer written in Java can still return null
-            if (serialized == null) {
-                throw new NullPointerException("Expected DataObject, but got null ; Field: "
-                        + info.name()
-                        + " ; Field type: "
-                        + info.type().getName());
-            }
+            DataObject serialized = this.serialize(config, info, value, serializer);
             // a serializer that writes nothing leaves the option out, but an empty map is a value
             if (serialized.isEmpty() && !(value instanceof Map)) {
                 return;
             }
-            // the default serializer's map is taken over without a copy: nothing else holds it. Another
-            // serializer may keep the data object it returned, so its map is copied
-            written = serializer == DefaultSerializer.INSTANCE
-                    ? SerializationAccess.get().writtenForm(serialized)
-                    : serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
+            written = DefaultSerializer.written(serialized, serializer);
         }
         Multiline multiline = info.multiline();
         if (multiline != null) {

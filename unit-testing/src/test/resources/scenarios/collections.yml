@@ -136,3 +136,33 @@ emptyArray: []
 
 noNumbers: []
 
+# --- map-keys
+longs:
+  '9007199254740993': "a"
+
+decimals:
+  '-2': 2
+  '1.50': 1
+
+booleans:
+  'false': 2
+  'true': 1
+
+characters:
+  ' ': 3
+  '#': 2
+  .: 1
+
+units:
+  SECONDS: 1
+  DAYS: 2
+
+unitValues:
+  a:
+    - "hours"
+
+nested:
+  HOURS:
+    '1':
+      - 2
+

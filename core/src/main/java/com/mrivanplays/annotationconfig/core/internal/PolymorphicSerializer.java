@@ -77,20 +77,14 @@ final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
             @Nullable Object current,
             @Nullable Object annotatedConfig,
             Settings settings) {
-        Map<String, @Nullable Object> body = section;
-        if (serializer != DefaultSerializer.INSTANCE) {
-            body = new LinkedHashMap<>(section);
-            body.remove(polymorphic.discriminator());
+        SerializationContext<Object> context = SerializationContext.of(
+                current != null && current.getClass() == type ? current : null, type, type, annotatedConfig, settings);
+        if (serializer == DefaultSerializer.INSTANCE) {
+            return DefaultSerializer.readImplementation(new DataObject(section, true), context);
         }
-        return serializer.deserialize(
-                new DataObject(body, true),
-                SerializationContext.of(
-                        current != null && current.getClass() == type ? current : null,
-                        type,
-                        type,
-                        annotatedConfig,
-                        settings),
-                AnnotationAccessor.EMPTY);
+        Map<String, @Nullable Object> body = new LinkedHashMap<>(section);
+        body.remove(polymorphic.discriminator());
+        return serializer.deserialize(new DataObject(body, true), context, AnnotationAccessor.EMPTY);
     }
 
     /// What the serializer adds, with the discriminator as the first of its properties; nothing if it

@@ -126,6 +126,15 @@ public final class Json5ValueWriter implements ValueWriter {
         out.append(']');
     }
 
+    private static List<Object> elementsOf(Object array) {
+        int length = Array.getLength(array);
+        List<Object> elements = new ArrayList<>(length);
+        for (int i = 0; i < length; i++) {
+            elements.add(Array.get(array, i));
+        }
+        return elements;
+    }
+
     private static void appendValue(
             StringBuilder out, @Nullable Object value, int depth, @Nullable String path, Comments comments) {
         switch (value) {
@@ -143,12 +152,7 @@ public final class Json5ValueWriter implements ValueWriter {
             case Collection<?> collection -> appendArray(out, collection, depth, comments);
             default -> {
                 if (value.getClass().isArray()) {
-                    int length = Array.getLength(value);
-                    List<Object> elements = new ArrayList<>(length);
-                    for (int i = 0; i < length; i++) {
-                        elements.add(Array.get(value, i));
-                    }
-                    appendArray(out, elements, depth, comments);
+                    appendArray(out, elementsOf(value), depth, comments);
                 } else {
                     // enums arrive as their name, anything else is written as its text
                     appendString(out, value.toString());

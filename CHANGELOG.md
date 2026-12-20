@@ -146,6 +146,46 @@ points:          # Map<String, List<Point>>, with a serializer registered for Po
 - Values that no serializer reads are still kept as they were read when they can't be converted, such as
   text in a `Map<String, Integer>`.
 
+#### The keys of a map are read as their type
+
+The keys of a `Map<K, V>` are read as a `K`. Until now they were always text, whatever `K` was, so
+`limits.get(Rank.VIP)` found nothing and a loop over the keys failed with a `ClassCastException`:
+
+```java
+Map<Rank, Integer> limits = Map.of(Rank.VIP, 10);
+```
+
+- A key that can't be read as a `K` fails the load, such as `oops` for a number or an unknown enum
+  constant. So do two keys that are read as the same one (`vip` and `VIP`).
+- A key must be a single value. A dump or load of a map fails if it has a key of a type that can't be
+  written as one, such as a list, a custom data type with several fields, or a `UUID` without a
+  serializer. Until now the dump wrote its `toString()`.
+- An enum key is written with its name. Until now it was written with its `toString()`, so a file with the
+  keys of an enum that overrides `toString()` must be corrected.
+
+See [Maps with other keys and of other types](#maps-with-other-keys-and-of-other-types) for the keys
+that can be used.
+
+#### The enum values of a map are read as their type
+
+The values of a `Map<String, Rank>` are read as `Rank`s. Until now they were text, so using one failed
+with a `ClassCastException`.
+
+- An unknown constant fails the load, also in a list, set, array or map that is a value of the map
+  (`Map<String, List<Rank>>`). Until now it was kept as text.
+- They are written in lower case (`vip`), as enum values are everywhere else and as
+  `ConfigResolver#schema` describes them. Until now they were written as `VIP`, or as what `toString()`
+  returns. Files with `VIP` still load; one with the text of an overridden `toString()` must be corrected.
+- TOML can now write them. It failed with "cannot write a value of type".
+
+#### Maps of unsupported types fail the load
+
+A field of a map type other than `Map`, such as a `HashMap` or `TreeMap`, kept its value on a load: what
+the file had for it was ignored. The common ones are [now
+read](#maps-with-other-keys-and-of-other-types). A load fails if the file has a value for a field of any
+other map type, such as `Properties` or a map class of your own, with a message that names the supported
+ones. Declare the field as one of these, or give it a serializer.
+
 #### A section where single values are expected fails the load
 
 A section in the file where a text, number, boolean or enum constant, or a list, set or array of them,
@@ -248,6 +288,37 @@ class ServerConfig {
 - `@Key.ToDotted` is deprecated: use `@Key.Naming(Key.Naming.Style.DOTTED)` on the field or its
   class, or write the dotted key out (`@Key("max.players")`). `AnnotationType.TO_DOTTED`
   is deprecated with it. Both keep working and aren't marked for removal.
+
+#### Maps with other keys and of other types
+
+```java
+Map<Rank, Integer> limits = Map.of(Rank.VIP, 10);
+EnumMap<Rank, String> titles = new EnumMap<>(Map.of(Rank.VIP, "VIP"));
+SortedMap<Integer, String> levels = new TreeMap<>(Map.of(1, "Novice"));
+```
+
+The keys of a map can be:
+
+- numbers, booleans and characters.
+- enum constants, written with their name and read ignoring case.
+- any type with a serializer that writes a single value: a registered one, such as
+  `UuidToStringSerializer` for a `Map<UUID, String>`, or one named with `@Serializer`
+  (`Map<@Serializer(UuidToStringSerializer.class) UUID, String>`). It reads the key from its text.
+- records and custom data types with one field of such a type.
+
+Keys of the type `String`, or a supertype of it such as `Object`, stay text, and so do those of a raw map.
+This applies to maps at any depth: in lists, arrays and other maps, and in the bounds of wildcards and type
+variables. Rules such as `@Min` check the key that was read (`Map<@Min(minInt = 1) Integer, String>`).
+`ConfigResolver#schema` lists the constants of an enum key.
+
+A map field, or a map in a list, array or other map, can be a:
+
+- `Map`, `HashMap`, `LinkedHashMap` or `SequencedMap`, read as a `LinkedHashMap`, which keeps the order of
+  the file.
+- `SortedMap`, `NavigableMap` or `TreeMap`, read as a `TreeMap` in the natural order of its keys.
+- `EnumMap`.
+- `ConcurrentMap` or `ConcurrentHashMap`, read as a `ConcurrentHashMap`. A `null` value in it fails the
+  load.
 
 #### `Scalars`
 
@@ -409,7 +480,7 @@ A serializer registered in the `SerializerRegistry` now also writes and reads:
   Map<String, UUID> owners = Map.of("lobby", UUID.randomUUID()); // written as text now
   ```
 
-  Map keys are always text.
+  It also writes and reads [the keys of maps](#maps-with-other-keys-and-of-other-types).
 - the sections of implementations of a `@Polymorphic` type, below the discriminator, as
   `@Serializer` on the implementation's declaration does (which wins over a registered one). They
   were written field by field, and a record in a config section was read by its registered
@@ -706,6 +777,17 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- A record with one component is read from the component's bare value, as which it is written
+  (`record Id(int value)` in a `List<Id>` is `[3]`). The load failed with "does not have an empty
+  constructor" in a list, set or array, and with "A field became inaccessible" in a field.
+- A custom data type or record with one field that is a list, map, record or other data type is read back
+  from what is written for it. A list in a list was read as a list instead of the type, and a map or
+  section was ignored, so the field was `null` or kept its value. A section with the key of the field is
+  still read as the type's own.
+- A type of the JDK without a serializer, such as `LocalDate` or `Path`, fails a dump or load with a
+  message that says to register one. It failed with an `InaccessibleObjectException` about one of its
+  private fields, or said that the type needs a section.
+- A value that isn't a section, read into a map, fails with a message that says so.
 - A registered serializer now writes the values it reads in nested maps, lists and arrays. The `Foo`s
   in a `Map<String, List<Foo>>` were read by their serializer, but written without it, as their
   `toString()` in YAML, so a dumped file couldn't be read back. Those in a `Map<String, Map<String, Foo>>`,

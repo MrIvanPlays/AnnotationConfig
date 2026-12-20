@@ -144,6 +144,22 @@ final class ClassInfo {
         }
     }
 
+    /// Whether `type` is a class of the JDK, which is no custom data type.
+    static boolean isJdkType(Class<?> type) {
+        ClassLoader loader = type.getClassLoader();
+        return loader == null || loader == ClassLoader.getPlatformClassLoader();
+    }
+
+    /// Whether an instance field can't be read or set, as those of most classes of the JDK.
+    boolean hasInaccessibleField() {
+        for (FieldInfo field : this.instanceFields) {
+            if (!field.accessible()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// Every declared field that isn't synthetic, in declaration order.
     List<FieldInfo> fields() {
         return this.fields;

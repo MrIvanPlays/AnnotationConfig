@@ -127,6 +127,6 @@ final class UnreadValues {
                 && !Enum.class.isAssignableFrom(type)
                 && !Map.class.isAssignableFrom(type)
                 && !Collection.class.isAssignableFrom(type)
-                && !type.getName().startsWith("java.");
+                && !ClassInfo.isJdkType(type);
     }
 }

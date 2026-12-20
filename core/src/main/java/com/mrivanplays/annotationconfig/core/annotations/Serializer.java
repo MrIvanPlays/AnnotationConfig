@@ -53,7 +53,9 @@ import java.lang.annotation.Target;
 ///   for the whole array.
 /// - On an element type, at any depth: the elements of lists, sets and arrays
 ///   (`List<@Serializer(...) Foo>`, `List<List<@Serializer(...) Foo>>`, `List<? extends @Serializer(...) Foo>`) and
-///   the values of maps (`Map<String, @Serializer(...) Foo>`). Map keys are always text.
+///   the values of maps (`Map<String, @Serializer(...) Foo>`). Also the keys of maps
+///   (`Map<@Serializer(...) Foo, String>`), which the serializer must write as a single value; it reads a key from
+///   its text.
 /// - On the declaration of a type: every value of that type, in config fields, sections, the elements of lists, sets
 ///   and arrays, the values of maps, the fields of custom data types and record components.
 ///
