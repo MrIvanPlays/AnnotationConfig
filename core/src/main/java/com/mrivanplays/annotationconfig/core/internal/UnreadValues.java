@@ -1,0 +1,130 @@
+/*
+ * Copyright (c) Ivan Pekov 2026
+ * Copyright (c) Contributors 2026
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+package com.mrivanplays.annotationconfig.core.internal;
+
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.AnnotatedWildcardType;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+/// Checks the classes of the values that a load finds nothing for in the file, or a dump leaves out, so
+/// that an invalid class (see [ClassInfo#dataFields(boolean)]) fails also then. Reading or writing a
+/// value checks its class itself.
+///
+/// It follows the values the fields hold, as deep as a dump does: sections, records, custom data types
+/// and the elements of lists, sets and arrays. What has a serializer is not looked into.
+///
+/// @hidden
+@NullMarked
+public final class UnreadValues {
+
+    private final Settings settings;
+    // each class once, which also ends at values that hold each other
+    private final Set<Class<?>> checked = new HashSet<>();
+
+    private UnreadValues(Settings settings) {
+        this.settings = settings;
+    }
+
+    /// Checks the class of the value of `info` in `holder`, and the classes of the values it holds.
+    ///
+    /// @param holder the object with the field; `null` for a record that isn't created yet
+    /// @throws IllegalArgumentException if one of them is invalid
+    public static void check(FieldInfo info, @Nullable Object holder, Settings settings) {
+        // most options are scalars, which hold nothing to check
+        if (FieldInfo.holdsElements(info.type()) || mayBeData(info.type())) {
+            new UnreadValues(settings).checkField(info, holder);
+        }
+    }
+
+    private void checkField(FieldInfo info, @Nullable Object holder) {
+        Object value = holder == null ? null : info.get(holder);
+        if (info.configObject()) {
+            if (value != null && Serializers.implementation(value.getClass()) == null) {
+                ClassInfo section = ClassInfo.of(value.getClass());
+                section.checkSection();
+                this.checkFields(value.getClass(), section.layout(this.settings).fields(), value);
+            }
+        } else if (info.serializer() == null && info.elements() == null) {
+            this.checkValue(value, info.type(), info.field().getAnnotatedType());
+        }
+    }
+
+    /// @param type the class of `value` if it is `null`
+    /// @param declared the type `value` is declared with
+    private void checkValue(@Nullable Object value, Class<?> type, AnnotatedType declared) {
+        if (Serializers.registered(declared.getType()) != SerializerRegistry.INSTANCE.getDefaultSerializer()) {
+            return;
+        }
+        Collection<?> elements = value instanceof Object[] array
+                ? Arrays.asList(array)
+                : value instanceof Collection<?> collection ? collection : List.of();
+        AnnotatedType[] elementTypes = ClassInfo.elementTypes(declared);
+        if (elementTypes.length == 1) {
+            AnnotatedType elementType = elementTypes[0] instanceof AnnotatedWildcardType wildcard
+                    ? ClassInfo.bound(wildcard)
+                    : elementTypes[0];
+            for (Object element : elements) {
+                if (element != null) {
+                    this.checkValue(element, element.getClass(), elementType);
+                }
+            }
+        }
+        Class<?> data = value == null ? type : value.getClass();
+        if (mayBeData(data) && Serializers.implementation(data) == null) {
+            boolean findStaticFields =
+                    this.settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
+            this.checkFields(data, ClassInfo.of(data).dataFields(findStaticFields), value);
+        }
+    }
+
+    /// Checks the values of `fields`, the fields of `type`, in `holder`.
+    private void checkFields(Class<?> type, List<FieldInfo> fields, @Nullable Object holder) {
+        if (this.checked.add(type)) {
+            for (FieldInfo field : fields) {
+                if (!field.ignored() && !field.rawConfig()) {
+                    this.checkField(field, holder);
+                }
+            }
+        }
+    }
+
+    /// Whether `type` can be a record or custom data type.
+    private static boolean mayBeData(Class<?> type) {
+        return !type.isPrimitive()
+                && !type.isArray()
+                && !Enum.class.isAssignableFrom(type)
+                && !Map.class.isAssignableFrom(type)
+                && !Collection.class.isAssignableFrom(type)
+                && !type.getName().startsWith("java.");
+    }
+}

@@ -27,6 +27,7 @@ import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,8 +67,9 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
     }
 
     /// The implementation `section` holds, of `type`, which the discriminator named: read by
-    /// `serializer` from the section without the discriminator. `current` is the default only if it
-    /// is of `type`.
+    /// `serializer` from the section without the discriminator. The default serializer gets it too: no
+    /// field has its key, and a `@RawConfig` field holds the whole section. `current` is the default only
+    /// if it is of `type`.
     public static @Nullable Object read(
             PolymorphicInfo polymorphic,
             FieldTypeSerializer<Object> serializer,
@@ -76,8 +78,11 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
             @Nullable Object current,
             @Nullable Object annotatedConfig,
             Settings settings) {
-        Map<String, @Nullable Object> body = new LinkedHashMap<>(section);
-        body.remove(polymorphic.discriminator());
+        Map<String, @Nullable Object> body = section;
+        if (serializer != SerializerRegistry.INSTANCE.getDefaultSerializer()) {
+            body = new LinkedHashMap<>(section);
+            body.remove(polymorphic.discriminator());
+        }
         return serializer.deserialize(
                 new DataObject(body, true),
                 SerializationContext.of(

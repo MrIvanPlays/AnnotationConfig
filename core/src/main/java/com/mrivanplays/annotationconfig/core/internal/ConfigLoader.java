@@ -75,15 +75,20 @@ final class ConfigLoader {
         String prefix = path.isEmpty() ? "" : path + ".";
         int problems = this.errors.count();
         boolean missingOptions = false;
-        for (FieldInfo info :
-                ClassInfo.of(config.getClass()).layout(this.settings).fields()) {
-            if (info.rawConfig()) {
-                this.set(info, config, info.rawConfigValue(values));
-                continue;
-            }
+        ConfigLayout layout = ClassInfo.of(config.getClass()).layout(this.settings);
+        FieldInfo rawConfig = layout.rawConfig();
+        if (rawConfig != null) {
+            this.set(rawConfig, config, new DataObject(values, true));
+        }
+        for (FieldInfo info : layout.fields()) {
             Object value = this.keyResolver.unbox(info.key(), values);
             boolean missing = value == null;
-            if (info.configObject()) {
+            boolean section = info.configObject();
+            if (value == null || (section && asSection(value) == null)) {
+                // nothing reads its class, so an invalid one is found here
+                UnreadValues.check(info, config, this.settings);
+            }
+            if (section) {
                 missing |= this.setSection(info, config, value, prefix);
             } else {
                 this.setValue(info, config, value, prefix);

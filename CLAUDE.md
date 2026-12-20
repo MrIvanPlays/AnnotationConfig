@@ -36,6 +36,11 @@ Java 25, Maven multi-module build.
   YAML is read as YAML 1.1 (`yes` / `no` / `on` / `off` are booleans).
 - A decimal read into a whole-number field is cut at its decimal point (`8080.9` is `8080`).
 - `@Min` / `@Max` members default to the bound that never rejects, so `-1` is a usable bound.
+- A class (config, section, record, data type) has at most one `@RawConfig` field; more are an error. It
+  is never an option. A dump can't set a record's, which keeps the values it was created with.
+- A class whose every field is `@Ignore` or `@RawConfig` fails every load and dump, whatever it is used
+  as: there is nothing to dump or load (`ClassInfo#checkHasOption`). `UnreadValues` checks the classes
+  of values missing from the file. A class without fields is valid.
 - Static fields are skipped unless `ACDefaultSettings.FIND_STATIC_FIELDS` is set.
 - Field order: `.properties` writes fields in reverse declaration order; YAML, JSON and TOML set
   `SHOULD_REVERSE_FIELDS` (`true` means declaration order; the name stays).

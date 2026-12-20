@@ -12,7 +12,7 @@
 ///   of a key.
 /// - [ConfigVersion] gives a config a version, and its older files are migrated when they are
 ///   loaded.
-/// - [RawConfig] receives the whole config as it was read.
+/// - [RawConfig] receives the whole config, or section, as it was read.
 package com.mrivanplays.annotationconfig.core.annotations;
 
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;

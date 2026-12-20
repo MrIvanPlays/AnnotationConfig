@@ -31,6 +31,7 @@ import com.mrivanplays.annotationconfig.core.internal.PolymorphicSerializer;
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
 import com.mrivanplays.annotationconfig.core.internal.Serializers;
+import com.mrivanplays.annotationconfig.core.internal.UnreadValues;
 import com.mrivanplays.annotationconfig.core.internal.ValidateMethods;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
@@ -562,14 +563,11 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// written as a bare value.
     ///
     /// @param action what can't be done without it, for the error: "read 5 as", "write"
-    /// @throws IllegalArgumentException if the class has no field, more than one, or its only one is
-    ///   ignored
+    /// @throws IllegalArgumentException if the class has no field, or more than one
     private static FieldInfo onlyField(Object value, List<FieldInfo> fields, String action) {
         String problem = fields.isEmpty()
                 ? "it has no fields"
-                : fields.size() > 1
-                        ? "it has more than one field, so it needs a section"
-                        : fields.getFirst().ignored() ? "its only field is ignored" : null;
+                : fields.size() > 1 ? "it has more than one field, so it needs a section" : null;
         if (problem != null) {
             throw new IllegalArgumentException(
                     "Can't " + action + " a " + value.getClass().getName() + ": " + problem);
@@ -587,10 +585,7 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            Object raw = dataMap.get(component.key());
-            // a missing component (or null, which counts as missing) is not read, as a missing option
-            // of a config: it keeps its value with every null read handler, and isn't rejected
-            Object read = raw != null ? readField(component, null, raw, context, nullReadHandle) : NO_VALUE;
+            Object read = readOption(component, null, current, dataMap, context, nullReadHandle);
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 read = current != null ? component.get(current) : null;
@@ -608,15 +603,37 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         Object instance = instanceFor(context);
         for (FieldInfo info : ClassInfo.of(instance.getClass()).dataFields(findStaticFields(context))) {
-            Object raw = dataMap.get(info.key());
-            // as for the options of a config: a field missing from the file keeps its value, and
-            // so does one read as null; an empty value is no value, which SET_NULL sets
-            if (!info.ignored() && raw != null) {
-                setField(info, instance, readField(info, instance, raw, context, nullReadHandle));
+            if (!info.ignored()) {
+                setField(info, instance, readOption(info, instance, instance, dataMap, context, nullReadHandle));
             }
         }
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
+    }
+
+    /// The value of the field `info` of an object or record read from its section `dataMap`: all of it
+    /// for the `@RawConfig` field. [#NO_VALUE] when the field keeps its value. As for the options of a
+    /// config, one missing from the file does, with every null read handler, and so does one read as
+    /// null; an empty value is no value, which `SET_NULL` sets.
+    ///
+    /// @param instance the object, `null` for a record
+    /// @param current the object, or the record the field held, if any
+    private static @Nullable Object readOption(
+            FieldInfo info,
+            @Nullable Object instance,
+            @Nullable Object current,
+            Map<String, @Nullable Object> dataMap,
+            SerializationContext<?> context,
+            NullReadHandleOption nullReadHandle) {
+        if (info.rawConfig()) {
+            return new DataObject(dataMap, true);
+        }
+        Object raw = dataMap.get(info.key());
+        if (raw == null) {
+            UnreadValues.check(info, current, context.getSettings());
+            return NO_VALUE;
+        }
+        return readField(info, instance, raw, context, nullReadHandle);
     }
 
     /// The value of the field `info` of `instance` (`null` for a record component) read from `raw`:
@@ -910,14 +927,19 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// Puts the written values of `value`'s `fields` into `section`, which it returns. Ignored fields
-    /// and fields without a value are left out.
+    /// and fields without a value are left out, and so is the `@RawConfig` field: it is set to `section`.
     private static Map<String, @Nullable Object> serializeFields(
             Object value,
             List<FieldInfo> fields,
             SerializationContext<Object> context,
             Map<String, @Nullable Object> section) {
         boolean validate = validates(context);
+        FieldInfo rawConfig = null;
         for (FieldInfo info : fields) {
+            if (info.rawConfig() && !info.ignored()) {
+                rawConfig = info;
+                continue;
+            }
             Object fieldValue = info.ignored() ? null : info.get(value);
             if (fieldValue == null) {
                 continue;
@@ -930,6 +952,9 @@ final class DefaultSerializer implements FieldTypeSerializer<Object> {
             if (written != NO_VALUE) {
                 section.put(info.key(), written);
             }
+        }
+        if (rawConfig != null) {
+            rawConfig.setWrittenRawConfig(value, section);
         }
         if (validate) {
             ValidateMethods.run(value, context.getName().orElse(null), null);

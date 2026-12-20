@@ -333,12 +333,12 @@ public final class FieldInfo {
                 + config.getClass().getName() + ")";
     }
 
-    /// What this `@RawConfig` field is set to when `values` are read or written.
-    DataObject rawConfigValue(Map<String, @Nullable Object> values) {
-        if (!this.type().isAssignableFrom(DataObject.class)) {
-            throw new IllegalArgumentException("@RawConfig on a field which is not DataObject");
+    /// Sets this `@RawConfig` field of `target` to `written`, the values a dump writes for it. Not for a
+    /// schema, which must not change the config, nor in a record, whose fields can't be set.
+    public void setWrittenRawConfig(Object target, Map<String, @Nullable Object> written) {
+        if (!target.getClass().isRecord() && !ConfigDumper.forSchema()) {
+            this.set(target, new DataObject(written, true));
         }
-        return new DataObject(values, true);
     }
 
     /// The serializer of the field's own `@Serializer`, else of the one on the declaration of its type;

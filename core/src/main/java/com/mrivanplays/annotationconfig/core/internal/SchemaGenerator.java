@@ -139,9 +139,6 @@ final class SchemaGenerator {
             @Nullable Map<String, @Nullable Object> values,
             Map<String, Object> properties) {
         for (FieldInfo info : layout.fields()) {
-            if (info.rawConfig()) {
-                continue;
-            }
             String key = info.key();
             Object written = values == null ? null : this.keyResolver.unbox(key, values);
             Map<String, Object> node = new LinkedHashMap<>();
@@ -402,8 +399,7 @@ final class SchemaGenerator {
             List<FieldInfo> fields = this.dataFields(type);
             if (fields.size() == 1) {
                 // written as its one field's value, a record's too
-                FieldInfo only = fields.getFirst();
-                return only.ignored() ? new LinkedHashMap<>() : this.fieldSchema(only, written);
+                return this.fieldSchema(fields.getFirst(), written);
             }
             Map<String, Object> node = new LinkedHashMap<>();
             node.put("type", "object");

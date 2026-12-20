@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedParameterizedType;
@@ -74,6 +75,8 @@ public final class ClassInfo {
     private final List<FieldInfo> instanceFields;
     // an instance field that isn't ignored and is a @DeprecatedOption, which dataFields(boolean) rejects
     private final @Nullable FieldInfo deprecatedField;
+    // whether any field is a @RawConfig, so that dataFields(boolean) checks only classes with one
+    private final boolean hasRawConfig;
     // one per combination of the three settings layout(Settings) depends on
     private final AtomicReferenceArray<@Nullable ConfigLayout> layouts = new AtomicReferenceArray<>(8);
 
@@ -110,6 +113,7 @@ public final class ClassInfo {
         this.fields = List.copyOf(fields);
         this.instanceFields = List.copyOf(instanceFields);
         this.deprecatedField = deprecatedField;
+        this.hasRawConfig = fields.stream().anyMatch(FieldInfo::rawConfig);
         this.accessor = AnnotationAccessor.createFromClass(type);
         this.comments = List.copyOf(AnnotationUtils.getComments(this.accessor, false));
         this.version = type.getAnnotation(ConfigVersion.class);
@@ -198,13 +202,58 @@ public final class ClassInfo {
     }
 
     /// The fields the default serializer reads and writes: static fields only with
-    /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` are included.
+    /// `FIND_STATIC_FIELDS`, and never synthetic ones. Fields with `@Ignore` and the `@RawConfig`
+    /// field are included.
     ///
     /// @throws IllegalArgumentException if an instance field, not ignored, is a `@DeprecatedOption`,
-    ///   which only options of configs and sections can be
+    ///   which only options of configs and sections can be, the `@RawConfig` fields are invalid, or
+    ///   every field is `@Ignore` or `@RawConfig`
     public List<FieldInfo> dataFields(boolean findStaticFields) {
         this.checkNoDeprecatedFields();
-        return findStaticFields ? this.fields : this.instanceFields;
+        List<FieldInfo> fields = findStaticFields ? this.fields : this.instanceFields;
+        this.checkHasOption(fields);
+        if (this.hasRawConfig) {
+            this.rawConfigOf(fields);
+        }
+        return fields;
+    }
+
+    /// Fails if this class has `fields`, but none is an option. A class without fields is valid: an
+    /// implementation of a `@Polymorphic` type may need none.
+    private void checkHasOption(List<FieldInfo> fields) {
+        for (FieldInfo field : fields) {
+            if (!field.ignored() && !field.rawConfig()) {
+                return;
+            }
+        }
+        if (!fields.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Nothing to dump or load: every field of " + this.type.getName() + " has @Ignore or @RawConfig");
+        }
+    }
+
+    /// The `@RawConfig` field of `fields`, fields of this class; `null` if there is none.
+    ///
+    /// @throws IllegalArgumentException if there is more than one, or it can't hold a [DataObject]
+    private @Nullable FieldInfo rawConfigOf(List<FieldInfo> fields) {
+        FieldInfo rawConfig = null;
+        for (FieldInfo field : fields) {
+            // @Ignore is not supported on record components
+            if (!field.rawConfig() || (field.ignored() && !this.type.isRecord())) {
+                continue;
+            }
+            if (rawConfig != null) {
+                throw field.invalid(
+                        "only one @RawConfig field is supported, but " + this.type.getName() + " also has '"
+                                + rawConfig.name() + "'",
+                        null);
+            }
+            if (!field.type().isAssignableFrom(DataObject.class)) {
+                throw field.invalid("@RawConfig on a field which is not DataObject", null);
+            }
+            rawConfig = field;
+        }
+        return rawConfig;
     }
 
     /// Fails if this class, the class of a section, is a record with a deprecated component: a record is
@@ -250,6 +299,9 @@ public final class ClassInfo {
     /// The options of this class when it is a config or a section, for the settings that shape them:
     /// `FIND_PARENT_FIELDS`, `SHOULD_REVERSE_FIELDS` and `FIND_STATIC_FIELDS`.
     /// Computed once per combination of them.
+    ///
+    /// @throws IllegalArgumentException if the `@RawConfig` fields are invalid, or every field is
+    ///   `@Ignore` or `@RawConfig`
     ConfigLayout layout(Settings settings) {
         boolean findParentFields =
                 settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
@@ -302,9 +354,15 @@ public final class ClassInfo {
         if (!reverseFields) {
             Collections.reverse(fields);
         }
-        boolean record = this.type.isRecord();
-        fields.removeIf(field -> (field.ignored() && !record) || (!findStaticFields && field.isStatic()));
-        return new ConfigLayout(List.copyOf(classes), List.copyOf(fields));
+        fields.removeIf(field -> !findStaticFields && field.isStatic());
+        this.checkHasOption(fields);
+        // @Ignore is not supported on record components
+        if (!this.type.isRecord()) {
+            fields.removeIf(FieldInfo::ignored);
+        }
+        FieldInfo rawConfig = this.rawConfigOf(fields);
+        fields.remove(rawConfig);
+        return new ConfigLayout(List.copyOf(classes), List.copyOf(fields), rawConfig);
     }
 
     /// How to create an instance of this record class. Only for records.
@@ -345,12 +403,11 @@ public final class ClassInfo {
                         components[i] = field;
                     }
                 }
-                if (components[i].ignored() || components[i].rawConfig()) {
+                if (components[i].ignored()) {
                     LOGGER.log(
                             System.Logger.Level.WARNING,
-                            "@Ignore and @RawConfig are not supported on record components and are"
-                                    + " ignored, which may become an error in a future release. Record: {0}, "
-                                    + "component: {1}",
+                            "@Ignore is not supported on record components and is ignored, which may become"
+                                    + " an error in a future release. Record: {0}, component: {1}",
                             type.getName(),
                             name);
                 }

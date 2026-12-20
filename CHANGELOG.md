@@ -138,7 +138,51 @@ a missing field of a custom data type do. With `SET_NULL`, the default, it used 
 record without one to take it from still gets `null` (`0` / `false` for a primitive component).
 An empty value (`world-name=`) still follows the null read handler.
 
+#### One `@RawConfig` field per class
+
+A config, section, record or custom data type can have one `@RawConfig` field. A second one fails
+when the class is dumped or loaded, with an error that names both fields. Until now a load set all of
+them to the same values, and a dump only the last, so remove all but one.
+
+- With `FIND_PARENT_FIELDS`, the fields of parent classes count too. Fields with `@Ignore` don't.
+- A section, record or custom data type inside another has its own.
+- In records and custom data types, `@RawConfig` now works, see
+  [`@RawConfig` in records and custom data types](#rawconfig-in-records-and-custom-data-types). It
+  did nothing there, so such a field was an option: it is no longer written, and its key in a file is
+  no longer read into it. One that isn't a `DataObject` now fails, as in a config.
+
+#### A class needs a field to dump or load
+
+A class whose every field has `@Ignore` or `@RawConfig` now fails when it is dumped or loaded, as a
+config, section, record or custom data type, also when the file doesn't have its key: there is nothing
+to dump or load. Until now a record or custom data type whose only field has `@Ignore` failed when it
+was dumped, but loaded. A config or section with only such fields was dumped empty, and loaded.
+
+- A class without any fields still works, e.g. an implementation of a `@Polymorphic` type.
+- Static fields count only with `FIND_STATIC_FIELDS`, and the fields of parent classes of configs and
+  sections only with `FIND_PARENT_FIELDS`.
+
 ### New features
+
+#### `@RawConfig` in records and custom data types
+
+A `@RawConfig` record component, or a `@RawConfig` field of a custom data type, holds the values of
+its own section of the file, as one in a config does, also those that nothing else reads:
+
+```java
+record Server(int port, @RawConfig DataObject raw) {}
+
+@ConfigObject
+Server server = new Server(25565, null);
+```
+
+- The field is never written, isn't in the JSON Schema, and may be `null` in a dump.
+- A dump sets the field of a custom data type to the values it writes, before its `@Validate` methods
+  run with `VALIDATE_BEFORE_DUMP`. A record can't be changed, so its component keeps the values the
+  record was created with.
+- A type with a `@RawConfig` field and one other field is written as a section, not as the bare value
+  of the other field.
+- In an implementation of a `@Polymorphic` type, the values include the discriminator.
 
 #### `@Key.Naming`
 
@@ -562,8 +606,7 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 - A `@RawConfig` field in a section was treated as an option when a config was dumped: the dump failed
   with "No default value for field" if the field was `null`, and wrote the section's values a second
   time under the field's key after a load. The field is now never written, and a dump sets it to the
-  values of its section, as it does for the config's own. With several `@RawConfig` fields in one
-  class, a dump now sets all of them, not only the last.
+  values of its section, as it does for the config's own.
 - An empty element of a primitive array (`[1, '']` for an `int[]`) failed with an error without a
   message. It now says which element has no value.
 - The error of a record whose constructor rejects the values read now holds the message of what the
