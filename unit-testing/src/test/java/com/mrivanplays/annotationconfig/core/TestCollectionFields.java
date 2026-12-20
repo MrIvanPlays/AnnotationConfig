@@ -222,6 +222,31 @@ class TestCollectionFields extends YamlTesting {
         Assertions.assertEquals(Set.of("aabb"), config.foo);
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "text",
+                "number",
+                "bool",
+                "unit",
+                "anyNumber",
+                "texts",
+                "textArray",
+                "numbers",
+                "numberArray",
+                "units",
+                "nested"
+            })
+    void aSectionIsNotReadAsAScalar(String option) {
+        assertRejected(new Scalars(), option + ": {a: 1}\n", "Can't read the section {a=1} as a ", "single value");
+        assertRejected(new Scalars(), option + ": {}\n", "Can't read the section {} as a ", "single value");
+    }
+
+    @Test
+    void aSectionIsReadIntoTheObjectOfAScalarsSupertype() {
+        Assertions.assertEquals(2, ((Level) load(new Ordered(), "level: {number: 2}\n").level).number);
+    }
+
     // a list of single field objects is a list of plain values, with a serializer and without
     @ParameterizedTest(name = "with serializer: {0}")
     @ValueSource(booleans = {true, false})
@@ -246,6 +271,36 @@ class TestCollectionFields extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Single values: subjects">
+
+    static class Scalars {
+
+        String text = "a";
+        int number = 1;
+        Boolean bool = true;
+        TimeUnit unit = TimeUnit.DAYS;
+        Number anyNumber = 1;
+        List<String> texts = List.of("a");
+        String[] textArray = {"a"};
+        List<Integer> numbers = List.of(1);
+        int[] numberArray = {1};
+        Set<TimeUnit> units = EnumSet.of(TimeUnit.DAYS);
+        List<List<String>> nested = List.of(List.of("a"));
+    }
+
+    static class Ordered {
+
+        Comparable<?> level = new Level();
+    }
+
+    static class Level implements Comparable<Level> {
+
+        int number = 1;
+
+        @Override
+        public int compareTo(Level other) {
+            return Integer.compare(this.number, other.number);
+        }
+    }
 
     static class SingleValueList {
 

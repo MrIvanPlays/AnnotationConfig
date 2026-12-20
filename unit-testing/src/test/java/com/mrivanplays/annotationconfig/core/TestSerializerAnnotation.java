@@ -35,6 +35,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -310,6 +311,38 @@ class TestSerializerAnnotation extends YamlTesting {
     // <editor-fold desc="Types and elements">
 
     @Test
+    void aSerializerOnAPrimitiveArrayAppliesToEachElement() {
+        Numbers config = new Numbers();
+        String written = assertDump("ids:\n  - 11\n  - 12\n", config);
+        config.ids = new int[0];
+        Assertions.assertArrayEquals(new int[] {1, 2}, load(config, written).ids);
+    }
+
+    @Test
+    void theValuesOfMapsInAListUseTheirSerializerInBothDirections() {
+        Groups config = new Groups();
+        String written = assertDump("groups:\n  - a: 11\n  - {}\n", config);
+        config.groups = List.of();
+        Assertions.assertEquals(List.of(Map.of("a", 1), Map.of()), load(config, written).groups);
+    }
+
+    @Test
+    void anEmptyMapInAMapIsKept() {
+        GroupMaps config = new GroupMaps();
+        String written = assertDump("groups:\n  x:\n    a: 11\n  y: {}\n", config);
+        config.groups = Map.of();
+        Assertions.assertEquals(Map.of("x", Map.of("a", 1), "y", Map.of()), load(config, written).groups);
+    }
+
+    @Test
+    void theValuesOfMapsInAnArrayUseTheirSerializerInBothDirections() {
+        GroupArray config = new GroupArray();
+        String written = assertDump("groups:\n  - a: 11\n  - {}\n", config);
+        config.groups = null;
+        Assertions.assertArrayEquals(new Map<?, ?>[] {Map.of("a", 1), Map.of()}, load(config, written).groups);
+    }
+
+    @Test
     void aTypeDeclarationNamesTheSerializerOfItsValues() {
         Assertions.assertEquals(TAGGED, RESOLVER.dumpToString(new Tagged()));
 
@@ -400,6 +433,43 @@ class TestSerializerAnnotation extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Types and elements: subjects">
+
+    static class Numbers {
+        @Serializer(Offset.class)
+        int[] ids = {1, 2};
+    }
+
+    static class Groups {
+        List<Map<String, @Serializer(Offset.class) Integer>> groups = List.of(Map.of("a", 1), Map.of());
+    }
+
+    static class GroupMaps {
+        Map<String, Map<String, @Serializer(Offset.class) Integer>> groups = new LinkedHashMap<>();
+
+        GroupMaps() {
+            this.groups.put("x", Map.of("a", 1));
+            this.groups.put("y", Map.of());
+        }
+    }
+
+    static class GroupArray {
+        @SuppressWarnings("unchecked") // Java has no arrays of generic types
+        Map<String, @Serializer(Offset.class) Integer>[] groups = new Map[] {Map.of("a", 1), Map.of()};
+    }
+
+    @NullMarked
+    static final class Offset implements ContextFreeFieldTypeSerializer<Integer> {
+
+        @Override
+        public Integer deserializeSimple(DataObject data) {
+            return data.getAsInt() - 10;
+        }
+
+        @Override
+        public DataObject serializeSimple(Integer value) {
+            return new DataObject(value + 10);
+        }
+    }
 
     private static final String TAGGED = """
         tag: "#java"
@@ -525,6 +595,9 @@ class TestSerializerAnnotation extends YamlTesting {
 
                 values:
                   a: "registered:b"
+
+                groups:
+                  - c: "registered:d"
                 """, RESOLVER.dumpToString(new Words()));
 
             Words config = load(new Words(), """
@@ -532,10 +605,49 @@ class TestSerializerAnnotation extends YamlTesting {
                 plain: "registered:bye"
                 values:
                   c: "registered:d"
+                groups:
+                  - e: "registered:f"
                 """);
             Assertions.assertEquals("bye", config.shouted.text);
             Assertions.assertEquals("bye", config.plain.text);
             Assertions.assertEquals("d", config.values.get("c").text);
+            Assertions.assertEquals("f", config.groups.getFirst().get("e").text);
+        } finally {
+            REGISTRY.unregisterSerializer(Word.class);
+        }
+    }
+
+    @Test
+    void aRegisteredSerializerAppliesInContainersAtAnyDepth() {
+        REGISTRY.registerSerializer(Word.class, new Word.Registered());
+        try {
+            String written = assertDump("""
+                listValues:
+                  a:
+                    - "registered:b"
+
+                mapValues:
+                  c:
+                    d: "registered:e"
+
+                arrayValues:
+                  f:
+                    - "registered:g"
+
+                listOfMaps:
+                  - h:
+                      - "registered:i"
+
+                arrayOfLists:
+                  -   - "registered:j"
+                """, new DeepWords());
+            DeepWords config = load(new DeepWords(), written.replace("registered:", "registered:new-"));
+            Assertions.assertEquals("new-b", config.listValues.get("a").getFirst().text);
+            Assertions.assertEquals("new-e", config.mapValues.get("c").get("d").text);
+            Assertions.assertEquals("new-g", config.arrayValues.get("f")[0].text);
+            Assertions.assertEquals(
+                    "new-i", config.listOfMaps.getFirst().get("h").getFirst().text);
+            Assertions.assertEquals("new-j", config.arrayOfLists[0].getFirst().text);
         } finally {
             REGISTRY.unregisterSerializer(Word.class);
         }
@@ -576,6 +688,22 @@ class TestSerializerAnnotation extends YamlTesting {
         Word plain = new Word("hi");
 
         Map<String, Word> values = Map.of("a", new Word("b"));
+
+        List<Map<String, Word>> groups = List.of(Map.of("c", new Word("d")));
+    }
+
+    static class DeepWords {
+
+        Map<String, List<Word>> listValues = Map.of("a", List.of(new Word("b")));
+
+        Map<String, Map<String, Word>> mapValues = Map.of("c", Map.of("d", new Word("e")));
+
+        Map<String, Word[]> arrayValues = Map.of("f", new Word[] {new Word("g")});
+
+        List<Map<String, List<Word>>> listOfMaps = List.of(Map.of("h", List.of(new Word("i"))));
+
+        @SuppressWarnings("unchecked") // Java has no arrays of generic types
+        List<Word>[] arrayOfLists = new List[] {List.of(new Word("j"))};
     }
 
     static final class Word {

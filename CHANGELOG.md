@@ -123,6 +123,41 @@ method throws an `IllegalArgumentException` before it registers anything.
 - The elements of lists, sets and arrays and the values of maps are written and read by the
   serializer of their type, as fields are: the one `@Serializer` names, else a registered one,
   else the default serializer.
+- A serializer registered for a type variable or wildcard is not rejected, even when its raw class is
+  `Object`, and applies to that exact type. One for `? super Point` now also reads and writes the
+  elements of a `List<? super Point>`; until now they were read and written without it.
+
+#### Map values that their serializer can't read fail the load
+
+A value of a map that a serializer reads, at any depth, now fails the load when the serializer throws,
+as a field or a list element does:
+
+```yaml
+points:          # Map<String, List<Point>>, with a serializer registered for Point
+  spawn: [oops]  # the load now fails with the serializer's error
+```
+
+- Until now the serializer's error was ignored and the list kept as it was read, so a
+  `Map<String, List<Point>>` held text, and using it failed later with a `ClassCastException`. Files
+  with such a value must be corrected.
+- The same goes for a `Map<String, Point>`. Until now its values were never read by a registered
+  serializer, see [Registered serializers write map values and polymorphic
+  implementations](#registered-serializers-write-map-values-and-polymorphic-implementations).
+- Values that no serializer reads are still kept as they were read when they can't be converted, such as
+  text in a `Map<String, Integer>`.
+
+#### A section where single values are expected fails the load
+
+A section in the file where a text, number, boolean or enum constant, or a list, set or array of them,
+is expected, now fails the load:
+
+```yaml
+port: {a: 1}   # int
+ports: {a: 1}  # List<Integer>
+```
+
+Until now such a section was ignored and the field kept its value, so the mistake in the file went
+unnoticed. The error names the section and the type that needs a single value.
 
 #### `NullReadHandleOption` has a new constant
 
@@ -255,7 +290,9 @@ For an `AnnotatedType`, such as the one an `AnnotationRule` gets in `populateSch
 #### `MapUtils#deepCopy`
 
 `MapUtils.deepCopy(map)` copies a map and every map, list and array in it, at any depth, with each key
-turned into its text. `deepCopyWithStringKeys` copies only the maps.
+turned into its text. An array keeps its type unless a copied element no longer fits. For example,
+a `LinkedList[]` becomes an `Object[]` if a list in it is copied into an `ArrayList`.
+`deepCopyWithStringKeys` copies only the maps.
 
 #### Comment placeholders for annotations
 
@@ -323,11 +360,14 @@ class Subject {
 - On a field: the field's value, for config fields, the fields of custom data types and record
   components. On a list, set or map field, the serializer gets the whole value. On an array field,
   Java puts `@Serializer(...) Foo[]` on the element type, so there it applies to the elements;
-  `Foo @Serializer(...) []` is the whole array.
+  `Foo @Serializer(...) []` is the whole array. This also works for primitive arrays, so
+  `@Serializer(PortAsText.class) int[] ports` reads and writes each port as text.
 - On an element type, at any depth: the elements of lists, sets and arrays
   (`List<@Serializer(...) Foo>`, `List<List<@Serializer(...) Foo>>`) and the values of maps
   (`Map<String, @Serializer(...) Foo>`), also on the bound of a wildcard
   (`List<? extends @Serializer(...) Foo>`, `List<? super @Serializer(...) Foo>`).
+  In a `List<Map<String, @Serializer(...) Foo>>`, each map value is written and read by its
+  serializer. An empty map keeps its place in the list, array or map that holds it.
 - On the declaration of a type: every value of that type, wherever it is, the values of maps
   included.
 - A value gets the serializer named where its type is used, else the one named on its type's
@@ -659,6 +699,22 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- A registered serializer now writes the values it reads in nested maps, lists and arrays. The `Foo`s
+  in a `Map<String, List<Foo>>` were read by their serializer, but written without it, as their
+  `toString()` in YAML, so a dumped file couldn't be read back. Those in a `Map<String, Map<String, Foo>>`,
+  a `List<Map<String, Foo>>` and a `List<Foo>[]` were read and written without it.
+- A serializer registered for a parameterized type (`Box<Point>`) now also applies to the elements of
+  lists, sets and arrays of that type (`List<Box<Point>>`), as it does to fields. Only one registered
+  for the class (`Box`) did, which still applies to those without one for their exact type.
+- A migrated file is backed up only once the new one is written completely. The backup was made
+  first, so when writing the new file failed, such as for a field without a default value, every
+  further load added another backup.
+- Migrating values passed to `load` as a `Map` failed with an `ArrayStoreException` when they held an
+  array of a specific list or map type, such as a `LinkedList[]`.
+- The warning that `@Ignore` is not supported on record components is logged for each component that
+  has it. Only the first one of a record was named.
+- The error of a value that isn't a section, read into a custom data type or record with several fields,
+  now says that it needs a section. It said that the type "does not have exactly 1 field".
 - A `@RawConfig` field in a section was treated as an option when a config was dumped: the dump failed
   with "No default value for field" if the field was `null`, and wrote the section's values a second
   time under the field's key after a load. The field is now never written, and a dump sets it to the
@@ -694,6 +750,8 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   component became `0` or `null`.
 - A section where a list, set or array is expected is read as a list of that one section, as any
   other single value is. It was read as the element type or as the list type itself, which failed.
+  One whose elements are single values [fails the
+  load](#a-section-where-single-values-are-expected-fails-the-load).
 - A serializer that returns `null` for a map value now fails with the message it gives for a list
   element or a field, instead of a bare `NullPointerException`.
 - A map key with a line break is written in double quotes in YAML (`"a:\nb"`). It was written over

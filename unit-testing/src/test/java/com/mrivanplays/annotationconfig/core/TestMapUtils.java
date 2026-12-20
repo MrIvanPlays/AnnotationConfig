@@ -26,8 +26,10 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -87,6 +89,30 @@ class TestMapUtils {
         MapUtils.populateFirst(first, second);
 
         Assertions.assertEquals(Map.of("a", Map.of("x", 1), "only", "first", "new", 3), first);
+    }
+
+    @Test
+    void deepCopyHandlesArraysOfConcreteCollections() {
+        LinkedList<Integer> list = new LinkedList<>(List.of(1));
+        TreeMap<Integer, String> map = new TreeMap<>(Map.of(2, "two"));
+        Map<String, Object> copy =
+                MapUtils.deepCopy(Map.of("lists", new LinkedList<?>[] {list}, "maps", new TreeMap<?, ?>[] {map}));
+        list.clear();
+        map.clear();
+        Assertions.assertEquals(List.of(1), ((Object[]) copy.get("lists"))[0]);
+        Assertions.assertEquals(Map.of("2", "two"), ((Object[]) copy.get("maps"))[0]);
+    }
+
+    @Test
+    void deepCopyKeepsCompatibleArrayTypesAndCopiesTheirContents() {
+        int[] values = {1, 2};
+        List<?>[] lists = {List.of(values), null};
+        Map<String, Object> copy = MapUtils.deepCopy(Map.of("lists", lists));
+        values[0] = 3;
+        lists[0] = null;
+        List<?>[] copied = (List<?>[]) copy.get("lists");
+        Assertions.assertArrayEquals(new int[] {1, 2}, (int[]) copied[0].getFirst());
+        Assertions.assertNull(copied[1]);
     }
 
     @Test

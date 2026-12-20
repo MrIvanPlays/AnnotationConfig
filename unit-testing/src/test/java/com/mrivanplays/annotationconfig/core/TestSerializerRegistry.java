@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,11 +58,14 @@ class TestSerializerRegistry {
 
     private static final Type BOX_OF_POINT = new TypeToken<Box<Point>>() {}.getType();
     private static final Type BOX_OF_STRING = new TypeToken<Box<String>>() {}.getType();
+    private static final Type VARIABLE = Box.class.getTypeParameters()[0];
+    private static final Type WILDCARD = TypeUtils.typeArgument(new TypeToken<List<? super Point>>() {}.getType(), 0);
 
     // the registry is global, so no test may leave a serializer for these types behind
     @AfterEach
     void unregister() {
-        for (Type type : List.of(Point.class, Wrapped.class, BOX_OF_POINT, BOX_OF_STRING)) {
+        for (Type type :
+                List.of(Point.class, Wrapped.class, Box.class, BOX_OF_POINT, BOX_OF_STRING, VARIABLE, WILDCARD)) {
             if (REGISTRY.hasSerializer(type)) {
                 REGISTRY.unregisterSerializer(type);
             }
@@ -147,6 +151,51 @@ class TestSerializerRegistry {
     }
 
     // <editor-fold desc="Lookups by raw class">
+
+    @Test
+    void aTypeVariableUsesItsRegisteredSerializer() {
+        REGISTRY.registerSerializer(VARIABLE, SERIALIZER);
+        Box<Point> box = new Box<>();
+        box.point = new Point(1, 2);
+        Assertions.assertEquals(
+                "point=1:2\n", PropertyConfig.getConfigResolver().dumpToString(box));
+        PropertyConfig.getConfigResolver().loadFromString(box, "point=5:6");
+        Assertions.assertEquals(5, box.point.x);
+        Assertions.assertEquals(6, box.point.y);
+    }
+
+    @Test
+    void aWildcardUsesItsRegisteredSerializer() {
+        REGISTRY.registerSerializer(WILDCARD, SERIALIZER);
+        Points config = new Points();
+        Assertions.assertEquals(
+                "points=[1:2]\n", PropertyConfig.getConfigResolver().dumpToString(config));
+        PropertyConfig.getConfigResolver().loadFromString(config, "points=[5:6]");
+        Point point = Assertions.assertInstanceOf(Point.class, config.points.getFirst());
+        Assertions.assertEquals(5, point.x);
+        Assertions.assertEquals(6, point.y);
+    }
+
+    @Test
+    void elementsUseTheSerializerRegisteredForTheirClass() {
+        REGISTRY.registerSerializer(Point.class, SERIALIZER);
+        REGISTRY.registerSerializer(
+                (Type) Box.class,
+                FieldTypeSerializer.<Box<Object>>functional(
+                        (data, _, _) -> {
+                            Box<Object> box = new Box<>();
+                            box.point = data.getAsString().substring(1);
+                            return box;
+                        },
+                        (value, _, _) -> new DataObject("#" + value.point)));
+        Elements config = new Elements();
+        Assertions.assertEquals(
+                "boxes=[#b]\n\npoints=[1:2]\n",
+                PropertyConfig.getConfigResolver().dumpToString(config));
+        PropertyConfig.getConfigResolver().loadFromString(config, "boxes=[#c]\npoints=[5:6]");
+        Assertions.assertEquals("c", config.boxes.getFirst().point);
+        Assertions.assertEquals(5, config.points.getFirst().x);
+    }
 
     @Test
     void parameterizationsOfOneClassAreToldApart() {
@@ -301,8 +350,24 @@ class TestSerializerRegistry {
     // <editor-fold desc="Lookups by raw class: subjects">
 
     /// A generic type only this test registers serializers for.
-    @SuppressWarnings("unused") // only its type is used
-    static final class Box<T> {}
+    static final class Box<T> {
+        T point;
+    }
+
+    static class Elements {
+        List<? extends Point> points = List.of(new Point(1, 2));
+        List<Box<String>> boxes = new ArrayList<>();
+
+        Elements() {
+            Box<String> box = new Box<>();
+            box.point = "b";
+            this.boxes.add(box);
+        }
+    }
+
+    static class Points {
+        List<? super Point> points = List.of(new Point(1, 2));
+    }
 
     // </editor-fold>
 }

@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.utils;
 
 import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -119,7 +120,8 @@ public final class MapUtils {
     }
 
     /// Copies `map` and every map, list and array in it, at any depth, with each key turned into its
-    /// text. Other values are not copied.
+    /// text. An array keeps its type unless a copied element no longer fits, e.g. a list copied
+    /// into an `ArrayList` in a `LinkedList[]`. The copy is then an `Object[]`. Other values are not copied.
     ///
     /// @param map the map to copy
     /// @return a new, mutable map
@@ -139,13 +141,22 @@ public final class MapUtils {
             }
             return copy;
         }
+        if (value instanceof Object[] array) {
+            Object[] copy = array.clone();
+            for (int i = 0; i < array.length; i++) {
+                Object element = deepCopyOf(array[i]);
+                if (element != null && !copy.getClass().getComponentType().isInstance(element)) {
+                    copy = Arrays.copyOf(copy, copy.length, Object[].class);
+                }
+                copy[i] = element;
+            }
+            return copy;
+        }
         if (value != null && value.getClass().isArray()) {
-            // also one of primitives, which is no Object[]
+            // A primitive array holds no further values to copy.
             int length = Array.getLength(value);
             Object copy = Array.newInstance(value.getClass().getComponentType(), length);
-            for (int i = 0; i < length; i++) {
-                Array.set(copy, i, deepCopyOf(Array.get(value, i)));
-            }
+            System.arraycopy(value, 0, copy, 0, length);
             return copy;
         }
         return value;

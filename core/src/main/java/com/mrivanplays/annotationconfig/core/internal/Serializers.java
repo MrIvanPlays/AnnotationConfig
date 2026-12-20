@@ -85,12 +85,12 @@ final class Serializers {
         return own != null ? own : registered(info.genericType(), info.kind());
     }
 
-    /// The serializer registered for `type`, else the default serializer. The registry takes none for a
-    /// type that can hold a scalar, so it isn't asked for one.
+    /// The serializer registered for `type`, else the default serializer. Skip the lookup for scalar
+    /// classes. A type variable or wildcard can have its own entry even when its raw class is Object.
     ///
     /// @param kind the kind of the class of `type`
     static FieldTypeSerializer<Object> registered(Type type, Scalars.Kind kind) {
-        return kind.scalar() ? DefaultSerializer.INSTANCE : registered(type);
+        return kind.scalar() && type instanceof Class<?> ? DefaultSerializer.INSTANCE : registered(type);
     }
 
     /// The serializer registered for `type`, else the default serializer.
@@ -98,6 +98,16 @@ final class Serializers {
     static FieldTypeSerializer<Object> registered(Type type) {
         return (FieldTypeSerializer<Object>)
                 SerializerRegistry.INSTANCE.getSerializer(type).orElse(DefaultSerializer.INSTANCE);
+    }
+
+    /// The serializer registered for the elements of the type `type`, else the one registered for its class
+    /// (`Foo` for `? extends Foo` and for `Foo<String>`), else the default serializer.
+    ///
+    /// @param raw the class of `type`
+    /// @param kind the kind of `raw`
+    static FieldTypeSerializer<Object> registeredForElement(Type type, Class<?> raw, Scalars.Kind kind) {
+        FieldTypeSerializer<Object> serializer = registered(type, kind);
+        return serializer == DefaultSerializer.INSTANCE && type != raw ? registered(raw, kind) : serializer;
     }
 
     /// The serializer of an implementation of a `@Polymorphic` type, which writes and reads its section
