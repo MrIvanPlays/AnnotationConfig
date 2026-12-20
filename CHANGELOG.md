@@ -276,8 +276,14 @@ of its members sets it: `5` for `@Min(minInt = 5)`. They fail if it sets none or
 For a `Type`, such as the one a serializer gets from `SerializationContext#getGenericType()`:
 
 - `rawClass(type)` returns its class: `List` for `List<String>`.
-- `typeArgument(type, index)` returns a type argument: the `V` of `Map<K, V>` at `1`, `null` for a raw
-  type.
+- `typeArgument(type, index)` returns a type argument as declared. For `List<? extends Map<String, Point>>`,
+  index `0` gives `? extends Map<String, Point>`. Passing that wildcard back at index `1` gives `Point`.
+  A raw type or an index without an argument gives `null`.
+- `componentType(type)` returns the component type of an array, keeping its type arguments. Both
+  `List<Point>[]` and `? extends List<Point>[]` give `List<Point>`. Other types give `null`.
+
+Both helpers look inside the first upper bound of a wildcard or type variable. For `?` and
+`? super T` that bound is `Object`, so both return `null`.
 
 For an `AnnotatedType`, such as the one an `AnnotationRule` gets in `populateSchema`, and for a field:
 
@@ -366,8 +372,9 @@ class Subject {
   (`List<@Serializer(...) Foo>`, `List<List<@Serializer(...) Foo>>`) and the values of maps
   (`Map<String, @Serializer(...) Foo>`), also on the bound of a wildcard
   (`List<? extends @Serializer(...) Foo>`, `List<? super @Serializer(...) Foo>`).
-  In a `List<Map<String, @Serializer(...) Foo>>`, each map value is written and read by its
-  serializer. An empty map keeps its place in the list, array or map that holds it.
+  In a `List<Map<String, @Serializer(...) Foo>>` or `List<? extends Map<String, @Serializer(...) Foo>>`,
+  each map value is written and read by its serializer. An empty map keeps its place in the list,
+  array or map that holds it.
 - On the declaration of a type: every value of that type, wherever it is, the values of maps
   included.
 - A value gets the serializer named where its type is used, else the one named on its type's
@@ -703,6 +710,15 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   in a `Map<String, List<Foo>>` were read by their serializer, but written without it, as their
   `toString()` in YAML, so a dumped file couldn't be read back. Those in a `Map<String, Map<String, Foo>>`,
   a `List<Map<String, Foo>>` and a `List<Foo>[]` were read and written without it.
+- A list, set, array or map in the bound of a wildcard (`List<? extends List<Long>>`) or of a type
+  variable (`T extends List<Long>`) keeps the types of its elements. They were lost, so:
+  - numbers were read as they are in the file: a `Long` as an `Integer`, which failed with a
+    `ClassCastException` once it was used.
+  - custom data types in lists were read as `DataObject`s.
+  - enum constants in lists failed the dump with "it has no fields".
+  - registered serializers were not used. In a `Map<String, ? extends List<Point>>`, the one for
+    `Point` now writes and reads each point, and the load fails if it rejects one. A serializer
+    registered for the exact wildcard or type variable still writes and reads the whole list.
 - A serializer registered for a parameterized type (`Box<Point>`) now also applies to the elements of
   lists, sets and arrays of that type (`List<Box<Point>>`), as it does to fields. Only one registered
   for the class (`Box`) did, which still applies to those without one for their exact type.

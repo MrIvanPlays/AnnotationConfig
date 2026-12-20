@@ -327,6 +327,22 @@ class TestSerializerAnnotation extends YamlTesting {
     }
 
     @Test
+    void aMapInAWildcardBoundKeepsItsValueSerializer() {
+        BoundedGroups config = new BoundedGroups();
+        String written = assertDump("groups:\n  - a: 11\n  - {}\n", config);
+        config.groups = List.of();
+        Assertions.assertEquals(List.of(Map.of("a", 1), Map.of()), load(config, written).groups);
+    }
+
+    @Test
+    void anArrayInAWildcardBoundKeepsItsGenericComponentType() {
+        BoundedArrays config = load(new BoundedArrays(), "groups: [[{a: 11}]]\n");
+        Map<String, Integer>[] maps = config.groups.getFirst();
+        Assertions.assertEquals(Map.of("a", 1), maps[0]);
+        Assertions.assertEquals("groups:\n  -   - a: 11\n", dump(config));
+    }
+
+    @Test
     void anEmptyMapInAMapIsKept() {
         GroupMaps config = new GroupMaps();
         String written = assertDump("groups:\n  x:\n    a: 11\n  y: {}\n", config);
@@ -441,6 +457,14 @@ class TestSerializerAnnotation extends YamlTesting {
 
     static class Groups {
         List<Map<String, @Serializer(Offset.class) Integer>> groups = List.of(Map.of("a", 1), Map.of());
+    }
+
+    static class BoundedGroups {
+        List<? extends Map<String, @Serializer(Offset.class) Integer>> groups = List.of(Map.of("a", 1), Map.of());
+    }
+
+    static class BoundedArrays {
+        List<? extends Map<String, @Serializer(Offset.class) Integer>[]> groups = List.of();
     }
 
     static class GroupMaps {

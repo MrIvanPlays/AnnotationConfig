@@ -55,6 +55,24 @@ public final class TypeUtils {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
 
+    /// The first upper bound of a wildcard or type variable, which says what can be read from it; `type`
+    /// itself for any other type. For `? super T` it is Object. A bound can be a type variable itself.
+    private static Type upperBound(Type type) {
+        Objects.requireNonNull(type, "type");
+        Type bound = type;
+        while (true) {
+            Type[] bounds;
+            if (bound instanceof WildcardType wildcard) {
+                bounds = wildcard.getUpperBounds();
+            } else if (bound instanceof TypeVariable<?> variable) {
+                bounds = variable.getBounds();
+            } else {
+                return bound;
+            }
+            bound = bounds.length == 0 ? Object.class : bounds[0];
+        }
+    }
+
     /// Returns the class of the specified `type`, which is not always a [Class]: `List` for
     /// `List<String>`, `List[]` for `List<String>[]`, and the first bound of a type variable or of
     /// `? extends T`.
@@ -65,16 +83,11 @@ public final class TypeUtils {
     /// @param type the type, e.g. [SerializationContext#getGenericType()]
     /// @return its class, `Object` if it has none
     public static Class<?> rawClass(Type type) {
-        Objects.requireNonNull(type, "type");
-        return switch (type) {
+        return switch (upperBound(type)) {
             case Class<?> clazz -> clazz;
             case ParameterizedType parameterized -> rawClass(parameterized.getRawType());
             case GenericArrayType array ->
                 rawClass(array.getGenericComponentType()).arrayType();
-            case WildcardType wildcard ->
-                wildcard.getUpperBounds().length == 0 ? Object.class : rawClass(wildcard.getUpperBounds()[0]);
-            case TypeVariable<?> variable ->
-                variable.getBounds().length == 0 ? Object.class : rawClass(variable.getBounds()[0]);
             default -> Object.class;
         };
     }
@@ -82,16 +95,35 @@ public final class TypeUtils {
     /// Returns the type argument at `index` of the specified `type`: `E` of a `List<E>` at 0, `V` of a
     /// `Map<K, V>` at 1. [AnnotationAccessor#element(int)] gives its annotations.
     ///
+    /// If `type` is a wildcard or type variable, looks in its first upper bound. The argument itself is returned as
+    /// declared.
+    /// For `List<? extends List<String>>`, index 0 gives `? extends List<String>`. Calling this method
+    /// on that wildcard at index 0 gives `String`.
+    ///
     /// @param type the type, e.g. [SerializationContext#getGenericType()]
     /// @param index the index of the type argument
     /// @return the type argument; `null` if the type is raw or has no such argument
     public static @Nullable Type typeArgument(Type type, int index) {
-        Objects.requireNonNull(type, "type");
-        if (type instanceof ParameterizedType parameterized) {
+        if (upperBound(type) instanceof ParameterizedType parameterized) {
             Type[] arguments = parameterized.getActualTypeArguments();
             return index >= 0 && index < arguments.length ? arguments[index] : null;
         }
         return null;
+    }
+
+    /// Returns the component type of an array, keeping its type arguments. For both `List<String>[]`
+    /// and `? extends List<String>[]` the component type is `List<String>`. If `type` is a wildcard or
+    /// type variable, looks in its first upper bound.
+    ///
+    /// @param type the type, e.g. [SerializationContext#getGenericType()]
+    /// @return the component type, or `null` for a non-array type
+    /// @since 3.2.0
+    public static @Nullable Type componentType(Type type) {
+        return switch (upperBound(type)) {
+            case Class<?> clazz -> clazz.getComponentType();
+            case GenericArrayType array -> array.getGenericComponentType();
+            default -> null;
+        };
     }
 
     /// Returns the element types of the specified `type`: the component type of an array, or the type

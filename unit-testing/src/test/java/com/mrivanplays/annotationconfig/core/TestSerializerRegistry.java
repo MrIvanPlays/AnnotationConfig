@@ -177,6 +177,64 @@ class TestSerializerRegistry {
     }
 
     @Test
+    void aListInAWildcardBoundUsesItsRegisteredElementSerializer() {
+        REGISTRY.registerSerializer(Point.class, SERIALIZER);
+        Routes config = new Routes();
+        YamlTesting.assertDump("routes:\n  home:\n    - \"1:2\"\n", config);
+        YamlTesting.load(config, "routes: {home: ['5:6']}\n");
+        Point point = config.routes.get("home").getFirst();
+        Assertions.assertEquals(5, point.x);
+        Assertions.assertEquals(6, point.y);
+    }
+
+    @Test
+    void containersInTheBoundOfATypeVariableKeepTheirElementTypes() {
+        REGISTRY.registerSerializer(Point.class, SERIALIZER);
+        Variables<List<Point>, List<Long>> config = new Variables<>();
+        config.points = List.of(new Point(1, 2));
+        config.routes = Map.of("home", List.of(new Point(3, 4)));
+        config.numbers = List.of(List.of(1L));
+        YamlTesting.assertDump(
+                "points:\n  - \"1:2\"\n\nroutes:\n  home:\n    - \"3:4\"\n\nnumbers:\n  -   - 1\n", config);
+        YamlTesting.load(config, "points: ['5:6']\n\nroutes: {home: ['7:8']}\n\nnumbers: [[2]]\n");
+        Assertions.assertEquals(5, config.points.getFirst().x);
+        Assertions.assertEquals(7, config.routes.get("home").getFirst().x);
+        Assertions.assertEquals(List.of(List.of(2L)), config.numbers);
+    }
+
+    @Test
+    void aTypeVariableInItsOwnBoundIsRead() {
+        Recursive<?> config = YamlTesting.load(new Recursive<>(), "lists: {a: [[], [[]]]}\n");
+        Assertions.assertEquals(Map.of("a", List.of(List.of(), List.of(List.of()))), config.lists);
+    }
+
+    @Test
+    void aRejectedElementInAWildcardBoundFailsTheLoad() {
+        REGISTRY.registerSerializer(Point.class, SERIALIZER);
+        YamlTesting.assertRejected(new Routes(), "routes: {home: [oops]}\n", "oops");
+    }
+
+    @Test
+    void aSerializerForTheWildcardStillReadsAndWritesTheWholeList() throws NoSuchFieldException {
+        Type wildcard =
+                TypeUtils.typeArgument(Routes.class.getDeclaredField("routes").getGenericType(), 1);
+        REGISTRY.registerSerializer(Point.class, SERIALIZER);
+        REGISTRY.registerSerializer(
+                wildcard,
+                FieldTypeSerializer.<List<Point>>functional(
+                        (data, _, _) -> List.of(new Point(data.getAsInt(), 0)),
+                        (points, _, _) -> new DataObject(points.getFirst().x)));
+        try {
+            Routes config = new Routes();
+            YamlTesting.assertDump("routes:\n  home: 1\n", config);
+            YamlTesting.load(config, "routes: {home: 5}\n");
+            Assertions.assertEquals(5, config.routes.get("home").getFirst().x);
+        } finally {
+            REGISTRY.unregisterSerializer(wildcard);
+        }
+    }
+
+    @Test
     void elementsUseTheSerializerRegisteredForTheirClass() {
         REGISTRY.registerSerializer(Point.class, SERIALIZER);
         REGISTRY.registerSerializer(
@@ -363,6 +421,20 @@ class TestSerializerRegistry {
             box.point = "b";
             this.boxes.add(box);
         }
+    }
+
+    static class Variables<P extends List<Point>, N extends List<Long>> {
+        P points;
+        Map<String, P> routes;
+        List<N> numbers;
+    }
+
+    static class Recursive<T extends List<T>> {
+        Map<String, T> lists = Map.of();
+    }
+
+    static class Routes {
+        Map<String, ? extends List<Point>> routes = Map.of("home", List.of(new Point(1, 2)));
     }
 
     static class Points {

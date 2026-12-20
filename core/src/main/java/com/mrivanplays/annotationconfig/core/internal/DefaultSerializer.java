@@ -34,13 +34,13 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.Array;
-import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -347,9 +347,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The component type of the context's array type, with its own type arguments: `List<String>` for
     /// `List<String>[]`.
     private static Type componentType(SerializationContext<?> context) {
-        return context.getGenericType() instanceof GenericArrayType array
-                ? array.getGenericComponentType()
-                : context.getClassType().getComponentType();
+        Type component = TypeUtils.componentType(context.getGenericType());
+        return component != null ? component : context.getClassType().getComponentType();
     }
 
     /// Whether `type` is an array of a scalar type, which is read and written as a whole.
@@ -694,11 +693,16 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         /// Whether another serializer than the default one reads and writes them, or the elements in
         /// them, at any depth (`Map<K, List<@Serializer(...) V>>`).
         boolean serialized() {
-            if (this.serializer != INSTANCE) {
-                return true;
+            // a type variable can be in its own bound (`T extends List<T>`), so a type can come again
+            Set<Type> seen = new HashSet<>();
+            Elements elements = this;
+            while (elements != null && seen.add(elements.context.getGenericType())) {
+                if (elements.serializer != INSTANCE) {
+                    return true;
+                }
+                elements = elements.nested();
             }
-            Elements nested = this.nested();
-            return nested != null && nested.serialized();
+            return false;
         }
 
         /// The elements of each of these, if they are lists, sets, arrays or maps; `null` for anything
