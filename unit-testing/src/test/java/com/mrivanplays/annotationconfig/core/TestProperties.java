@@ -301,7 +301,6 @@ class TestProperties {
 
     // <editor-fold desc="Escaping: subjects">
 
-    @SuppressWarnings("UnnecessaryUnicodeEscape")
     static class Subject {
 
         @Comment("first line\nsecond line")
@@ -315,7 +314,7 @@ class TestProperties {
 
         public String leading = "  indented";
         public String backslash = "C:\\dir";
-        public String unicode = "caf\u00e9 \u2603";
+        public String unicode = "café ☃";
         public String tab = "a\tb";
         public String control = "bell\u0007";
         public String newline = "line1\nline2";

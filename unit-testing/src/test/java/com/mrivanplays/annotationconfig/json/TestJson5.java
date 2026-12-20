@@ -149,7 +149,7 @@ class TestJson5 {
               plain: "Hello",
               escaped: "say \\"hi\\" \\\\ back",
               control: "line1\\nline2\\ttab\\rcr\\u0007bell\\u2028sep",
-              unicode: "caf\u00e9 \u2603",
+              unicode: "café ☃",
               empty: "",
               character: "x",
               multiline: "first\\nsecond",
@@ -224,13 +224,13 @@ class TestJson5 {
         public int dotted = 7;
     }
 
-    @SuppressWarnings({"unused", "UnnecessaryUnicodeEscape"})
+    @SuppressWarnings({"unused"})
     static class Values {
 
         public String plain = "Hello";
         public String escaped = "say \"hi\" \\ back";
         public String control = "line1\nline2\ttab\rcr\u0007bell\u2028sep";
-        public String unicode = "caf\u00e9 \u2603";
+        public String unicode = "café ☃";
         public String empty = "";
         public char character = 'x';
 

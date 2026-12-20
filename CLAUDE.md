@@ -164,8 +164,10 @@ Java 25, Maven multi-module build.
 
 ## Conventions
 
-- LF line endings everywhere (`.gitattributes`). Java sources are ASCII (`\uXXXX` escapes): check new
-  files with `grep -nP '[^\x00-\x7F]'`. Make edits containing backslashes with an editor, not Perl.
+- LF line endings everywhere (`.gitattributes`). Java sources are UTF-8: write visible characters
+  as they are, only in strings and comments (names stay ASCII), and invisible or confusable ones as
+  `\uXXXX` escapes (`\u2028`, `\uFEFF`, `\uFFFD`, control characters). Make edits containing
+  backslashes with an editor, not Perl.
 - Conventional Commits (`feat(core):`, `fix(core):`, ...); documentation-only commits end with
   `[ci skip]`. Commit only when asked, as one commit; don't push.
 - Keep `// <editor-fold ...>` comments. Test classes: tests first, then subject classes; each topic

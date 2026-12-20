@@ -44,13 +44,12 @@ import org.junit.jupiter.api.io.TempDir;
 /// `CONFIG_CHARSET`: files and streams are read and written in the charset, and a strict one rejects
 /// bytes that aren't valid in it instead of replacing them. The resolver decodes and encodes the text
 /// before and after any format sees it, so one format is enough.
-@SuppressWarnings("UnnecessaryUnicodeEscape")
 class TestConfigCharset {
 
     private static final Charset WINDOWS_1251 = Charset.forName("windows-1251");
 
-    /// "Здравей" ("hello" in Bulgarian) in Cyrillic.
-    private static final String CYRILLIC = "\u0417\u0434\u0440\u0430\u0432\u0435\u0439";
+    /// "hello" in Bulgarian (Cyrillic)
+    private static final String CYRILLIC = "Здравей";
 
     /// Writes the text as it is: `PropertyConfig` escapes every character that isn't ASCII.
     private static final ConfigResolver RESOLVER = builder().build();

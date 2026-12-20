@@ -319,7 +319,6 @@ class TestValues extends Scenario {
         public int whole = 0;
     }
 
-    @SuppressWarnings("UnnecessaryUnicodeEscape")
     static class Text {
 
         public String plain = "Hello world";
@@ -330,7 +329,7 @@ class TestValues extends Scenario {
         public String newline = "line1\nline2";
         public String tab = "a\tb";
         public String control = "bell\u0007";
-        public String unicode = "caf\u00e9 \u2603";
+        public String unicode = "café ☃";
         public String empty = "";
         public char character = 'x';
         // NEL, a YAML 1.1 line break: written as a plain YAML scalar, it was read back as a space

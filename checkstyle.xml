@@ -65,8 +65,8 @@
             <property name="message"
                       value="Consider using special escape sequence instead of octal value or Unicode escaped value."/>
         </module>
-        <!-- AvoidEscapedUnicodeCharacters is left out: Java sources are plain ASCII, so non-ASCII
-             characters are written as Unicode escapes -->
+        <!-- AvoidEscapedUnicodeCharacters is left out: invisible and confusable characters are
+             written as Unicode escapes, visible ones as they are -->
         <module name="AvoidStarImport"/>
         <module name="OneTopLevelClass"/>
         <module name="NoLineWrap">

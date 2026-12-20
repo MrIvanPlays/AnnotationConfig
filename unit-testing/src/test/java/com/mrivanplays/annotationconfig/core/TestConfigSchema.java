@@ -56,7 +56,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// [ConfigSchema] writes JSON by hand, and serializers describe their values in it; what else a generated
 /// schema holds is in `TestSchemaGenerator`.
-@SuppressWarnings("UnnecessaryUnicodeEscape")
 class TestConfigSchema extends YamlTesting {
 
     private static final ConfigSchema SCHEMA = new ConfigSchema(Map.of("type", "object"));
@@ -73,9 +72,9 @@ class TestConfigSchema extends YamlTesting {
 
     @Test
     void stringsAreEscaped() {
-        ConfigSchema schema = new ConfigSchema(map("a\"b", "q\" b\\ n\n r\r t\t \u0001 \u00e9"));
+        ConfigSchema schema = new ConfigSchema(map("a\"b", "q\" b\\ n\n r\r t\t \u0001 é"));
 
-        Assertions.assertEquals("{\n  \"a\\\"b\": \"q\\\" b\\\\ n\\n r\\r t\\t \\u0001 \u00e9\"\n}\n", schema.toJson());
+        Assertions.assertEquals("{\n  \"a\\\"b\": \"q\\\" b\\\\ n\\n r\\r t\\t \\u0001 é\"\n}\n", schema.toJson());
     }
 
     @Test
