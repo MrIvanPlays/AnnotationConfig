@@ -49,6 +49,8 @@ import org.jspecify.annotations.Nullable;
 /// values, the compiled expression) once per place the annotation is, in its
 /// [FieldValidation.Check], and return a message without the location, which [FieldValidation]
 /// adds.
+///
+/// @hidden
 @NullMarked
 enum BuiltInRule implements AnnotationRule<Annotation> {
     MIN(Min.class) {

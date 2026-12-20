@@ -531,9 +531,9 @@ public void populateSchema(Map<String, Object> schema) {
   annotations such as `@Min` add nothing to such a value.
 - It should describe everything the serializer accepts, as editors mark the rest as errors. Loading
   doesn't use the schema.
-- `UuidToStringSerializer`, `DurationSerializer`, `UriToStringSerializer`, `AdvancedEnumSerializer`
-  and `SectionObjectListSerializer` describe their values. Other serializers, also those created with
-  `functional(...)`, describe nothing unless they override the method.
+- `UuidToStringSerializer`, `DurationSerializer`, `UriToStringSerializer`, `LocaleToStringSerializer`,
+  `AdvancedEnumSerializer` and `SectionObjectListSerializer` describe their values. Other serializers,
+  also those created with `functional(...)`, describe nothing unless they override the method.
 
 #### Annotation rules
 
@@ -621,6 +621,22 @@ migration, in every format, as `renameDottedKey` moves one:
 - If it fails, the error names the key.
 - `DataObject#transformKey(key, transformation)` does the same for a key of the data object itself, as
   `renameKey` does: `values.transformKey("timeout", old -> old.getAsLong() + "s")`.
+
+#### `LocaleToStringSerializer`
+
+`LocaleToStringSerializer` (in `serialization.helpers`) writes a `java.util.Locale` as its language tag
+(`en-US`) and reads it from it. It is not registered by default; register it before loading or dumping
+a config with `Locale` fields, or name it with `@Serializer`:
+
+```java
+SerializerRegistry.INSTANCE.registerSerializer(Locale.class, new LocaleToStringSerializer());
+```
+
+- Reading ignores case and surrounding spaces. An empty value is no value, and text that is not a
+  language tag, such as `en_US` or `english`, fails loading with a message that says what is expected.
+- `Locale.ROOT` is written as `und`.
+- In YAML, Norwegian has to be quoted (`"no"`), as `no` without quotes is a boolean. It is written
+  quoted.
 
 #### Examples of the accepted schemes in `UriToStringSerializer`'s errors
 

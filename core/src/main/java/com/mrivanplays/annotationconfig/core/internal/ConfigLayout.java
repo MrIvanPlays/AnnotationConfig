@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
 /// @param commentedClasses the classes with comments; unmodifiable
 /// @param fields the fields to write and read, without `rawConfig`; unmodifiable
 /// @param rawConfig the `@RawConfig` field, if there is one: it is no option
+///
+/// @hidden
 @NullMarked
 record ConfigLayout(
         List<Class<?>> commentedClasses,

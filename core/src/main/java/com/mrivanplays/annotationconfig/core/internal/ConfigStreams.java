@@ -45,6 +45,8 @@ import org.jspecify.annotations.Nullable;
 
 /// Writes config files, and opens the readers and writers of files and streams, in the `CONFIG_CHARSET` of the
 /// settings.
+///
+/// @hidden
 @NullMarked
 public final class ConfigStreams {
 
