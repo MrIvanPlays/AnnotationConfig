@@ -64,6 +64,9 @@ limits: ''    # an empty map; it failed to load
   list, set or array like that (it now writes `names=[]`, see below, and still reads `names=`). In
   YAML, JSON, JSON5 and TOML, an empty string was read into a list, set or array as one empty
   element, and failed to load into a map.
+- The same applies inside a map. In a `Map<String, int[]>`, `a: ''` gives an empty array and
+  `b: 7` gives an array containing just `7`. A single value could stay a string or number and cause
+  a `ClassCastException` when the array was used.
 - An empty element is still one: `names: ['']` is a list of one empty string. So is blank text:
   `names: ' '` is a list of one space.
 - Into any other field, an empty string is still `""` (or no value for a number). Migrations and

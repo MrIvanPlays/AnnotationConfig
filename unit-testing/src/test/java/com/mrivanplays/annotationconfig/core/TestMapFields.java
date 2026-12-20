@@ -46,6 +46,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Properties;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -454,6 +455,63 @@ class TestMapFields extends YamlTesting {
     void anUnknownEnumValueFailsTheLoad() {
         assertRejected(new EnumValues(), "ranks: {a: owner}\n", "Unknown value 'owner'", "[vip, admin]");
         assertRejected(new EnumValues(), "lists: {a: [vip, owner]}\n", "Unknown value 'owner'");
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Containers as values">
+
+    @Test
+    void emptyTextInAMapMeansNoElementsOrEntries() {
+        Containers read = load(new Containers(), """
+            arrays: {a: ''}
+            lists: {a: ''}
+            sets: {a: ''}
+            maps: {a: ''}
+            nested: {a: {b: ''}}
+            """);
+        Assertions.assertArrayEquals(new int[0], read.arrays.get("a"));
+        Assertions.assertEquals(Map.of("a", List.of()), read.lists);
+        Assertions.assertEquals(Map.of("a", Set.of()), read.sets);
+        Assertions.assertEquals(Map.of("a", Map.of()), read.maps);
+        Assertions.assertEquals(Map.of("a", Map.of("b", List.of())), read.nested);
+    }
+
+    @Test
+    void aSingleValueInAMapIsOneElement() {
+        Containers read = load(new Containers(), """
+            arrays: {a: 7}
+            lists: {blank: ' ', explicit: ['']}
+            sets: {a: 2}
+            """);
+        Assertions.assertArrayEquals(new int[] {7}, read.arrays.get("a"));
+        Assertions.assertEquals(Map.of("blank", List.of(" "), "explicit", List.of("")), read.lists);
+        Assertions.assertEquals(Map.of("a", Set.of(2L)), read.sets);
+    }
+
+    @Test
+    void textAndValuesThatCannotBeConvertedAreKept() {
+        Containers read = load(new Containers(), """
+            text: {a: ''}
+            arrays: {a: oops}
+            maps: {a: oops}
+            """);
+        Assertions.assertEquals(Map.of("a", ""), read.text);
+        Assertions.assertEquals(Map.of("a", "oops"), read.arrays);
+        Assertions.assertEquals(Map.of("a", "oops"), read.maps);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Containers as values: subjects">
+
+    static class Containers {
+        Map<String, int[]> arrays = Map.of();
+        Map<String, List<String>> lists = Map.of();
+        Map<String, Set<Long>> sets = Map.of();
+        Map<String, Map<String, String>> maps = Map.of();
+        Map<String, Map<String, List<Long>>> nested = Map.of();
+        Map<String, String> text = Map.of();
     }
 
     // </editor-fold>

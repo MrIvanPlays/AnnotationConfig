@@ -459,7 +459,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
-    /// type, lists, arrays and maps by their own type arguments. A value that can't be converted is kept
+    /// type, lists, sets, arrays and maps by their own type arguments. A value that can't be converted is kept
     /// as it was read, unless a `@Validate` method rejected it. One of a type that is
     /// [serialized][Elements#serialized()] fails instead.
     private static void readMapValues(
@@ -476,12 +476,16 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (type == Object.class) {
             return;
         }
-        boolean container = FieldInfo.holdsElements(type) || Map.class.isAssignableFrom(type);
+        // Lists, sets and arrays take any single value as one element, except empty text, which
+        // means no elements. A map takes a section or empty text.
+        boolean elements = FieldInfo.holdsElements(type);
+        boolean nestedMap = Map.class.isAssignableFrom(type);
         for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
             Object value = entry.getValue();
             if (value == null
-                    || !((values.kind.scalar() && Scalars.holdsScalars(value.getClass()))
-                            || (container && (value instanceof List || value instanceof Map)))) {
+                    || !(elements
+                            || (values.kind.scalar() && Scalars.holdsScalars(value.getClass()))
+                            || (nestedMap && (value instanceof Map || isEmptyText(value))))) {
                 continue;
             }
             try {
