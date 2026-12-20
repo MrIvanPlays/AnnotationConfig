@@ -33,6 +33,7 @@ import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeS
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.DurationSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.LocaleToStringSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.helpers.PathToStringSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import java.io.File;
@@ -256,6 +257,7 @@ class TestConfigSchema extends YamlTesting {
                 List.of("example.com/path", "//example.com", "1https://example.com"));
         Assertions.assertEquals(Map.of("type", "string"), described(new UriToStringSerializer()));
         Assertions.assertEquals(Map.of("type", "string"), described(new LocaleToStringSerializer()));
+        Assertions.assertEquals(Map.of("type", "string"), described(new PathToStringSerializer()));
         Assertions.assertEquals(
                 Map.of("type", "string", "examples", List.of("very hard", "easy")),
                 described(AdvancedEnumSerializer.forEnum(Level.class)));

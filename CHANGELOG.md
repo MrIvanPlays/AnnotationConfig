@@ -532,8 +532,9 @@ public void populateSchema(Map<String, Object> schema) {
 - It should describe everything the serializer accepts, as editors mark the rest as errors. Loading
   doesn't use the schema.
 - `UuidToStringSerializer`, `DurationSerializer`, `UriToStringSerializer`, `LocaleToStringSerializer`,
-  `AdvancedEnumSerializer` and `SectionObjectListSerializer` describe their values. Other serializers,
-  also those created with `functional(...)`, describe nothing unless they override the method.
+  `PathToStringSerializer`, `AdvancedEnumSerializer` and `SectionObjectListSerializer` describe their
+  values. Other serializers, also those created with `functional(...)`, describe nothing unless they
+  override the method.
 
 #### Annotation rules
 
@@ -651,6 +652,22 @@ SerializerRegistry.INSTANCE.registerSerializer(Locale.class, new LocaleToStringS
 - `Locale.ROOT` is written as `und`.
 - In YAML, Norwegian has to be quoted (`"no"`), as `no` without quotes is a boolean. It is written
   quoted.
+
+#### `PathToStringSerializer`
+
+`PathToStringSerializer` (in `serialization.helpers`) writes a `java.nio.file.Path` as its text, always
+with `/` between the names (`data/logs`), and reads it from it. So a relative path written on Windows is
+the same path on other systems. It is not registered by default; register it before loading or dumping a
+config with `Path` fields, or name it with `@Serializer`:
+
+```java
+SerializerRegistry.INSTANCE.registerSerializer(Path.class, new PathToStringSerializer());
+```
+
+- Reading ignores surrounding spaces. An empty value is no value, and text that is not a path on the
+  system it is read on fails loading with the reason. On Windows, `\` is read as a separator too.
+- Relative paths stay relative, and whether the file exists is not checked.
+- The empty path (`Path.of("")`) is written as `.`, the same directory.
 
 #### Examples of the accepted schemes in `UriToStringSerializer`'s errors
 
