@@ -140,7 +140,9 @@ final class PolymorphicInfo {
             throw invalid(type.getName()
                     + " is not a "
                     + this.baseType.getName()
-                    + (Map.class.isAssignableFrom(this.baseType) ? "; the values of maps are not supported" : ""));
+                    + (Map.class.isAssignableFrom(this.baseType)
+                            ? "; for the values of a map, put it on the declaration of their type"
+                            : ""));
         }
         if (type.isInterface()
                 || Modifier.isAbstract(type.getModifiers())

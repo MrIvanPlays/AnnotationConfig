@@ -42,7 +42,7 @@ import org.jspecify.annotations.Nullable;
 /// value checks its class itself.
 ///
 /// It follows the values the fields hold, as deep as a dump does: sections, records, custom data types
-/// and the elements of lists, sets and arrays. What a serializer has is not looked into.
+/// and the elements of lists, sets, arrays and maps. What a serializer has is not looked into.
 ///
 /// @hidden
 @NullMarked
@@ -63,7 +63,7 @@ final class UnreadValues {
     /// @throws IllegalArgumentException if one of them is invalid
     static void check(FieldInfo info, @Nullable Object holder, Settings settings) {
         // most options are scalars, which hold nothing to check
-        if (FieldInfo.holdsElements(info.type()) || mayBeData(info.type())) {
+        if (FieldInfo.holdsElements(info.type()) || Map.class.isAssignableFrom(info.type()) || mayBeData(info.type())) {
             new UnreadValues(settings).checkField(info, holder);
         }
     }
@@ -92,20 +92,32 @@ final class UnreadValues {
                 : value instanceof Collection<?> collection ? collection : List.of();
         AnnotatedType[] elementTypes = TypeUtils.elementTypes(declared);
         if (elementTypes.length == 1) {
-            AnnotatedType elementType = elementTypes[0] instanceof AnnotatedWildcardType wildcard
-                    ? TypeUtils.bound(wildcard)
-                    : elementTypes[0];
-            for (Object element : elements) {
-                if (element != null) {
-                    this.checkValue(element, element.getClass(), elementType);
-                }
-            }
+            this.checkElements(elements, elementTypes[0]);
+        } else if (elementTypes.length == 2 && value instanceof Map<?, ?> map) {
+            this.checkEntries(map.keySet(), elementTypes[0]);
+            this.checkEntries(map.values(), elementTypes[1]);
         }
         Class<?> data = value == null ? type : value.getClass();
         if (mayBeData(data) && Serializers.implementation(data) == null) {
             boolean findStaticFields =
                     this.settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
             this.checkFields(data, ClassInfo.of(data).dataFields(findStaticFields), value);
+        }
+    }
+
+    /// Checks the keys or values `entries` of a map, unless they are written as they are.
+    private void checkEntries(Collection<?> entries, AnnotatedType declared) {
+        if (TypeUtils.rawClass(declared.getType()) != Object.class) {
+            this.checkElements(entries, declared);
+        }
+    }
+
+    private void checkElements(Collection<?> elements, AnnotatedType declared) {
+        AnnotatedType type = declared instanceof AnnotatedWildcardType wildcard ? TypeUtils.bound(wildcard) : declared;
+        for (Object element : elements) {
+            if (element != null) {
+                this.checkValue(element, element.getClass(), type);
+            }
         }
     }
 

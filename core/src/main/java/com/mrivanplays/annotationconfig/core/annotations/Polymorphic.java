@@ -103,8 +103,8 @@ import java.lang.annotation.Target;
 /// is the discriminator (a static one only with `FIND_STATIC_FIELDS`, without which it is a
 /// constant, not an option). The annotation is checked the first time it is used.
 ///
-/// Not supported: the values of maps, which are read and written as they are for every custom data
-/// type, and `.properties` files, which have no sections.
+/// For the values of a map (`Map<String, Shape>`), put it on the declaration of their type: on a map field it
+/// would be for the map itself. Not supported in `.properties` files, which have no sections.
 ///
 /// @author Ivan Pekov
 /// @since 3.1.0

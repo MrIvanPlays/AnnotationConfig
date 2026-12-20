@@ -134,8 +134,8 @@ class TestPolymorphicChecks {
     }
 
     @Test
-    void theValuesOfMapsAreNotSupported() {
-        assertRejected(new OnAMap(), "the values of maps are not supported");
+    void aMapFieldCantBeAnnotatedForItsValues() {
+        assertRejected(new OnAMap(), "for the values of a map, put it on the declaration of their type");
     }
 
     @Test

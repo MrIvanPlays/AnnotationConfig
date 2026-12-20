@@ -51,7 +51,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
@@ -289,12 +288,8 @@ final class SchemaGenerator {
         }
         if (raw.isEnum()) {
             node.put("type", "string");
-            List<Object> names = new ArrayList<>();
-            for (Object constant : raw.getEnumConstants()) {
-                // as they are written; they are read ignoring case
-                names.add(((Enum<?>) constant).name().toLowerCase(Locale.ROOT));
-            }
-            node.put("enum", names);
+            // as they are written; they are read ignoring case
+            node.put("enum", new ArrayList<Object>(DefaultSerializer.writtenNames(raw)));
             return withDefault(node, written);
         }
         if (annotated instanceof AnnotatedArrayType array) {
@@ -409,8 +404,21 @@ final class SchemaGenerator {
         try {
             List<FieldInfo> fields = this.dataFields(type);
             if (fields.size() == 1) {
-                // written as its one field's value, a record's too
-                return this.fieldSchema(fields.getFirst(), written);
+                FieldInfo field = fields.getFirst();
+                Map<String, Object> bare =
+                        DefaultSerializer.writtenAsSection(field.type()) ? this.fieldSchema(field, null) : Map.of();
+                if (mayHaveKey(bare, field.key())) {
+                    // a section with the field's key, and an empty map, is written below that key
+                    Map<String, Object> section = new LinkedHashMap<>();
+                    section.put("type", "object");
+                    section.put("properties", Map.of(field.key(), bare));
+                    section.put("required", List.of(field.key()));
+                    section.put("additionalProperties", false);
+                    Map<String, Object> node = new LinkedHashMap<>();
+                    node.put("anyOf", List.of(bare, section));
+                    return withDefault(node, written);
+                }
+                return this.fieldSchema(field, written);
             }
             Map<String, Object> node = new LinkedHashMap<>();
             node.put("type", "object");
@@ -419,6 +427,15 @@ final class SchemaGenerator {
         } finally {
             this.describing.remove(type);
         }
+    }
+
+    /// Whether a section `schema` describes can have the key `key`, also one of any name, as a map's.
+    private static boolean mayHaveKey(Map<?, ?> schema, String key) {
+        return schema.get("additionalProperties") instanceof Map
+                || (schema.get("properties") instanceof Map<?, ?> properties && properties.containsKey(key))
+                || (schema.get("anyOf") instanceof List<?> choices
+                        && choices.stream()
+                                .anyMatch(choice -> choice instanceof Map<?, ?> map && mayHaveKey(map, key)));
     }
 
     private List<FieldInfo> dataFields(Class<?> type) {

@@ -53,10 +53,11 @@ Java 25, Maven multi-module build.
 - Settings passed to `load` / `dump` must be mutable: they are filled with the resolver's settings.
 - Map keys are read as their type and written as a single value; a key that can't be, or is repeated once
   read, fails. Enum keys are written with `name()`, not in lower case as enum values (3.1.2 wrote them so).
-  Enum values in maps are written in lower case, as everywhere.
+  Enum values are written in lower case everywhere, except constants whose names differ only by case.
   Maps are read as a `LinkedHashMap`, `TreeMap`, `EnumMap` or `ConcurrentHashMap`; other map types fail.
 - A type with one field is written as that field's bare value, and read from it or from a section with the
-  field's key. A `@ConfigObject` or `@Polymorphic` value is always a section with the key.
+  field's key. It is written with the key if the bare value is a section that has the key itself, or an empty
+  map. A `@ConfigObject` or `@Polymorphic` value is always a section with the key.
 - `SerializerRegistry` rejects serializers for types that can hold a scalar (`String`, primitives,
   boxed types, `BigDecimal`, `BigInteger` and their supertypes): a scalar gets a serializer only
   through `@Serializer`. Serializer precedence: use site, then type declaration, then registry,

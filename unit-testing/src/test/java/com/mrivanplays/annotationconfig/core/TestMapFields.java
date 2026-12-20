@@ -23,7 +23,9 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
@@ -171,6 +173,44 @@ class TestMapFields extends YamlTesting {
     }
 
     @Test
+    void anExactEnumKeyTakesPrecedenceOverAnEarlierCaseInsensitiveMatch() {
+        CaseKeys config = new CaseKeys();
+        String written = assertDump("keys:\n  VIP: 1\n  vip: 2\n", config);
+        CaseKeys read = new CaseKeys();
+        read.keys.clear();
+        Assertions.assertEquals(config.keys, load(read, written).keys);
+        Assertions.assertEquals(Map.of(Code.VIP, 3), load(read, "keys: {Vip: 3}\n").keys);
+    }
+
+    @Test
+    void enumValuesThatDifferOnlyByCaseKeepTheirs() {
+        CaseValues config = new CaseValues();
+        final String written = assertDump("values:\n  - \"VIP\"\n  - \"vip\"\n  - \"other\"\n", config);
+        CaseValues read = new CaseValues();
+        read.values = List.of();
+        Assertions.assertEquals(config.values, load(read, written).values);
+        Assertions.assertEquals(
+                Map.of("type", "string", "enum", List.of("VIP", "vip", "other")),
+                ((Map<?, ?>) schemaOf(config).get("values")).get("items"));
+    }
+
+    @Test
+    void aKeyWithOneFieldMustStillBeASingleValue() {
+        assertRejected(new WrappedKeys(), "lists: {a: 1}\n", "Can't read the key 'a'", "a key is a single value");
+        assertRejected(new WrappedKeys(), "nested: {a: 1}\n", "Can't read the key 'a'", "a key is a single value");
+        assertRejected(new WrappedKeys(), "arrays: {a: 1}\n", "Can't read the key 'a'", "a key is a single value");
+        assertRejected(new WrappedKeys(), "maps: {'': 1}\n", "Can't read the key ''", "a key is a single value");
+    }
+
+    @Test
+    void aSerializerCanReadAndWriteTheCollectionInAKey() {
+        WrappedKeys config = new WrappedKeys();
+        config.custom = Map.of(new CustomKey(List.of("a")), 1);
+        WrappedKeys read = roundTrip(config, new WrappedKeys());
+        Assertions.assertEquals(config.custom, read.custom);
+    }
+
+    @Test
     void aRepeatedKeyFailsTheLoad() {
         assertRejected(new Ranks(), "limits: {vip: 1, VIP: 2}\n", "'limits': The key 'VIP' is repeated");
         assertRejected(new Numbers(), "levels: {'1': a, '01': b}\n", "The key '01' is repeated");
@@ -301,6 +341,53 @@ class TestMapFields extends YamlTesting {
         }
     }
 
+    enum Code {
+        VIP,
+        vip,
+        OTHER
+    }
+
+    static class CaseValues {
+        List<Code> values = List.of(Code.VIP, Code.vip, Code.OTHER);
+    }
+
+    static class CaseKeys {
+        EnumMap<Code, Integer> keys = new EnumMap<>(Map.of(Code.VIP, 1, Code.vip, 2));
+    }
+
+    record ListKey(List<String> value) {}
+
+    record NestedKey(ListKey value) {}
+
+    static class ArrayKey {
+        String[] value = {};
+    }
+
+    record MapKey(Map<String, Integer> value) {}
+
+    record CustomKey(@Serializer(Words.class) List<String> value) {}
+
+    @NullMarked
+    static class Words implements ContextFreeFieldTypeSerializer<List<String>> {
+        @Override
+        public List<String> deserializeSimple(DataObject data) {
+            return List.of(data.getAsString());
+        }
+
+        @Override
+        public DataObject serializeSimple(List<String> value) {
+            return new DataObject(value.getFirst());
+        }
+    }
+
+    static class WrappedKeys {
+        Map<ListKey, Integer> lists = Map.of();
+        Map<NestedKey, Integer> nested = Map.of();
+        Map<ArrayKey, Integer> arrays = Map.of();
+        Map<MapKey, Integer> maps = Map.of();
+        Map<CustomKey, Integer> custom = Map.of();
+    }
+
     record Level(int value) {}
 
     /// A data type with one field, which is written as its value.
@@ -339,7 +426,7 @@ class TestMapFields extends YamlTesting {
     @Test
     void enumValuesAreWrittenAsEverywhereElseAndReadAsTheirType() {
         EnumValues config = new EnumValues();
-        String written = assertDump("""
+        final String written = assertDump("""
             ranks:
               a: "vip"
 
@@ -367,6 +454,108 @@ class TestMapFields extends YamlTesting {
     void anUnknownEnumValueFailsTheLoad() {
         assertRejected(new EnumValues(), "ranks: {a: owner}\n", "Unknown value 'owner'", "[vip, admin]");
         assertRejected(new EnumValues(), "lists: {a: [vip, owner]}\n", "Unknown value 'owner'");
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Data types as values">
+
+    @Test
+    void dataTypesAreReadAsTheirTypeInMaps() {
+        DataValues config = new DataValues();
+        final String written = assertDump("""
+            levels:
+              a:
+                limits:
+                  '1': "b"
+                other: 2
+
+            bare:
+              a: 3
+
+            lists:
+              a:
+                - 4
+
+            shapes:
+              a:
+                type: "Circle"
+                radius: 5
+
+            arrays:
+              a: [6, 7]
+            """, config);
+        DataValues read = load(new DataValues(Map.of()), written);
+        Assertions.assertEquals(config.levels, read.levels);
+        Assertions.assertEquals(config.bare, read.bare);
+        Assertions.assertEquals(config.lists, read.lists);
+        Assertions.assertEquals(config.shapes, read.shapes);
+        Assertions.assertArrayEquals(config.arrays.get("a"), read.arrays.get("a"));
+    }
+
+    @Test
+    void aDataTypeThatCantBeReadInAMapFailsTheLoad() {
+        assertRejected(new DataValues(), "levels: {a: 1}\n", "it needs a section");
+        assertRejected(new DataValues(), "bare: {a: b}\n", "b");
+        assertRejected(new DataValues(), "lists: {a: [b]}\n", "b");
+        assertRejected(new DataValues(), "shapes: {a: {type: Square}}\n", "Square");
+    }
+
+    @Test
+    void aJdkTypeInAMapNeedsASerializer() {
+        String expected = "java.util.Locale without a serializer";
+        assertNotWritten(new JdkValues(), "Can't write a " + expected);
+        assertRejected(new JdkValues(), "locales: {a: en}\n", "Can't read a " + expected);
+    }
+
+    @Test
+    void theClassesOfMissingMapValuesAreChecked() {
+        Settings settings = new Settings();
+        String message = Assertions.assertThrows(
+                        IllegalArgumentException.class, () -> load(new InvalidValues(), "other: 1\n", settings))
+                .getMessage();
+        Assertions.assertTrue(message.contains("AllIgnored"), message);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Data types as values: subjects">
+
+    @Polymorphic
+    sealed interface Shape permits Circle {}
+
+    record Circle(int radius) implements Shape {}
+
+    static class DataValues {
+        Map<String, Levels> levels = Map.of("a", new Levels(Map.of(1L, "b"), 2));
+        Map<String, Level> bare = Map.of("a", new Level(3));
+        Map<String, List<Level>> lists = Map.of("a", List.of(new Level(4)));
+        Map<String, Shape> shapes = Map.of("a", new Circle(5));
+        Map<String, int[]> arrays = Map.of("a", new int[] {6, 7});
+
+        DataValues() {}
+
+        DataValues(Map<String, Level> none) {
+            this.levels = Map.of();
+            this.bare = none;
+            this.lists = Map.of();
+            this.shapes = Map.of();
+            this.arrays = Map.of();
+        }
+    }
+
+    static class JdkValues {
+        Map<String, Locale> locales = Map.of("a", Locale.ENGLISH);
+    }
+
+    static class AllIgnored {
+        @Ignore
+        int ignored = 1;
+    }
+
+    static class InvalidValues {
+        int other = 1;
+        Map<String, AllIgnored> values = Map.of("a", new AllIgnored());
     }
 
     // </editor-fold>

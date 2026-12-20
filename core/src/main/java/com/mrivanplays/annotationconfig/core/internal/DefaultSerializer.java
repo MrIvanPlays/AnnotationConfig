@@ -50,7 +50,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.StringJoiner;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -233,7 +232,10 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                             .orElse("Serialized type: ")
                     + context.getClassType().getName());
         }
-        return serialized.isEmpty() ? NO_VALUE : written(serialized, serializer);
+        // Keep an empty map in a record or data type, just as in a config.
+        return serialized.isEmpty() && !(serializer == INSTANCE && value instanceof Map)
+                ? NO_VALUE
+                : written(serialized, serializer);
     }
 
     /// The context of a field of a custom data type or record, which holds `value`.
@@ -281,29 +283,43 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     };
 
     private static Object deserializeEnum(Class<?> enumType, String value) {
-        Object[] constants = ENUM_CONSTANTS.get(enumType);
-        for (Object constant : constants) {
-            // serialized lower case; case-insensitive so that non upper-case constants work as well
-            if (((Enum<?>) constant).name().equalsIgnoreCase(value)) {
+        Object match = null;
+        for (Object constant : ENUM_CONSTANTS.get(enumType)) {
+            String name = ((Enum<?>) constant).name();
+            if (name.equals(value)) {
                 return constant;
             }
+            // values are written in lower case, so the first match ignoring case is taken if none is exact
+            if (match == null && name.equalsIgnoreCase(value)) {
+                match = constant;
+            }
         }
-        throw new IllegalArgumentException("Unknown value '"
-                + value
-                + "' for enum "
-                + enumType.getName()
-                + "; expected one of "
-                + writtenNames(constants));
+        if (match == null) {
+            throw new IllegalArgumentException("Unknown value '" + value + "' for enum " + enumType.getName()
+                    + "; expected one of " + writtenNames(enumType));
+        }
+        return match;
     }
 
-    /// The names of the constants as they are written (lower case), which is what a config can hold:
-    /// toString(), which listed them before, may be overridden to return anything.
-    private static String writtenNames(Object[] constants) {
-        StringJoiner names = new StringJoiner(", ", "[", "]");
-        for (Object constant : constants) {
-            names.add(((Enum<?>) constant).name().toLowerCase(Locale.ROOT));
+    private static final ClassValue<List<String>> ENUM_NAMES = new ClassValue<>() {
+        @Override
+        protected List<String> computeValue(Class<?> type) {
+            // name() rather than toString(), which may be overridden to return anything
+            List<String> names = Arrays.stream(type.getEnumConstants())
+                    .map(constant -> ((Enum<?>) constant).name())
+                    .toList();
+            return names.stream()
+                    .map(name -> names.stream().filter(name::equalsIgnoreCase).count() > 1
+                            ? name
+                            : name.toLowerCase(Locale.ROOT))
+                    .toList();
         }
-        return names.toString();
+    };
+
+    /// The constants of the enum `type` as they are written as values, by their ordinal: in lower case,
+    /// except those whose names differ only by case, such as `VIP` and `vip`, which keep theirs.
+    static List<String> writtenNames(Class<?> type) {
+        return ENUM_NAMES.get(type);
     }
 
     /// The element class of the context's `List<X>` or `Set<X>`; `Object` when it is raw.
@@ -387,7 +403,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             Class<?> mapType,
             SerializationContext<?> context) {
         for (Map.Entry<String, @Nullable Object> entry : values.entrySet()) {
-            Object key = keys == null ? entry.getKey() : keys.readKey(entry.getKey(), context);
+            Object key = keys == null ? entry.getKey() : keys.readKey(entry.getKey(), context, map.isEmpty());
             Object value = entry.getValue();
             if (value == null && map instanceof ConcurrentHashMap) {
                 throw new IllegalArgumentException(keyPrefix(context) + "Can't read " + values + " as a "
@@ -443,9 +459,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
-    /// type, lists and maps by their own type arguments. A value that can't be converted is kept as
-    /// it was read, unless a `@Validate` method rejected it. A `V` with a serializer is read by it, which
-    /// doesn't keep a value it can't read.
+    /// type, lists, arrays and maps by their own type arguments. A value that can't be converted is kept
+    /// as it was read, unless a `@Validate` method rejected it. One of a type that is
+    /// [serialized][Elements#serialized()] fails instead.
     private static void readMapValues(
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
         Elements values = Elements.ofMap(context, annotations);
@@ -457,11 +473,10 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return;
         }
         Class<?> type = values.context.getClassType();
-        boolean container = List.class.isAssignableFrom(type) || isSet(type) || Map.class.isAssignableFrom(type);
-        if (type == Object.class || (!values.kind.scalar() && !container)) {
-            // other objects are not supported as values of maps
+        if (type == Object.class) {
             return;
         }
+        boolean container = FieldInfo.holdsElements(type) || Map.class.isAssignableFrom(type);
         for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
             Object value = entry.getValue();
             if (value == null
@@ -565,20 +580,31 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// The section to read a type with `fields` from. A type with one field is written as the bare value
     /// of that field, which is a section itself for a map or data type: `dataMap` is then the field's,
-    /// unless it has the field's key.
+    /// unless it has the field's key. A map can have that key itself. Only a section with just that
+    /// key and a value a map can be read from is taken as the explicit form.
     private static Map<String, @Nullable Object> withFieldKey(
             List<FieldInfo> fields, Map<String, @Nullable Object> dataMap) {
         if (fields.size() != 1) {
             return dataMap;
         }
         FieldInfo info = fields.getFirst();
-        return dataMap.containsKey(info.key()) || !writtenAsSection(info.type())
-                ? dataMap
-                : Collections.singletonMap(info.key(), dataMap);
+        if (!writtenAsSection(info.type())) {
+            return dataMap;
+        }
+        if (dataMap.containsKey(info.key())) {
+            if (!Map.class.isAssignableFrom(info.type()) || Serializers.of(info) != INSTANCE) {
+                return dataMap;
+            }
+            Object value = dataMap.get(info.key());
+            if (dataMap.size() == 1 && (value == null || value instanceof Map || isEmptyText(value))) {
+                return dataMap;
+            }
+        }
+        return Collections.singletonMap(info.key(), dataMap);
     }
 
     /// Whether a value of `type` can be written as a section.
-    private static boolean writtenAsSection(Class<?> type) {
+    static boolean writtenAsSection(Class<?> type) {
         return type == Object.class
                 || !(Scalars.holdsScalars(type)
                         || type.isEnum()
@@ -846,20 +872,22 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     : keys;
         }
 
-        /// Whether another serializer than the default one reads and writes them, or the elements in
-        /// them, at any depth (`Map<K, List<@Serializer(...) V>>`), or one of these is an enum, which is
-        /// written in lower case, or a map whose keys aren't text or that isn't read as a `LinkedHashMap`.
+        /// Whether the writers can't take them as they are, or the elements in them, at any depth
+        /// (`Map<K, List<@Serializer(...) V>>`): another serializer than the default one reads and writes
+        /// them, or they are enums, records or custom data types, or maps whose keys aren't text or that
+        /// aren't read as a `LinkedHashMap`.
         boolean serialized() {
             // a type variable can be in its own bound (`T extends List<T>`), so a type can come again
             Set<Type> seen = new HashSet<>();
             Elements elements = this;
             while (elements != null && seen.add(elements.context.getGenericType())) {
                 Class<?> type = elements.context.getClassType();
+                boolean map = Map.class.isAssignableFrom(type);
                 if (elements.serializer != INSTANCE
-                        || type.isEnum()
-                        || (Map.class.isAssignableFrom(type)
-                                && (!type.isAssignableFrom(LinkedHashMap.class)
-                                        || ofKeys(elements.context, elements.annotations) != null))) {
+                        || (map
+                                ? !type.isAssignableFrom(LinkedHashMap.class)
+                                        || ofKeys(elements.context, elements.annotations) != null
+                                : !elements.kind.scalar() && !FieldInfo.holdsElements(type))) {
                     return true;
                 }
                 elements = elements.nested();
@@ -891,13 +919,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
         /// The key read from its text in the map of `map`.
         ///
+        /// @param first whether it is the first key of the map, for which their type is checked
         /// @throws IllegalArgumentException if it can't be read, or is read as no value
-        Object readKey(String text, SerializationContext<?> map) {
+        Object readKey(String text, SerializationContext<?> map, boolean first) {
             Class<?> type = this.context.getClassType();
             Object key;
             try {
-                if (this.serializer == INSTANCE && (type.isArray() || Collection.class.isAssignableFrom(type))) {
-                    throw new IllegalArgumentException("a key is a single value");
+                if (first && this.serializer == INSTANCE && !this.kind.scalar() && !type.isEnum()) {
+                    checkKeyType(type, map);
                 }
                 key = this.read(text);
                 if (!type.isInstance(key)) {
@@ -915,6 +944,37 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                         e);
             }
             return key;
+        }
+
+        /// A list can be read from a single value but can't be written as one. Check the fields of
+        /// a key once per map, stopping at a serializer that decides how to write its field.
+        private static void checkKeyType(Class<?> type, SerializationContext<?> map) {
+            Set<Class<?>> seen = null;
+            while (true) {
+                if (type.isArray() || Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type)) {
+                    throw new IllegalArgumentException("a key is a single value");
+                }
+                if (ClassInfo.isJdkType(type)) {
+                    return;
+                }
+                ClassInfo info = ClassInfo.of(type);
+                List<FieldInfo> fields =
+                        type.isRecord() ? info.record().components() : info.dataFields(findStaticFields(map));
+                if (fields.size() != 1 || Serializers.of(fields.getFirst()) != INSTANCE) {
+                    return;
+                }
+                // Only nested wrappers need a cycle check. Most keys have a single scalar field.
+                type = fields.getFirst().type();
+                if (type.isEnum() || Scalars.holdsScalars(type)) {
+                    return;
+                }
+                if (seen == null) {
+                    seen = new HashSet<>();
+                }
+                if (!seen.add(type)) {
+                    throw new IllegalArgumentException("a key is a single value");
+                }
+            }
         }
 
         /// The text of `key`, a key of the map of `map`: the name of an enum constant, else what its
@@ -1098,9 +1158,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         Class<?> fieldType = context.getClassType();
         if (fieldType.isEnum()) {
-            // name() rather than toString(): toString may be overridden, and constants with a body are
-            // subclasses of the enum, which broke the old reflective lookup of name()
-            return new DataObject(((Enum<?>) value).name().toLowerCase(Locale.ROOT));
+            return new DataObject(writtenNames(fieldType).get(((Enum<?>) value).ordinal()));
         }
         if (value instanceof List<?> || value instanceof Set<?>) {
             // a set is written as a list, in its iteration order
@@ -1160,7 +1218,22 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (validate) {
             ValidateMethods.run(value, context.getName().orElse(null), null);
         }
-        return result;
+        return needsFieldKey(result, info, serializer, fieldValue)
+                ? ACCESS.owning(Collections.singletonMap(info.key(), written(result, serializer)))
+                : result;
+    }
+
+    /// Whether `result`, the value of the only field `info` of a type, is written below the field's key and
+    /// not as it is: it is a section that has that key itself, so it would be read as the section of the type
+    /// (see [#withFieldKey]), or an empty map, which would be left out.
+    private static boolean needsFieldKey(
+            @Nullable DataObject result, FieldInfo info, FieldTypeSerializer<?> serializer, Object fieldValue) {
+        if (result == null || result.isSingleValue()) {
+            return false;
+        }
+        return result.isEmpty()
+                ? serializer == INSTANCE && fieldValue instanceof Map
+                : ACCESS.mapView(result).containsKey(info.key());
     }
 
     /// `value`, of an implementation of a `@Polymorphic` type, as a section with the discriminator

@@ -175,6 +175,11 @@ class TestProperties {
         Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
     }
 
+    @Test
+    void aTypeWithOnlyAnEmptyMapIsLeftOut() {
+        Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithNestedEmptyMap()));
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Lists: subjects">
@@ -224,6 +229,14 @@ class TestProperties {
     static class WithNullArrayElement {
 
         String[] names = {"a", null};
+    }
+
+    record Counts(Map<String, Integer> counts) {}
+
+    static class WithNestedEmptyMap {
+
+        int count = 1;
+        Counts counts = new Counts(Map.of());
     }
 
     static class WithEmptyMap {

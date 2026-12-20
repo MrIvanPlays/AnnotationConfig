@@ -163,6 +163,94 @@ class TestObjectFields extends YamlTesting {
     }
 
     @Test
+    void emptyMapsKeepTheirPlaceInRecordsAndLists() {
+        EmptyMaps config = new EmptyMaps();
+        final String written = assertDump("""
+            single:
+              values: {}
+
+            list:
+              - a: 1
+              - values: {}
+              - b: 2
+
+            pair:
+              name: "test"
+              counts: {}
+            """, config);
+        EmptyMaps read = new EmptyMaps();
+        read.single = new Numbers(Map.of("old", 1));
+        read.list = List.of();
+        read.pair = new NamedCounts("old", Map.of(1, 2));
+        load(read, written);
+        Assertions.assertEquals(config.single, read.single);
+        Assertions.assertEquals(config.list, read.list);
+        Assertions.assertEquals(config.pair, read.pair);
+    }
+
+    @Test
+    void aMapEntryWithTheFieldsKeyIsNotMistakenForTheField() {
+        Matrices config = new Matrices();
+        final String written = assertDump("""
+            matrix:
+              items:
+                items:
+                  a: 1
+            """, config);
+        Matrices read = new Matrices();
+        read.matrix = new Matrix(Map.of());
+        Assertions.assertEquals(config.matrix, load(read, written).matrix);
+        config.matrix = new Matrix(Map.of("items", Map.of("a", 1), "other", Map.of("b", 2)));
+        Assertions.assertEquals(config.matrix, roundTrip(config, read).matrix);
+    }
+
+    @Test
+    void aSectionWithTheFieldsKeyIsNotMistakenForTheField() {
+        SameKeys config = new SameKeys();
+        final String written = assertDump("""
+            pair:
+              first:
+                first: 1
+                second: 2
+
+            matrix:
+              items:
+                items:
+                  items:
+                    a: 1
+            """, config);
+        SameKeys read = new SameKeys();
+        read.pair = new First(new Pair(0, 0));
+        read.matrix = new Items2(new Matrix(Map.of()));
+        load(read, written);
+        Assertions.assertEquals(config.pair, read.pair);
+        Assertions.assertEquals(config.matrix, read.matrix);
+        // the schema has both forms only where a section can have the key
+        Assertions.assertTrue(((Map<?, ?>) schemaOf(config).get("pair")).containsKey("anyOf"));
+        Assertions.assertFalse(
+                ((Map<?, ?>) ((Map<?, ?>) schemaOf(new OneField()).get("wrappers")).get("items")).containsKey("anyOf"));
+    }
+
+    @Test
+    void aBareMapCanContainTheFieldsKey() {
+        Matrices read = load(new Matrices(), "matrix: {items: {a: 1}, other: {b: 2}}\n");
+        Assertions.assertEquals(Map.of("items", Map.of("a", 1), "other", Map.of("b", 2)), read.matrix.items);
+        OneField config = load(new OneField(), "maps: [{values: 3}]\nholders: [{map: 4}]\n");
+        Assertions.assertEquals(List.of(new Numbers(Map.of("values", 3))), config.maps);
+        Assertions.assertEquals(Map.of("map", 4), config.holders.getFirst().map);
+    }
+
+    @Test
+    void theSchemaAllowsBareAndWrappedMaps() {
+        Map<?, ?> matrix = (Map<?, ?>) schemaOf(new Matrices()).get("matrix");
+        List<?> choices = (List<?>) matrix.get("anyOf");
+        Map<?, ?> section = (Map<?, ?>) choices.get(1);
+        Assertions.assertEquals(Map.of("items", choices.getFirst()), section.get("properties"));
+        Assertions.assertEquals(List.of("items"), section.get("required"));
+        Assertions.assertEquals(Map.of("items", Map.of("items", Map.of("a", 1))), matrix.get("default"));
+    }
+
+    @Test
     void aRecordWithOneComponentReadAsNoValueKeepsIt() {
         for (String none : List.of("''", "{}")) {
             Assertions.assertEquals(new Id(3), load(new OneField(), "id: " + none + "\n").id);
@@ -190,6 +278,29 @@ class TestObjectFields extends YamlTesting {
     record Id(int value) {}
 
     record Numbers(Map<String, Integer> values) {}
+
+    record NamedCounts(String name, Map<Integer, Integer> counts) {}
+
+    static class EmptyMaps {
+        Numbers single = new Numbers(Map.of());
+        List<Numbers> list = List.of(new Numbers(Map.of("a", 1)), single, new Numbers(Map.of("b", 2)));
+        NamedCounts pair = new NamedCounts("test", Map.of());
+    }
+
+    record Matrix(Map<String, Map<String, Integer>> items) {}
+
+    record First(Pair first) {}
+
+    record Items2(Matrix items) {}
+
+    static class SameKeys {
+        First pair = new First(new Pair(1, 2));
+        Items2 matrix = new Items2(new Matrix(Map.of("items", Map.of("a", 1))));
+    }
+
+    static class Matrices {
+        Matrix matrix = new Matrix(Map.of("items", Map.of("a", 1)));
+    }
 
     record Items(List<Integer> items) {}
 

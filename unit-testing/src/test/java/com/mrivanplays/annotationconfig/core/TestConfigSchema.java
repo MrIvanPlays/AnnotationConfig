@@ -366,6 +366,7 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
+    @NullMarked
     static class PointSerializer extends Undescribed {
 
         @Override

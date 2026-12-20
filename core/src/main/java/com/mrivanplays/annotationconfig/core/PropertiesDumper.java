@@ -60,7 +60,7 @@ final class PropertiesDumper {
         StringBuilder out = new StringBuilder(64 * values.size() + 16);
         boolean first = true;
         for (Map.Entry<String, ? extends @Nullable Object> entry : values.entrySet()) {
-            if (entry.getValue() instanceof Map<?, ?> map && map.isEmpty()) {
+            if (entry.getValue() instanceof Map<?, ?> map && holdsNothing(map)) {
                 // .properties has no maps; an empty one is left out instead of failing as other maps do
                 continue;
             }
@@ -83,6 +83,17 @@ final class PropertiesDumper {
         }
         writer.append(out);
         writer.flush();
+    }
+
+    /// Whether `map` is empty, or holds only such maps: a type whose only field is an empty map is written
+    /// as `{field: {}}`.
+    private static boolean holdsNothing(Map<?, ?> map) {
+        for (Object value : map.values()) {
+            if (!(value instanceof Map<?, ?> inner && holdsNothing(inner))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void appendComment(StringBuilder out, String comment) {

@@ -178,6 +178,26 @@ with a `ClassCastException`.
   returns. Files with `VIP` still load; one with the text of an overridden `toString()` must be corrected.
 - TOML can now write them. It failed with "cannot write a value of type".
 
+#### The records and custom data types in a map are read as their type
+
+The values of a `Map<String, Location>` are read as `Location`s and written as a list's elements are, with
+their rules, `@Validate` methods and, if the type declares it, `@Polymorphic`. So are those in a list, set,
+array or map that is a value of the map. Until now they were handed to the writer as they were, so YAML wrote
+their `toString()`, TOML failed, and what was read was text or a map.
+
+- A value that can't be read as its type fails the load. Until now it was kept as it was read, also in a
+  list (`Map<String, List<Location>>`).
+- A type of the JDK, such as `UUID` or `LocalDate`, needs a serializer, as everywhere else. Until now YAML and
+  JSON wrote its `toString()`, which was read as text.
+- The values of a `Map<String, Object>` are still written and read as they are.
+
+#### Enum constants that differ only by case
+
+The constants of an enum whose names differ only by case, such as `VIP` and `vip`, are written with their
+name. Until now both were written as `vip`, which was read as the first of them. A name that matches exactly is
+now preferred, so a file with `vip` for `VIP` must be corrected. Other constants are written in lower case and
+read ignoring case, as before.
+
 #### Maps of unsupported types fail the load
 
 A field of a map type other than `Map`, such as a `HashMap` or `TreeMap`, kept its value on a load: what
@@ -300,11 +320,13 @@ SortedMap<Integer, String> levels = new TreeMap<>(Map.of(1, "Novice"));
 The keys of a map can be:
 
 - numbers, booleans and characters.
-- enum constants, written with their name and read ignoring case.
+- enum constants, written with their name and read as [enum values](#enum-constants-that-differ-only-by-case)
+  are, so `VIP` and `vip` can be distinct keys.
 - any type with a serializer that writes a single value: a registered one, such as
   `UuidToStringSerializer` for a `Map<UUID, String>`, or one named with `@Serializer`
   (`Map<@Serializer(UuidToStringSerializer.class) UUID, String>`). It reads the key from its text.
-- records and custom data types with one field of such a type.
+- records and custom data types with one field of such a type. A list, set, array or map inside
+  the key still needs a serializer that writes it as a single value.
 
 Keys of the type `String`, or a supertype of it such as `Object`, stay text, and so do those of a raw map.
 This applies to maps at any depth: in lists, arrays and other maps, and in the bounds of wildcards and type
@@ -782,8 +804,17 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   constructor" in a list, set or array, and with "A field became inaccessible" in a field.
 - A custom data type or record with one field that is a list, map, record or other data type is read back
   from what is written for it. A list in a list was read as a list instead of the type, and a map or
-  section was ignored, so the field was `null` or kept its value. A section with the key of the field is
-  still read as the type's own.
+  section was ignored, so the field was `null` or kept its value.
+- Empty maps keep their place in records and custom data types. A list of records whose only
+  component is a map used to lose every record with an empty map.
+- For a type with just one field, an empty map or a section containing the field's own key is written
+  under that key. For `record Counts(Map<String, Integer> counts)`, a map with the entry `counts: 3`
+  is written as `{counts: {counts: 3}}`, and so is a record or custom data type that has a field with
+  that key. The schema accepts both forms. For a map, only a section with just the field's key and a
+  map, empty text or null under it is read as the explicit form. Other entries alongside that key
+  used to be lost.
+- The arrays of scalars in a map (`Map<String, int[]>`) are read as arrays. They were read as lists, so using
+  one failed with a `ClassCastException`.
 - A type of the JDK without a serializer, such as `LocalDate` or `Path`, fails a dump or load with a
   message that says to register one. It failed with an `InaccessibleObjectException` about one of its
   private fields, or said that the type needs a section.
