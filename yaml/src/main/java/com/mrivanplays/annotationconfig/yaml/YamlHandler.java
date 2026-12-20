@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.SequencedMap;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -424,7 +425,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
 
         private Map<@Nullable Object, @Nullable Object> mapping(Parser parser, MappingStartEvent start) {
             Anchor pending = enter(start);
-            Map<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
+            SequencedMap<@Nullable Object, @Nullable Object> map = new LinkedHashMap<>();
             // the keys and values in order once a merge key is read, MERGE followed by the merged maps
             List<@Nullable Object> tuples = null;
             // the mapping's own keys as text, which DataObject reads them as; overriding a merged key is
@@ -434,11 +435,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 Object key = key(event);
                 if (key == MERGE) {
                     if (tuples == null) {
-                        tuples = new ArrayList<>();
-                        for (Entry<@Nullable Object, @Nullable Object> entry : map.entrySet()) {
-                            tuples.add(entry.getKey());
-                            tuples.add(entry.getValue());
-                        }
+                        tuples = tuplesOf(map);
                     }
                     tuples.add(MERGE);
                     tuples.add(merged(parser, parser.getEvent()));
@@ -448,25 +445,28 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                     throw new DuplicateKeyException(key, event.getStartMark());
                 }
                 Object value = node(parser, parser.getEvent());
-                if (tuples != null) {
-                    tuples.add(key);
-                    tuples.add(value);
-                    continue;
-                }
-                int size = map.size();
-                map.put(key, value);
-                if (map.size() == size) {
+                if (tuples == null) {
                     // SnakeYAML drops the earlier one of two equal keys, so the key moves to where it was
                     // last written
-                    map.remove(key);
-                    map.put(key, value);
+                    map.putLast(key, value);
+                } else {
+                    tuples.add(key);
+                    tuples.add(value);
                 }
             }
-            if (tuples != null) {
-                map = merge(tuples);
-            }
-            exit(start, pending, map);
-            return map;
+            Map<@Nullable Object, @Nullable Object> read = tuples == null ? map : merge(tuples);
+            exit(start, pending, read);
+            return read;
+        }
+
+        /// The keys and values of `map` in order, as [#merge(List)] takes them.
+        private static List<@Nullable Object> tuplesOf(Map<@Nullable Object, @Nullable Object> map) {
+            List<@Nullable Object> tuples = new ArrayList<>();
+            map.forEach((key, value) -> {
+                tuples.add(key);
+                tuples.add(value);
+            });
+            return tuples;
         }
 
         private List<@Nullable Object> sequence(Parser parser, SequenceStartEvent start) {
@@ -735,23 +735,18 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             }
         }
 
-        private void node(Node node) throws IOException {
-            List<CommentLine> comments = node.getBlockComments();
+        private void comments(@Nullable List<CommentLine> comments) throws IOException {
             if (comments != null) {
                 for (CommentLine line : comments) {
                     emitter.emit(new CommentEvent(line.getCommentType(), line.getValue(), null, null));
                 }
             }
+        }
+
+        private void node(Node node) throws IOException {
+            comments(node.getBlockComments());
             switch (node) {
-                case ScalarNode scalar -> {
-                    Tag tag = scalar.getTag();
-                    String value = scalar.getValue();
-                    ScalarStyle style = scalar.getScalarStyle();
-                    String tagValue =
-                            tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
-                    emitter.emit(
-                            new ScalarEvent(null, tagValue, implicit(tag, value, style), value, null, null, style));
-                }
+                case ScalarNode scalar -> emitter.emit(event(scalar));
                 case SequenceNode sequence -> {
                     emitter.emit(new SequenceStartEvent(
                             null, Tag.SEQ.getValue(), true, null, null, sequence.getFlowStyle()));
@@ -771,6 +766,14 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 }
                 default -> throw new IllegalStateException("Unexpected node " + node);
             }
+        }
+
+        private ScalarEvent event(ScalarNode scalar) {
+            Tag tag = scalar.getTag();
+            String value = scalar.getValue();
+            ScalarStyle style = scalar.getScalarStyle();
+            String tagValue = tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
+            return new ScalarEvent(null, tagValue, implicit(tag, value, style), value, null, null, style);
         }
 
         private ImplicitTuple implicit(Tag tag, String value, ScalarStyle style) {
@@ -949,11 +952,10 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         /// @param topLevel true for the root map: a blank line is added between its entries
         MappingNode mapping(Map<?, ?> map, @Nullable String path, boolean topLevel) {
             // No commented key below this map: no dotted paths are built. A key that holds a map is
-            // still looked up by its plain key, which commentLines falls back to, so the path given to
+            // still looked up by its plain key, which addComments falls back to, so the path given to
             // the maps below stays one that isn't in sections.
             boolean pruned = path != null && !path.isEmpty() && !sections.contains(path);
             List<NodeTuple> tuples = new ArrayList<>(map.size());
-            boolean first = true;
             for (Entry<?, ?> entry : map.entrySet()) {
                 Object entryValue = entry.getValue();
                 if (entryValue == null) {
@@ -967,35 +969,29 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 }
                 Node value = node(entryValue, pruned ? path : childPath);
 
-                List<CommentLine> lines = null;
-                if (topLevel && !first) {
-                    lines = new ArrayList<>();
+                List<CommentLine> lines = new ArrayList<>(0);
+                if (topLevel && !tuples.isEmpty()) {
                     lines.add(new CommentLine(null, null, "", CommentType.BLANK_LINE));
                 }
-                List<CommentLine> found = List.of();
                 if (childPath != null) {
-                    found = commentLines(childPath, key, value instanceof MappingNode);
+                    addComments(lines, childPath, key, value instanceof MappingNode);
                 } else if (pruned && value instanceof MappingNode) {
-                    found = commentLines(comments.get(key));
+                    addComments(lines, comments.get(key));
                 }
-                if (!found.isEmpty()) {
-                    if (lines == null) {
-                        lines = new ArrayList<>(found.size());
-                    }
-                    lines.addAll(found);
-                }
-                // SnakeYAML quotes a plain key where it has to, but writes one with a line break over several
-                // lines, which can't be read back if a line ends with a colon
-                //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
-                ScalarStyle style = LinesHelper.hasLineBreak(key) ? ScalarStyle.DOUBLE_QUOTED : ScalarStyle.PLAIN;
-                ScalarNode keyNode = new ScalarNode(Tag.STR, key, null, null, style);
-                if (lines != null) {
-                    keyNode.setBlockComments(lines);
-                }
-                tuples.add(new NodeTuple(keyNode, value));
-                first = false;
+                tuples.add(new NodeTuple(keyNode(key, lines), value));
             }
             return new MappingNode(Tag.MAP, tuples, FlowStyle.BLOCK);
+        }
+
+        private static ScalarNode keyNode(String key, List<CommentLine> comments) {
+            // SnakeYAML quotes a plain key where it has to, but writes one with a line break over several
+            // lines, which can't be read back if a line ends with a colon
+            ScalarStyle style = LinesHelper.hasLineBreak(key) ? ScalarStyle.DOUBLE_QUOTED : ScalarStyle.PLAIN;
+            ScalarNode node = new ScalarNode(Tag.STR, key, null, null, style);
+            if (!comments.isEmpty()) {
+                node.setBlockComments(comments);
+            }
+            return node;
         }
 
         private Node node(Object value, @Nullable String path) {
@@ -1042,26 +1038,24 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             return node(value, null);
         }
 
-        private List<CommentLine> commentLines(String path, String key, boolean isMap) {
+        private void addComments(List<CommentLine> lines, String path, String key, boolean isMap) {
             List<String> found = comments.get(path);
             if ((found == null || found.isEmpty()) && isMap && !path.equals(key)) {
                 found = comments.get(key);
             }
-            return commentLines(found);
+            addComments(lines, found);
         }
 
-        private static List<CommentLine> commentLines(@Nullable List<String> found) {
-            if (found == null || found.isEmpty()) {
-                return List.of();
+        private static void addComments(List<CommentLine> lines, @Nullable List<String> found) {
+            if (found == null) {
+                return;
             }
-            List<CommentLine> lines = new ArrayList<>(found.size());
             for (String comment : found) {
                 // one '#' per line
                 for (String line : LinesHelper.split(comment)) {
                     lines.add(new CommentLine(null, null, line.isEmpty() ? "" : " " + line, CommentType.BLOCK));
                 }
             }
-            return lines;
         }
     }
 }

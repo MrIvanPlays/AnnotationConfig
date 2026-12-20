@@ -39,7 +39,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.time.temporal.TemporalAccessor;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -99,21 +99,40 @@ public final class TomlValueWriter implements ValueWriter {
             Comments allComments,
             boolean written) {
         boolean top = path == null;
+        boolean wrote = writeValues(out, path, tomlKey, values, allComments, written);
+        for (Map.Entry<?, ?> entry : values.entrySet()) {
+            if (unwrap(entry.getValue()) instanceof Map<?, ?> table && !table.isEmpty()) {
+                String key = String.valueOf(entry.getKey());
+                wrote = writeTable(
+                        out,
+                        path(path, key),
+                        top ? formatKey(key) : tomlKey + '.' + formatKey(key),
+                        table,
+                        allComments,
+                        wrote);
+            }
+        }
+        return wrote;
+    }
+
+    /// Writes the header of a table and its values that are not tables, see [#writeTable].
+    private static boolean writeValues(
+            StringBuilder out,
+            @Nullable String path,
+            @Nullable String tomlKey,
+            Map<?, ?> values,
+            Comments allComments,
+            boolean written) {
+        boolean top = path == null;
         // comments are looked up by the exact dotted path, so "port" never gets the comments of
         // "portal" and a value inside a table gets its own comments
         List<String> comments = top ? null : allComments.get(path);
         boolean valueComments = top || allComments.sections().contains(path);
         // the header is written before the first value, or for the comments if there is no value
         boolean header = top;
-        List<Map.Entry<String, Map<?, ?>>> tables = null;
         for (Map.Entry<?, ?> entry : values.entrySet()) {
-            String key = String.valueOf(entry.getKey());
             Object value = unwrap(entry.getValue());
             if (value instanceof Map<?, ?> map && !map.isEmpty()) {
-                if (tables == null) {
-                    tables = new ArrayList<>();
-                }
-                tables.add(Map.entry(key, map));
                 continue;
             }
             if (!header) {
@@ -125,11 +144,10 @@ public final class TomlValueWriter implements ValueWriter {
                 out.append('\n');
             }
             written = true;
-            if (valueComments) {
-                List<String> lines = allComments.get(top ? key : path + '.' + key);
-                if (lines != null) {
-                    writeComments(out, lines);
-                }
+            String key = String.valueOf(entry.getKey());
+            List<String> lines = valueComments ? allComments.get(path(path, key)) : null;
+            if (lines != null) {
+                writeComments(out, lines);
             }
             appendKey(out, key);
             out.append(" = ");
@@ -139,20 +157,7 @@ public final class TomlValueWriter implements ValueWriter {
         if (!header && comments != null) {
             // only the top level has no key, and it has no comments
             writeHeader(out, Objects.requireNonNull(tomlKey), comments, written);
-            written = true;
-        }
-        if (tables == null) {
-            return written;
-        }
-        for (Map.Entry<String, Map<?, ?>> table : tables) {
-            String key = table.getKey();
-            written = writeTable(
-                    out,
-                    top ? key : path + '.' + key,
-                    top ? formatKey(key) : tomlKey + '.' + formatKey(key),
-                    table.getValue(),
-                    allComments,
-                    written);
+            return true;
         }
         return written;
     }
@@ -200,34 +205,45 @@ public final class TomlValueWriter implements ValueWriter {
             case DataObject data -> appendValue(out, unwrap(data), table, key);
             case MultilineString multiline -> appendMultilineString(out, multiline.getString());
             case String string -> appendString(out, string);
-            case Character character -> appendString(out, String.valueOf(character.charValue()));
-            case Boolean bool -> out.append(bool.booleanValue());
+            case Character character -> appendString(out, character.toString());
+            case Boolean _ -> out.append(value);
             case Integer number -> out.append(number.intValue());
             case Long number -> out.append(number.longValue());
-            case Short number -> out.append(number.intValue());
-            case Byte number -> out.append(number.intValue());
             case Double number -> appendDouble(out, number);
-            case Float number -> appendFloat(out, number);
-            // TOML floats only need an integer part followed by a fraction or exponent, which is what
-            // BigDecimal#toString writes; a scale of 0 is written as an integer
-            case BigDecimal number -> out.append(number);
-            case BigInteger number -> {
-                if (number.bitLength() < Long.SIZE) {
-                    out.append(number.longValue());
-                } else {
-                    appendString(out, number.toString());
-                }
-            }
-            case OffsetDateTime dateTime -> DateTimeFormatter.ISO_OFFSET_DATE_TIME.formatTo(dateTime, out);
-            case ZonedDateTime dateTime -> DateTimeFormatter.ISO_OFFSET_DATE_TIME.formatTo(dateTime, out);
-            case Instant instant -> DateTimeFormatter.ISO_INSTANT.formatTo(instant, out);
-            case LocalDateTime dateTime -> DateTimeFormatter.ISO_LOCAL_DATE_TIME.formatTo(dateTime, out);
-            case LocalDate date -> DateTimeFormatter.ISO_LOCAL_DATE.formatTo(date, out);
-            case LocalTime time -> DateTimeFormatter.ISO_LOCAL_TIME.formatTo(time, out);
+            case Number number -> appendNumber(out, number, table, key);
+            case TemporalAccessor time -> appendTime(out, time, table, key);
             case Map<?, ?> map -> appendInlineTable(out, map, table, key);
             case Collection<?> collection -> appendCollection(out, collection, table, key);
             default -> appendArray(out, value, table, key);
         }
+    }
+
+    private static void appendNumber(StringBuilder out, Number value, @Nullable String table, String key) {
+        switch (value) {
+            case BigInteger number when number.bitLength() >= Long.SIZE -> appendString(out, number.toString());
+            // TOML floats only need an integer part followed by a fraction or exponent, which is what
+            // BigDecimal#toString writes; a scale of 0 is written as an integer
+            case BigInteger _, BigDecimal _, Short _, Byte _ -> out.append(value);
+            case Float number -> appendFloat(out, number);
+            default -> throw unsupported(value, table, key);
+        }
+    }
+
+    private static void appendTime(StringBuilder out, TemporalAccessor value, @Nullable String table, String key) {
+        DateTimeFormatter formatter = switch (value) {
+            case OffsetDateTime _, ZonedDateTime _ -> DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+            case Instant _ -> DateTimeFormatter.ISO_INSTANT;
+            case LocalDateTime _ -> DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+            case LocalDate _ -> DateTimeFormatter.ISO_LOCAL_DATE;
+            case LocalTime _ -> DateTimeFormatter.ISO_LOCAL_TIME;
+            default -> throw unsupported(value, table, key);
+        };
+        formatter.formatTo(value, out);
+    }
+
+    private static IllegalArgumentException unsupported(Object value, @Nullable String table, String key) {
+        return new IllegalArgumentException("'" + path(table, key) + "': cannot write a value of type "
+                + value.getClass().getName() + " as TOML");
     }
 
     private static void appendInlineTable(StringBuilder out, Map<?, ?> inline, @Nullable String table, String key) {
@@ -267,57 +283,27 @@ public final class TomlValueWriter implements ValueWriter {
     }
 
     private static void appendArray(StringBuilder out, Object array, @Nullable String table, String key) {
-        // the common primitive arrays are written without boxing every element
-        switch (array) {
-            case int[] numbers -> {
-                out.append('[');
-                for (int i = 0; i < numbers.length; i++) {
-                    if (i > 0) {
-                        out.append(", ");
-                    }
-                    out.append(numbers[i]);
-                }
-                out.append(']');
+        if (!array.getClass().isArray()) {
+            throw unsupported(array, table, key);
+        }
+        out.append('[');
+        int length = Array.getLength(array);
+        for (int i = 0; i < length; i++) {
+            if (i > 0) {
+                out.append(", ");
             }
-            case long[] numbers -> {
-                out.append('[');
-                for (int i = 0; i < numbers.length; i++) {
-                    if (i > 0) {
-                        out.append(", ");
-                    }
-                    out.append(numbers[i]);
-                }
-                out.append(']');
-            }
-            case double[] numbers -> {
-                out.append('[');
-                for (int i = 0; i < numbers.length; i++) {
-                    if (i > 0) {
-                        out.append(", ");
-                    }
-                    appendDouble(out, numbers[i]);
-                }
-                out.append(']');
-            }
-            default -> {
-                if (!array.getClass().isArray()) {
-                    throw new IllegalArgumentException("'"
-                            + path(table, key)
-                            + "': cannot write a value of type "
-                            + array.getClass().getName()
-                            + " as TOML");
-                }
-                out.append('[');
-                int length = Array.getLength(array);
-                for (int i = 0; i < length; i++) {
-                    if (i > 0) {
-                        out.append(", ");
-                    }
-                    appendValue(out, Array.get(array, i), table, key);
-                }
-                out.append(']');
+            // the common primitive arrays are written without boxing every element
+            if (array instanceof int[] numbers) {
+                out.append(numbers[i]);
+            } else if (array instanceof long[] numbers) {
+                out.append(numbers[i]);
+            } else if (array instanceof double[] numbers) {
+                appendDouble(out, numbers[i]);
+            } else {
+                appendValue(out, Array.get(array, i), table, key);
             }
         }
+        out.append(']');
     }
 
     private static void appendDouble(StringBuilder out, double value) {

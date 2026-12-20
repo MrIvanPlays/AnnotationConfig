@@ -122,9 +122,6 @@ public final class FieldValidation {
     ///   its value
     /// @throws IllegalArgumentException if the value breaks a rule, or an annotation is invalid
     static boolean validate(FieldInfo field, String key, @Nullable Object value, Settings settings) {
-        if (value == null) {
-            return true;
-        }
         Node root = field.checks();
         return !root.any || value(root, value, new Where(field, key, false), settings);
     }
@@ -336,10 +333,13 @@ public final class FieldValidation {
         }
     }
 
-    /// Checks `value`, of `node`'s type, and its elements, at any depth. Null elements are skipped.
+    /// Checks `value`, of `node`'s type, and its elements, at any depth. `null` is skipped.
     ///
     /// @return `false` if a rule asked to keep the default
-    private static boolean value(Node node, Object value, Where where, Settings settings) {
+    private static boolean value(Node node, @Nullable Object value, Where where, Settings settings) {
+        if (value == null) {
+            return true;
+        }
         for (Check check : node.checks) {
             if (!check.run(value, where, settings)) {
                 return false;
@@ -356,34 +356,45 @@ public final class FieldValidation {
         }
         Where element = new Where(where);
         if (node.type instanceof AnnotatedArrayType && value.getClass().isArray()) {
-            for (int length = Array.getLength(value); element.index < length; element.index++) {
-                Object item = Array.get(value, element.index);
-                if (item != null && !value(children[0], item, element, settings)) {
-                    return false;
-                }
+            return array(children[0], value, element, settings);
+        }
+        if (value instanceof Collection<?> collection && children.length == 1) {
+            return collection(children[0], collection, element, settings);
+        }
+        return !(value instanceof Map<?, ?> map)
+                || children.length != 2
+                || map(children[0], children[1], map, element, settings);
+    }
+
+    private static boolean array(Node node, Object array, Where element, Settings settings) {
+        for (int length = Array.getLength(array); element.index < length; element.index++) {
+            if (!value(node, Array.get(array, element.index), element, settings)) {
+                return false;
             }
-        } else if (value instanceof Collection<?> collection && children.length == 1) {
-            for (Object item : collection) {
-                if (item != null && !value(children[0], item, element, settings)) {
-                    return false;
-                }
-                element.index++;
+        }
+        return true;
+    }
+
+    private static boolean collection(Node node, Collection<?> collection, Where element, Settings settings) {
+        for (Object item : collection) {
+            if (!value(node, item, element, settings)) {
+                return false;
             }
-        } else if (value instanceof Map<?, ?> map && children.length == 2) {
-            for (Map.Entry<?, ?> entry : map.entrySet()) {
-                element.entryKey = entry.getKey();
-                element.kind = 1;
-                if (children[0].any
-                        && entry.getKey() != null
-                        && !value(children[0], entry.getKey(), element, settings)) {
-                    return false;
-                }
-                element.kind = 2;
-                if (children[1].any
-                        && entry.getValue() != null
-                        && !value(children[1], entry.getValue(), element, settings)) {
-                    return false;
-                }
+            element.index++;
+        }
+        return true;
+    }
+
+    private static boolean map(Node keys, Node values, Map<?, ?> map, Where element, Settings settings) {
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            element.entryKey = entry.getKey();
+            element.kind = 1;
+            if (keys.any && !value(keys, entry.getKey(), element, settings)) {
+                return false;
+            }
+            element.kind = 2;
+            if (values.any && !value(values, entry.getValue(), element, settings)) {
+                return false;
             }
         }
         return true;

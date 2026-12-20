@@ -225,11 +225,11 @@ class TestMapFields extends YamlTesting {
         config.points = Map.of(new Point(), 1);
         assertNotWritten(config, "'points': Can't write the key", "a key is a single value");
         config = new Unsupported();
-        config.ids.put(null, 1);
-        assertNotWritten(config, "'ids': Can't write the key 'null'");
+        config.locales.put(null, 1);
+        assertNotWritten(config, "'locales': Can't write the key 'null'");
         config = new Unsupported();
-        config.ids.put(new UUID(1, 2), 1);
-        assertNotWritten(config, "'ids': Can't write the key '00000000", "java.util.UUID without a serializer");
+        config.locales.put(Locale.ENGLISH, 1);
+        assertNotWritten(config, "'locales': Can't write the key 'en'", "java.util.Locale without a serializer");
     }
 
     @Test
@@ -416,7 +416,7 @@ class TestMapFields extends YamlTesting {
         Map<Number, String> numbers = Map.of();
         Map<List<String>, Integer> lists = Map.of();
         Map<Point, Integer> points = Map.of();
-        Map<UUID, Integer> ids = new HashMap<>();
+        Map<Locale, Integer> locales = new HashMap<>();
     }
 
     // </editor-fold>
