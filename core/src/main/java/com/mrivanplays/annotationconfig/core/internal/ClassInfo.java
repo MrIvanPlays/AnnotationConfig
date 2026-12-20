@@ -345,10 +345,11 @@ final class ClassInfo {
             Class<?>[] types = new Class<?>[recordComponents.length];
             FieldInfo[] components = new FieldInfo[recordComponents.length];
             this.primitiveDefaults = new @Nullable Object[recordComponents.length];
+            List<FieldInfo> fields = info.dataFields(false);
             for (int i = 0; i < recordComponents.length; i++) {
                 types[i] = recordComponents[i].getType();
                 String name = recordComponents[i].getName();
-                for (FieldInfo field : info.dataFields(false)) {
+                for (FieldInfo field : fields) {
                     if (field.name().equals(name)) {
                         components[i] = field;
                     }
