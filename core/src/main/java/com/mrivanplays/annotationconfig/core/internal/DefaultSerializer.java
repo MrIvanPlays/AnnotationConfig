@@ -315,7 +315,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// A list or array read from a config as a list, an empty string as an empty list (so that
-    /// `names: ''` is no elements, and `.properties` reads back the empty list it writes as `names=`),
+    /// `names: ''` is no elements. `.properties` reads back the empty list it writes as `names=`),
     /// and any other single value as a 1 element list.
     private static List<?> asList(Object source) {
         if (isEmptyText(source)) {

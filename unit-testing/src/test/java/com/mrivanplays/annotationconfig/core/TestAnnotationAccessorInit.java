@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// `AnnotationAccessor.EMPTY` is set whichever of `AnnotationAccessor` and its implementation is
-/// initialized first. Other tests have usually initialized both, so the package is loaded again by
+/// initialised first. Other tests have usually initialised both, so the package is loaded again by
 /// a fresh class loader.
 class TestAnnotationAccessorInit {
 

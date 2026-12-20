@@ -90,7 +90,7 @@ public final class Scalars {
     /// [Kind#NONE] for any other type.
     ///
     /// @param type the type
-    /// @return its kind
+    /// @return it's kind
     public static Kind kind(Class<?> type) {
         return KINDS.get(type);
     }
@@ -256,7 +256,7 @@ public final class Scalars {
     /// @return the value read; `null` for no value
     /// @throws NumberFormatException if it is no number
     public static @Nullable BigDecimal readBigDecimal(@Nullable Object value) {
-        // parsed directly, going through double / long lost precision and overflowed past 2^63
+        // parsed directly, going through double / long-lost precision and overflowed past 2^63
         if (value instanceof BigDecimal decimal) {
             return decimal;
         }
@@ -272,7 +272,7 @@ public final class Scalars {
     ///
     /// @param value the value
     /// @return the value read; `null` for no value
-    /// @throws NumberFormatException if it is no number, or out of range
+    /// @throws NumberFormatException if it is not a number, or out of range
     public static @Nullable Byte readByte(@Nullable Object value) {
         if (value instanceof Byte b) {
             return b;
@@ -289,7 +289,7 @@ public final class Scalars {
     ///
     /// @param value the value
     /// @return the value read; `null` for no value
-    /// @throws NumberFormatException if it is no number, or out of range
+    /// @throws NumberFormatException if it is not a number, or out of range
     public static @Nullable Short readShort(@Nullable Object value) {
         if (value instanceof Short s) {
             return s;
@@ -306,7 +306,7 @@ public final class Scalars {
     ///
     /// @param value the value
     /// @return the value read; `null` for no value
-    /// @throws NumberFormatException if it is no number, or out of range
+    /// @throws NumberFormatException if it is not a number, or out of range
     public static @Nullable Integer readInt(@Nullable Object value) {
         if (value instanceof Integer i) {
             return i;
@@ -323,7 +323,7 @@ public final class Scalars {
     ///
     /// @param value the value
     /// @return the value read; `null` for no value
-    /// @throws NumberFormatException if it is no number, or out of range
+    /// @throws NumberFormatException if it is not a number, or out of range
     public static @Nullable Long readLong(@Nullable Object value) {
         if (value instanceof Long l) {
             return l;

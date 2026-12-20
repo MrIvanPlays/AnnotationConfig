@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Test;
 
 /// The `.properties` format: lists in brackets, and keys and values escaped so that
 /// java.util.Properties reads back exactly what was written.
+@SuppressWarnings("unused")
 class TestProperties {
 
     private final ConfigResolver resolver = PropertyConfig.getConfigResolver();
@@ -287,6 +288,7 @@ class TestProperties {
 
     // <editor-fold desc="Escaping: subjects">
 
+    @SuppressWarnings("UnnecessaryUnicodeEscape")
     static class Subject {
 
         @Comment("first line\nsecond line")

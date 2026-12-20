@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /// `@Validate` methods, on configs, sections and custom data types.
+@SuppressWarnings("unused")
 class TestValidateMethods extends YamlTesting {
 
     private static final Map<String, Object> REVERSED = Map.of("min", 9, "max", 5);
@@ -336,7 +338,7 @@ class TestValidateMethods extends YamlTesting {
         List<String> sorted() {
             Assertions.assertEquals("child", this.ran.getLast());
             return this.ran.stream()
-                    .sorted((a, b) -> Integer.compare(ORDER.indexOf(a), ORDER.indexOf(b)))
+                    .sorted(Comparator.comparingInt(ORDER::indexOf))
                     .toList();
         }
     }

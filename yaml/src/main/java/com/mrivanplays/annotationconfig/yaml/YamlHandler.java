@@ -680,7 +680,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     /// - Decimals as `Double#toString` writes them (`isDecimal`) always resolve to `float`. Other
     ///   decimals (whose text may resolve to another tag, as a `BigDecimal`'s `10` does) and plain
     ///   strings (keys and enums: `yes` must be quoted) are resolved. Plain strings are mostly keys
-    ///   that repeat in every element of a list, so their result is kept for the write.
+    ///   that repeat in every element of a list, so their result is kept for write.
     ///
     /// Strings are given to the emitter without their tag, as it never writes it for them: either
     /// flag lets it leave the tag out. Given the tag, it would format it (`!!str`) for every key only
@@ -903,6 +903,10 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                     || value instanceof BigInteger) {
                 return new ScalarNode(Tag.INT, value.toString(), null, null, ScalarStyle.PLAIN);
             }
+            return new ScalarNode(Tag.FLOAT, textOf(value), null, null, ScalarStyle.PLAIN);
+        }
+
+        private static String textOf(Object value) {
             Number number = (Number) value;
             String text;
             // the same checks as SnakeYAML: a Float NaN is not equal to Double.NaN, so it is written as
@@ -916,7 +920,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             } else {
                 text = number.toString();
             }
-            return new ScalarNode(Tag.FLOAT, text, null, null, ScalarStyle.PLAIN);
+            return text;
         }
 
         private static ScalarNode multiline(MultilineString multiline) {

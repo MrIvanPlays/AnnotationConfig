@@ -42,7 +42,7 @@ import org.jspecify.annotations.Nullable;
 /// value checks its class itself.
 ///
 /// It follows the values the fields hold, as deep as a dump does: sections, records, custom data types
-/// and the elements of lists, sets and arrays. What has a serializer is not looked into.
+/// and the elements of lists, sets and arrays. What a serializer has is not looked into.
 ///
 /// @hidden
 @NullMarked

@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 /// The checks of `@Polymorphic` annotations, and where their errors are reported.
+@SuppressWarnings("unused")
 class TestPolymorphicChecks {
 
     private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();

@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 
 /// What this package may do with the `serialization` package that is not its API: package-private
 /// methods of [DataObject] and [SerializationContext], which [DataObject] hands over in its static
-/// initializer.
+/// initialiser.
 ///
 /// @hidden
 @NullMarked
@@ -82,8 +82,8 @@ public final class SerializationAccess {
         if (access != null) {
             return access;
         }
-        // DataObject hands it over when it is initialized, which may not have happened yet. Done here
-        // and not in a static initializer of this class: two threads initializing the two classes in
+        // DataObject hands it over when it is initialised, which may not have happened yet. Done here
+        // and not in a static initialiser of this class: two threads initialising the two classes in
         // opposite orders would wait for each other forever
         try {
             Class.forName(DataObject.class.getName(), true, DataObject.class.getClassLoader());

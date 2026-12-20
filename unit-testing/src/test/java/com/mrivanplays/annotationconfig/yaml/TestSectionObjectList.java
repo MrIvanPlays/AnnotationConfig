@@ -95,8 +95,7 @@ class TestSectionObjectList {
 
     /// Runs `task` on [#THREADS] threads that start together, and rethrows the first failure.
     private static void runTogether(Task task) throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(THREADS);
-        try {
+        try (ExecutorService executor = Executors.newFixedThreadPool(THREADS)) {
             CountDownLatch start = new CountDownLatch(1);
             List<Future<Void>> futures = new ArrayList<>();
             for (int thread = 0; thread < THREADS; thread++) {
@@ -110,8 +109,6 @@ class TestSectionObjectList {
             for (Future<Void> future : futures) {
                 future.get(30, TimeUnit.SECONDS);
             }
-        } finally {
-            executor.shutdownNow();
         }
     }
 
@@ -206,6 +203,7 @@ class TestSectionObjectList {
                 .build();
     }
 
+    @SuppressWarnings({"unused", "FieldMayBeFinal"})
     static class WithOtherOption {
 
         public SectionObjectList<SerializedObject> list = SectionObjectList.newBuilderForType(SerializedObject.class)
@@ -284,6 +282,7 @@ class TestSectionObjectList {
     /// Has another constructor than the canonical one, which must not be used.
     record KeyedRecord(@Key("super-cool-key") String key, int num, boolean persist) {
 
+        @SuppressWarnings("unused")
         KeyedRecord(String key) {
             this(key, -1, false);
         }

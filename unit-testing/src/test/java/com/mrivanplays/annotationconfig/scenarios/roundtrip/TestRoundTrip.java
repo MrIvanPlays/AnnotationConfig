@@ -60,6 +60,7 @@ import org.junit.jupiter.api.Assertions;
 /// characters, escapes, control characters, characters beyond the BMP, the extremes of each number
 /// type, NaN, the infinities and `-0.0`. What a format can't hold by design is left out with
 /// [Assume], each with the reason.
+@SuppressWarnings("unused")
 class TestRoundTrip {
 
     /// Text that writers have to quote or escape.

@@ -53,6 +53,7 @@ import org.junit.jupiter.api.Test;
 
 /// What the schema of a config says about its options, sections, collections and objects. What
 /// serializers add is in `TestConfigSchema`.
+@SuppressWarnings("unused")
 class TestSchemaGenerator extends YamlTesting {
 
     /// Asserts that the JSON of `schema` reads back as [ConfigSchema#asMap()].

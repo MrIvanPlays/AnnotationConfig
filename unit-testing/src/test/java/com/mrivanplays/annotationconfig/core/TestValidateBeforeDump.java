@@ -48,6 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /// `VALIDATE_BEFORE_DUMP` applies the rules and `@Validate` methods to what is dumped.
+@SuppressWarnings("unused")
 class TestValidateBeforeDump extends YamlTesting {
 
     private static Settings checked() {

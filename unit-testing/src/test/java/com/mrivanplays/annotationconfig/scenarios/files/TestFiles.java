@@ -132,6 +132,7 @@ class TestFiles extends Scenario {
     }
 
     @Comment("Comments should be kept even after regeneration!")
+    @SuppressWarnings("unused")
     static class OlderSubject {
 
         @Comment("Foo comment kept")

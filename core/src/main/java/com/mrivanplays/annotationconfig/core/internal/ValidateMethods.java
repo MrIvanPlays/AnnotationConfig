@@ -135,7 +135,7 @@ final class ValidateMethods {
         return methods;
     }
 
-    /// The methods `type` declares; none if the type of a parameter or return value of one is not on the
+    /// The methods `type` declares; none if the type of parameter or return value of one is not on the
     /// class path, as for a class with a method for an optional dependency, which can still be loaded.
     private static Method[] declaredMethods(Class<?> type) {
         try {

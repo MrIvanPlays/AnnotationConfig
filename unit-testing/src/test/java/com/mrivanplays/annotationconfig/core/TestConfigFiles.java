@@ -149,6 +149,7 @@ class TestConfigFiles {
         int value = 1;
     }
 
+    @SuppressWarnings("unused")
     static class Broken {
 
         // dump requires every field to have a value

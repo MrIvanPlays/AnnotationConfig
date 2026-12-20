@@ -39,6 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// Maps, [DataObject]s and records, in every format with sections, and keys that need quoting.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
+@SuppressWarnings({"unused", "FieldMayBeFinal", "FieldCanBeLocal"})
 class TestObjects extends Scenario {
 
     TestObjects(Format format) {

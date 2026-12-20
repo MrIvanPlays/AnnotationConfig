@@ -40,6 +40,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings("DataFlowIssue")
 class TestSerializerRegistry {
 
     private static final SerializerRegistry REGISTRY = SerializerRegistry.INSTANCE;
@@ -238,7 +239,7 @@ class TestSerializerRegistry {
     void elementsUseTheSerializerRegisteredForTheirClass() {
         REGISTRY.registerSerializer(Point.class, SERIALIZER);
         REGISTRY.registerSerializer(
-                (Type) Box.class,
+                Box.class,
                 FieldTypeSerializer.<Box<Object>>functional(
                         (data, _, _) -> {
                             Box<Object> box = new Box<>();
@@ -256,7 +257,7 @@ class TestSerializerRegistry {
     }
 
     @Test
-    void parameterizationsOfOneClassAreToldApart() {
+    void parametrisationsOfOneClassAreToldApart() {
         REGISTRY.registerSerializer(BOX_OF_POINT, SERIALIZER);
 
         // a lookup first checks the raw class Box, which has a serializer, then the whole type
@@ -267,7 +268,7 @@ class TestSerializerRegistry {
 
         REGISTRY.registerSerializer(BOX_OF_STRING, SERIALIZER);
         REGISTRY.unregisterSerializer(BOX_OF_POINT);
-        // the other parameterization of Box is still found
+        // the other parametrisation of Box is still found
         Assertions.assertTrue(REGISTRY.hasSerializer(BOX_OF_STRING));
         Assertions.assertFalse(REGISTRY.hasSerializer(BOX_OF_POINT));
     }
@@ -386,6 +387,7 @@ class TestSerializerRegistry {
 
         String text = "";
 
+        @SuppressWarnings("unused")
         public Wrapped() {}
 
         Wrapped(String text) {

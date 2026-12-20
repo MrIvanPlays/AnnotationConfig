@@ -333,7 +333,7 @@ final class FieldInfo {
         }
     }
 
-    /// The value of this `@ConfigObject` or `@Polymorphic` field in `config`, which must be initialized.
+    /// The value of this `@ConfigObject` or `@Polymorphic` field in `config`, which must be initialised.
     Object sectionOf(Object config) {
         Object section = this.get(config);
         if (section == null) {

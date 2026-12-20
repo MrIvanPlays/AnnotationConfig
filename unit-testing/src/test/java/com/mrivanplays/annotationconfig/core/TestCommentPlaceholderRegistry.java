@@ -201,6 +201,7 @@ class TestCommentPlaceholderRegistry {
         private int several = 5;
     }
 
+    @SuppressWarnings("unused")
     static class ArrayBounds {
 
         @Comment("limit %max%")
@@ -218,11 +219,13 @@ class TestCommentPlaceholderRegistry {
     @ConfigVersion(value = 2, comments = "version %version%")
     static class Parent {}
 
+    @SuppressWarnings("unused")
     static class Child extends Parent {
 
         int count = 1;
     }
 
+    @SuppressWarnings("unused")
     static class Subject {
 
         @Comment("I get that %foo%")

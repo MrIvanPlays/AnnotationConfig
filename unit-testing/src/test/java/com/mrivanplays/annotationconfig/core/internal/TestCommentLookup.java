@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 /// Where comments are read from, the annotations of a field and the classes of a config's hierarchy,
 /// and which value writers get them: one that doesn't write comments gets none, every other one all.
 /// The written comments are checked by the `comments` and `fields` scenarios.
+@SuppressWarnings("unused")
 class TestCommentLookup {
 
     // <editor-fold desc="Fields">

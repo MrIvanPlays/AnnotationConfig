@@ -319,6 +319,7 @@ class TestValues extends Scenario {
         public int whole = 0;
     }
 
+    @SuppressWarnings("UnnecessaryUnicodeEscape")
     static class Text {
 
         public String plain = "Hello world";

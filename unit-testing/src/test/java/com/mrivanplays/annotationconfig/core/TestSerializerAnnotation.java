@@ -49,6 +49,7 @@ import org.junit.jupiter.api.Test;
 /// `@Serializer`: on fields, type declarations, element types and the values of maps, together with
 /// `@Polymorphic` and with registered serializers. The serializer is chosen before any format sees
 /// its value, so one format is enough: YAML, which has sections and comments.
+@SuppressWarnings("unused")
 class TestSerializerAnnotation extends YamlTesting {
 
     private static final SerializerRegistry REGISTRY = SerializerRegistry.INSTANCE;
@@ -958,7 +959,7 @@ class TestSerializerAnnotation extends YamlTesting {
 
     @Polymorphic
     @Serializer(Pet.Called.class)
-    sealed interface Pet permits Cat, Dog {
+    public sealed interface Pet permits Cat, Dog {
 
         String name();
 

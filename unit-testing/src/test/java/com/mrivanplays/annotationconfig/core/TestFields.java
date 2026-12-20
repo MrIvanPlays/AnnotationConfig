@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 
 /// Which fields are options: the fields of parent classes, static fields, ignored fields, the raw
 /// config, and data types with one field and a constant.
+@SuppressWarnings("unused")
 class TestFields extends YamlTesting {
 
     // passed per call: changing the shared resolver's settings would leak into other tests
@@ -113,14 +114,14 @@ class TestFields extends YamlTesting {
             """, dump(new WithStatic(), findStaticFields()));
         try {
             load(new WithStatic(), """
-            counter: 9
-            own: "x"
-            """);
+                counter: 9
+                own: "x"
+                """);
             Assertions.assertEquals(5, WithStatic.counter, "loaded without FIND_STATIC_FIELDS");
             load(new WithStatic(), """
-            counter: 9
-            own: "x"
-            """, findStaticFields());
+                counter: 9
+                own: "x"
+                """, findStaticFields());
             Assertions.assertEquals(9, WithStatic.counter);
         } finally {
             WithStatic.counter = 5;
@@ -250,6 +251,7 @@ class TestFields extends YamlTesting {
         private String name = "Ivan";
     }
 
+    @SuppressWarnings("FieldMayBeFinal")
     static class WithRawConfig {
 
         private String foo = "asd";

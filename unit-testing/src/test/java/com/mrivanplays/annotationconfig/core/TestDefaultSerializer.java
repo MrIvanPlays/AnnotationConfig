@@ -33,6 +33,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -45,6 +46,7 @@ import org.junit.jupiter.api.Test;
 /// The data objects the default serializer writes: it builds plain maps and hands them on without
 /// copying them, but what it returns still behaves as a mutable data object made from the map, and
 /// what a registered serializer returns is still copied.
+@SuppressWarnings("unused")
 class TestDefaultSerializer {
 
     private static FieldTypeSerializer<Object> serializer() {
@@ -236,16 +238,21 @@ class TestDefaultSerializer {
     @Test
     void whatARegisteredSerializerChangesIsWritten() {
         // a serializer that delegates to the default one and changes what it returns
-        SerializerRegistry.INSTANCE.registerSerializer(Tagged.class, new FieldTypeSerializer<Tagged>() {
+        SerializerRegistry.INSTANCE.registerSerializer(Tagged.class, new FieldTypeSerializer<>() {
             @Override
             public @Nullable Tagged deserialize(
-                    DataObject data, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                    @NonNull DataObject data,
+                    @NonNull SerializationContext<Tagged> context,
+                    @NonNull AnnotationAccessor annotations) {
                 throw new UnsupportedOperationException();
             }
 
             @Override
+            @NonNull
             public DataObject serialize(
-                    Tagged value, SerializationContext<Tagged> context, AnnotationAccessor annotations) {
+                    @NonNull Tagged value,
+                    @NonNull SerializationContext<Tagged> context,
+                    @NonNull AnnotationAccessor annotations) {
                 DataObject written = serializer()
                         .serialize(value, SerializationContext.of(Tagged.class, Tagged.class, null), annotations);
                 written.put("tag", "added");

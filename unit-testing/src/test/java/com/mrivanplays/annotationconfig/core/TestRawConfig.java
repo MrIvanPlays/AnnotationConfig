@@ -37,12 +37,14 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 /// `@RawConfig` in records and custom data types, and that a class has only one. The raw config of a
 /// config and of a section is also in [TestFields] and [TestValidateBeforeDump].
+@SuppressWarnings("unused")
 class TestRawConfig extends YamlTesting {
 
     private static int intOf(DataObject raw, String key) {
@@ -442,6 +444,7 @@ class TestRawConfig extends YamlTesting {
         List<@Serializer(NoOptionsSerializer.class) NoOptions> elements = List.of(new NoOptions());
     }
 
+    @NullMarked
     static class NoOptionsSerializer implements FieldTypeSerializer<NoOptions> {
 
         @Override

@@ -187,6 +187,7 @@ class TestYaml {
 
     interface Value {}
 
+    @SuppressWarnings("unused")
     static class DiscriminatorSubject {
 
         @Polymorphic({@Polymorphic.Subtype(name = "on", type = On.class)})
@@ -378,6 +379,7 @@ class TestYaml {
 
     // <editor-fold desc="Scalars: subjects">
 
+    @SuppressWarnings({"unused", "FieldMayBeFinal"})
     static class Scalars {
 
         public int integer = -42;
@@ -411,6 +413,7 @@ class TestYaml {
         NULL
     }
 
+    @SuppressWarnings("unused")
     static class Ambiguous {
 
         @Comment("a comment")

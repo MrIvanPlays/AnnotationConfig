@@ -49,12 +49,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /// [ConfigSchema] writes JSON by hand, and serializers describe their values in it; what else a generated
 /// schema holds is in `TestSchemaGenerator`.
+@SuppressWarnings("UnnecessaryUnicodeEscape")
 class TestConfigSchema extends YamlTesting {
 
     private static final ConfigSchema SCHEMA = new ConfigSchema(Map.of("type", "object"));
@@ -137,6 +139,7 @@ class TestConfigSchema extends YamlTesting {
         list.add("b");
 
         Assertions.assertEquals(List.of("a"), schema.asMap().get("list"));
+        //noinspection DataFlowIssue: done on purpose
         Assertions.assertThrows(
                 UnsupportedOperationException.class, () -> schema.asMap().put("b", "c"));
         Assertions.assertEquals(new ConfigSchema(map("list", List.of("a"))), schema);
@@ -259,9 +262,9 @@ class TestConfigSchema extends YamlTesting {
 
     private static final Map<String, Object> POINT = Map.of("type", "string", "description", "x and y");
 
-    private static Map<String, Object> with(Map<String, Object> schema, String key, Object value) {
-        Map<String, Object> added = new LinkedHashMap<>(schema);
-        added.put(key, value);
+    private static Map<String, Object> with() {
+        Map<String, Object> added = new LinkedHashMap<>(TestConfigSchema.POINT);
+        added.put("default", "1,2");
         return added;
     }
 
@@ -269,14 +272,14 @@ class TestConfigSchema extends YamlTesting {
     void aValueIsDescribedWhereverItsSerializerWritesIt() {
         Map<String, Object> properties = schemaOf(new Points());
 
-        Assertions.assertEquals(with(POINT, "default", "1,2"), properties.get("plain"));
+        Assertions.assertEquals(with(), properties.get("plain"));
         // the comment replaces the description, and @Min adds nothing
         Assertions.assertEquals(
                 Map.of("type", "string", "description", "the spawn", "default", "1,2"), properties.get("commented"));
         Assertions.assertEquals(POINT, ((Map<?, ?>) properties.get("list")).get("items"));
         Assertions.assertEquals(POINT, ((Map<?, ?>) properties.get("map")).get("additionalProperties"));
         // a section, which the serializer writes as a value
-        Assertions.assertEquals(with(POINT, "default", "1,2"), properties.get("section"));
+        Assertions.assertEquals(with(), properties.get("section"));
         // a serializer that describes nothing
         Assertions.assertEquals(Map.of("default", "1,2"), properties.get("undescribed"));
     }
@@ -348,6 +351,7 @@ class TestConfigSchema extends YamlTesting {
 
     record Point(int x, int y) {}
 
+    @NullMarked
     static class Undescribed implements ContextFreeFieldTypeSerializer<Point> {
 
         @Override
@@ -370,6 +374,7 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
+    @NullMarked
     static class Identifying extends Undescribed {
 
         private static final AtomicInteger IDS = new AtomicInteger();
@@ -387,6 +392,7 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
+    @SuppressWarnings("unused")
     static class Points {
 
         @Serializer(PointSerializer.class)
@@ -417,6 +423,7 @@ class TestConfigSchema extends YamlTesting {
     @Serializer(DiscSerializer.class)
     record Disc(int radius) implements Shape {}
 
+    @NullMarked
     static class DiscSerializer implements ContextFreeFieldTypeSerializer<Disc> {
 
         @Override
@@ -436,6 +443,7 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
+    @SuppressWarnings("unused")
     static class Shapes {
 
         Shape section = new Disc(1);

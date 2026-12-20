@@ -90,6 +90,7 @@ class TestAnnotationRuleRegistry {
         Assertions.assertTrue(RULES.hasRule(OneOf.class));
         Assertions.assertTrue(RULES.hasRule(Matches.class));
 
+        //noinspection DataFlowIssue: on purpose
         Assertions.assertThrows(IllegalArgumentException.class, () -> RULES.register(Max.class, _ -> null));
         IllegalArgumentException e =
                 Assertions.assertThrows(IllegalArgumentException.class, () -> RULES.unregister(Max.class));

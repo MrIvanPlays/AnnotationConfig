@@ -49,10 +49,6 @@ class TestJson5 {
 
     private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
 
-    private static String dump(ConfigResolver resolver, Object config) {
-        return resolver.dumpToString(config);
-    }
-
     private static String dump(Object config) {
         return JSON5.dumpToString(config);
     }
@@ -145,6 +141,7 @@ class TestJson5 {
     }
 
     @Test
+    @SuppressWarnings("UnnecessaryUnicodeEscape")
     void valuesUseJson5Syntax() {
         // a line separator (U+2028) is escaped: JSON5 reads it as a line break in a string
         String expected = """
@@ -227,6 +224,7 @@ class TestJson5 {
         public int dotted = 7;
     }
 
+    @SuppressWarnings({"unused", "UnnecessaryUnicodeEscape"})
     static class Values {
 
         public String plain = "Hello";

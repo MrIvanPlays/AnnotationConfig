@@ -113,6 +113,7 @@ class TestRejectNull extends YamlTesting {
 
     // <editor-fold desc="@RejectNull: subjects">
 
+    @SuppressWarnings("unused")
     static class Guarded {
 
         @RejectNull
@@ -261,6 +262,7 @@ class TestRejectNull extends YamlTesting {
     @Serializer(ReadNull.class)
     record Empty() implements Section {}
 
+    @NullMarked
     static class ReadNull implements ContextFreeFieldTypeSerializer<Empty> {
 
         @Override

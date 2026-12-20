@@ -215,6 +215,7 @@ class TestMigration extends Scenario {
     // <editor-fold desc="subjects">
 
     @ConfigVersion(3)
+    @SuppressWarnings("unused")
     static class Server {
 
         String motd = "A server";

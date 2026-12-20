@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Test;
 
 /// The comments a config has before a format writes them: of a section's class, and with the values of
 /// annotations.
+@SuppressWarnings("unused")
 class TestConfigComments extends YamlTesting {
 
     // <editor-fold desc="Comments">

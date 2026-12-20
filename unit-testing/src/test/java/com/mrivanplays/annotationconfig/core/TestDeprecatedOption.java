@@ -45,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// `@DeprecatedOption`: still read, not missing when absent, left out of dumps, kept by a load that
 /// writes the file back when the file has it.
+@SuppressWarnings("unused")
 class TestDeprecatedOption extends YamlTesting {
 
     private static final String CURRENT = """

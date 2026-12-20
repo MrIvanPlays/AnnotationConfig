@@ -171,6 +171,7 @@ class TestObjectFields extends YamlTesting {
         private int bar;
         private double baz;
 
+        @SuppressWarnings("unused")
         public Plain() {}
 
         Plain(String foo, int bar, double baz) {
@@ -180,6 +181,7 @@ class TestObjectFields extends YamlTesting {
         }
     }
 
+    @SuppressWarnings("FieldMayBeFinal")
     public static class WithoutEmptyConstructor {
 
         private String world;

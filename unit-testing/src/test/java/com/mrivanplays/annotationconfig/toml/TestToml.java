@@ -128,6 +128,7 @@ class TestToml {
     @SuppressWarnings("unchecked")
     void otherFormatsStillGetDatesAsStrings() {
         // the serializers are shared by all formats; only the TOML resolver has MAPPER_KEY
+        //noinspection ResultOfMethodCallIgnored
         TomlConfig.getConfigResolver(); // registers the date serializers
         FieldTypeSerializer<OffsetDateTime> serializer = (FieldTypeSerializer<OffsetDateTime>)
                 SerializerRegistry.INSTANCE.getSerializer(OffsetDateTime.class).orElseThrow();
@@ -252,6 +253,7 @@ class TestToml {
 
     // <editor-fold desc="Tables: subjects">
 
+    @SuppressWarnings("unused")
     static class TablesOnly {
 
         @Comment("outer comment")

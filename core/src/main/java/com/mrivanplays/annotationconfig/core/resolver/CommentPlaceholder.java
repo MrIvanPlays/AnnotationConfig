@@ -115,7 +115,7 @@ public interface CommentPlaceholder extends Function<String, String> {
     /// ```
     ///
     /// It is replaced in the comments of a field that has the annotation, and in those of a class that
-    /// has it. Elsewhere the comment keeps `toReplace`, also where only an element type has the
+    /// has it. Elsewhere, the comment keeps `toReplace`, also where only an element type has the
     /// annotation: `List<@OneOf(...) String>`, or `@Max(...) int[]`, where `int @Max(...) []` is on the
     /// array itself.
     ///

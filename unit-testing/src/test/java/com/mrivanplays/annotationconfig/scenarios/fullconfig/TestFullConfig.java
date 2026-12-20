@@ -43,6 +43,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// options.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
+@SuppressWarnings({"unused", "FieldMayBeFinal"})
 class TestFullConfig extends Scenario {
 
     TestFullConfig(Format format) {

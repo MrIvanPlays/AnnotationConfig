@@ -74,6 +74,7 @@ class TestCollectionFields extends YamlTesting {
 
     // <editor-fold desc="Arrays: subjects">
 
+    @SuppressWarnings("unused")
     static class Numbers {
 
         int[] numbers = {1};
@@ -168,6 +169,7 @@ class TestCollectionFields extends YamlTesting {
         public String name;
         public int amount;
 
+        @SuppressWarnings("unused")
         public Item() {}
 
         Item(String name, int amount) {
@@ -253,15 +255,15 @@ class TestCollectionFields extends YamlTesting {
     void listsOfSingleFieldObjects(boolean registerSerializer) {
         withSerializer(registerSerializer, () -> {
             assertDump("""
-            objects:
-              - "foo"
-              - "bar"
-            """, new SingleFieldList());
+                objects:
+                  - "foo"
+                  - "bar"
+                """, new SingleFieldList());
             SingleFieldList config = load(new SingleFieldList(), """
-            objects:
-              - "baz"
-              - "aabb"
-            """);
+                objects:
+                  - "baz"
+                  - "aabb"
+                """);
             Assertions.assertEquals(2, config.objects.size());
             Assertions.assertEquals("baz", config.objects.get(0).foo);
             Assertions.assertEquals("aabb", config.objects.get(1).foo);
@@ -272,6 +274,7 @@ class TestCollectionFields extends YamlTesting {
 
     // <editor-fold desc="Single values: subjects">
 
+    @SuppressWarnings("unused")
     static class Scalars {
 
         String text = "a";
@@ -321,6 +324,7 @@ class TestCollectionFields extends YamlTesting {
 
         String foo;
 
+        @SuppressWarnings("unused")
         public SingleField() {}
 
         SingleField(String foo) {

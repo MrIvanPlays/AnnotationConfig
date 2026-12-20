@@ -473,6 +473,7 @@ final class SchemaGenerator {
                 Map<String, Object> serialized = serializedSchema(serializer);
                 Map<String, @Nullable Object> written = ConfigLoader.asSection(serialized.remove("properties"));
                 if (written != null) {
+                    //noinspection DataFlowIssue: intellij issue
                     written.forEach(branchProperties::putIfAbsent);
                 }
                 serialized.forEach(branch::putIfAbsent);

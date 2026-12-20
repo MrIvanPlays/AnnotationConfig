@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -289,9 +288,9 @@ class TestAnnotationRules extends YamlTesting {
     void reportAllErrorsCollectsWhatRulesReject() {
         ConfigLoadException e = Assertions.assertThrows(
                 ConfigLoadException.class, () -> load(new Ports(), """
-            port: 0
-            ports: [80, 70000]
-            """, TestReportAllErrors.reportAll()));
+                    port: 0
+                    ports: [80, 70000]
+                    """, TestReportAllErrors.reportAll()));
         List<String> expected = List.of("port", "ports");
         Assertions.assertEquals(expected, TestReportAllErrors.keys(e));
     }
@@ -340,24 +339,27 @@ class TestAnnotationRules extends YamlTesting {
     // <editor-fold desc="Schema: subjects">
 
     /// Writes a port as text.
+    @NullMarked
     static final class PortAsText implements ContextFreeFieldTypeSerializer<Integer> {
 
         @Override
-        public Integer deserializeSimple(@NonNull DataObject data) {
+        public Integer deserializeSimple(DataObject data) {
             return Integer.valueOf(data.getAsString());
         }
 
         @Override
-        public DataObject serializeSimple(@NonNull Integer value) {
+        public DataObject serializeSimple(Integer value) {
             return new DataObject(value.toString());
         }
     }
 
+    @SuppressWarnings("unused")
     static class SuperPortSchema {
 
         List<? super @Port Integer> ports = List.of(80);
     }
 
+    @SuppressWarnings("unused")
     static class SerializedPort {
 
         @Port
@@ -396,10 +398,11 @@ class TestAnnotationRules extends YamlTesting {
     @Target(ElementType.FIELD)
     @interface AtMostTwo {}
 
+    @NullMarked
     static final class AtMostTwoRule implements AnnotationRule<AtMostTwo> {
 
         @Override
-        public ValidationResult check(@NonNull AnnotationRuleContext<AtMostTwo> context) {
+        public ValidationResult check(AnnotationRuleContext<AtMostTwo> context) {
             return context.value() instanceof int[] values && values.length <= 2
                     ? ValidationResult.valid()
                     : ValidationResult.invalid("more than 2 values");
@@ -411,10 +414,11 @@ class TestAnnotationRules extends YamlTesting {
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     @interface Small {}
 
+    @NullMarked
     static final class SmallRule implements AnnotationRule<Small> {
 
         @Override
-        public ValidationResult check(@NonNull AnnotationRuleContext<Small> context) {
+        public ValidationResult check(AnnotationRuleContext<Small> context) {
             return new BigDecimal(String.valueOf(context.value())).compareTo(BigDecimal.valueOf(1000)) <= 0
                     ? ValidationResult.valid()
                     : ValidationResult.invalid("too big: " + context.value());
@@ -476,10 +480,11 @@ class TestAnnotationRules extends YamlTesting {
     @Target(ElementType.TYPE_USE)
     @interface Even {}
 
+    @NullMarked
     static final class EvenRule implements AnnotationRule<Even> {
 
         @Override
-        public ValidationResult check(@NonNull AnnotationRuleContext<Even> context) {
+        public ValidationResult check(AnnotationRuleContext<Even> context) {
             return ((Integer) context.value()) % 2 == 0 ? ValidationResult.valid() : ValidationResult.useDefault();
         }
     }
@@ -497,10 +502,11 @@ class TestAnnotationRules extends YamlTesting {
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     @interface Privileged {}
 
+    @NullMarked
     static final class PrivilegedRule implements AnnotationRule<Privileged> {
 
         @Override
-        public ValidationResult check(@NonNull AnnotationRuleContext<Privileged> context) {
+        public ValidationResult check(AnnotationRuleContext<Privileged> context) {
             return context.value() instanceof Server server && server.port() < 1024
                     ? ValidationResult.valid()
                     : ValidationResult.useDefault();
@@ -512,10 +518,11 @@ class TestAnnotationRules extends YamlTesting {
     @Target({ElementType.FIELD, ElementType.TYPE_USE})
     @interface Local {}
 
+    @NullMarked
     static final class LocalRule implements AnnotationRule<Local> {
 
         @Override
-        public ValidationResult check(@NonNull AnnotationRuleContext<Local> context) {
+        public ValidationResult check(AnnotationRuleContext<Local> context) {
             Endpoint endpoint = (Endpoint) context.value();
             return switch (endpoint.host) {
                 case "localhost" -> ValidationResult.valid();

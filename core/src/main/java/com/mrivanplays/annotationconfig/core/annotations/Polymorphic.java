@@ -85,7 +85,7 @@ import java.lang.annotation.Target;
 ///   (a boolean in YAML 1.1) or `1`, is matched by its text; quote it to keep YAML from reading
 ///   `yes`, `no`, `on` and `off` as booleans.
 /// - When the value the field holds is of that implementation, it is filled in place, as a
-///   `@ConfigObject` section is, so options missing from the file keep their values. Otherwise a
+///   `@ConfigObject` section is, so options missing from the file keep their values. Otherwise, a
 ///   new instance is created with its empty constructor, and options missing from the file keep the
 ///   values that constructor gives them. A record is created with its canonical constructor, and
 ///   its missing components are handled as for any record: they are taken from the record the field

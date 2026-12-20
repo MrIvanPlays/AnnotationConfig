@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 /// The built-in validation annotations, `@OneOf`, `@Matches`, `@Min` and `@Max`, on fields and on the
 /// element types of arrays, lists, maps and records. The comparison rules of `@Min` and `@Max` are
 /// covered by `core.internal.TestMinMaxValidator`.
+@SuppressWarnings({"unused", "FieldMayBeFinal"})
 class TestValidation extends YamlTesting {
 
     // <editor-fold desc="Min and Max">
@@ -80,7 +81,7 @@ class TestValidation extends YamlTesting {
     void theElementsOfAnArrayAreChecked() {
         Weights read = load(new Weights(), "weights: [1, 10]\n");
         Assertions.assertArrayEquals(new int[] {1, 10}, read.weights);
-        // an @Max on an array field failed with "annotation placed on invalid field type" before
+        // a @Max on an array field failed with "annotation placed on invalid field type" before
         String message = rejected(new Weights(), "weights: [1, 11]\n");
         Assertions.assertTrue(message.contains("weights[1]"), message);
     }
@@ -93,7 +94,7 @@ class TestValidation extends YamlTesting {
             """);
         Assertions.assertEquals(List.of("a", "b"), read.names);
         Assertions.assertArrayEquals(new int[] {1, 2}, read.slots);
-        // an @Min or @Max on a list failed as placed on an invalid field type until 3.1.2
+        // a @Min or @Max on a list failed as placed on an invalid field type until 3.1.2
         Assertions.assertTrue(rejected(new Sized(), "names: []\n").contains("under the minimum"));
         Assertions.assertTrue(rejected(new Sized(), "names: [a, b, c]\n").contains("above the maximum"));
         Assertions.assertTrue(rejected(new Sized(), "slots: [1, 2, 3]\n").contains("Array's length"));

@@ -58,7 +58,7 @@ import org.jspecify.annotations.Nullable;
 /// On an array field, `@Max(...) int[]` restricts the elements: Java puts such an annotation on the
 /// field and on the element type `int`; an annotation Java puts on the field only is the array's. An
 /// annotation is checked when a value is validated, not when the field is read: an invalid one on a
-/// field that is never loaded breaks nothing.
+/// field that is never loaded does not break anything.
 ///
 /// @hidden
 @NullMarked
@@ -165,7 +165,7 @@ public final class FieldValidation {
         /// The built-in rules first, in their order, then the others in the order of their annotations.
         private final Check[] checks;
 
-        /// The element types of an array, a parameterized type or a wildcard's bounds.
+        /// The element types of an array, a parameterised type or a wildcard's bounds.
         private final Node[] children;
 
         /// Whether an element type has a rule, at any depth.

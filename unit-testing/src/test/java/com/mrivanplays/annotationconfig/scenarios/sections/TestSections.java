@@ -251,6 +251,7 @@ class TestSections extends Scenario {
     }
 
     @Comment("Generated using AnnotationConfig")
+    @SuppressWarnings("unused")
     static class DottedKeysAndSections {
 
         @ConfigObject

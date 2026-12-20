@@ -142,7 +142,7 @@ public final class MapUtils {
             return copy;
         }
         if (value instanceof Object[] array) {
-            Object[] copy = array.clone();
+            @Nullable Object[] copy = array.clone();
             for (int i = 0; i < array.length; i++) {
                 Object element = deepCopyOf(array[i]);
                 if (element != null && !copy.getClass().getComponentType().isInstance(element)) {
@@ -156,6 +156,7 @@ public final class MapUtils {
             // A primitive array holds no further values to copy.
             int length = Array.getLength(value);
             Object copy = Array.newInstance(value.getClass().getComponentType(), length);
+            //noinspection SuspiciousSystemArraycopy: not suspicious, intellij can't determine
             System.arraycopy(value, 0, copy, 0, length);
             return copy;
         }

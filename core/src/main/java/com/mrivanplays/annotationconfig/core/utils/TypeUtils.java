@@ -111,13 +111,12 @@ public final class TypeUtils {
         return null;
     }
 
-    /// Returns the component type of an array, keeping its type arguments. For both `List<String>[]`
+    /// Returns the component type of array, keeping its type arguments. For both `List<String>[]`
     /// and `? extends List<String>[]` the component type is `List<String>`. If `type` is a wildcard or
     /// type variable, looks in its first upper bound.
     ///
     /// @param type the type, e.g. [SerializationContext#getGenericType()]
     /// @return the component type, or `null` for a non-array type
-    /// @since 3.2.0
     public static @Nullable Type componentType(Type type) {
         return switch (upperBound(type)) {
             case Class<?> clazz -> clazz.getComponentType();
@@ -126,8 +125,8 @@ public final class TypeUtils {
         };
     }
 
-    /// Returns the element types of the specified `type`: the component type of an array, or the type
-    /// arguments of a parameterized type (`List<E>`, `Map<K, V>`).
+    /// Returns the element types of the specified `type`: the component type of array, or the type
+    /// arguments of a parameterised type (`List<E>`, `Map<K, V>`).
     ///
     /// @param type the type
     /// @return its element types, empty for any other type

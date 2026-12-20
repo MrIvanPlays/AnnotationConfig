@@ -325,7 +325,7 @@ public enum Format {
             record(Path.of(recordTo), topic, this.extension, name, actual);
             return;
         }
-        // not normalized: the line endings are part of what is tested
+        // not normalised: the line endings are part of what is tested
         Assertions.assertEquals(
                 this.text(topic, name), actual, "section " + name + " of scenarios/" + topic + "." + this.extension);
     }

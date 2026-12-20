@@ -39,6 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// dotted keys in every format.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
+@SuppressWarnings("unused")
 class TestComments extends Scenario {
 
     TestComments(Format format) {

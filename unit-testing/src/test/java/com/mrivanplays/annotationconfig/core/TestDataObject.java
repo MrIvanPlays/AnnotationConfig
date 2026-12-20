@@ -165,6 +165,7 @@ class TestDataObject {
                 new DataObject(new BigDecimal("123456789012345678901234567890.5")).getAsBigInteger());
     }
 
+    @SuppressWarnings({"DataFlowIssue", "ResultOfMethodCallIgnored"}) // on purpose
     @Test
     void wholeNumbersOutOfRangeFailAsTheirTextDoes() {
         assertSameFailure(
@@ -387,7 +388,7 @@ class TestDataObject {
         DataObject data = of("timeout", 30, "server.port", 1);
         assertTrue(data.transformKey("timeout", old -> old.getAsLong() + "s"));
         // a dotted key is one key
-        assertTrue(data.transformKey("server.port", old -> new DataObject(2)));
+        assertTrue(data.transformKey("server.port", _ -> new DataObject(2)));
         assertEquals(map("timeout", "30s", "server.port", 2), data.getAsMap());
         assertEquals(
                 List.of("timeout", "server.port"), List.copyOf(data.getAsMap().keySet()));
@@ -397,7 +398,7 @@ class TestDataObject {
     void transformKeySkipsMissingAndNullValues() {
         DataObject data = of("timeout", null, "server", map("port", 1));
         for (String key : List.of("missing", "timeout", "server.port")) {
-            assertFalse(data.transformKey(key, old -> {
+            assertFalse(data.transformKey(key, _ -> {
                 throw new AssertionError(key);
             }));
         }
@@ -429,7 +430,8 @@ class TestDataObject {
     void transformKeyRejectsInvalidUses() {
         DataObject data = of("timeout", 30);
         assertThrows(IllegalArgumentException.class, () -> data.transformKey("", old -> old));
-        assertThrows(NullPointerException.class, () -> data.transformKey("timeout", old -> null));
+        //noinspection DataFlowIssue: on purpose
+        assertThrows(NullPointerException.class, () -> data.transformKey("timeout", _ -> null));
         assertEquals(map("timeout", 30), data.getAsMap());
         DataObject immutable = new DataObject(data.getAsMap(), true);
         assertThrows(UnsupportedOperationException.class, () -> immutable.transformKey("timeout", old -> old));
@@ -455,9 +457,9 @@ class TestDataObject {
     @Test
     void transformsOnlyTheEntryReadEvenWhenBothValuesAreIdentical() {
         DataObject data = of("server.port", 1, "server", map("port", 1));
-        assertTrue(data.transformDottedKey("server.port", WHOLE_KEY_FIRST, old -> 2));
+        assertTrue(data.transformDottedKey("server.port", WHOLE_KEY_FIRST, _ -> 2));
         assertEquals(map("server.port", 2, "server", map("port", 1)), data.getAsMap());
-        assertTrue(data.transformDottedKey("server.port", DOTTED, old -> new DataObject(3)));
+        assertTrue(data.transformDottedKey("server.port", DOTTED, _ -> new DataObject(3)));
         assertEquals(map("server.port", 2, "server", map("port", 3)), data.getAsMap());
     }
 
@@ -475,7 +477,7 @@ class TestDataObject {
     void missingNullAndBlockedKeysSkipTheTransformation() {
         DataObject data = of("server", 1, "timeout", null);
         for (String key : List.of("missing", "timeout", "server.port")) {
-            assertFalse(data.transformDottedKey(key, DOTTED, old -> {
+            assertFalse(data.transformDottedKey(key, DOTTED, _ -> {
                 throw new AssertionError(key);
             }));
         }
@@ -502,7 +504,8 @@ class TestDataObject {
     void rejectsInvalidTransformations() {
         DataObject data = of("timeout", 30);
         assertThrows(IllegalArgumentException.class, () -> data.transformDottedKey("", DOTTED, old -> old));
-        assertThrows(NullPointerException.class, () -> data.transformDottedKey("timeout", DOTTED, old -> null));
+        //noinspection DataFlowIssue: on purpose
+        assertThrows(NullPointerException.class, () -> data.transformDottedKey("timeout", DOTTED, _ -> null));
         assertEquals(map("timeout", 30), data.getAsMap());
         DataObject immutable = new DataObject(data.getAsMap(), true);
         assertThrows(

@@ -48,6 +48,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// `SCHEMA_REFERENCE` makes a dump reference a schema the way each format's editors read.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
+@SuppressWarnings("unused")
 class TestSchema extends Scenario {
 
     private static Settings reference(String schema) {

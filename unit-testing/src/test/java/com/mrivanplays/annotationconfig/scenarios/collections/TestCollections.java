@@ -178,6 +178,7 @@ class TestCollections extends Scenario {
         public String name;
         public int amount;
 
+        @SuppressWarnings("unused")
         public Item() {}
 
         Item(String name, int amount) {
@@ -252,6 +253,7 @@ class TestCollections extends Scenario {
 
     // <editor-fold desc="Lists of objects: subjects">
 
+    @SuppressWarnings("FieldMayBeFinal")
     static class ObjectList {
 
         private List<Named> objects = List.of(new Named("foo", true), new Named("bar", "baz"));
@@ -262,6 +264,7 @@ class TestCollections extends Scenario {
         public String name;
         public Object value;
 
+        @SuppressWarnings("unused")
         public Named() {}
 
         Named(String name, Object value) {

@@ -71,7 +71,7 @@ public enum SerializerRegistry {
         return INSTANCE.getDefaultSerializer().serialize(value, (SerializationContext<Object>) context, annotations);
     }
 
-    /// The class `type` is or is a parameterization of (`List` for `List<String>`); `null` for other
+    /// The class `type` is or is a parametrisation of (`List` for `List<String>`); `null` for other
     /// types (arrays of generic types, wildcards, type variables), which are equal only to types of
     /// their own kind and are looked up without the count of [#rawClassCounts].
     private static @Nullable Class<?> rawClass(Type type) {
@@ -102,7 +102,7 @@ public enum SerializerRegistry {
 
     /// Rejects a serializer for a type whose values can be scalars, before anything is registered.
     ///
-    /// @throws IllegalArgumentException if `type`, or the class it parameterizes, is a scalar type or
+    /// @throws IllegalArgumentException if `type`, or the class it parameterises, is a scalar type or
     ///   a supertype of one
     private static void requireNotScalar(Type type) {
         Class<?> raw = rawClass(type);

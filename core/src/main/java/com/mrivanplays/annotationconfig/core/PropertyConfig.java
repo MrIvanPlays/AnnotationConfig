@@ -84,7 +84,7 @@ public final class PropertyConfig {
             while (end > 0 && s.charAt(end) <= ' ') {
                 end--;
             }
-            return end > 0 && s.charAt(end) == ']' ? parseList(s, 1, end) : s;
+            return end > 0 && s.charAt(end) == ']' ? parseList(s, end) : s;
         }
         if (first == '\\') {
             int i = 1;
@@ -99,15 +99,15 @@ public final class PropertyConfig {
         return s;
     }
 
-    /// The elements of the list `s` holds between `from` and `to`, separated by commas. Whitespace
+    /// The elements of the list `s` holds between `1` and `to`, separated by commas. Whitespace
     /// around an element is dropped, and a backslash escapes the next character (`\,`, `\]`, `\\`,
     /// whitespace at either end of an element). Nothing but whitespace is no elements.
-    private static List<String> parseList(String s, int from, int to) {
+    private static List<String> parseList(String s, int to) {
         List<String> elements = new ArrayList<>();
         StringBuilder element = new StringBuilder();
         // the length of the element without its trailing whitespace that was not escaped
         int kept = 0;
-        for (int i = from; i < to; i++) {
+        for (int i = 1; i < to; i++) {
             char c = s.charAt(i);
             if (c == ',') {
                 elements.add(element.substring(0, kept));
