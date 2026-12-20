@@ -27,7 +27,6 @@ import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +39,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
+final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
 
     private final PolymorphicInfo polymorphic;
     private final FieldTypeSerializer<Object> serializer;
@@ -51,14 +50,14 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
     }
 
     /// The value's place in the config, for error messages.
-    public static String describe(SerializationContext<?> context) {
+    static String describe(SerializationContext<?> context) {
         return context.getName()
                 .map(name -> "the field '" + name + "'")
                 .orElseGet(() -> "a value of type " + context.getClassType().getName());
     }
 
     /// Fails if `data`, read for a value of `polymorphic`, is no section.
-    public static void requireSection(PolymorphicInfo polymorphic, DataObject data, SerializationContext<?> context) {
+    static void requireSection(PolymorphicInfo polymorphic, DataObject data, SerializationContext<?> context) {
         if (data.isSingleValue()) {
             throw new IllegalArgumentException("Can't read " + describe(context) + " from " + data
                     + ": it is @Polymorphic, so it needs a section with a '" + polymorphic.discriminator()
@@ -70,7 +69,7 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
     /// `serializer` from the section without the discriminator. The default serializer gets it too: no
     /// field has its key, and a `@RawConfig` field holds the whole section. `current` is the default only
     /// if it is of `type`.
-    public static @Nullable Object read(
+    static @Nullable Object read(
             PolymorphicInfo polymorphic,
             FieldTypeSerializer<Object> serializer,
             Map<String, @Nullable Object> section,
@@ -79,7 +78,7 @@ public final class PolymorphicSerializer implements FieldTypeSerializer<Object> 
             @Nullable Object annotatedConfig,
             Settings settings) {
         Map<String, @Nullable Object> body = section;
-        if (serializer != SerializerRegistry.INSTANCE.getDefaultSerializer()) {
+        if (serializer != DefaultSerializer.INSTANCE) {
             body = new LinkedHashMap<>(section);
             body.remove(polymorphic.discriminator());
         }

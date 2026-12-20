@@ -29,6 +29,8 @@ import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
+import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedType;
 import java.util.ArrayList;
@@ -57,7 +59,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
 
         @Override
         Object prepare(Annotation annotation) {
-            return MinMaxValidator.minBound((Min) annotation);
+            return AnnotationUtils.getBound((Min) annotation);
         }
 
         @Override
@@ -74,7 +76,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
 
         @Override
         Object prepare(Annotation annotation) {
-            return MinMaxValidator.maxBound((Max) annotation);
+            return AnnotationUtils.getBound((Max) annotation);
         }
 
         @Override
@@ -210,7 +212,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
     ///
     /// @throws IllegalArgumentException if the annotation is invalid
     private static void bound(Map<String, Object> schema, AnnotatedType type, boolean min, Annotation annotation) {
-        Class<?> raw = ClassInfo.rawClass(type.getType());
+        Class<?> raw = TypeUtils.rawClass(type.getType());
         String counted;
         if (raw == String.class) {
             counted = "Length";
@@ -223,7 +225,7 @@ enum BuiltInRule implements AnnotationRule<Annotation> {
         } else {
             return;
         }
-        Number bound = min ? MinMaxValidator.minBound((Min) annotation) : MinMaxValidator.maxBound((Max) annotation);
+        Number bound = min ? AnnotationUtils.getBound((Min) annotation) : AnnotationUtils.getBound((Max) annotation);
         if (counted == null) {
             schema.put(min ? "minimum" : "maximum", bound);
         } else if (min) {

@@ -23,10 +23,13 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import java.lang.reflect.Type;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -37,16 +40,35 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class Serializers {
+final class Serializers {
 
     // the @Serializer on the declaration of a type, empty when there is none
-    private static final ClassValue<Optional<Lazy>> DECLARED = new ClassValue<>() {
+    private static final ClassValue<Optional<Serializer>> DECLARED = new ClassValue<>() {
         @Override
-        protected Optional<Lazy> computeValue(Class<?> type) {
-            Serializer annotation = type.getDeclaredAnnotation(Serializer.class);
+        protected Optional<Serializer> computeValue(Class<?> type) {
+            return Optional.ofNullable(type.getDeclaredAnnotation(Serializer.class));
+        }
+    };
+
+    // the serializer the declaration of a type names, empty when it names none. Kept apart from INSTANCES,
+    // as it is looked up for every value of a @Polymorphic type: reading the class from the annotation
+    // each time, through its proxy, was measurably slower
+    private static final ClassValue<Optional<FieldTypeSerializer<Object>>> DECLARED_SERIALIZERS = new ClassValue<>() {
+        @Override
+        protected Optional<FieldTypeSerializer<Object>> computeValue(Class<?> type) {
+            Serializer annotation = declaration(type);
             return annotation == null
                     ? Optional.empty()
-                    : Optional.of(new Lazy(annotation.value(), "Type " + type.getName()));
+                    : Optional.of(named(annotation, () -> "Type " + type.getName()));
+        }
+    };
+
+    // the instance of each class a @Serializer names; a class that can't be created fails every time
+    private static final ClassValue<FieldTypeSerializer<Object>> INSTANCES = new ClassValue<>() {
+        @Override
+        @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
+        protected FieldTypeSerializer<Object> computeValue(Class<?> type) {
+            return (FieldTypeSerializer<Object>) ClassInfo.newInstance(type);
         }
     };
 
@@ -58,16 +80,24 @@ public final class Serializers {
     /// type, else the default serializer.
     ///
     /// @throws IllegalArgumentException if a [Serializer] that applies can't be created
-    public static FieldTypeSerializer<Object> of(FieldInfo info) {
+    static FieldTypeSerializer<Object> of(FieldInfo info) {
         FieldTypeSerializer<Object> own = info.serializer();
-        return own != null ? own : registered(info.genericType());
+        return own != null ? own : registered(info.genericType(), info.kind());
+    }
+
+    /// The serializer registered for `type`, else the default serializer. The registry takes none for a
+    /// type that can hold a scalar, so it isn't asked for one.
+    ///
+    /// @param kind the kind of the class of `type`
+    static FieldTypeSerializer<Object> registered(Type type, Scalars.Kind kind) {
+        return kind.scalar() ? DefaultSerializer.INSTANCE : registered(type);
     }
 
     /// The serializer registered for `type`, else the default serializer.
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-    public static FieldTypeSerializer<Object> registered(Type type) {
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        return (FieldTypeSerializer<Object>) registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+    static FieldTypeSerializer<Object> registered(Type type) {
+        return (FieldTypeSerializer<Object>)
+                SerializerRegistry.INSTANCE.getSerializer(type).orElse(DefaultSerializer.INSTANCE);
     }
 
     /// The serializer of an implementation of a `@Polymorphic` type, which writes and reads its section
@@ -76,7 +106,7 @@ public final class Serializers {
     ///
     /// @throws IllegalArgumentException if the declared serializer can't be created
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-    public static @Nullable FieldTypeSerializer<Object> implementation(Class<?> type) {
+    static @Nullable FieldTypeSerializer<Object> implementation(Class<?> type) {
         FieldTypeSerializer<Object> declared = declared(type);
         return declared != null
                 ? declared
@@ -85,63 +115,44 @@ public final class Serializers {
     }
 
     /// The [Serializer] on the declaration of `type`, `null` if it has none.
-    static @Nullable Lazy declaration(Class<?> type) {
+    static @Nullable Serializer declaration(Class<?> type) {
         return DECLARED.get(type).orElse(null);
     }
 
     /// The serializer the declaration of `type` names with [Serializer], `null` if it names none.
     ///
     /// @throws IllegalArgumentException if it can't be created
-    public static @Nullable FieldTypeSerializer<Object> declared(Class<?> type) {
-        Lazy lazy = declaration(type);
-        return lazy == null ? null : lazy.get();
+    static @Nullable FieldTypeSerializer<Object> declared(Class<?> type) {
+        return DECLARED_SERIALIZERS.get(type).orElse(null);
+    }
+
+    /// The serializer of the elements of the type `type`, a [Serializer] names: the one where their type
+    /// is used (in `annotations`, theirs), else the one on its declaration; `null` if neither is there.
+    ///
+    /// @throws IllegalArgumentException if it can't be created
+    static @Nullable FieldTypeSerializer<Object> ofElement(Class<?> type, AnnotationAccessor annotations) {
+        Serializer annotation = annotations.getAnnotation(Serializer.class).orElse(null);
+        return annotation == null ? declared(type) : named(annotation, () -> "The element type " + type.getName());
     }
 
     /// `serializer`, writing and reading the sections of the implementations of `polymorphic`, if it is
     /// not `null`.
-    public static FieldTypeSerializer<Object> polymorphic(
+    static FieldTypeSerializer<Object> polymorphic(
             @Nullable PolymorphicInfo polymorphic, FieldTypeSerializer<Object> serializer) {
         return polymorphic == null ? serializer : new PolymorphicSerializer(polymorphic, serializer);
     }
 
-    /// The serializer a [Serializer] names, created with its empty constructor on first use, so that
-    /// an invalid one fails only where it is used, not where the class that holds it is read.
-    public static final class Lazy {
-
-        private final Class<? extends FieldTypeSerializer<?>> type;
-        private final String where;
-
-        @Nullable
-        private volatile FieldTypeSerializer<Object> serializer;
-
-        Lazy(Class<? extends FieldTypeSerializer<?>> type, String where) {
-            this.type = type;
-            this.where = where;
-        }
-
-        /// The serializer, created on first use.
-        ///
-        /// @throws IllegalArgumentException if the serializer can't be created
-        public FieldTypeSerializer<Object> get() {
-            FieldTypeSerializer<Object> serializer = this.serializer;
-            return serializer != null ? serializer : this.initialize();
-        }
-
-        // A first dump and schema generation can race. Both must see the same serializer.
-        @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-        private synchronized FieldTypeSerializer<Object> initialize() {
-            FieldTypeSerializer<Object> serializer = this.serializer;
-            if (serializer == null) {
-                Class<? extends FieldTypeSerializer<?>> type = this.type;
-                try {
-                    serializer = (FieldTypeSerializer<Object>) ClassInfo.newInstance(type);
-                } catch (IllegalStateException e) {
-                    throw new IllegalArgumentException(
-                            this.where + ": @Serializer(" + type.getName() + ".class): " + e.getMessage(), e);
-                }
-                this.serializer = serializer;
-            }
-            return serializer;
+    /// The serializer a [Serializer] names: one instance per serializer class, created with its empty
+    /// constructor on first use.
+    ///
+    /// @param where says where the annotation is, for the error
+    /// @throws IllegalArgumentException if the serializer can't be created
+    static FieldTypeSerializer<Object> named(Serializer annotation, Supplier<String> where) {
+        try {
+            return INSTANCES.get(annotation.value());
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException(
+                    where.get() + ": @Serializer(" + annotation.value().getName() + ".class): " + e.getMessage(), e);
         }
     }
 }

@@ -29,7 +29,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
@@ -123,10 +122,10 @@ final class ConfigLoader {
         Object read;
         try {
             // a scalar read by the default serializer is read without the data object and context
-            read = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
-                    ? SerializationAccess.get().readScalar(value, info.type())
-                    : SerializationAccess.NOT_SCALAR;
-            if (read == SerializationAccess.NOT_SCALAR) {
+            read = serializer == DefaultSerializer.INSTANCE
+                    ? DefaultSerializer.readScalar(value, info.kind())
+                    : DefaultSerializer.NOT_SCALAR;
+            if (read == DefaultSerializer.NOT_SCALAR) {
                 read = serializer.deserialize(
                         new DataObject(value, true),
                         SerializationContext.ofField(info.ensureAccessible(), config, this.settings),
@@ -195,7 +194,7 @@ final class ConfigLoader {
         if (own == null && type.isRecord()) {
             // as a record @ConfigObject: read whole, the components missing from the section taking
             // their values from the record the field holds if it is of that type
-            own = SerializerRegistry.INSTANCE.getDefaultSerializer();
+            own = DefaultSerializer.INSTANCE;
         }
         if (own == null) {
             boolean sameType = current != null && current.getClass() == type;

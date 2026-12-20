@@ -89,7 +89,7 @@ Java 25, Maven multi-module build.
   (`ConfigResolver#schema`). Keep `SchemaGenerator` in step with what the writers and
   `DefaultSerializer` write. Serializers describe their own values in
   `FieldTypeSerializer#populateSchema`; keep the library's in step with what they read.
-- Scalars are the table `DefaultSerializer.Scalars`; `readScalarField` must give what `deserialize`
+- Scalars are the table in `utils.Scalars`; `DefaultSerializer#readScalar` must give what `deserialize`
   gives (`TestScalarFields`). Only add a type there that every writer writes itself; others (`UUID`,
   `Duration`) get a serializer in `serialization.helpers`.
 - Map helpers go in `MapUtils`, not in private copies.
@@ -130,8 +130,7 @@ Java 25, Maven multi-module build.
   changing `checkstyle.xml`.
 - Spotless checks the format (open-java-format 21.2.0, matching the IntelliJ plugin; keep them in
   step) and the license header (`license-header.txt`); `mvn -o spotless:apply` fixes both.
-- SpotBugs fails on any finding; `spotbugs-exclude.xml` lists intended cases with reasons, and
-  deprecated methods (add one there when deprecating).
+- SpotBugs fails on any finding; `spotbugs-exclude.xml` lists intended cases with reasons.
 - Doc comments are Markdown (`///`) and checked only by the javadoc jar:
   `mvn -o -P deployment package -DskipTests -Dgpg.skip`. Run it after changing docs: a broken link
   fails the release.

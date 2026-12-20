@@ -25,6 +25,8 @@ package com.mrivanplays.annotationconfig.core.utils;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Max;
+import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
@@ -36,6 +38,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /// A utility class with utilities about AnnotationConfig's default annotations.
 ///
@@ -192,5 +195,66 @@ public final class AnnotationUtils {
             return List.of(lines);
         }
         return Collections.emptyList();
+    }
+
+    // a member left at its default (the type's lowest value for @Min, highest for @Max) is not set
+
+    /// Returns the bound the specified [Min] sets: the value of the one member that is set, in that
+    /// member's type, e.g. an `Integer` for `minInt`.
+    ///
+    /// @param min the annotation
+    /// @return the bound
+    /// @throws IllegalArgumentException if the annotation sets no member, or more than one
+    /// @since 3.2.0
+    public static Number getBound(Min min) {
+        Objects.requireNonNull(min, "min");
+        return singleBound(
+                "@Min",
+                "@Min(minInt = 1)",
+                min.minByte() != Byte.MIN_VALUE ? min.minByte() : null,
+                min.minShort() != Short.MIN_VALUE ? min.minShort() : null,
+                min.minInt() != Integer.MIN_VALUE ? min.minInt() : null,
+                min.minLong() != Long.MIN_VALUE ? min.minLong() : null,
+                min.minFloat() != Float.NEGATIVE_INFINITY ? min.minFloat() : null,
+                min.minDouble() != Double.NEGATIVE_INFINITY ? min.minDouble() : null);
+    }
+
+    /// Returns the bound the specified [Max] sets: the value of the one member that is set, in that
+    /// member's type, e.g. an `Integer` for `maxInt`.
+    ///
+    /// @param max the annotation
+    /// @return the bound
+    /// @throws IllegalArgumentException if the annotation sets no member, or more than one
+    /// @since 3.2.0
+    public static Number getBound(Max max) {
+        Objects.requireNonNull(max, "max");
+        return singleBound(
+                "@Max",
+                "@Max(maxInt = 3)",
+                max.maxByte() != Byte.MAX_VALUE ? max.maxByte() : null,
+                max.maxShort() != Short.MAX_VALUE ? max.maxShort() : null,
+                max.maxInt() != Integer.MAX_VALUE ? max.maxInt() : null,
+                max.maxLong() != Long.MAX_VALUE ? max.maxLong() : null,
+                max.maxFloat() != Float.POSITIVE_INFINITY ? max.maxFloat() : null,
+                max.maxDouble() != Double.POSITIVE_INFINITY ? max.maxDouble() : null);
+    }
+
+    private static Number singleBound(String annotation, String example, @Nullable Number... members) {
+        Number bound = null;
+        for (Number member : members) {
+            if (member == null) {
+                continue;
+            }
+            if (bound != null) {
+                throw new IllegalArgumentException(
+                        "invalid " + annotation + " specified - it should set only one annotation member");
+            }
+            bound = member;
+        }
+        if (bound == null) {
+            throw new IllegalArgumentException(
+                    "invalid " + annotation + " specified - it should set an annotation member (e.g. " + example + ")");
+        }
+        return bound;
     }
 }

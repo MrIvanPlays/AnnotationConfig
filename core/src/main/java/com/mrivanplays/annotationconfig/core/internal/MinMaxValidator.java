@@ -22,8 +22,6 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
-import com.mrivanplays.annotationconfig.core.annotations.Max;
-import com.mrivanplays.annotationconfig.core.annotations.Min;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -32,12 +30,12 @@ import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Checks a deserialized value against [Min] and [Max], for [BuiltInRule]. Numbers are checked
+/// Checks a deserialized value against `@Min` and `@Max`, for [BuiltInRule]. Numbers are checked
 /// by value, strings by their length, collections, maps and arrays by their number of elements.
 ///
 /// @hidden
 @NullMarked
-public final class MinMaxValidator {
+final class MinMaxValidator {
 
     private MinMaxValidator() {
         throw new IllegalStateException("Instantiation of utility-type class");
@@ -88,57 +86,6 @@ public final class MinMaxValidator {
                 + limit
                 + ") ; got: "
                 + compared;
-    }
-
-    // A member left at its default (the type's lowest value for @Min, highest for @Max) is not set.
-
-    /// The bound `min` sets.
-    ///
-    /// @throws IllegalArgumentException if it sets no member, or more than one
-    public static Number minBound(Min min) {
-        return singleBound(
-                "@Min",
-                "@Min(minInt = 1)",
-                min.minByte() != Byte.MIN_VALUE ? min.minByte() : null,
-                min.minShort() != Short.MIN_VALUE ? min.minShort() : null,
-                min.minInt() != Integer.MIN_VALUE ? min.minInt() : null,
-                min.minLong() != Long.MIN_VALUE ? min.minLong() : null,
-                min.minFloat() != Float.NEGATIVE_INFINITY ? min.minFloat() : null,
-                min.minDouble() != Double.NEGATIVE_INFINITY ? min.minDouble() : null);
-    }
-
-    /// The bound `max` sets.
-    ///
-    /// @throws IllegalArgumentException if it sets no member, or more than one
-    public static Number maxBound(Max max) {
-        return singleBound(
-                "@Max",
-                "@Max(maxInt = 3)",
-                max.maxByte() != Byte.MAX_VALUE ? max.maxByte() : null,
-                max.maxShort() != Short.MAX_VALUE ? max.maxShort() : null,
-                max.maxInt() != Integer.MAX_VALUE ? max.maxInt() : null,
-                max.maxLong() != Long.MAX_VALUE ? max.maxLong() : null,
-                max.maxFloat() != Float.POSITIVE_INFINITY ? max.maxFloat() : null,
-                max.maxDouble() != Double.POSITIVE_INFINITY ? max.maxDouble() : null);
-    }
-
-    private static Number singleBound(String annotation, String example, @Nullable Number... members) {
-        Number bound = null;
-        for (Number member : members) {
-            if (member == null) {
-                continue;
-            }
-            if (bound != null) {
-                throw new IllegalArgumentException(
-                        "invalid " + annotation + " specified - it should set only one annotation member");
-            }
-            bound = member;
-        }
-        if (bound == null) {
-            throw new IllegalArgumentException(
-                    "invalid " + annotation + " specified - it should set an annotation member (e.g. " + example + ")");
-        }
-        return bound;
     }
 
     /// Compares two numbers by their exact value, whatever their types.

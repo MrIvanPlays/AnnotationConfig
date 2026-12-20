@@ -32,7 +32,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -221,26 +220,31 @@ final class ConfigDumper {
             FieldValidation.validateForDump(info, path + info.key(), value, this.settings);
         }
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
-        DataObject serialized = serializer.serialize(
-                value,
-                SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
-                info.accessor());
-        //noinspection ConstantValue: a serializer written in Java can still return null
-        if (serialized == null) {
-            throw new NullPointerException("Expected DataObject, but got null ; Field: "
-                    + info.name()
-                    + " ; Field type: "
-                    + info.type().getName());
+        Object written;
+        if (DefaultSerializer.writesAsIs(info, serializer)) {
+            written = value;
+        } else {
+            DataObject serialized = serializer.serialize(
+                    value,
+                    SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
+                    info.accessor());
+            //noinspection ConstantValue: a serializer written in Java can still return null
+            if (serialized == null) {
+                throw new NullPointerException("Expected DataObject, but got null ; Field: "
+                        + info.name()
+                        + " ; Field type: "
+                        + info.type().getName());
+            }
+            // a serializer that writes nothing leaves the option out, but an empty map is a value
+            if (serialized.isEmpty() && !(value instanceof Map)) {
+                return;
+            }
+            // the default serializer's map is taken over without a copy: nothing else holds it. Another
+            // serializer may keep the data object it returned, so its map is copied
+            written = serializer == DefaultSerializer.INSTANCE
+                    ? SerializationAccess.get().writtenForm(serialized)
+                    : serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
         }
-        // a serializer that writes nothing leaves the option out, but an empty map is a value
-        if (serialized.isEmpty() && !(value instanceof Map)) {
-            return;
-        }
-        // the default serializer's map is taken over without a copy: nothing else holds it. Another
-        // serializer may keep the data object it returned, so its map is copied
-        Object written = serializer == SerializerRegistry.INSTANCE.getDefaultSerializer()
-                ? SerializationAccess.get().writtenForm(serialized)
-                : serialized.isSingleValue() ? serialized.getAsObject() : serialized.getAsMap();
         Multiline multiline = info.multiline();
         if (multiline != null) {
             if (!(written instanceof String string)) {

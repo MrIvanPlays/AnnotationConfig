@@ -30,9 +30,11 @@ import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedParameterizedType;
@@ -244,16 +246,13 @@ final class SchemaGenerator {
         if (serializer != null) {
             return withDefault(serializedSchema(serializer), written);
         }
-        return rules(
-                this.typeSchema(type, written, info.elementPolymorphic(), info.elements()),
-                type,
-                FieldValidation.fieldAnnotations(info.field()));
+        return rules(this.typeSchema(type, written, info.accessor()), type, TypeUtils.fieldAnnotations(info.field()));
     }
 
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
     private static @Nullable FieldTypeSerializer<Object> registered(AnnotatedType annotated) {
         Type type = annotated.getType();
-        Class<?> raw = ClassInfo.rawClass(type);
+        Class<?> raw = TypeUtils.rawClass(type);
         SerializerRegistry registry = SerializerRegistry.INSTANCE;
         return (FieldTypeSerializer<Object>) registry.getSerializer(type)
                 .or(() -> registry.getSerializer(raw))
@@ -268,21 +267,20 @@ final class SchemaGenerator {
     }
 
     /// The schema of a value the default serializer writes, before applying its rules.
+    ///
+    /// @param annotations those of the value, which hold those of its elements
     private Map<String, Object> typeSchema(
-            AnnotatedType annotated,
-            @Nullable Object written,
-            @Nullable Polymorphic elementPolymorphic,
-            @Nullable SerializerNode elements) {
+            AnnotatedType annotated, @Nullable Object written, AnnotationAccessor annotations) {
         if (annotated instanceof AnnotatedWildcardType wildcard) {
-            AnnotatedType bound = ClassInfo.bound(wildcard);
+            AnnotatedType bound = TypeUtils.bound(wildcard);
             if (wildcard.getAnnotatedLowerBounds().length > 0) {
                 // ? super T: a value can be of any supertype of T, and is read as it is, so only the
                 // rules on T describe it
                 return rules(withDefault(new LinkedHashMap<>(), written), bound, Arrays.asList(bound.getAnnotations()));
             }
-            return this.elementSchema(bound, elementPolymorphic, elements);
+            return this.elementSchema(bound, annotations);
         }
-        Class<?> raw = ClassInfo.rawClass(annotated.getType());
+        Class<?> raw = TypeUtils.rawClass(annotated.getType());
         Map<String, Object> node = new LinkedHashMap<>();
         String scalar = scalarType(raw);
         if (scalar != null) {
@@ -302,7 +300,7 @@ final class SchemaGenerator {
         if (annotated instanceof AnnotatedArrayType array) {
             node.put("type", "array");
             AnnotatedType component = array.getAnnotatedGenericComponentType();
-            node.put("items", this.elementSchema(component, elementPolymorphic, child(elements, 0)));
+            node.put("items", this.elementSchema(component, annotations.element(0)));
             return withDefault(node, written);
         }
         if (Collection.class.isAssignableFrom(raw)) {
@@ -311,9 +309,7 @@ final class SchemaGenerator {
                     "items",
                     annotated instanceof AnnotatedParameterizedType parameterized
                             ? this.elementSchema(
-                                    parameterized.getAnnotatedActualTypeArguments()[0],
-                                    elementPolymorphic,
-                                    child(elements, 0))
+                                    parameterized.getAnnotatedActualTypeArguments()[0], annotations.element(0))
                             : new LinkedHashMap<>());
             if (Set.class.isAssignableFrom(raw)) {
                 // written without repeated elements, and a repeated one is read once
@@ -325,12 +321,12 @@ final class SchemaGenerator {
             node.put("type", "object");
             if (annotated instanceof AnnotatedParameterizedType parameterized) {
                 AnnotatedType[] arguments = parameterized.getAnnotatedActualTypeArguments();
-                Map<String, Object> keys = this.elementSchema(arguments[0], null, null);
-                if (ClassInfo.rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
+                Map<String, Object> keys = this.elementSchema(arguments[0], AnnotationAccessor.EMPTY);
+                if (TypeUtils.rawClass(arguments[0].getType()) == String.class && keys.size() > 1) {
                     // a String key with @OneOf, @Matches or a length
                     node.put("propertyNames", keys);
                 }
-                node.put("additionalProperties", this.elementSchema(arguments[1], null, child(elements, 1)));
+                node.put("additionalProperties", this.elementSchema(arguments[1], annotations.element(1)));
             }
             return withDefault(node, written);
         }
@@ -362,18 +358,17 @@ final class SchemaGenerator {
         return NUMBERS.contains(raw) ? "number" : null;
     }
 
-    private static @Nullable SerializerNode child(@Nullable SerializerNode elements, int index) {
-        return elements == null ? null : elements.element(index);
-    }
-
-    /// Follow the same serializer tree as the default serializer, including wildcard bounds.
-    private Map<String, Object> elementSchema(
-            AnnotatedType element, @Nullable Polymorphic polymorphic, @Nullable SerializerNode elements) {
-        Class<?> raw = ClassInfo.rawClass(element.getType());
-        FieldTypeSerializer<Object> serializer = elements == null ? null : elements.serializer();
-        if (serializer == null) {
-            serializer = Serializers.declared(raw);
-        }
+    /// The schema of the elements of the type `element`, whose serializer is found as the default
+    /// serializer finds it.
+    ///
+    /// @param annotations those of the elements
+    private Map<String, Object> elementSchema(AnnotatedType element, AnnotationAccessor annotations) {
+        Class<?> raw = TypeUtils.rawClass(element.getType());
+        // on a list of lists, it applies to the elements of the inner lists
+        Polymorphic polymorphic = FieldInfo.holdsElements(raw)
+                ? null
+                : annotations.getAnnotation(Polymorphic.class).orElse(null);
+        FieldTypeSerializer<Object> serializer = Serializers.ofElement(raw, annotations);
         if (serializer != null) {
             PolymorphicInfo info =
                     polymorphic != null ? PolymorphicInfo.of(polymorphic, raw) : PolymorphicInfo.ofType(raw);
@@ -386,7 +381,7 @@ final class SchemaGenerator {
         if (polymorphic != null) {
             return this.polymorphicSchema(PolymorphicInfo.of(polymorphic, raw), null, null, false);
         }
-        return rules(this.typeSchema(element, null, null, elements), element, Arrays.asList(element.getAnnotations()));
+        return rules(this.typeSchema(element, null, annotations), element, Arrays.asList(element.getAnnotations()));
     }
 
     /// The schema of a record or custom data type, as the default serializer writes it.

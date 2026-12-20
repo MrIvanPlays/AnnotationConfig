@@ -23,13 +23,12 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
-import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
-import com.mrivanplays.annotationconfig.core.internal.ValidateMethods;
 import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
+import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -59,18 +58,13 @@ public final class DataObject {
             }
 
             @Override
-            public @Nullable Object readScalar(@Nullable Object raw, Class<?> type) {
-                return DefaultSerializer.readScalarField(raw, type);
+            public Map<String, @Nullable Object> mapView(DataObject data) {
+                return data.mapView();
             }
 
             @Override
-            public AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements) {
-                return AnnotationAccessorImpl.withElements(annotations, elements);
-            }
-
-            @Override
-            public AnnotationAccessor own(AnnotationAccessor annotations) {
-                return AnnotationAccessorImpl.own(annotations);
+            public DataObject owning(Map<String, @Nullable Object> map) {
+                return DataObject.owning(map);
             }
 
             @Override
@@ -280,13 +274,6 @@ public final class DataObject {
                 + key
                 + "' from neither the key itself nor the sections its parts name, so it can't be"
                 + " edited");
-    }
-
-    /// `true`, `yes` and `on`, in any case, are `true`; anything else is `false`, as
-    /// `Boolean.parseBoolean` reads it. YAML already reads `yes` and `on` as booleans; this lets the
-    /// other formats read them too.
-    static boolean parseBoolean(String text) {
-        return text.equalsIgnoreCase("true") || text.equalsIgnoreCase("yes") || text.equalsIgnoreCase("on");
     }
 
     /// The entries of the map this data object holds, or `null` for a single value. An immutable data
@@ -552,7 +539,8 @@ public final class DataObject {
         try {
             result = transformation.apply(new DataObject(value));
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Can't transform '" + key + "': " + ValidateMethods.message(e), e);
+            String message = e.getMessage() != null ? e.getMessage() : e.toString();
+            throw new IllegalArgumentException("Can't transform '" + key + "': " + message, e);
         }
         Objects.requireNonNull(result, () -> "The transformation of '" + key + "' returned null");
         return result instanceof DataObject object ? object.writtenForm() : result;
@@ -727,8 +715,7 @@ public final class DataObject {
 
     /// The held value as a field of `type` reads it, so the getters convert a value as fields do.
     private Object number(Class<?> type) {
-        Object data = this.data;
-        Object number = data == null ? null : DefaultSerializer.readScalar(data, type);
+        Object number = Scalars.read(this.data, type);
         if (number == null) {
             throw new NumberFormatException("Expected a number, got: " + data);
         }
@@ -741,10 +728,8 @@ public final class DataObject {
     /// @return held boolean
     /// @see #getAsObject()
     public boolean getAsBoolean() {
-        if (data instanceof Boolean bool) {
-            return bool;
-        }
-        return parseBoolean(getAsString());
+        // null for no value
+        return Boolean.TRUE.equals(Scalars.readBoolean(this.data));
     }
 
     /// Returns the held value by this data object as a [Byte], read as a `byte` field reads it: a

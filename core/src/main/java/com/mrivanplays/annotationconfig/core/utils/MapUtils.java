@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.utils;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -107,7 +108,7 @@ public final class MapUtils {
     }
 
     /// Copies `map` and every map in it, at any depth, with each key turned into its text. Other
-    /// values, lists included, are not copied.
+    /// values, lists included, are not copied; [#deepCopy(Map)] copies lists and arrays too.
     ///
     /// @param map the map to copy
     /// @return a new, mutable map
@@ -115,6 +116,39 @@ public final class MapUtils {
     public static Map<String, @Nullable Object> deepCopyWithStringKeys(Map<?, ?> map) {
         return copyWithStringKeys(
                 map, value -> value instanceof Map<?, ?> inner ? deepCopyWithStringKeys(inner) : value);
+    }
+
+    /// Copies `map` and every map, list and array in it, at any depth, with each key turned into its
+    /// text. Other values are not copied.
+    ///
+    /// @param map the map to copy
+    /// @return a new, mutable map
+    /// @since 3.2.0
+    public static Map<String, @Nullable Object> deepCopy(Map<?, ?> map) {
+        return copyWithStringKeys(map, MapUtils::deepCopyOf);
+    }
+
+    private static @Nullable Object deepCopyOf(@Nullable Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return deepCopy(map);
+        }
+        if (value instanceof List<?> list) {
+            List<@Nullable Object> copy = new ArrayList<>(list.size());
+            for (Object element : list) {
+                copy.add(deepCopyOf(element));
+            }
+            return copy;
+        }
+        if (value != null && value.getClass().isArray()) {
+            // also one of primitives, which is no Object[]
+            int length = Array.getLength(value);
+            Object copy = Array.newInstance(value.getClass().getComponentType(), length);
+            for (int i = 0; i < length; i++) {
+                Array.set(copy, i, deepCopyOf(Array.get(value, i)));
+            }
+            return copy;
+        }
+        return value;
     }
 
     /// Copies `map` and every map and list in it, at any depth, into maps and lists that can't be

@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedType;
@@ -84,7 +85,7 @@ public final class FieldValidation {
     ///
     /// @return whether the field is set to `null`: with `SET_NULL`; else it keeps its value
     /// @throws IllegalArgumentException if the field has `@RejectNull` or `option` is `FAIL`
-    public static boolean checkNullRead(FieldInfo info, NullReadHandleOption option) {
+    static boolean checkNullRead(FieldInfo info, NullReadHandleOption option) {
         if (info.rejectsNull()) {
             throw new IllegalArgumentException(info.genericType().getTypeName() + " " + info.key()
                     + " ; read as no value, which @RejectNull rejects");
@@ -120,7 +121,7 @@ public final class FieldValidation {
     /// @return `false` if a rule asked to keep the default: the value is not set, and the field keeps
     ///   its value
     /// @throws IllegalArgumentException if the value breaks a rule, or an annotation is invalid
-    public static boolean validate(FieldInfo field, String key, @Nullable Object value, Settings settings) {
+    static boolean validate(FieldInfo field, String key, @Nullable Object value, Settings settings) {
         if (value == null) {
             return true;
         }
@@ -129,7 +130,7 @@ public final class FieldValidation {
     }
 
     /// Checks the Java value before it is written. A dump has no other value to fall back to.
-    public static void validateForDump(FieldInfo field, String key, Object value, Settings settings) {
+    static void validateForDump(FieldInfo field, String key, Object value, Settings settings) {
         Node root = field.checks();
         if (root.any) {
             value(root, value, new Where(field, key, true), settings);
@@ -152,26 +153,6 @@ public final class FieldValidation {
                 _ -> ignoreCase
                         ? Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
                         : Pattern.compile(regex));
-    }
-
-    /// The annotations on `field` itself: its own, and those Java puts on its type only (`TYPE_USE`
-    /// only). On an array field, one that is also on the innermost element type is the elements'.
-    public static List<Annotation> fieldAnnotations(Field field) {
-        AnnotatedType type = field.getAnnotatedType();
-        AnnotatedType innermost = ClassInfo.innermostElement(type);
-        List<Annotation> elements = innermost == type ? List.of() : Arrays.asList(innermost.getAnnotations());
-        List<Annotation> annotations = new ArrayList<>();
-        for (Annotation annotation : field.getDeclaredAnnotations()) {
-            if (!elements.contains(annotation)) {
-                annotations.add(annotation);
-            }
-        }
-        for (Annotation annotation : type.getAnnotations()) {
-            if (!annotations.contains(annotation)) {
-                annotations.add(annotation);
-            }
-        }
-        return annotations;
     }
 
     /// A type and its element types, at any depth, with the rules of the annotations on them, as
@@ -205,8 +186,8 @@ public final class FieldValidation {
             checks.sort(Comparator.comparingInt(check -> BuiltInRule.order(check.rule)));
             this.checks = checks.toArray(new Check[0]);
             AnnotatedType[] elements = type instanceof AnnotatedWildcardType wildcard
-                    ? new AnnotatedType[] {ClassInfo.bound(wildcard)}
-                    : ClassInfo.elementTypes(type);
+                    ? new AnnotatedType[] {TypeUtils.bound(wildcard)}
+                    : TypeUtils.elementTypes(type);
             this.children = new Node[elements.length];
             boolean below = false;
             for (int index = 0; index < elements.length; index++) {
@@ -221,7 +202,7 @@ public final class FieldValidation {
         /// The tree of `field`'s type, with the rules registered at `version`, [#rulesVersion()] read
         /// before.
         static Node of(Field field, int version) {
-            return new Node(version, field.getAnnotatedType(), fieldAnnotations(field));
+            return new Node(version, field.getAnnotatedType(), TypeUtils.fieldAnnotations(field));
         }
     }
 

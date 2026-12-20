@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class ValidateMethods {
+final class ValidateMethods {
 
     private static final System.Logger LOGGER = System.getLogger(ValidateMethods.class.getName());
 
@@ -65,7 +65,7 @@ public final class ValidateMethods {
     ///   the field a custom data type or record is in; `null` if it is an element
     /// @param settings the settings of the load, see [#failure]; `null` for a dump
     /// @throws Failure if one rejects it
-    public static void run(Object value, @Nullable String name, @Nullable Settings settings) {
+    static void run(Object value, @Nullable String name, @Nullable Settings settings) {
         Failure failure = failure(value, name != null ? name : value.getClass().getSimpleName(), settings);
         if (failure != null) {
             throw failure;
@@ -103,7 +103,7 @@ public final class ValidateMethods {
 
     /// A rejected value must not fall back to the raw input when converting a map. Its enclosing
     /// option supplies the key and raw value when the failures reach the load's error collector.
-    public static final class Failure extends IllegalArgumentException {
+    static final class Failure extends IllegalArgumentException {
 
         @Serial
         private static final long serialVersionUID = 1L;
@@ -114,7 +114,7 @@ public final class ValidateMethods {
     }
 
     /// The message of `thrown`, or what it is if it has none.
-    public static String message(Throwable thrown) {
+    static String message(Throwable thrown) {
         return thrown.getMessage() != null ? thrown.getMessage() : thrown.toString();
     }
 

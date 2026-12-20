@@ -42,7 +42,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class PolymorphicInfo {
+final class PolymorphicInfo {
 
     // the annotation on the declaration of a type; empty when there is none
     private static final ClassValue<Optional<PolymorphicInfo>> BY_TYPE = new ClassValue<>() {
@@ -93,12 +93,12 @@ public final class PolymorphicInfo {
     }
 
     /// The info of the [Polymorphic] on the declaration of `type`, `null` if it has none.
-    public static @Nullable PolymorphicInfo ofType(Class<?> type) {
+    static @Nullable PolymorphicInfo ofType(Class<?> type) {
         return BY_TYPE.get(type).orElse(null);
     }
 
     /// The info of `annotation` for values of `baseType`.
-    public static PolymorphicInfo of(Polymorphic annotation, Class<?> baseType) {
+    static PolymorphicInfo of(Polymorphic annotation, Class<?> baseType) {
         if (annotation.equals(baseType.getDeclaredAnnotation(Polymorphic.class))) {
             return BY_TYPE.get(baseType).orElseThrow();
         }
@@ -219,19 +219,19 @@ public final class PolymorphicInfo {
     ///
     /// @param findStaticFields the value of `FIND_STATIC_FIELDS`
     /// @throws IllegalArgumentException if `findStaticFields` is set and such a field exists
-    public void checkStaticFields(boolean findStaticFields) {
+    void checkStaticFields(boolean findStaticFields) {
         if (findStaticFields && this.staticClash != null) {
             throw invalid(this.staticClash + " (static fields are options with FIND_STATIC_FIELDS)");
         }
     }
 
     /// The key that names the implementation.
-    public String discriminator() {
+    String discriminator() {
         return this.discriminator;
     }
 
     /// The implementations by their names, in the order they are declared.
-    public Map<String, Class<?>> types() {
+    Map<String, Class<?>> types() {
         return Collections.unmodifiableMap(this.types);
     }
 
@@ -239,7 +239,7 @@ public final class PolymorphicInfo {
     ///
     /// @param where the value's place in the config, for the error message
     /// @throws IllegalArgumentException if `type` is not listed
-    public String nameOf(Class<?> type, Supplier<String> where) {
+    String nameOf(Class<?> type, Supplier<String> where) {
         String name = this.names.get(type);
         if (name == null) {
             throw new IllegalArgumentException("Can't write "
@@ -255,7 +255,7 @@ public final class PolymorphicInfo {
     }
 
     /// Whether `section` has no value for the discriminator.
-    public boolean lacksDiscriminator(Map<?, ?> section) {
+    boolean lacksDiscriminator(Map<?, ?> section) {
         return section.get(this.discriminator) == null;
     }
 
@@ -266,7 +266,7 @@ public final class PolymorphicInfo {
     /// @param where the section's place in the config, for the error message
     /// @throws IllegalArgumentException if the discriminator is unknown, or missing without a listed
     ///   `current`
-    public Class<?> typeOf(Map<?, ?> section, @Nullable Object current, Supplier<String> where) {
+    Class<?> typeOf(Map<?, ?> section, @Nullable Object current, Supplier<String> where) {
         Object value = section.get(this.discriminator);
         if (value == null) {
             if (current != null && this.names.containsKey(current.getClass())) {

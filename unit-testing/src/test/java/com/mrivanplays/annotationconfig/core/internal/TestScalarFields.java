@@ -20,13 +20,14 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package com.mrivanplays.annotationconfig.core;
+package com.mrivanplays.annotationconfig.core.internal;
 
-import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.Scalars;
+import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// Config fields and the fields of data types read a scalar without the default serializer's
-/// `deserialize` (`SerializationAccess#readScalar`). It must give what `deserialize` gives.
+/// `deserialize` (`DefaultSerializer#readScalar`). It must give what `deserialize` gives.
 class TestScalarFields {
 
     private static final List<Class<?>> TYPES = List.of(
@@ -101,8 +102,8 @@ class TestScalarFields {
         List<String> mismatches = new ArrayList<>();
         for (Class<?> type : TYPES) {
             for (Object value : VALUES) {
-                Outcome shortcut = outcome(() -> SerializationAccess.get().readScalar(value, type));
-                if (shortcut.value() == SerializationAccess.NOT_SCALAR) {
+                Outcome shortcut = outcome(() -> DefaultSerializer.readScalar(value, Scalars.kind(type)));
+                if (shortcut.value() == DefaultSerializer.NOT_SCALAR) {
                     continue;
                 }
                 Outcome expected = outcome(() -> deserialize(value, type));
@@ -115,14 +116,43 @@ class TestScalarFields {
     }
 
     @Test
+    void elementsAreReadAsDeserializeReadsThem() {
+        Assertions.assertEquals(
+                List.of("[a, b]", "1", "true", "c"),
+                elements(new TypeToken<List<String>>() {}, List.of("a", "b"), 1, true, 'c'));
+        Assertions.assertEquals(
+                List.of(1L, 2L, 3L), elements(new TypeToken<List<Long>>() {}, 1, "2", new BigDecimal("3.9")));
+        Assertions.assertEquals(List.of(List.of(1), "a"), elements(new TypeToken<List<Object>>() {}, List.of(1), "a"));
+    }
+
+    @Test
+    void aMapValueThatIsNoScalarIsKeptAsRead() {
+        Map<String, Object> raw = Map.of("list", List.of(1, 2), "number", 3);
+        Assertions.assertEquals(
+                Map.of("list", List.of(1, 2), "number", "3"),
+                DefaultSerializer.INSTANCE.deserialize(
+                        new DataObject(raw, true),
+                        SerializationContext.of(Map.class, new TypeToken<Map<String, String>>() {}.getType(), null),
+                        AnnotationAccessor.EMPTY));
+    }
+
+    /// The elements read from `raw` for a list of `type`.
+    private static @Nullable Object elements(TypeToken<?> type, Object... raw) {
+        return DefaultSerializer.INSTANCE.deserialize(
+                new DataObject(List.of(raw), true),
+                SerializationContext.of(List.class, type.getType(), null),
+                AnnotationAccessor.EMPTY);
+    }
+
+    @Test
     void otherValuesAreLeftToDeserialize() {
         for (Class<?> type : List.of(Color.class, List.class, Map.class, DataObject.class)) {
             Assertions.assertSame(
-                    SerializationAccess.NOT_SCALAR, SerializationAccess.get().readScalar("RED", type));
+                    DefaultSerializer.NOT_SCALAR, DefaultSerializer.readScalar("RED", Scalars.kind(type)));
         }
         for (Class<?> type : List.of(Object.class, String.class, int.class)) {
             Assertions.assertSame(
-                    SerializationAccess.NOT_SCALAR, SerializationAccess.get().readScalar(Map.of("a", 1), type));
+                    DefaultSerializer.NOT_SCALAR, DefaultSerializer.readScalar(Map.of("a", 1), Scalars.kind(type)));
         }
     }
 

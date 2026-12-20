@@ -22,16 +22,20 @@
 
 package com.mrivanplays.annotationconfig.core.serialization;
 
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
-import com.mrivanplays.annotationconfig.core.internal.FieldValidation;
-import com.mrivanplays.annotationconfig.core.internal.SerializerNode;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.AnnotatedWildcardType;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -39,100 +43,113 @@ import org.jspecify.annotations.Nullable;
 @NullMarked
 final class AnnotationAccessorImpl implements AnnotationAccessor {
 
-    static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(_ -> null, true, null, null);
+    static final AnnotationAccessorImpl EMPTY = new AnnotationAccessorImpl(Map.of(), null, null);
 
-    private final Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc;
+    private final Map<Class<? extends Annotation>, Annotation> annotations;
 
-    private final boolean empty;
-
+    // whose element types element(int) gives; null for none
     @Nullable
-    private final SerializerNode elements;
+    private final AnnotatedType type;
 
-    // what own(AnnotationAccessor) returns; null if it is this one
+    // what own() returns; null if it is this one
     @Nullable
     private final AnnotationAccessorImpl own;
 
+    // one per element type, then the one for any other index. Found on first use: most accessors are
+    // never asked for them
+    @Nullable
+    private volatile List<AnnotationAccessor> elements;
+
     private AnnotationAccessorImpl(
-            Function<Class<? extends Annotation>, @Nullable Annotation> getAnnotationFunc,
-            boolean empty,
-            @Nullable SerializerNode elements,
+            Map<Class<? extends Annotation>, Annotation> annotations,
+            @Nullable AnnotatedType type,
             @Nullable AnnotationAccessorImpl own) {
-        this.getAnnotationFunc = getAnnotationFunc;
-        this.empty = empty;
-        this.elements = elements;
+        this.annotations = annotations;
+        this.type = type;
         this.own = own;
     }
 
     AnnotationAccessorImpl(Field field) {
         this(
-                Objects.requireNonNull(field, "field")::getDeclaredAnnotation,
-                field.getDeclaredAnnotations().length == 0,
-                null,
-                field.getType().isArray() ? ownOf(field) : null);
-    }
-
-    private static AnnotationAccessorImpl ownOf(Field array) {
-        Map<Class<? extends Annotation>, Annotation> annotations = new HashMap<>();
-        for (Annotation annotation : FieldValidation.fieldAnnotations(array)) {
-            annotations.put(annotation.annotationType(), annotation);
-        }
-        return new AnnotationAccessorImpl(annotations::get, annotations.isEmpty(), null, null);
+                byType(Arrays.asList(Objects.requireNonNull(field, "field").getDeclaredAnnotations())),
+                field.getAnnotatedType(),
+                field.getType().isArray()
+                        ? new AnnotationAccessorImpl(
+                                byType(TypeUtils.fieldAnnotations(field)), field.getAnnotatedType(), null)
+                        : null);
     }
 
     AnnotationAccessorImpl(Class<?> clazz) {
-        this(
-                Objects.requireNonNull(clazz, "clazz")::getDeclaredAnnotation,
-                clazz.getDeclaredAnnotations().length == 0,
-                null,
-                null);
+        this(byType(Arrays.asList(Objects.requireNonNull(clazz, "clazz").getDeclaredAnnotations())), null, null);
     }
 
-    /// An accessor that holds only `annotation`.
-    static AnnotationAccessorImpl only(Annotation annotation) {
-        Class<? extends Annotation> type = annotation.annotationType();
-        return new AnnotationAccessorImpl(requested -> requested == type ? annotation : null, false, null, null);
+    private static Map<Class<? extends Annotation>, Annotation> byType(List<Annotation> annotations) {
+        Map<Class<? extends Annotation>, Annotation> byType = HashMap.newHashMap(annotations.size());
+        for (Annotation annotation : annotations) {
+            byType.put(annotation.annotationType(), annotation);
+        }
+        return byType;
     }
 
-    /// The annotations of the array itself, for `annotations` of an array field, as its values are
-    /// checked: Java puts one before the element type (`@Max(maxInt = 10) int[]`) on the field too,
-    /// though it is the elements', and one on the array (`int @Max(maxInt = 3) []`) only on its type.
-    /// `annotations` itself for anything else.
-    static AnnotationAccessor own(AnnotationAccessor annotations) {
-        AnnotationAccessorImpl own = ((AnnotationAccessorImpl) annotations).own;
-        return own == null ? annotations : own;
+    /// The accessor of the elements of the type `element`.
+    ///
+    /// @param inherited the annotations of the value that holds them
+    private static AnnotationAccessor ofElement(
+            AnnotatedType element, Map<Class<? extends Annotation>, Annotation> inherited) {
+        AnnotatedType type = element instanceof AnnotatedWildcardType wildcard ? TypeUtils.bound(wildcard) : element;
+        Map<Class<? extends Annotation>, Annotation> own = byType(Arrays.asList(type.getAnnotations()));
+        own.putAll(byType(Arrays.asList(element.getAnnotations())));
+        if (inherited.isEmpty()) {
+            return new AnnotationAccessorImpl(own, type, null);
+        }
+        Map<Class<? extends Annotation>, Annotation> annotations = new HashMap<>(inherited);
+        annotations.putAll(own);
+        return new AnnotationAccessorImpl(annotations, type, new AnnotationAccessorImpl(own, type, null));
     }
 
-    /// These annotations, with `elements`, the tree of the Serializers on the element types of the
-    /// value they are passed with; `null` for none.
-    static AnnotationAccessor withElements(AnnotationAccessor annotations, @Nullable SerializerNode elements) {
-        AnnotationAccessorImpl impl = (AnnotationAccessorImpl) annotations;
-        return impl.elements == elements
-                ? impl
-                : new AnnotationAccessorImpl(impl.getAnnotationFunc, impl.empty, elements, impl.own);
+    private List<AnnotationAccessor> elements() {
+        List<AnnotationAccessor> elements = this.elements;
+        if (elements == null) {
+            elements = this.findElements();
+            // two threads may both find them; they are alike, so either will do
+            this.elements = elements;
+        }
+        return elements;
     }
 
-    /// The tree of the Serializers on the type of the value `annotations` are passed with, `null` if
-    /// it has none.
-    static @Nullable SerializerNode node(AnnotationAccessor annotations) {
-        return ((AnnotationAccessorImpl) annotations).elements;
+    private List<AnnotationAccessor> findElements() {
+        AnnotatedType[] types = this.type == null ? new AnnotatedType[0] : TypeUtils.elementTypes(this.type);
+        Map<Class<? extends Annotation>, Annotation> inherited = new HashMap<>(this.annotations);
+        // it names the serializer of the whole value
+        boolean serializer = inherited.remove(Serializer.class) != null;
+        List<AnnotationAccessor> elements = new ArrayList<>(types.length + 1);
+        for (AnnotatedType type : types) {
+            elements.add(ofElement(type, inherited));
+        }
+        elements.add(types.length == 0 && !serializer ? this : new AnnotationAccessorImpl(inherited, null, null));
+        return List.copyOf(elements);
     }
 
-    /// The tree of the element type `index` of the value `annotations` are passed with: `0` for the
-    /// elements of a list, set or array, `1` for the values of a map. `null` if it has no Serializer.
-    static @Nullable SerializerNode element(AnnotationAccessor annotations, int index) {
-        SerializerNode node = node(annotations);
-        return node == null ? null : node.element(index);
+    @Override
+    public AnnotationAccessor element(int index) {
+        List<AnnotationAccessor> elements = this.elements();
+        return index >= 0 && index < elements.size() ? elements.get(index) : elements.getLast();
+    }
+
+    @Override
+    public AnnotationAccessor own() {
+        return this.own == null ? this : this.own;
     }
 
     @Override
     public boolean isEmpty() {
-        return this.empty;
+        return this.annotations.isEmpty();
     }
 
     @Override
     public boolean hasAnnotation(Class<? extends Annotation> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");
-        return !this.empty && this.getAnnotationFunc.apply(annotationClass) != null;
+        return this.annotations.containsKey(annotationClass);
     }
 
     @Override
@@ -143,10 +160,6 @@ final class AnnotationAccessorImpl implements AnnotationAccessor {
     @Override
     public <T extends Annotation> Optional<T> getAnnotation(Class<T> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");
-        if (this.empty) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(this.getAnnotationFunc.apply(annotationClass))
-                .map(annotationClass::cast);
+        return Optional.ofNullable(this.annotations.get(annotationClass)).map(annotationClass::cast);
     }
 }

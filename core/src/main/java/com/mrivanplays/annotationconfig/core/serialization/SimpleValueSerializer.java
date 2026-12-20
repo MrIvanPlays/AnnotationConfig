@@ -70,8 +70,12 @@ public final class SimpleValueSerializer {
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(neededValueType, "neededValueType");
         Objects.requireNonNull(annotationAccessor, "annotationAccessor");
-        return (T) DefaultSerializer.INSTANCE.deserialize(
-                value, SerializationContext.of(neededValueType, neededValueType, annotatedConfig), annotationAccessor);
+        return (T) SerializerRegistry.INSTANCE
+                .getDefaultSerializer()
+                .deserialize(
+                        value,
+                        SerializationContext.of(neededValueType, neededValueType, annotatedConfig),
+                        annotationAccessor);
     }
 
     /// Serializes `value` with the default serializer.
@@ -104,7 +108,8 @@ public final class SimpleValueSerializer {
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(valueType, "valueType");
         Objects.requireNonNull(annotationAccessor, "annotationAccessor");
-        return DefaultSerializer.INSTANCE.serialize(
-                value, SerializationContext.of(valueType, valueType, annotatedConfig), annotationAccessor);
+        return SerializerRegistry.INSTANCE
+                .getDefaultSerializer()
+                .serialize(value, SerializationContext.of(valueType, valueType, annotatedConfig), annotationAccessor);
     }
 }

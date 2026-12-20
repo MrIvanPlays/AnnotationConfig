@@ -23,25 +23,22 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.lang.reflect.Field;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// What this package may do with the `serialization` package that is not its API: package-private
-/// methods of [DataObject] and the default serializer, which [DataObject] hands over in its static
+/// methods of [DataObject] and [SerializationContext], which [DataObject] hands over in its static
 /// initializer.
 ///
 /// @hidden
 @NullMarked
 public final class SerializationAccess {
-
-    /// What [Access#readScalar(Object,Class)] returns for a value it doesn't read.
-    public static final Object NOT_SCALAR = new Object();
 
     private static final AtomicReference<@Nullable Access> ACCESS = new AtomicReference<>();
 
@@ -55,21 +52,13 @@ public final class SerializationAccess {
         @Nullable
         Object writtenForm(DataObject data);
 
-        /// What the default serializer reads from `raw` for a field of `type`, if it reads it as a
-        /// scalar: `raw` is not a map, and `type` is a scalar type (other than an enum) or a supertype of
-        /// one. [#NOT_SCALAR] otherwise, then the value is read through the default serializer's
-        /// `deserialize`. Reading a scalar this way skips the data object and the context that
-        /// `deserialize` takes, and gives the same value or failure.
-        @Nullable
-        Object readScalar(@Nullable Object raw, Class<?> type);
+        /// The entries of `data` for reading only, without the copy of [DataObject#getAsMap()]: neither
+        /// the map nor the maps in it may be changed. Empty for a single value.
+        Map<String, @Nullable Object> mapView(DataObject data);
 
-        /// `annotations`, the annotations of a field, carrying `elements`, the `@Serializer`s on the
-        /// element types of its type, to the default serializer, which reads and writes the elements.
-        AnnotationAccessor withElements(AnnotationAccessor annotations, SerializerNode elements);
-
-        /// `annotations`, for an array field only those of the array itself, without its elements', as
-        /// its values are checked. Comment placeholders use these; serializers get all of them.
-        AnnotationAccessor own(AnnotationAccessor annotations);
+        /// A data object that holds `map` without copying it: `map`, and every map in it, must be held by
+        /// nothing else.
+        DataObject owning(Map<String, @Nullable Object> map);
 
         /// A context for `field` whose default value is `def`, as it is (not read from the field), and
         /// which [SerializationContext#originatesFromField()]: for a value of the field that has

@@ -27,8 +27,8 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
-import com.mrivanplays.annotationconfig.core.internal.MinMaxValidator;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
 import java.lang.annotation.Annotation;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
@@ -95,10 +95,10 @@ public interface CommentPlaceholder extends Function<String, String> {
         return switch (type) {
             case MIN ->
                 forAnnotation(
-                        "{min}", Min.class, min -> MinMaxValidator.minBound(min).toString());
+                        "{min}", Min.class, min -> AnnotationUtils.getBound(min).toString());
             case MAX ->
                 forAnnotation(
-                        "{max}", Max.class, max -> MinMaxValidator.maxBound(max).toString());
+                        "{max}", Max.class, max -> AnnotationUtils.getBound(max).toString());
             case ONE_OF -> forAnnotation("{one_of}", OneOf.class, oneOf -> String.join(", ", oneOf.value()));
             case MATCHES -> forAnnotation("{matches}", Matches.class, Matches::value);
             default ->

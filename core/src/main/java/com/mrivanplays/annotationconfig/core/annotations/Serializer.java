@@ -60,10 +60,11 @@ import java.lang.annotation.Target;
 /// Which serializer a value gets: the one named where its type is used, else the one named on its type's
 /// declaration, else the one registered for its type, else the default serializer.
 ///
-/// - The serializer is created with its empty constructor, which may be private, once per place where the
-///   annotation is, when that place is first used. A serializer that takes parameters, such as `DurationSerializer`,
+/// - The serializer is created with its empty constructor, which may be private, when it is first used.
+///   A serializer that takes parameters, such as `DurationSerializer`,
 ///   still has to be registered in the `SerializerRegistry`.
-/// - One instance serves every load and dump, also from several threads at once, so it must be thread-safe; a
+/// - One instance serves every place that names the class, and every load and dump, also from several threads at once,
+/// so it must be thread-safe; a
 ///   serializer without state is.
 /// - On a [ConfigObject], or for a field of a type whose declaration has it, the serializer writes and reads the
 ///   whole section: what it writes is the section, and it gets the section as read, not field by field. The comments

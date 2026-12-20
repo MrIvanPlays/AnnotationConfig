@@ -28,20 +28,11 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
-import java.lang.reflect.AnnotatedArrayType;
-import java.lang.reflect.AnnotatedParameterizedType;
-import java.lang.reflect.AnnotatedType;
-import java.lang.reflect.AnnotatedWildcardType;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
-import java.lang.reflect.Type;
-import java.lang.reflect.TypeVariable;
-import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -58,7 +49,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class ClassInfo {
+final class ClassInfo {
 
     private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.serialization");
 
@@ -128,14 +119,14 @@ public final class ClassInfo {
     }
 
     /// The info of `type`, created on first use.
-    public static ClassInfo of(Class<?> type) {
+    static ClassInfo of(Class<?> type) {
         return CACHE.get(type);
     }
 
     /// Creates an instance of `type` with its declared empty constructor, which may be private.
     ///
     /// @throws RuntimeException if there is none, or it fails
-    public static Object newInstance(Class<?> type) {
+    static Object newInstance(Class<?> type) {
         try {
             Constructor<?> constructor = type.getDeclaredConstructor();
             if (!constructor.trySetAccessible()) {
@@ -153,51 +144,8 @@ public final class ClassInfo {
         }
     }
 
-    /// The class of `type`, which is not always a `Class` (`List<String>`, `? extends Foo`, `T`,
-    /// `T[]`): a type variable or wildcard is its first bound; `Object` for anything else.
-    public static Class<?> rawClass(Type type) {
-        return switch (type) {
-            case Class<?> clazz -> clazz;
-            case ParameterizedType parameterized -> rawClass(parameterized.getRawType());
-            case GenericArrayType array ->
-                rawClass(array.getGenericComponentType()).arrayType();
-            case WildcardType wildcard ->
-                wildcard.getUpperBounds().length == 0 ? Object.class : rawClass(wildcard.getUpperBounds()[0]);
-            case TypeVariable<?> variable ->
-                variable.getBounds().length == 0 ? Object.class : rawClass(variable.getBounds()[0]);
-            default -> Object.class;
-        };
-    }
-
-    /// The element types of `type`: the component type of an array, the type arguments of a
-    /// parameterized type (`List<E>`, `Map<K, V>`); none for other types.
-    static AnnotatedType[] elementTypes(AnnotatedType type) {
-        return switch (type) {
-            case AnnotatedArrayType array -> new AnnotatedType[] {array.getAnnotatedGenericComponentType()};
-            case AnnotatedParameterizedType parameterized -> parameterized.getAnnotatedActualTypeArguments();
-            default -> new AnnotatedType[0];
-        };
-    }
-
-    /// The bound of `wildcard` that says what its values are: the lower bound of `? super T`, else
-    /// the upper bound of `? extends T`, which is `Object` for `?`.
-    static AnnotatedType bound(AnnotatedWildcardType wildcard) {
-        AnnotatedType[] lower = wildcard.getAnnotatedLowerBounds();
-        return lower.length > 0 ? lower[0] : wildcard.getAnnotatedUpperBounds()[0];
-    }
-
-    /// The element type of the innermost array of `type` (`int` of `int[][]`); `type` itself if it is
-    /// no array.
-    static AnnotatedType innermostElement(AnnotatedType type) {
-        AnnotatedType element = type;
-        while (element instanceof AnnotatedArrayType array) {
-            element = array.getAnnotatedGenericComponentType();
-        }
-        return element;
-    }
-
     /// Every declared field that isn't synthetic, in declaration order.
-    public List<FieldInfo> fields() {
+    List<FieldInfo> fields() {
         return this.fields;
     }
 
@@ -208,7 +156,7 @@ public final class ClassInfo {
     /// @throws IllegalArgumentException if an instance field, not ignored, is a `@DeprecatedOption`,
     ///   which only options of configs and sections can be, the `@RawConfig` fields are invalid, or
     ///   every field is `@Ignore` or `@RawConfig`
-    public List<FieldInfo> dataFields(boolean findStaticFields) {
+    List<FieldInfo> dataFields(boolean findStaticFields) {
         this.checkNoDeprecatedFields();
         List<FieldInfo> fields = findStaticFields ? this.fields : this.instanceFields;
         this.checkHasOption(fields);
@@ -274,18 +222,20 @@ public final class ClassInfo {
     }
 
     /// The `@ConfigVersion` of the class, also an inherited one; `null` if none.
-    public @Nullable ConfigVersion version() {
+    @Nullable
+    ConfigVersion version() {
         return this.version;
     }
 
     /// The class that declares [#version()], which its migration strategies are registered for;
     /// `null` if the class has no version.
-    public @Nullable Class<?> versionClass() {
+    @Nullable
+    Class<?> versionClass() {
         return this.versionClass;
     }
 
     /// The class comments with the registered placeholders applied.
-    public List<String> comments() {
+    List<String> comments() {
         return FieldInfo.applyPlaceholders(this.comments, this.accessor);
     }
 
@@ -366,7 +316,7 @@ public final class ClassInfo {
     }
 
     /// How to create an instance of this record class. Only for records.
-    public RecordInfo record() {
+    RecordInfo record() {
         RecordInfo record = this.record;
         if (record == null) {
             // created twice at worst, by threads that get here at the same time; both are equal
@@ -379,7 +329,7 @@ public final class ClassInfo {
     /// The constructor of a record and its components, in the order it takes them.
     ///
     /// @hidden
-    public static final class RecordInfo {
+    static final class RecordInfo {
 
         private final List<FieldInfo> components;
         private final Constructor<?> constructor;
@@ -427,12 +377,12 @@ public final class ClassInfo {
         }
 
         /// The record's components, in the order the constructor takes them.
-        public List<FieldInfo> components() {
+        List<FieldInfo> components() {
             return this.components;
         }
 
         /// Creates a record of `values`, one per component; `null` for a primitive one is zero.
-        public Object newInstance(@Nullable Object[] values) {
+        Object newInstance(@Nullable Object[] values) {
             String name = this.constructor.getDeclaringClass().getName();
             if (!this.accessible) {
                 throw new IllegalStateException("ctor of record is not accessible '" + name + "'");

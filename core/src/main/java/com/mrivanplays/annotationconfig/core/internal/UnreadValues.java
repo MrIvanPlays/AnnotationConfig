@@ -24,7 +24,7 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
 import java.util.Arrays;
@@ -46,7 +46,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-public final class UnreadValues {
+final class UnreadValues {
 
     private final Settings settings;
     // Two instances of the same class can hold different values. Follow each instance once,
@@ -61,7 +61,7 @@ public final class UnreadValues {
     ///
     /// @param holder the object with the field; `null` for a record that isn't created yet
     /// @throws IllegalArgumentException if one of them is invalid
-    public static void check(FieldInfo info, @Nullable Object holder, Settings settings) {
+    static void check(FieldInfo info, @Nullable Object holder, Settings settings) {
         // most options are scalars, which hold nothing to check
         if (FieldInfo.holdsElements(info.type()) || mayBeData(info.type())) {
             new UnreadValues(settings).checkField(info, holder);
@@ -76,7 +76,7 @@ public final class UnreadValues {
                 section.checkSection();
                 this.checkFields(value.getClass(), section.layout(this.settings).fields(), value);
             }
-        } else if (info.serializer() == null && info.elements() == null) {
+        } else if (info.serializer() == null && !info.elementSerializers()) {
             this.checkValue(value, info.type(), info.field().getAnnotatedType());
         }
     }
@@ -84,16 +84,16 @@ public final class UnreadValues {
     /// @param type the class of `value` if it is `null`
     /// @param declared the type `value` is declared with
     private void checkValue(@Nullable Object value, Class<?> type, AnnotatedType declared) {
-        if (Serializers.registered(declared.getType()) != SerializerRegistry.INSTANCE.getDefaultSerializer()) {
+        if (Serializers.registered(declared.getType()) != DefaultSerializer.INSTANCE) {
             return;
         }
         Collection<?> elements = value instanceof Object[] array
                 ? Arrays.asList(array)
                 : value instanceof Collection<?> collection ? collection : List.of();
-        AnnotatedType[] elementTypes = ClassInfo.elementTypes(declared);
+        AnnotatedType[] elementTypes = TypeUtils.elementTypes(declared);
         if (elementTypes.length == 1) {
             AnnotatedType elementType = elementTypes[0] instanceof AnnotatedWildcardType wildcard
-                    ? ClassInfo.bound(wildcard)
+                    ? TypeUtils.bound(wildcard)
                     : elementTypes[0];
             for (Object element : elements) {
                 if (element != null) {

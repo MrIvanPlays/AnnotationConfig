@@ -214,6 +214,49 @@ class ServerConfig {
   class, or write the dotted key out (`@Key("max.players")`). `AnnotationType.TO_DOTTED`
   is deprecated with it. Both keep working and aren't marked for removal.
 
+#### `Scalars`
+
+`utils.Scalars` reads text, booleans, characters and numbers as config fields read them. Use it in a
+serializer that reads a part of its value itself:
+
+```java
+Integer port = Scalars.readInt(text); // "8080.9" is 8080, "" is no value: null
+```
+
+- `readInt`, `readBoolean`, `readString` and the others read one type. `read(value, type)` converts a
+  value to any of them; for a type that isn't a scalar type, it returns the value as it is.
+- `kind(type)` is the `Scalars.Kind` of a type: one per scalar type, `AS_READ` for the supertypes of
+  those, such as `Number` and `Object`, and `NONE` for any other type. Find it once and pass it to
+  `read(value, kind)` to convert many values. `holdsScalars(type)` is `kind(type).scalar()`.
+
+#### `AnnotationUtils#getBound`
+
+`AnnotationUtils.getBound(min)` and `getBound(max)` return the bound a `@Min` or `@Max` sets, whichever
+of its members sets it: `5` for `@Min(minInt = 5)`. They fail if it sets none or more than one.
+
+#### `TypeUtils`
+
+`utils.TypeUtils` looks into generic types and the annotations on them, as AnnotationConfig does.
+
+For a `Type`, such as the one a serializer gets from `SerializationContext#getGenericType()`:
+
+- `rawClass(type)` returns its class: `List` for `List<String>`.
+- `typeArgument(type, index)` returns a type argument: the `V` of `Map<K, V>` at `1`, `null` for a raw
+  type.
+
+For an `AnnotatedType`, such as the one an `AnnotationRule` gets in `populateSchema`, and for a field:
+
+- `elementTypes(type)` returns the component type of an array, or the type arguments of `List<E>` and
+  `Map<K, V>`; `innermostElement(type)` returns `int` for `int[][]`.
+- `bound(wildcard)` returns `T` for `? extends T` and `? super T`.
+- `fieldAnnotations(field)` returns the annotations of the field itself, without those of the elements
+  of an array.
+
+#### `MapUtils#deepCopy`
+
+`MapUtils.deepCopy(map)` copies a map and every map, list and array in it, at any depth, with each key
+turned into its text. `deepCopyWithStringKeys` copies only the maps.
+
 #### Comment placeholders for annotations
 
 `CommentPlaceholder.forAnnotation` creates a placeholder that takes its value from an annotation of
@@ -240,11 +283,24 @@ private int players = 20;
   `CommentPlaceholder#apply(String, AnnotationAccessor)`, a default method. The
   `applyPlaceholders` methods of `CommentPlaceholderRegistry` take an `AnnotationAccessor` too.
 
-#### `AnnotationAccessor#isEmpty`
+#### New methods in `AnnotationAccessor`
 
-`AnnotationAccessor#isEmpty` returns whether there are no annotations: for `AnnotationAccessor.EMPTY`,
-and for a field or class that has none. Annotations on the element types of a field don't count, as
-an accessor doesn't hold them.
+- `isEmpty()` returns whether there are no annotations: for `AnnotationAccessor.EMPTY`, and for a
+  field or class that has none. Annotations on the element types of a field don't count.
+- `element(index)` returns the annotations on an element type: `0` for the elements of a list, set
+  or array, `1` for the values of a map. A serializer finds the `@Min` of
+  `List<@Min(minInt = 1) Integer>` with `annotations.element(0).getAnnotation(Min.class)`. It also
+  holds the annotations of the list or map, except `@Serializer`.
+- `own()` returns the annotations of the value itself. For an element type, these are its own,
+  without those of the list or map. For an array field, the `@Max` of `@Max(maxInt = 10) int[]` is the
+  elements', though Java puts it on the field too, and the one of `int @Max(maxInt = 3) []` is the
+  array's, though Java doesn't put it on the field.
+
+#### Serializers of elements get every annotation
+
+The serializer of the elements of a list, set or array, or of the values of a map, gets the
+annotations on their type and those of the list or map, for reading as for writing. The elements of
+lists, sets and arrays got the field's when written, but only its `@Polymorphic` when read.
 
 #### `@Serializer`
 
@@ -276,10 +332,10 @@ class Subject {
   included.
 - A value gets the serializer named where its type is used, else the one named on its type's
   declaration, else the one registered for its type.
-- The serializer is created with its empty constructor, which may be private, once per place where
-  the annotation is. A serializer that takes parameters, such as `DurationSerializer`, still has to
-  be registered in the `SerializerRegistry`. One instance serves every load and dump, also from
-  several threads at once, so it must be thread-safe.
+- The serializer is created with its empty constructor, which may be private. A serializer that
+  takes parameters, such as `DurationSerializer`, still has to be registered in the
+  `SerializerRegistry`. One instance serves every place that names the class, and every load and
+  dump, also from several threads at once, so it must be thread-safe.
 - On a `@ConfigObject` (or for a field of a type whose declaration has it), the serializer writes
   and reads the whole section, instead of each of its fields: what it writes is the section, and it
   gets the section as read. The comments of the field, or else of its type, are

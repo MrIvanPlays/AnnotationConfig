@@ -23,6 +23,8 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.internal.DefaultSerializer;
+import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Map;
@@ -59,13 +61,14 @@ public enum SerializerRegistry {
     @SuppressWarnings("unchecked")
     private static <T> @Nullable T defaultDeserialize(
             DataObject data, SerializationContext<T> context, AnnotationAccessor annotations) {
-        return (T) DefaultSerializer.INSTANCE.deserialize(data, (SerializationContext<Object>) context, annotations);
+        return (T)
+                INSTANCE.getDefaultSerializer().deserialize(data, (SerializationContext<Object>) context, annotations);
     }
 
     @SuppressWarnings("unchecked")
     private static <T> DataObject defaultSerialize(
             T value, SerializationContext<T> context, AnnotationAccessor annotations) {
-        return DefaultSerializer.INSTANCE.serialize(value, (SerializationContext<Object>) context, annotations);
+        return INSTANCE.getDefaultSerializer().serialize(value, (SerializationContext<Object>) context, annotations);
     }
 
     /// The class `type` is or is a parameterization of (`List` for `List<String>`); `null` for other
@@ -103,7 +106,7 @@ public enum SerializerRegistry {
     ///   a supertype of one
     private static void requireNotScalar(Type type) {
         Class<?> raw = rawClass(type);
-        if (raw != null && DefaultSerializer.holdsScalars(raw)) {
+        if (raw != null && Scalars.holdsScalars(raw)) {
             throw new IllegalArgumentException("Can't register a serializer for "
                     + type.getTypeName()
                     + ": text, characters, booleans and numbers, and the types that hold them (Number,"
@@ -328,6 +331,6 @@ public enum SerializerRegistry {
     ///
     /// @return default serializer
     public FieldTypeSerializer<Object> getDefaultSerializer() {
-        return DefaultSerializer.INSTANCE;
+        return DefaultSerializer.get();
     }
 }
