@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
+import com.mrivanplays.annotationconfig.core.annotations.SkipSchemaDefault;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
@@ -139,6 +140,16 @@ public final class AnnotationUtils {
     public static boolean rejectsNull(Field field) {
         Objects.requireNonNull(field, "field");
         return field.isAnnotationPresent(RejectNull.class);
+    }
+
+    /// Returns whether the specified [Field] has [SkipSchemaDefault].
+    ///
+    /// @param field the field to check
+    /// @return whether the schema generator skips writing default for this field
+    /// @since 3.2.0
+    public static boolean skipsSchemaDefault(Field field) {
+        Objects.requireNonNull(field, "field");
+        return field.isAnnotationPresent(SkipSchemaDefault.class);
     }
 
     /// Returns the comments of the specified [Field], and does not apply placeholders.

@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.annotations.SkipSchemaDefault;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
 import com.mrivanplays.annotationconfig.core.serialization.AdvancedEnumSerializer;
@@ -459,6 +460,119 @@ class TestConfigSchema extends YamlTesting {
 
         @Polymorphic(discriminator = "kind", value = @Polymorphic.Subtype(name = "dot", type = Disc.class))
         List<@Serializer(DiscSerializer.class) Shape> drawings = List.of(new Disc(7));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="@SkipSchemaDefault">
+
+    @Test
+    void skippedDefaultsAreLeftOut() {
+        Map<String, Object> properties = schemaOf(new Skipped());
+        Assertions.assertEquals(Map.of("type", "string"), properties.get("text"));
+        Assertions.assertEquals(Map.of("type", "array", "items", Map.of("type", "string")), properties.get("texts"));
+        Assertions.assertEquals(POINT, properties.get("serialized"));
+        Assertions.assertEquals(Map.of("type", "string"), properties.get("single"));
+        for (String key : List.of("point", "section", "polymorphic", "polymorphicSection")) {
+            assertNoDefault(properties.get(key));
+        }
+    }
+
+    @Test
+    void aSkippedDefaultInAValueLeavesTheOthers() {
+        Map<?, ?> login = (Map<?, ?>) schemaOf(new HoldsSkipped()).get("login");
+        Assertions.assertEquals(
+                Map.of("name", Map.of("type", "string", "default", "admin"), "password", Map.of("type", "string")),
+                login.get("properties"));
+    }
+
+    @Test
+    void containersOfSkippedDefaultsHaveNone() {
+        Map<String, Object> properties = schemaOf(new HoldsSkipped());
+        for (String key : List.of("list", "array", "map", "nested", "wrapped", "polymorphic", "tree")) {
+            assertNoDefault(properties.get(key));
+        }
+    }
+
+    @Test
+    void containersWithoutSkippedDefaultsKeepTheirs() {
+        Map<?, ?> points = (Map<?, ?>) schemaOf(new HoldsSkipped()).get("points");
+        Assertions.assertEquals(List.of(Map.of("x", 1, "y", 2)), points.get("default"));
+    }
+
+    private static void assertNoDefault(Object schema) {
+        Assertions.assertNotNull(schema);
+        Assertions.assertFalse(schema.toString().contains("default="), schema::toString);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="@SkipSchemaDefault: subjects">
+
+    record Single(String value) {}
+
+    record Login(String name, @SkipSchemaDefault String password) {}
+
+    record Logins(Map<String, Login> logins) {}
+
+    // the skipped component is found also where the type holds itself
+    record Tree(List<Tree> children, @SkipSchemaDefault String secret) {}
+
+    @Polymorphic(@Polymorphic.Subtype(name = "key", type = KeyAccess.class))
+    interface Access {}
+
+    record KeyAccess(@SkipSchemaDefault String key, int uses) implements Access {}
+
+    @SuppressWarnings("unused")
+    static class Section {
+
+        String value = "secret";
+        Point point = new Point(1, 2);
+    }
+
+    @SuppressWarnings("unused")
+    static class Skipped {
+
+        @SkipSchemaDefault
+        String text = "secret";
+
+        @SkipSchemaDefault
+        List<String> texts = List.of("secret");
+
+        @SkipSchemaDefault
+        @Serializer(PointSerializer.class)
+        Point serialized = new Point(1, 2);
+
+        @SkipSchemaDefault
+        Single single = new Single("secret");
+
+        @SkipSchemaDefault
+        Point point = new Point(1, 2);
+
+        @SkipSchemaDefault
+        @ConfigObject
+        Section section = new Section();
+
+        @SkipSchemaDefault
+        Access polymorphic = new KeyAccess("secret", 3);
+
+        @SkipSchemaDefault
+        @ConfigObject
+        Access polymorphicSection = new KeyAccess("secret", 3);
+    }
+
+    @SuppressWarnings("unused")
+    static class HoldsSkipped {
+
+        Login login = new Login("admin", "secret");
+        List<Login> list = List.of(new Login("admin", "secret"));
+        Login[] array = {new Login("admin", "secret")};
+        Map<String, Login> map = Map.of("a", new Login("admin", "secret"));
+        Map<String, List<Login>> nested = Map.of("a", List.of(new Login("admin", "secret")));
+        Logins wrapped = new Logins(Map.of("a", new Login("admin", "secret")));
+        List<Access> polymorphic = List.of(new KeyAccess("secret", 3));
+        Tree tree = new Tree(List.of(new Tree(List.of(), "secret")), "secret");
+        List<Point> points = List.of(new Point(1, 2));
     }
 
     // </editor-fold>

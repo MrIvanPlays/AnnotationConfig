@@ -92,6 +92,8 @@ final class SchemaGenerator {
     private final boolean findStaticFields;
     // the custom data types being described, so that a type that holds itself ends
     private final Set<Class<?>> describing = new HashSet<>();
+    // whether a field with @SkipSchemaDefault was described
+    private boolean foundSkipped;
 
     private SchemaGenerator(Settings settings) {
         this.settings = settings;
@@ -141,7 +143,7 @@ final class SchemaGenerator {
             Map<String, Object> properties) {
         for (FieldInfo info : layout.fields()) {
             String key = info.key();
-            Object written = values == null ? null : this.keyResolver.unbox(key, values);
+            Object written = this.defaultOf(info, values == null ? null : this.keyResolver.unbox(key, values));
             Map<String, Object> node = new LinkedHashMap<>();
             if (!info.configObject()) {
                 describe(node, info.comments());
@@ -245,7 +247,10 @@ final class SchemaGenerator {
         if (serializer != null) {
             return withDefault(serializedSchema(serializer), written);
         }
-        return rules(this.typeSchema(type, written, info.accessor()), type, TypeUtils.fieldAnnotations(info.field()));
+        Class<?> raw = info.type();
+        boolean container = raw.isArray() || Collection.class.isAssignableFrom(raw) || Map.class.isAssignableFrom(raw);
+        Object value = container && this.holdsSkipped(info, written) ? null : written;
+        return rules(this.typeSchema(type, value, info.accessor()), type, TypeUtils.fieldAnnotations(info.field()));
     }
 
     @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
@@ -405,6 +410,7 @@ final class SchemaGenerator {
             List<FieldInfo> fields = this.dataFields(type);
             if (fields.size() == 1) {
                 FieldInfo field = fields.getFirst();
+                Object value = this.defaultOf(field, written);
                 Map<String, Object> bare =
                         DefaultSerializer.writtenAsSection(field.type()) ? this.fieldSchema(field, null) : Map.of();
                 if (mayHaveKey(bare, field.key())) {
@@ -416,9 +422,9 @@ final class SchemaGenerator {
                     section.put("additionalProperties", false);
                     Map<String, Object> node = new LinkedHashMap<>();
                     node.put("anyOf", List.of(bare, section));
-                    return withDefault(node, written);
+                    return withDefault(node, this.holdsSkipped(field, value) ? null : value);
                 }
-                return this.fieldSchema(field, written);
+                return this.fieldSchema(field, value);
             }
             Map<String, Object> node = new LinkedHashMap<>();
             node.put("type", "object");
@@ -454,8 +460,8 @@ final class SchemaGenerator {
             }
             Map<String, Object> node = new LinkedHashMap<>();
             describe(node, info.comments());
-            this.fieldSchema(info, values == null ? null : values.get(info.key()))
-                    .forEach(node::putIfAbsent);
+            Object written = this.defaultOf(info, values == null ? null : values.get(info.key()));
+            this.fieldSchema(info, written).forEach(node::putIfAbsent);
             properties.put(info.key(), node);
         }
         return properties;
@@ -563,6 +569,28 @@ final class SchemaGenerator {
     // </editor-fold>
 
     // <editor-fold desc="Defaults" defaultstate="collapsed">
+
+    /// `written`, or `null` if the field has `@SkipSchemaDefault`: neither it nor what it holds gets a
+    /// default then.
+    private @Nullable Object defaultOf(FieldInfo info, @Nullable Object written) {
+        if (info.skipSchemaDefault()) {
+            this.foundSkipped = true;
+            return null;
+        }
+        return written;
+    }
+
+    /// Whether `written`, the value of the field `info`, can hold the value of a field with
+    /// `@SkipSchemaDefault`, such as a list of records with one: as a whole it can't be the default then.
+    private boolean holdsSkipped(FieldInfo info, @Nullable Object written) {
+        if (written == null) {
+            return false;
+        }
+        // describes the type anew, without values, so that no type is left out as being described already
+        SchemaGenerator generator = new SchemaGenerator(this.settings);
+        generator.fieldSchema(info, null);
+        return generator.foundSkipped;
+    }
 
     private static Map<String, Object> withDefault(Map<String, Object> node, @Nullable Object written) {
         Object value = json(written);

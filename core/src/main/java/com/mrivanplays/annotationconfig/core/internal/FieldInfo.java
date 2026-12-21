@@ -83,6 +83,7 @@ final class FieldInfo {
     private final boolean recordSection;
     private final boolean rejectNull;
     private final @Nullable DeprecatedOption deprecation;
+    private final boolean skipSchemaDefault;
 
     @Nullable
     private volatile PolymorphicInfo polymorphicInfo;
@@ -126,6 +127,7 @@ final class FieldInfo {
         this.accessible = field.trySetAccessible();
         this.rejectNull = AnnotationUtils.rejectsNull(field);
         this.deprecation = field.getDeclaredAnnotation(DeprecatedOption.class);
+        this.skipSchemaDefault = AnnotationUtils.skipsSchemaDefault(field);
     }
 
     /// The field's own [Serializer]: on its type (`@Serializer(...) Foo foo`, where Java puts it on
@@ -297,6 +299,11 @@ final class FieldInfo {
     /// Whether the field has `@RejectNull`.
     boolean rejectsNull() {
         return this.rejectNull;
+    }
+
+    /// Whether the field has `@SkipSchemaDefault`
+    boolean skipSchemaDefault() {
+        return this.skipSchemaDefault;
     }
 
     /// The comments with the registered placeholders applied; for a `@ConfigObject` written by its

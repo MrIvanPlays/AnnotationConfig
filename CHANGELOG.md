@@ -1210,6 +1210,10 @@ schema.write(Path.of("config.schema.json"));
 
 - Each option gets the type of its field, its comments as its `description`, and the value the
   config holds as its `default`.
+- `@SkipSchemaDefault` on a field or record component leaves its `default` out, for a value that
+  shouldn't be in a shared schema, such as a password. On a section, a record or a custom data type,
+  nothing in it gets a `default`. A list, set, array or map whose elements have such a field gets none
+  either. `AnnotationUtils#skipsSchemaDefault(Field)` tells whether a field has it.
 - `@Min` and `@Max` become `minimum` and `maximum`, on a `String` `minLength` and `maxLength`.
   `@OneOf` and enums become `enum` (enum constants lower case, as they are written; they are read
   ignoring case). With `@OneOf(ignoreCase = true)` the values are only `examples`. `@Matches`
