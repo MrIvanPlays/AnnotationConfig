@@ -17,7 +17,7 @@
     <url>https://github.com/MrIvanPlays/AnnotationConfig</url>
 
     <properties>
-        <jackson.version>2.23.0</jackson.version>
+        <jackson.version>2.23.1</jackson.version>
     </properties>
 
     <developers>
