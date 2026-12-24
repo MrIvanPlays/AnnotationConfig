@@ -50,6 +50,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
@@ -460,6 +461,43 @@ class TestConfigSchema extends YamlTesting {
 
         @Polymorphic(discriminator = "kind", value = @Polymorphic.Subtype(name = "dot", type = Disc.class))
         List<@Serializer(DiscSerializer.class) Shape> drawings = List.of(new Disc(7));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Nested types">
+
+    @Test
+    void aPolymorphicSectionCanHoldItsOwnType() {
+        // it failed with a StackOverflowError
+        Map<?, ?> node = (Map<?, ?>) schemaOf(new NestedNodes()).get("root");
+        Map<?, ?> branch = (Map<?, ?>) ((List<?>) node.get("anyOf")).getFirst();
+        Map<?, ?> child = (Map<?, ?>) ((Map<?, ?>) branch.get("properties")).get("child");
+        // the implementation being described isn't described again inside itself
+        Map<?, ?> inner = (Map<?, ?>) ((List<?>) child.get("anyOf")).getFirst();
+        Assertions.assertEquals(Set.of("type"), ((Map<?, ?>) inner.get("properties")).keySet());
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Nested types: subjects">
+
+    @Polymorphic
+    sealed interface TreeNode permits Branch, Leaf {}
+
+    static final class Branch implements TreeNode {
+
+        TreeNode child = new Leaf();
+    }
+
+    static final class Leaf implements TreeNode {
+
+        int value = 1;
+    }
+
+    static class NestedNodes {
+
+        TreeNode root = new Branch();
     }
 
     // </editor-fold>

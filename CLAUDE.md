@@ -103,8 +103,8 @@ Java 25, Maven multi-module build.
 
 ## Performance constraints
 
-- `DefaultSerializer`'s private `deserialize(DataObject, SerializationContext, AnnotationAccessor,
-  boolean)` must stay under 325 bytes of bytecode (HotSpot's `FreqInlineSize`) so the JIT inlines it.
+- `DefaultSerializer#deserialize(DataObject, SerializationContext, AnnotationAccessor)` must stay
+  under 325 bytes of bytecode (HotSpot's `FreqInlineSize`) so the JIT inlines it.
   Nothing checks it: after changing it, read its size with `javap -c -p` on `core/target/classes`,
   and put new branches in methods of their own.
 - Each writer builds its whole output in one `StringBuilder` and writes it once; SnakeYAML and Gson

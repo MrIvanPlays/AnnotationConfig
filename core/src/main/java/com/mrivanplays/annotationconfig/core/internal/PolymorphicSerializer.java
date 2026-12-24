@@ -66,9 +66,8 @@ final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// The implementation `section` holds, of `type`, which the discriminator named: read by
-    /// `serializer` from the section without the discriminator. The default serializer gets it too: no
-    /// field has its key, and a `@RawConfig` field holds the whole section. `current` is the default only
-    /// if it is of `type`.
+    /// `serializer` from the section without the discriminator. `current` is the default only if it is of
+    /// `type`.
     static @Nullable Object read(
             PolymorphicInfo polymorphic,
             FieldTypeSerializer<Object> serializer,
@@ -79,9 +78,6 @@ final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
             Settings settings) {
         SerializationContext<Object> context = SerializationContext.of(
                 current != null && current.getClass() == type ? current : null, type, type, annotatedConfig, settings);
-        if (serializer == DefaultSerializer.INSTANCE) {
-            return DefaultSerializer.readImplementation(new DataObject(section, true), context);
-        }
         Map<String, @Nullable Object> body = new LinkedHashMap<>(section);
         body.remove(polymorphic.discriminator());
         return serializer.deserialize(new DataObject(body, true), context, AnnotationAccessor.EMPTY);

@@ -174,8 +174,7 @@ final class ConfigLoader {
             // can't be filled field by field: it is read whole, and checked as one value
             try {
                 Object read = DefaultSerializer.readSection(
-                        new DataObject(values, true),
-                        SerializationContext.ofField(info.ensureAccessible(), config, this.settings));
+                        values, SerializationContext.ofField(info.ensureAccessible(), config, this.settings));
                 if (this.accepts(info, read, false)) {
                     this.set(info, config, read);
                 }
@@ -221,7 +220,7 @@ final class ConfigLoader {
             // from the record the field holds if it is of that type
             Object read = own == null
                     ? DefaultSerializer.readSection(
-                            new DataObject(values, true),
+                            values,
                             SerializationContext.of(sameType ? current : null, type, type, config, this.settings))
                     : PolymorphicSerializer.read(polymorphic, own, values, type, current, config, this.settings);
             if (this.accepts(info, read, false)) {

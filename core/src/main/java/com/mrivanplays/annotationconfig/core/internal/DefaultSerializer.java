@@ -502,16 +502,6 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     @Override
     public @Nullable Object deserialize(
             DataObject data, SerializationContext<Object> context, AnnotationAccessor annotations) {
-        return this.deserialize(data, context, annotations, true);
-    }
-
-    /// @param checkPolymorphic false once `@Polymorphic` chose the context's type, so that an
-    ///   implementation that is a `@Polymorphic` base type itself is not chosen again
-    private @Nullable Object deserialize(
-            DataObject data,
-            SerializationContext<Object> context,
-            AnnotationAccessor annotations,
-            boolean checkPolymorphic) {
         Class<?> fieldType = context.getClassType();
         boolean singleValue = data.isSingleValue();
         Object dataRaw = data.getAsObject();
@@ -539,36 +529,27 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     ? readArray(read, fieldType, context, annotations)
                     : readList(read, fieldType, context, annotations);
         }
-        if (checkPolymorphic) {
-            PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
-            if (polymorphic != null) {
-                return this.deserializePolymorphic(polymorphic, data, context, null);
-            }
+        PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
+        if (polymorphic != null) {
+            return readPolymorphic(polymorphic, data, context, null);
         }
         if (map) {
             return readMap(data, fieldType, context, annotations);
         }
-        // the sections of these have the keys of their fields, also with one field
-        boolean section = !checkPolymorphic || annotations.hasAnnotation(ConfigObject.class);
-        return readValue(data, fieldType, context, section, null);
+        // a section has the keys of its fields, also with one field
+        return readValue(data, fieldType, context, annotations.hasAnnotation(ConfigObject.class), null);
     }
 
-    /// Reads `data`, the section of a `@Polymorphic` value, as the implementation that is the type of
-    /// `context`.
-    static @Nullable Object readImplementation(DataObject data, SerializationContext<Object> context) {
-        return INSTANCE.deserialize(data, context, AnnotationAccessor.EMPTY, false);
-    }
-
-    /// The value of the type of `context` read from `data`, a section of a config: a record, or a section in
-    /// one. Its options have the keys a dump writes them with, by the key resolver, as those of any section.
-    static Object readSection(DataObject data, SerializationContext<Object> context) {
+    /// The record of the type of `context` read from `values`, a section of a config. Its options have the keys
+    /// a dump writes them with, by the key resolver, as those of any section.
+    static Object readSection(Map<String, @Nullable Object> values, SerializationContext<Object> context) {
         KeyResolver keys =
                 context.getSettings().get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        return readValue(data, context.getClassType(), context, true, keys);
+        return readValue(new DataObject(values, true), context.getClassType(), context, true, keys);
     }
 
     /// The enum constant, object or record of the type `fieldType` read from `data`. Not part of
-    /// [#deserialize(DataObject,SerializationContext,AnnotationAccessor,boolean)], so that it stays
+    /// [#deserialize(DataObject,SerializationContext,AnnotationAccessor)], so that it stays
     /// small enough for the JIT to inline it into the loops that call it (325 bytes of bytecode):
     /// only then can it leave out the data object and context those create for every value read.
     ///
@@ -850,7 +831,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             FieldInfo info, DataObject data, SerializationContext<Object> context, KeyResolver keys) {
         PolymorphicInfo polymorphic = info.polymorphic();
         if (polymorphic != null) {
-            return INSTANCE.deserializePolymorphic(polymorphic, data, context, keys);
+            return readPolymorphic(polymorphic, data, context, keys);
         }
         if (data.isSingleValue()) {
             throw info.needsSection(info.key(), data.getAsObject());
@@ -1162,7 +1143,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// holds is filled when it is of that implementation; otherwise a new one is created.
     ///
     /// @param keys see [#readValue]
-    private @Nullable Object deserializePolymorphic(
+    private static @Nullable Object readPolymorphic(
             PolymorphicInfo polymorphic,
             DataObject data,
             SerializationContext<Object> context,
@@ -1194,9 +1175,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 context.getAnnotatedConfig(),
                 context.getSettings());
         // the discriminator stays in the data: no field has its key, so it is not read
-        return keys == null
-                ? this.deserialize(data, typed, AnnotationAccessor.EMPTY, false)
-                : readValue(data, type, typed, true, keys);
+        return readValue(data, type, typed, true, keys);
     }
 
     @Override

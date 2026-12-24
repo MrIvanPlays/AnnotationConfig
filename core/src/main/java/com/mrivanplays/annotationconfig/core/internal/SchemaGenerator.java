@@ -516,16 +516,14 @@ final class SchemaGenerator {
                     written.forEach(branchProperties::putIfAbsent);
                 }
                 serialized.forEach(branch::putIfAbsent);
-            } else if (section && !type.isRecord()) {
-                ConfigLayout layout = this.layout(type);
-                describe(branch, layout.classComments());
-                this.putFields(null, layout, branchValues, branchProperties);
             } else if (this.describing.add(type)) {
-                describe(branch, ClassInfo.of(type).comments());
                 try {
                     if (section) {
-                        this.putFields(null, this.layout(type), branchValues, branchProperties);
+                        ConfigLayout layout = this.layout(type);
+                        describe(branch, layout.classComments());
+                        this.putFields(null, layout, branchValues, branchProperties);
                     } else {
+                        describe(branch, ClassInfo.of(type).comments());
                         branchProperties.putAll(this.dataProperties(this.dataFields(type), branchValues));
                     }
                 } finally {

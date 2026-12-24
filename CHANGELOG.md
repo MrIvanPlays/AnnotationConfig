@@ -923,6 +923,8 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   written. They were looked up as one key (`max.players:`), so the values in the file were ignored. The
   schema of a `@Polymorphic` section had them as one key for its records too. Records that aren't
   sections, such as the elements of a list, still have them as one key.
+- The schema of a config with a `@Polymorphic` section whose implementation, a class, has a field of the
+  same `@Polymorphic` type failed with a `StackOverflowError`.
 - A serializer's context now `originatesFromField()` wherever it is created for a field: when a
   config field or a field of a custom data type (also the one field of a type written as its bare
   value) is written, and when a record `@ConfigObject` is read by its serializer, as it already did
