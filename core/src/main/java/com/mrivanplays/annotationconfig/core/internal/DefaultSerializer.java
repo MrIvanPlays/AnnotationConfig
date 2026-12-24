@@ -849,9 +849,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private static @Nullable Object readInnerSection(
             FieldInfo info, DataObject data, SerializationContext<Object> context, KeyResolver keys) {
         PolymorphicInfo polymorphic = info.polymorphic();
-        return polymorphic != null
-                ? INSTANCE.deserializePolymorphic(polymorphic, data, context, keys)
-                : readValue(data, info.type(), context, true, keys);
+        if (polymorphic != null) {
+            return INSTANCE.deserializePolymorphic(polymorphic, data, context, keys);
+        }
+        if (data.isSingleValue()) {
+            throw info.needsSection(info.key(), data.getAsObject());
+        }
+        return readValue(data, info.type(), context, true, keys);
     }
 
     /// Sets the field `info` of `instance` to `value`, unless it is [#NO_VALUE].

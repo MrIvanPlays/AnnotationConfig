@@ -75,6 +75,38 @@ class TestConfigObjects extends YamlTesting {
         Assertions.assertTrue(e.getMessage().contains("'section'"), e.getMessage());
     }
 
+    @Test
+    void aSingleValueIsNotReadAsASection() {
+        // it was ignored, so the mistake in the file went unnoticed
+        assertRejected(new ValuesForSections(), "limits: 5\n", "'limits': Can't read 5 as a ", "it needs a section");
+        assertRejected(new ValuesForSections(), "limits: [1]\n", "'limits': Can't read [1] as a ");
+        assertRejected(new ValuesForSections(), "limits: ''\n", "'limits': Can't read ");
+        assertRejected(new ValuesForSections(), "size: 5\n", "'size': Can't read 5 as a ");
+        assertRejected(new ValuesForSections(), "outer: {limits: 5}\n", "'outer.limits': Can't read 5 as a ");
+        assertRejected(new ValuesForSections(), "area: {size: 5}\n", "'size': Can't read 5 as a ");
+    }
+
+    @Test
+    void everySingleValueForASectionIsReported() {
+        String message = Assertions.assertThrows(
+                        IllegalArgumentException.class,
+                        () -> load(
+                                new ValuesForSections(),
+                                "limits: 5\nsize: 6\n",
+                                new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true)))
+                .getMessage();
+        Assertions.assertTrue(message.contains("Can't read 5 as a "), message);
+        Assertions.assertTrue(message.contains("Can't read 6 as a "), message);
+    }
+
+    @Test
+    void aSectionWithoutAValueKeepsItsValues() {
+        ValuesForSections config = load(new ValuesForSections(), "limits:\nsize: ~\nouter: {}\n");
+        Assertions.assertEquals(20, config.limits.players);
+        Assertions.assertEquals(new Size(1), config.size);
+        Assertions.assertEquals(20, config.outer.limits.players);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Config objects: subjects">
@@ -119,6 +151,31 @@ class TestConfigObjects extends YamlTesting {
 
         @ConfigObject
         public Limits section = null;
+    }
+
+    record Size(int width) {}
+
+    record Area(@ConfigObject Size size) {}
+
+    static class Outer {
+
+        @ConfigObject
+        Limits limits = new Limits();
+    }
+
+    static class ValuesForSections {
+
+        @ConfigObject
+        Limits limits = new Limits();
+
+        @ConfigObject
+        Size size = new Size(1);
+
+        @ConfigObject
+        Outer outer = new Outer();
+
+        @ConfigObject
+        Area area = new Area(new Size(2));
     }
 
     // </editor-fold>

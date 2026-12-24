@@ -156,6 +156,17 @@ class TestPolymorphic extends YamlTesting {
     }
 
     @Test
+    void aSingleValueIsNotReadAsASection() {
+        // it was ignored, and only failed where the default serializer reads the value, as in a list
+        assertRejected(new Shapes(), "single: 5\n", "'single': Can't read 5 as a ", "it needs a section");
+        assertRejected(new Shapes(), "single: [{kind: box}]\n", "'single': Can't read ");
+        assertRejected(new Shapes(), "single: ''\n", "'single': Can't read ");
+        for (String none : List.of("single:\n", "single: {}\n")) {
+            Assertions.assertEquals(new Circle(2.0), load(new Shapes(), none).single);
+        }
+    }
+
+    @Test
     void aDiscriminatorThatIsNotAStringIsMatchedByItsText() {
         Assertions.assertEquals(new ParallelStrategy(6), load(new Numbered(), "value: {type: 2, threads: 6}\n").value);
     }

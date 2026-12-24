@@ -142,7 +142,7 @@ final class ConfigLoader {
     }
 
     /// Reads `value`, `null` if it is missing, into the `@ConfigObject` or `@Polymorphic` field
-    /// `info`. A value that is no section keeps the field's value.
+    /// `info`. A missing section keeps the field's value; a value that is no section fails.
     ///
     /// @param prefix what precedes the key in the section's path
     /// @return whether options of the section are missing
@@ -154,6 +154,7 @@ final class ConfigLoader {
             polymorphic.checkStaticFields(
                     this.settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
             if (values == null) {
+                this.reportNoSection(info, value, prefix);
                 return false;
             }
             try {
@@ -166,6 +167,7 @@ final class ConfigLoader {
         }
         Object section = info.sectionOf(config);
         if (values == null) {
+            this.reportNoSection(info, value, prefix);
             return false;
         }
         if (info.type().isRecord()) {
@@ -183,6 +185,14 @@ final class ConfigLoader {
             return false;
         }
         return this.fill(info, config, section, values, prefix, false);
+    }
+
+    /// Reports `value`, read for the section `info`, which is no section; nothing if it is missing.
+    private void reportNoSection(FieldInfo info, @Nullable Object value, String prefix) {
+        if (value != null) {
+            String path = prefix + info.key();
+            this.errors.report(path, value, info.needsSection(path, value));
+        }
     }
 
     /// Reads the `@Polymorphic` section `values` into `info`: the value it holds is filled when the

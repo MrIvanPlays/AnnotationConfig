@@ -222,6 +222,19 @@ ports: {a: 1}  # List<Integer>
 Until now such a section was ignored and the field kept its value, so the mistake in the file went
 unnoticed. The error names the section and the type that needs a single value.
 
+#### A single value where a section is expected fails the load
+
+A single value or a list in the file where a section is expected (a `@ConfigObject` or `@Polymorphic`
+field of a config) now fails the load, also an empty text (`''`):
+
+```yaml
+server: 5  # @ConfigObject Server server
+```
+
+Until now such a value was ignored and the section kept its values, so the mistake in the file went
+unnoticed. The error names the section's path and the value. A section that is missing or has no value
+(`server:`) still keeps its values.
+
 #### `NullReadHandleOption` has a new constant
 
 `NullReadHandleOption` has a third constant, `FAIL` (see

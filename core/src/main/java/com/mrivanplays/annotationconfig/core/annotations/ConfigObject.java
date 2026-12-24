@@ -48,7 +48,7 @@ import java.lang.annotation.Target;
 /// | `FIND_PARENT_FIELDS` | applies | ignored |
 /// | an option missing from its section | added to the file with `GENERATE_NEW_OPTIONS` | not added |
 /// | a `null` field when dumping | fails | left out |
-/// | a single value instead of the section | ignored, the values are kept | read as its one field, or fails |
+/// | a single value instead of the section | fails | read as its one field, or fails |
 /// | errors | name the option: `server.port` | name the object: `server` |
 ///
 /// Use a section for a part of the config with options of its own, and a plain object for a value, such as
