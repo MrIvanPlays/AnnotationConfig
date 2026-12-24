@@ -65,6 +65,8 @@ public final class TomlConfig {
     private static final KeyResolver TOML_KEY_RESOLVER = new KeyResolver() {
         @Override
         public @Nullable Object unbox(String key, Map<String, @Nullable Object> values) {
+            // todo: remove this in a future release!
+            // when we're sure that old quoted keys are all rewritten as tables
             Object value = values.get(key);
             if (value != null || !key.contains(".")) {
                 return value;
@@ -136,11 +138,10 @@ public final class TomlConfig {
         }
     }
 
-    // </editor-fold>
-
     /// Builds the resolver on first use; class initialisation makes that happen exactly once.
     private static final class ResolverHolder {
 
         static final ConfigResolver RESOLVER = createConfigResolver();
     }
+    // </editor-fold>
 }
