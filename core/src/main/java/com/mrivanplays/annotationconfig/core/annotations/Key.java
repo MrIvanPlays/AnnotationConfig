@@ -106,7 +106,7 @@ public @interface Key {
             /// `maxHTTPConnections` becomes `max.http.connections`. The key is then used as a dotted [Key]
             /// would be. On an option or a section ([ConfigObject]) of the config or of a section, it is
             /// nested in YAML, JSON and TOML (`max.players` is the option `players` in the section `max`)
-            /// and written as it is in `.properties`. On a field of a record or another data type, it is
+            /// and written as it is in `.properties`. On a field of a record or data type that isn't a section, it is
             /// one key that holds a dot.
             DOTTED
         }

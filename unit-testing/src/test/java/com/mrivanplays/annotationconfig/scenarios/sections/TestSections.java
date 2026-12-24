@@ -24,10 +24,14 @@ package com.mrivanplays.annotationconfig.scenarios.sections;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
@@ -144,6 +148,31 @@ class TestSections extends Scenario {
         DottedNames config = load(new DottedNames(), "dotted-names-read");
         Assertions.assertEquals(100, config.chatLimits.maxLength);
         Assertions.assertEquals(new Spawn(-5, 7), config.spawnPoint);
+    }
+
+    @Test
+    void dottedKeysInRecordSectionsAreNested() {
+        // they were written nested, but read as one key, so the values in the file were ignored
+        final String written = assertDump("dotted-keys-in-records", new RecordSections());
+        RecordSections read = new RecordSections();
+        read.spawn = new Area(0, new Inner(0), new InnerObject(0));
+        read.shape = new Circle(0, new Dot(0));
+        loadText(read, written);
+        Assertions.assertEquals(1, read.spawn.maxPlayers);
+        Assertions.assertEquals(new Inner(2), read.spawn.inner);
+        Assertions.assertEquals(3, read.spawn.object.depth);
+        Assertions.assertEquals(new Circle(4, new Dot(5)), read.shape);
+    }
+
+    @Test
+    void theSchemaNestsDottedKeysOfRecordSections() {
+        Map<?, ?> properties =
+                (Map<?, ?>) this.resolver.schema(new RecordSections()).asMap().get("properties");
+        Map<?, ?> spawn = (Map<?, ?>) ((Map<?, ?>) properties.get("spawn")).get("properties");
+        Assertions.assertEquals(Set.of("max", "inner", "object"), spawn.keySet());
+        List<?> shapes = (List<?>) ((Map<?, ?>) properties.get("shape")).get("anyOf");
+        Map<?, ?> circle = (Map<?, ?>) ((Map<?, ?>) shapes.getFirst()).get("properties");
+        Assertions.assertEquals(Set.of("type", "size", "center"), circle.keySet());
     }
 
     @Test
@@ -327,6 +356,41 @@ class TestSections extends Scenario {
 
         @Key("server.name")
         public String name = "lobby";
+    }
+
+    record Area(
+            @Key("max.players") int maxPlayers,
+            @ConfigObject Inner inner,
+            @ConfigObject InnerObject object) {}
+
+    record Inner(@Key("a.b") int value) {}
+
+    static class InnerObject {
+
+        @Key("c.d")
+        int depth;
+
+        @SuppressWarnings("unused") // creates the object when the record holds none
+        InnerObject() {}
+
+        InnerObject(int depth) {
+            this.depth = depth;
+        }
+    }
+
+    @Polymorphic
+    sealed interface Shape permits Circle, Dot {}
+
+    record Circle(@Key("size.radius") int radius, Shape center) implements Shape {}
+
+    record Dot(@Key("size.width") int width) implements Shape {}
+
+    static class RecordSections {
+
+        @ConfigObject
+        Area spawn = new Area(1, new Inner(2), new InnerObject(3));
+
+        Shape shape = new Circle(4, new Dot(5));
     }
 
     // </editor-fold>

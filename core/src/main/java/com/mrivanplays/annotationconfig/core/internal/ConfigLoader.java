@@ -170,7 +170,16 @@ final class ConfigLoader {
         }
         if (info.type().isRecord()) {
             // can't be filled field by field: it is read whole, and checked as one value
-            this.setValue(info, config, value, prefix);
+            try {
+                Object read = DefaultSerializer.readSection(
+                        new DataObject(values, true),
+                        SerializationContext.ofField(info.ensureAccessible(), config, this.settings));
+                if (this.accepts(info, read, false)) {
+                    this.set(info, config, read);
+                }
+            } catch (RuntimeException e) {
+                this.errors.report(prefix + info.key(), value, e);
+            }
             return false;
         }
         return this.fill(info, config, section, values, prefix, false);
@@ -191,19 +200,20 @@ final class ConfigLoader {
         Class<?> type = polymorphic.typeOf(values, current, () -> info.describeSection(config));
         boolean missingOptions = polymorphic.lacksDiscriminator(values);
         FieldTypeSerializer<Object> own = Serializers.implementation(type);
-        if (own == null && type.isRecord()) {
-            // as a record @ConfigObject: read whole, the components missing from the section taking
-            // their values from the record the field holds if it is of that type
-            own = DefaultSerializer.INSTANCE;
-        }
-        if (own == null) {
-            boolean sameType = current != null && current.getClass() == type;
+        boolean sameType = current != null && current.getClass() == type;
+        if (own == null && !type.isRecord()) {
             Object section = sameType ? current : ClassInfo.newInstance(type);
             return this.fill(info, config, section, values, prefix, !sameType) || missingOptions;
         }
         // read from the section without the discriminator; an empty section keeps the field's value
         if (!values.isEmpty()) {
-            Object read = PolymorphicSerializer.read(polymorphic, own, values, type, current, config, this.settings);
+            // a record as a record @ConfigObject: the components missing from the section take their values
+            // from the record the field holds if it is of that type
+            Object read = own == null
+                    ? DefaultSerializer.readSection(
+                            new DataObject(values, true),
+                            SerializationContext.of(sameType ? current : null, type, type, config, this.settings))
+                    : PolymorphicSerializer.read(polymorphic, own, values, type, current, config, this.settings);
             if (this.accepts(info, read, false)) {
                 this.set(info, config, read);
             }

@@ -523,7 +523,11 @@ final class SchemaGenerator {
             } else if (this.describing.add(type)) {
                 describe(branch, ClassInfo.of(type).comments());
                 try {
-                    branchProperties.putAll(this.dataProperties(this.dataFields(type), branchValues));
+                    if (section) {
+                        this.putFields(null, this.layout(type), branchValues, branchProperties);
+                    } else {
+                        branchProperties.putAll(this.dataProperties(this.dataFields(type), branchValues));
+                    }
                 } finally {
                     this.describing.remove(type);
                 }

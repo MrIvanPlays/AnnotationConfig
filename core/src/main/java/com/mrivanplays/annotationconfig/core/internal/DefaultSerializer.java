@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.core.internal;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
@@ -541,7 +542,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (checkPolymorphic) {
             PolymorphicInfo polymorphic = polymorphic(fieldType, annotations);
             if (polymorphic != null) {
-                return this.deserializePolymorphic(polymorphic, data, context);
+                return this.deserializePolymorphic(polymorphic, data, context, null);
             }
         }
         if (map) {
@@ -549,13 +550,21 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         // the sections of these have the keys of their fields, also with one field
         boolean section = !checkPolymorphic || annotations.hasAnnotation(ConfigObject.class);
-        return readValue(data, fieldType, context, section);
+        return readValue(data, fieldType, context, section, null);
     }
 
     /// Reads `data`, the section of a `@Polymorphic` value, as the implementation that is the type of
     /// `context`.
     static @Nullable Object readImplementation(DataObject data, SerializationContext<Object> context) {
         return INSTANCE.deserialize(data, context, AnnotationAccessor.EMPTY, false);
+    }
+
+    /// The value of the type of `context` read from `data`, a section of a config: a record, or a section in
+    /// one. Its options have the keys a dump writes them with, by the key resolver, as those of any section.
+    static Object readSection(DataObject data, SerializationContext<Object> context) {
+        KeyResolver keys =
+                context.getSettings().get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        return readValue(data, context.getClassType(), context, true, keys);
     }
 
     /// The enum constant, object or record of the type `fieldType` read from `data`. Not part of
@@ -565,8 +574,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     ///
     /// @param section whether a type with one field is read from a section with the field's key, and not
     ///   also from the bare value of its field
+    /// @param keys finds the options of a section of a config; `null` for any other value, whose keys are
+    ///   taken as they are, also dotted ones
     private static Object readValue(
-            DataObject data, Class<?> fieldType, SerializationContext<Object> context, boolean section) {
+            DataObject data,
+            Class<?> fieldType,
+            SerializationContext<Object> context,
+            boolean section,
+            @Nullable KeyResolver keys) {
         // read only: the maps in it are the read maps themselves, not copies
         Map<String, @Nullable Object> dataMap = ACCESS.mapView(data);
         if (!data.isSingleValue()) {
@@ -578,8 +593,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     : readOneFieldType(data, context, section);
         }
         return fieldType.isRecord()
-                ? readRecord(fieldType, dataMap, context, section)
-                : readObject(dataMap, context, section);
+                ? readRecord(fieldType, dataMap, context, section, keys)
+                : readObject(dataMap, context, section, keys);
     }
 
     /// The section to read a type with `fields` from. A type with one field is written as the bare value
@@ -676,7 +691,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     type,
                     Collections.singletonMap(component.key(), bareValue(data, component, section)),
                     context,
-                    true);
+                    true,
+                    null);
         }
         Object instance = instanceFor(context);
         FieldInfo info = onlyField(
@@ -686,7 +702,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         setField(
                 info,
                 instance,
-                readField(info, instance, bareValue(data, info, section), context, nullReadHandle(context)));
+                readField(info, instance, bareValue(data, info, section), context, nullReadHandle(context), null));
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
@@ -717,8 +733,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The record of the type `type` read from the section `data`.
     ///
     /// @param section see [#readValue]
+    /// @param keys see [#readValue]
     private static Object readRecord(
-            Class<?> type, Map<String, @Nullable Object> data, SerializationContext<Object> context, boolean section) {
+            Class<?> type,
+            Map<String, @Nullable Object> data,
+            SerializationContext<Object> context,
+            boolean section,
+            @Nullable KeyResolver keys) {
         ClassInfo.RecordInfo record = ClassInfo.of(type).record();
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         List<FieldInfo> components = record.components();
@@ -727,7 +748,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            Object read = readOption(component, null, current, dataMap, context, nullReadHandle);
+            Object read = readOption(component, null, current, dataMap, context, nullReadHandle, keys);
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 read = current != null ? component.get(current) : null;
@@ -743,15 +764,19 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// `data`.
     ///
     /// @param section see [#readValue]
+    /// @param keys see [#readValue]
     private static Object readObject(
-            Map<String, @Nullable Object> data, SerializationContext<Object> context, boolean section) {
+            Map<String, @Nullable Object> data,
+            SerializationContext<Object> context,
+            boolean section,
+            @Nullable KeyResolver keys) {
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
         Object instance = instanceFor(context);
         List<FieldInfo> fields = ClassInfo.of(instance.getClass()).dataFields(findStaticFields(context));
         Map<String, @Nullable Object> dataMap = section ? data : withFieldKey(fields, data);
         for (FieldInfo info : fields) {
             if (!info.ignored()) {
-                setField(info, instance, readOption(info, instance, instance, dataMap, context, nullReadHandle));
+                setField(info, instance, readOption(info, instance, instance, dataMap, context, nullReadHandle, keys));
             }
         }
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
@@ -765,22 +790,24 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     ///
     /// @param instance the object, `null` for a record
     /// @param current the object, or the record the field held, if any
+    /// @param keys see [#readValue]
     private static @Nullable Object readOption(
             FieldInfo info,
             @Nullable Object instance,
             @Nullable Object current,
             Map<String, @Nullable Object> dataMap,
             SerializationContext<?> context,
-            NullReadHandleOption nullReadHandle) {
+            NullReadHandleOption nullReadHandle,
+            @Nullable KeyResolver keys) {
         if (info.rawConfig()) {
             return new DataObject(dataMap, true);
         }
-        Object raw = dataMap.get(info.key());
+        Object raw = keys == null ? dataMap.get(info.key()) : keys.unbox(info.key(), dataMap);
         if (raw == null) {
             UnreadValues.check(info, current, context.getSettings());
             return NO_VALUE;
         }
-        return readField(info, instance, raw, context, nullReadHandle);
+        return readField(info, instance, raw, context, nullReadHandle, keys);
     }
 
     /// The value of the field `info` of `instance` (`null` for a record component) read from `raw`:
@@ -788,6 +815,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// checked by its rules. [#NO_VALUE] when the field keeps its value: it is read as no value and
     /// `NULL_READ_HANDLER` is `USE_DEFAULT_VALUE` or it is primitive, or a rule keeps the default.
     ///
+    /// @param keys see [#readValue]
     /// @throws IllegalArgumentException if it is read as no value and has `@RejectNull`, or
     ///   `NULL_READ_HANDLER` is `FAIL`
     private static @Nullable Object readField(
@@ -795,14 +823,17 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             @Nullable Object instance,
             @Nullable Object raw,
             SerializationContext<?> context,
-            NullReadHandleOption nullReadHandle) {
+            NullReadHandleOption nullReadHandle,
+            @Nullable KeyResolver keys) {
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
         Object read = serializer == INSTANCE ? readScalar(raw, info.kind()) : NOT_SCALAR;
         if (read == NOT_SCALAR) {
-            read = serializer.deserialize(
-                    new DataObject(raw, true),
-                    SerializationContext.ofField(info.ensureAccessible(), instance, context.getSettings()),
-                    info.accessor());
+            DataObject data = new DataObject(raw, true);
+            SerializationContext<Object> fieldContext =
+                    SerializationContext.ofField(info.ensureAccessible(), instance, context.getSettings());
+            read = keys != null && info.configObject()
+                    ? readInnerSection(info, data, fieldContext, keys)
+                    : serializer.deserialize(data, fieldContext, info.accessor());
         }
         if (read == null
                 && (!FieldValidation.checkNullRead(info, nullReadHandle)
@@ -811,6 +842,16 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         // @Min, @Max and custom annotations, as for the fields of a config
         return FieldValidation.validate(info, info.key(), read, context.getSettings()) ? read : NO_VALUE;
+    }
+
+    /// The value of the `@ConfigObject` or `@Polymorphic` field `info` of a section, read from `data`: a dump
+    /// writes it as a section of the config too.
+    private static @Nullable Object readInnerSection(
+            FieldInfo info, DataObject data, SerializationContext<Object> context, KeyResolver keys) {
+        PolymorphicInfo polymorphic = info.polymorphic();
+        return polymorphic != null
+                ? INSTANCE.deserializePolymorphic(polymorphic, data, context, keys)
+                : readValue(data, info.type(), context, true, keys);
     }
 
     /// Sets the field `info` of `instance` to `value`, unless it is [#NO_VALUE].
@@ -1115,8 +1156,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Reads the section `data` as the implementation its discriminator names. The value the field
     /// holds is filled when it is of that implementation; otherwise a new one is created.
+    ///
+    /// @param keys see [#readValue]
     private @Nullable Object deserializePolymorphic(
-            PolymorphicInfo polymorphic, DataObject data, SerializationContext<Object> context) {
+            PolymorphicInfo polymorphic,
+            DataObject data,
+            SerializationContext<Object> context,
+            @Nullable KeyResolver keys) {
         polymorphic.checkStaticFields(findStaticFields(context));
         PolymorphicSerializer.requireSection(polymorphic, data, context);
         Map<String, @Nullable Object> section = ACCESS.mapView(data);
@@ -1144,7 +1190,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 context.getAnnotatedConfig(),
                 context.getSettings());
         // the discriminator stays in the data: no field has its key, so it is not read
-        return this.deserialize(data, typed, AnnotationAccessor.EMPTY, false);
+        return keys == null
+                ? this.deserialize(data, typed, AnnotationAccessor.EMPTY, false)
+                : readValue(data, type, typed, true, keys);
     }
 
     @Override

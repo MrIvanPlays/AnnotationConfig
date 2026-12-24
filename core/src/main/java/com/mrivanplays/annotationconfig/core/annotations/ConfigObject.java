@@ -32,6 +32,31 @@ import java.lang.annotation.Target;
 ///
 /// The annotated field has to be initialised with the section object.
 ///
+/// ## Section or plain object
+///
+/// A field of a custom data type without this annotation is written and read too, as one value, by the
+/// default serializer. For a simple class the file can look the same, but only the fields of a section are
+/// options like those of the config itself:
+///
+/// | | `@ConfigObject` | plain object |
+/// |---|---|---|
+/// | comments in and on its class | written | not written |
+/// | [Multiline] on its fields | applies | no effect |
+/// | [DeprecatedOption] on its fields | applies | fails |
+/// | a dotted [Key], except in `.properties` | nested: `a.b` is `b` in the section `a` | one key that holds a dot |
+/// | a class with one field | a section with the field's key | the bare value of the field |
+/// | `FIND_PARENT_FIELDS` | applies | ignored |
+/// | an option missing from its section | added to the file with `GENERATE_NEW_OPTIONS` | not added |
+/// | a `null` field when dumping | fails | left out |
+/// | a single value instead of the section | ignored, the values are kept | read as its one field, or fails |
+/// | errors | name the option: `server.port` | name the object: `server` |
+///
+/// Use a section for a part of the config with options of its own, and a plain object for a value, such as
+/// a location. The elements of lists, sets, arrays and maps are always plain objects.
+///
+/// A record can be a section too, but it is read whole, as a plain object is: options missing from it are
+/// not added to the file, and errors name the section.
+///
 /// @author Ivan Pekov
 /// @since 1.0.0
 @Documented

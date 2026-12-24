@@ -158,3 +158,23 @@ server:
       length: 256
   name: "lobby"
 
+# --- dotted-keys-in-records
+spawn:
+  max:
+    players: 1
+  inner:
+    a:
+      b: 2
+  object:
+    c:
+      d: 3
+
+shape:
+  type: "Circle"
+  size:
+    radius: 4
+  center:
+    type: "Dot"
+    size:
+      width: 5
+

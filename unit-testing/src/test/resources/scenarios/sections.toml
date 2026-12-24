@@ -150,3 +150,25 @@ name = 'lobby'
 [server.limits.max]
 length = 256
 
+# --- dotted-keys-in-records
+[spawn.max]
+players = 1
+
+[spawn.inner.a]
+b = 2
+
+[spawn.object.c]
+d = 3
+
+[shape]
+type = 'Circle'
+
+[shape.size]
+radius = 4
+
+[shape.center]
+type = 'Dot'
+
+[shape.center.size]
+width = 5
+
