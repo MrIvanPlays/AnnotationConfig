@@ -251,8 +251,7 @@ class TestConfigMigration extends YamlTesting {
 
     @Test
     void aStrategyGetsTheKeyResolverOfTheSettingsPassed() {
-        KeyResolver formats =
-                RESOLVER.settings().get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        KeyResolver formats = RESOLVER.settings().getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         Assertions.assertEquals("default", load(new SeesKeyResolver(), V1).seen);
         Settings settings = new Settings().put(ACDefaultSettings.KEY_RESOLVER, new MarkedKeyResolver(formats));
         Assertions.assertEquals("passed", load(new SeesKeyResolver(), V1, settings).seen);

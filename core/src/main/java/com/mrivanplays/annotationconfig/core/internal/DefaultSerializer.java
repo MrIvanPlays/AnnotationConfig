@@ -543,8 +543,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The record of the type of `context` read from `values`, a section of a config. Its options have the keys
     /// a dump writes them with, by the key resolver, as those of any section.
     static Object readSection(Map<String, @Nullable Object> values, SerializationContext<Object> context) {
-        KeyResolver keys =
-                context.getSettings().get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        KeyResolver keys = context.getSettings().getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         return readValue(new DataObject(values, true), context.getClassType(), context, true, keys);
     }
 
@@ -847,7 +846,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     private static NullReadHandleOption nullReadHandle(SerializationContext<?> context) {
-        return context.getSettings().get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow();
+        return context.getSettings().getOrThrow(ACDefaultSettings.NULL_READ_HANDLER);
     }
 
     /// How the elements of a list, set or array, or the values of a map, are read and written: found

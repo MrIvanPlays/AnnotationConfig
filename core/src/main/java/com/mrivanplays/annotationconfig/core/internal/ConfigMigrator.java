@@ -203,7 +203,7 @@ final class ConfigMigrator {
         // out lists and arrays as they are
         DataObject tree = new DataObject(MapUtils.deepCopy(values));
         tree.remove(key);
-        KeyResolver keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        KeyResolver keyResolver = settings.getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         for (Map.Entry<MigrationVersionRange, MigrationStrategy> step : steps.entrySet()) {
             MigrationVersionRange range = step.getKey();
             DataObject migrated;

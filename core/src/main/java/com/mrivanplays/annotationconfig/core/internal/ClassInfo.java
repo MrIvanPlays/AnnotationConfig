@@ -269,12 +269,9 @@ final class ClassInfo {
     /// @throws IllegalArgumentException if the `@RawConfig` fields are invalid, or every field is
     ///   `@Ignore` or `@RawConfig`
     ConfigLayout layout(Settings settings) {
-        boolean findParentFields =
-                settings.get(ACDefaultSettings.FIND_PARENT_FIELDS).orElseThrow();
-        boolean reverseFields =
-                settings.get(ACDefaultSettings.SHOULD_REVERSE_FIELDS).orElseThrow();
-        boolean findStaticFields =
-                settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
+        boolean findParentFields = settings.getOrThrow(ACDefaultSettings.FIND_PARENT_FIELDS);
+        boolean reverseFields = settings.getOrThrow(ACDefaultSettings.SHOULD_REVERSE_FIELDS);
+        boolean findStaticFields = settings.getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS);
         int index = (findParentFields ? 1 : 0) | (reverseFields ? 2 : 0) | (findStaticFields ? 4 : 0);
         ConfigLayout cached = this.layouts.get(index);
         if (cached != null) {

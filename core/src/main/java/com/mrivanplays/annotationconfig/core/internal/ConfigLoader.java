@@ -50,7 +50,7 @@ final class ConfigLoader {
 
     private ConfigLoader(Settings settings) {
         this.settings = settings;
-        this.keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        this.keyResolver = settings.getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         this.errors = new LoadErrors(settings);
     }
 
@@ -98,8 +98,7 @@ final class ConfigLoader {
                 missingOptions |= missing;
             } else if (value != null) {
                 this.settings
-                        .get(ACDefaultSettings.DEPRECATION_HANDLER)
-                        .orElseThrow()
+                        .getOrThrow(ACDefaultSettings.DEPRECATION_HANDLER)
                         .handle(prefix + info.key(), deprecation);
             }
         }
@@ -151,8 +150,7 @@ final class ConfigLoader {
         PolymorphicInfo polymorphic = info.polymorphic();
         if (polymorphic != null) {
             // an invalid annotation, so not collected with REPORT_ALL_ERRORS
-            polymorphic.checkStaticFields(
-                    this.settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow());
+            polymorphic.checkStaticFields(this.settings.getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS));
             if (values == null) {
                 this.reportNoSection(info, value, prefix);
                 return false;
@@ -286,9 +284,7 @@ final class ConfigLoader {
             return FieldValidation.validate(info, info.key(), read, this.settings);
         }
         return !missingOption
-                && FieldValidation.checkNullRead(
-                        info,
-                        this.settings.get(ACDefaultSettings.NULL_READ_HANDLER).orElseThrow())
+                && FieldValidation.checkNullRead(info, this.settings.getOrThrow(ACDefaultSettings.NULL_READ_HANDLER))
                 && !info.type().isPrimitive()
                 && !info.section();
     }

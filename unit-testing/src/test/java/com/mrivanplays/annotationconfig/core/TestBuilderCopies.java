@@ -58,9 +58,6 @@ class TestBuilderCopies {
                 .withFileExtension(".a");
         original.copy().withSetting(ACDefaultSettings.FIND_STATIC_FIELDS, true);
 
-        assertFalse(original.build()
-                .settings()
-                .get(ACDefaultSettings.FIND_STATIC_FIELDS)
-                .orElseThrow());
+        assertFalse(original.build().settings().getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS));
     }
 }

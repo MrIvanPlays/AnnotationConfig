@@ -66,10 +66,9 @@ final class ConfigDumper {
 
     private ConfigDumper(Settings settings, @Nullable Map<String, List<String>> comments) {
         this.settings = settings;
-        this.keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
+        this.keyResolver = settings.getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         this.validate = settings.get(ACDefaultSettings.VALIDATE_BEFORE_DUMP).orElse(false);
-        this.findStaticFields =
-                settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
+        this.findStaticFields = settings.getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS);
         this.comments = comments;
     }
 

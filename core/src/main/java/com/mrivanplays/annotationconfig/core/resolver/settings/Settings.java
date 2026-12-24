@@ -140,6 +140,22 @@ public final class Settings {
         return new Settings(false, combined);
     }
 
+    /// Get the stored value in these settings of the specified [Setting], which has to be there. The
+    /// settings a config is dumped or loaded with have a value for each one in [ACDefaultSettings]
+    /// that has a default. For a setting that can be missing, use [#get(Setting)].
+    ///
+    /// @param setting the setting needed to get
+    /// @param <T> value type
+    /// @return the value
+    /// @throws IllegalStateException if these settings have no value for the setting
+    /// @throws IllegalArgumentException if the submitted setting's type mismatches the setting type
+    ///   held.
+    /// @since 3.2.0
+    public <T> T getOrThrow(Setting<T> setting) {
+        return this.get(setting)
+                .orElseThrow(() -> new IllegalStateException("No value for the setting '" + setting.key() + "'"));
+    }
+
     /// Get the stored value in these settings of the specified [Setting], if any.
     ///
     /// @param setting the setting needed to get

@@ -409,6 +409,11 @@ turned into its text. An array keeps its type unless a copied element no longer 
 a `LinkedList[]` becomes an `Object[]` if a list in it is copied into an `ArrayList`.
 `deepCopyWithStringKeys` copies only the maps.
 
+#### `Settings#getOrThrow`
+
+`Settings.getOrThrow(setting)` returns the value of a setting that has to be there, such as one with a
+default in `ACDefaultSettings`. Without a value, it fails with an error that names the setting.
+
 #### Comment placeholders for annotations
 
 `CommentPlaceholder.forAnnotation` creates a placeholder that takes its value from an annotation of

@@ -99,8 +99,7 @@ final class UnreadValues {
         }
         Class<?> data = value == null ? type : value.getClass();
         if (mayBeData(data) && Serializers.implementation(data) == null) {
-            boolean findStaticFields =
-                    this.settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
+            boolean findStaticFields = this.settings.getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS);
             this.checkFields(data, ClassInfo.of(data).dataFields(findStaticFields), value);
         }
     }

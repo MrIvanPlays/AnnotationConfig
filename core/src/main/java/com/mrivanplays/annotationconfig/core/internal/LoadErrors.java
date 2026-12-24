@@ -43,7 +43,7 @@ final class LoadErrors {
 
     /// Collects if `settings` turn `REPORT_ALL_ERRORS` on, else the first error is thrown.
     LoadErrors(Settings settings) {
-        this.collect = settings.get(ACDefaultSettings.REPORT_ALL_ERRORS).orElseThrow();
+        this.collect = settings.getOrThrow(ACDefaultSettings.REPORT_ALL_ERRORS);
     }
 
     /// Collects `error`, which reading the option at `key` failed with, or throws it.

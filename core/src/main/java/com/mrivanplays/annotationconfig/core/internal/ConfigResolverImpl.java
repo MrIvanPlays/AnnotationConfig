@@ -349,13 +349,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
         // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off).
         // It is copied only when the new one is complete: a dump that fails leaves the old version in
         // place, so each load would add another copy
-        Runnable backup = migration.migrated()
-                        && settings.get(ACDefaultSettings.BACKUP_MIGRATED_FILES).orElseThrow()
+        Runnable backup = migration.migrated() && settings.getOrThrow(ACDefaultSettings.BACKUP_MIGRATED_FILES)
                 ? () -> ConfigMigrator.backup(path, migration.fromVersion())
                 : null;
-        if (migration.migrated()
-                || (missingOptions
-                        && settings.get(ACDefaultSettings.GENERATE_NEW_OPTIONS).orElseThrow())) {
+        if (migration.migrated() || (missingOptions && settings.getOrThrow(ACDefaultSettings.GENERATE_NEW_OPTIONS))) {
             // the deprecated options the file has stay in it
             this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
         }

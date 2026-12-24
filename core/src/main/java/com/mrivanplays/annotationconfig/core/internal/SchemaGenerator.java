@@ -97,9 +97,8 @@ final class SchemaGenerator {
 
     private SchemaGenerator(Settings settings) {
         this.settings = settings;
-        this.keyResolver = settings.get(ACDefaultSettings.KEY_RESOLVER).orElseThrow();
-        this.findStaticFields =
-                settings.get(ACDefaultSettings.FIND_STATIC_FIELDS).orElseThrow();
+        this.keyResolver = settings.getOrThrow(ACDefaultSettings.KEY_RESOLVER);
+        this.findStaticFields = settings.getOrThrow(ACDefaultSettings.FIND_STATIC_FIELDS);
     }
 
     /// The schema of `config`, written with `settings`.
