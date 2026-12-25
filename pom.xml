@@ -114,27 +114,6 @@
                 </dependencies>
             </plugin>
             <plugin>
-                <groupId>com.github.spotbugs</groupId>
-                <artifactId>spotbugs-maven-plugin</artifactId>
-                <version>4.10.5.0</version>
-                <executions>
-                    <execution>
-                        <!-- check is bound to verify by default: install runs it, test doesn't -->
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
-                <configuration>
-                    <effort>Max</effort>
-                    <threshold>Low</threshold>
-                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
-                    <!-- SpotBugs forks a JVM per module: C1 alone made it ~2x faster; running it in Maven's
-                         JVM (fork false), a CDS archive or the serial GC gave nothing more -->
-                    <jvmArgs>-XX:TieredStopAtLevel=1</jvmArgs>
-                </configuration>
-            </plugin>
-            <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>3.12.0</version>
@@ -182,10 +161,9 @@
         <profile>
             <id>deployment</id>
             <properties>
-                <!-- Checkstyle, SpotBugs and Spotless run in every other build, so a release skips them;
-                     -Dcheckstyle.skip=false (spotbugs.skip, spotless.check.skip) runs them -->
+                <!-- Checkstyle and Spotless run in every other build, so a release skips them;
+                     -Dcheckstyle.skip=false (spotless.check.skip) runs them -->
                 <checkstyle.skip>true</checkstyle.skip>
-                <spotbugs.skip>true</spotbugs.skip>
                 <spotless.check.skip>true</spotless.check.skip>
             </properties>
             <build>

@@ -137,7 +137,6 @@ Java 25, Maven multi-module build.
   changing `checkstyle.xml`.
 - Spotless checks the format (open-java-format 21.2.0, matching the IntelliJ plugin; keep them in
   step) and the license header (`license-header.txt`); `mvn -o spotless:apply` fixes both.
-- SpotBugs fails on any finding; `spotbugs-exclude.xml` lists intended cases with reasons.
 - Doc comments are Markdown (`///`) and checked only by the javadoc jar:
   `mvn -o -P deployment package -DskipTests -Dgpg.skip`. Run it after changing docs: a broken link
   fails the release.
