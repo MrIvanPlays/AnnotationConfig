@@ -93,8 +93,8 @@ Java 25, Maven multi-module build.
   `DefaultSerializer` (everything else).
 - Wherever a `List` field is special, a `Set` field is too.
 - A load fills the objects the fields hold in place; `UndoLog` sets them back when the option is rejected.
-  Whatever sets a field of a held object during a load must add to it first. It is bound per load (`ScopedValue`),
-  as `DefaultSerializer` doesn't know the loader.
+  Whatever sets a field of a held object during a load must add to it first. It is bound per load (`ThreadLocal`;
+  a `ScopedValue` was slower), as `DefaultSerializer` doesn't know the loader.
 - An option that can't be read always fails with a `ConfigLoadException`, a syntax error with an
   `IllegalArgumentException` that names the file (TOML: `UncheckedIOException`).
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`

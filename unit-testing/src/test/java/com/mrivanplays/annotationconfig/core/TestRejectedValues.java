@@ -23,10 +23,13 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.Validate;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -109,6 +112,12 @@ class TestRejectedValues extends YamlTesting {
     }
 
     @Test
+    void aLoadInsideTheLoadDoesNotLoseTheValues() {
+        WithInnerLoad config = load(new WithInnerLoad(), "section: {loading: a, point: " + VALUES + "}\n");
+        assertDefault(config.section.point);
+    }
+
+    @Test
     void anAcceptedObjectIsStillFilledInPlace() {
         Plain config = new Plain();
         Point held = config.point;
@@ -174,6 +183,34 @@ class TestRejectedValues extends YamlTesting {
         @KeepDefault
         @ConfigObject
         Plain section = new Plain();
+    }
+
+    static class WithInnerLoad {
+        @KeepDefault
+        @ConfigObject
+        Loading section = new Loading();
+    }
+
+    static class Loading {
+        @Serializer(LoadingSerializer.class)
+        String loading = "";
+
+        Point point = new Point();
+    }
+
+    /// Loads another config while it reads a value.
+    static class LoadingSerializer implements ContextFreeFieldTypeSerializer<String> {
+
+        @Override
+        public String deserializeSimple(DataObject data) {
+            load(new Plain(), "other: 2\n");
+            return data.getAsString();
+        }
+
+        @Override
+        public DataObject serializeSimple(String value) {
+            return new DataObject(value);
+        }
     }
 
     // </editor-fold>
