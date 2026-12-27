@@ -5,13 +5,13 @@ Java 25, Maven multi-module build.
 
 ## Project state
 
-- The version is `3.2.0-SNAPSHOT`; the last release is 3.1.2 (tag `3.1.2`). Compare changes with
-  3.1.2 (`git show 3.1.2:<path>`), not with commits since then: something new in 3.2.0 is described
-  as a feature, not as a change or a fix.
-- 3.2.0 makes only the breaking changes the maintainer decided on; propose any other one rather
-  than making it. Breaking changes go under `### Breaking changes` in the version's `CHANGELOG.md`
-  section; their commits are marked with `!` and a `BREAKING CHANGE:` footer.
-- Every user-visible change goes into the next version's section of `CHANGELOG.md`.
+- The version is `3.2.1-SNAPSHOT`; the last release is 3.2.0 (tag `3.2.0`). Compare changes with
+  3.2.0 (`git show 3.2.0:<path>`), not with commits since then: something new in the next version is
+  described as a feature, not as a change or a fix.
+- No breaking changes: propose one rather than making it. One the maintainer decides on goes under
+  `### Breaking changes` in the version's `CHANGELOG.md` section; its commit is marked with `!` and a
+  `BREAKING CHANGE:` footer.
+- Every user-visible change goes into the next version's section of `CHANGELOG.md` (add it with the first one).
 - Public API: `annotations`, `resolver`, `serialization`, `settings` and `utils` in `core`, plus the
   format entry points (`YamlConfig`, `JsonConfig`, ...). `core.internal` and classes marked
   `@hidden` (e.g. `DefaultSerializer`) are not API and may change freely.
