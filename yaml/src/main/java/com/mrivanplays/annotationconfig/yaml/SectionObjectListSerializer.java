@@ -49,6 +49,11 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         SectionObjectList<T> def = context.getDefaultValue()
                 .orElseThrow(() ->
                         new IllegalArgumentException("Illegal field to deserialize: null default SectionObjectList"));
+        Object single = data.getAsObject();
+        // an empty string is no objects, as for any map
+        if (single != null && !single.equals("")) {
+            throw new IllegalArgumentException("Can't read " + single + " as a SectionObjectList: it needs a section");
+        }
         // a copy of the read maps, so they can be read without being copied again
         Map<String, @Nullable Object> map = data.getAsMap();
         Map<String, T> deserialized = new LinkedHashMap<>();

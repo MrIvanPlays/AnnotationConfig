@@ -58,10 +58,13 @@ class TestDuplicateKeys {
         Files.writeString(path, text);
         Subject subject = new Subject();
         Settings settings = strict().put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
-        DuplicateKeyException failure = Assertions.assertThrows(
-                DuplicateKeyException.class,
+        IllegalArgumentException failure = Assertions.assertThrows(
+                IllegalArgumentException.class,
                 () -> YamlConfig.getConfigResolver().load(subject, path, settings));
-        Assertions.assertTrue(failure.getMessage().contains("port"));
+        Assertions.assertInstanceOf(DuplicateKeyException.class, failure.getCause());
+        Assertions.assertEquals(
+                "Could not read the configuration " + path + ": Duplicate key 'port' at line 3, column 21",
+                failure.getMessage());
         Assertions.assertEquals(1, subject.workers);
         Assertions.assertEquals(text, Files.readString(path));
     }
@@ -148,7 +151,7 @@ class TestDuplicateKeys {
         Files.writeString(path, text);
         Subject subject = new Subject();
         Assertions.assertThrows(
-                DuplicateKeyException.class,
+                IllegalArgumentException.class,
                 () -> YamlConfig.getConfigResolver().loadOrDump(subject, path, strict()));
         Assertions.assertEquals(1, subject.workers);
         Assertions.assertEquals(text, Files.readString(path));

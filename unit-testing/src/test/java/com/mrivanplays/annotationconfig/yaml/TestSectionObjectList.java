@@ -136,6 +136,18 @@ class TestSectionObjectList {
     }
 
     @Test
+    void aSingleValueIsRejected() {
+        Subject subject = new Subject();
+        IllegalArgumentException e = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> resolver.loadFromString(subject, "list: oops\n"));
+        Assertions.assertTrue(e.getMessage().contains("'list': Can't read oops"), e.getMessage());
+
+        // an empty text is no objects
+        resolver.loadFromString(subject, "list: ''\n");
+        Assertions.assertEquals(Map.of(), subject.list.getAsMap());
+    }
+
+    @Test
     void anEmptiedListIsLeftOut() {
         WithOtherOption config = new WithOtherOption();
         Assertions.assertEquals("""

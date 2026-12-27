@@ -33,6 +33,8 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -72,7 +74,7 @@ public final class ConfigStreams {
     /// Given a charset, a writer replaces text the charset can't hold; given an encoder, it fails.
     public static PrintWriter writer(OutputStream out, Settings settings) {
         ConfigCharset charset = charset(settings);
-        return new PrintWriter(
+        return new FailureWriter(
                 charset.strict()
                         ? new OutputStreamWriter(out, charset.charset().newEncoder())
                         : new OutputStreamWriter(out, charset.charset()));
@@ -81,7 +83,16 @@ public final class ConfigStreams {
     /// A writer to `path`, which is created or replaced. It always fails on text the charset can't
     /// hold, also when the charset isn't strict: a replaced character would be lost from the file.
     public static PrintWriter fileWriter(Path path, Settings settings) throws IOException {
-        return new PrintWriter(Files.newBufferedWriter(path, charset(settings).charset()));
+        return new FailureWriter(Files.newBufferedWriter(path, charset(settings).charset()));
+    }
+
+    /// The error for `writer`, which failed: with why it did, if it is one of this class.
+    static IOException failure(PrintWriter writer, Settings settings) {
+        IOException cause = writer instanceof FailureWriter failed ? failed.failure() : null;
+        String reason = cause instanceof CharacterCodingException
+                ? ": its CONFIG_CHARSET, " + charset(settings).charset() + ", can't hold all of its text"
+                : "";
+        return new IOException("Failed to write configuration" + reason, cause);
     }
 
     /// Writes the file `path` with `content`. An existing file is replaced only once the new one is
@@ -155,6 +166,55 @@ public final class ConfigStreams {
             current = (parent == null ? link : parent.resolve(link)).normalize();
         }
         return current;
+    }
+
+    /// A `PrintWriter` that knows why writing failed: `PrintWriter` itself only knows that it did.
+    private static final class FailureWriter extends PrintWriter {
+
+        FailureWriter(Writer out) {
+            super(new Remembering(out));
+        }
+
+        @Nullable
+        IOException failure() {
+            return ((Remembering) this.out).failure;
+        }
+    }
+
+    /// Writes to `out` and keeps the exception that failed with.
+    private static final class Remembering extends Writer {
+
+        private final Writer out;
+        private @Nullable IOException failure;
+
+        Remembering(Writer out) {
+            this.out = out;
+        }
+
+        @Override
+        public void write(char[] text, int from, int length) throws IOException {
+            try {
+                this.out.write(text, from, length);
+            } catch (IOException e) {
+                this.failure = e;
+                throw e;
+            }
+        }
+
+        @Override
+        public void flush() throws IOException {
+            try {
+                this.out.flush();
+            } catch (IOException e) {
+                this.failure = e;
+                throw e;
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            this.out.close();
+        }
     }
 
     /// Writes the content of a file.

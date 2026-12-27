@@ -27,9 +27,14 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -111,10 +116,32 @@ class TestReportAllErrors extends YamlTesting {
 
     @Test
     void withoutTheSettingLoadingStopsAtTheFirstFailure() {
-        IllegalArgumentException e =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> load(new Server(), ERRORS_THREE));
+        Server config = new Server();
+        ConfigLoadException e = Assertions.assertThrows(ConfigLoadException.class, () -> load(config, ERRORS_THREE));
 
-        Assertions.assertFalse(e instanceof ConfigLoadException, e.toString());
+        Assertions.assertEquals(List.of("port"), keys(e));
+        Assertions.assertEquals(10, config.players);
+    }
+
+    @Test
+    void theOptionAndTheFileAreNamedWithoutTheSetting(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("config.yml");
+        Files.writeString(file, "limits:\n  inner:\n    retries: oops\n");
+
+        ConfigLoadException e =
+                Assertions.assertThrows(ConfigLoadException.class, () -> RESOLVER.load(new Network(), file));
+
+        Assertions.assertEquals(
+                "1 option of the configuration " + file
+                        + " could not be read:\n- 'limits.inner.retries': For input string: \"oops\"",
+                e.getMessage());
+        Assertions.assertInstanceOf(
+                NumberFormatException.class, e.problems().getFirst().cause());
+    }
+
+    @Test
+    void aValueOfTheWrongTypeIsCollected() {
+        Assertions.assertEquals(List.of("number", "port"), keys(new WrongType(), "number: 1\nport: oops\n"));
     }
 
     @Test
@@ -135,6 +162,30 @@ class TestReportAllErrors extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Reporting: subjects">
+
+    static class WrongType {
+
+        @Serializer(TextSerializer.class)
+        int number = 1;
+
+        int port = 1;
+    }
+
+    /// Reads text, whatever the type of the field.
+    static class TextSerializer implements FieldTypeSerializer<Object> {
+
+        @Override
+        public Object deserialize(
+                DataObject data, SerializationContext<Object> context, AnnotationAccessor annotations) {
+            return "text";
+        }
+
+        @Override
+        public DataObject serialize(
+                Object value, SerializationContext<Object> context, AnnotationAccessor annotations) {
+            return new DataObject(value);
+        }
+    }
 
     enum Level {
         EASY,

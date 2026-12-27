@@ -46,6 +46,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -657,7 +658,23 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 ret.add(elements.read(o));
             }
         }
-        return isSet(fieldType) ? toSet(fieldType, ret, context) : ret;
+        return isSet(fieldType) ? toSet(fieldType, ret, context) : toList(fieldType, ret, context);
+    }
+
+    /// The elements read for a field of the type `listType` in a list of that type: `elements` itself, an
+    /// `ArrayList`, or a `LinkedList` for a `LinkedList`, `Deque` or `Queue`.
+    private static Collection<@Nullable Object> toList(
+            Class<?> listType, List<@Nullable Object> elements, SerializationContext<?> context) {
+        if (listType.isInstance(elements)) {
+            return elements;
+        }
+        if (listType.isAssignableFrom(LinkedList.class)) {
+            return new LinkedList<>(elements);
+        }
+        throw new IllegalArgumentException(keyPrefix(context)
+                + "Can't read a "
+                + listType.getName()
+                + "; declare the field as a List, ArrayList or LinkedList");
     }
 
     /// A value of the context's type, a type with exactly one field, whose field is read from `data`: a
@@ -1097,11 +1114,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
     }
 
-    /// The value the context's field holds, to fill; a new one of its type if it holds none.
+    /// The value the context's field holds, to fill; a new one of its type if it holds none. The values of
+    /// the one the field holds are remembered, as the load may reject what is read into it.
     private static Object instanceFor(SerializationContext<Object> context) {
         Object current = currentValue(context);
         if (current != null) {
             requireAccessible(current.getClass(), "read", context);
+            UndoLog.rememberAll(ClassInfo.of(current.getClass()).dataFields(findStaticFields(context)), current);
             return current;
         }
         Class<?> type = context.getClassType();

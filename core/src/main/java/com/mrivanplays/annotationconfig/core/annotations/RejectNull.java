@@ -31,9 +31,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /// Makes loading fail when the option is read as no value, instead of handling it as the
-/// [ACDefaultSettings#NULL_READ_HANDLER] setting says. Loading fails with an
-/// [IllegalArgumentException] that names the option; with `REPORT_ALL_ERRORS` it is collected like
-/// any other option that can't be read.
+/// [ACDefaultSettings#NULL_READ_HANDLER] setting says. Loading fails as for any other option that can't be
+/// read.
 ///
 /// ```java
 /// @RejectNull

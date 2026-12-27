@@ -57,6 +57,14 @@ class TestProperties {
         return PropertyConfig.getConfigResolver().dumpToString(new Subject());
     }
 
+    @Test
+    void aBackslashThatIsNoEscapeIsExplained() {
+        IllegalArgumentException e = Assertions.assertThrows(
+                IllegalArgumentException.class, () -> resolver.loadFromString(new WithText("x"), "text=C:\\users\n"));
+        Assertions.assertTrue(e.getMessage().startsWith("Could not read the configuration: "), e.getMessage());
+        Assertions.assertTrue(e.getMessage().contains("write \\\\ for a backslash"), e.getMessage());
+    }
+
     // <editor-fold desc="Lists">
 
     @Test

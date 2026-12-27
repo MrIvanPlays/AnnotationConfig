@@ -269,6 +269,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param file the file you want to load
+    /// @throws ConfigLoadException if an option can't be read
     default void load(Object annotatedConfig, File file) {
         this.load(annotatedConfig, file, this.settings());
     }
@@ -280,6 +281,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param path the file path you want to load
+    /// @throws ConfigLoadException if an option can't be read
     default void load(Object annotatedConfig, Path path) {
         this.load(annotatedConfig, path, this.settings());
     }
@@ -296,6 +298,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load to
     /// @param file the file you want to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     default void load(Object annotatedConfig, File file, Settings settings) {
         Objects.requireNonNull(file, "file");
@@ -314,6 +317,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load to
     /// @param path the file path you want to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     void load(Object annotatedConfig, Path path, Settings settings);
 
@@ -322,6 +326,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param values the values you want to load
+    /// @throws ConfigLoadException if an option can't be read
     default void load(Object annotatedConfig, Map<String, @Nullable Object> values) {
         this.load(annotatedConfig, values, this.settings());
     }
@@ -335,6 +340,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load to
     /// @param values the values you want to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     void load(Object annotatedConfig, Map<String, @Nullable Object> values, Settings settings);
 
@@ -348,6 +354,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param in the input stream you want to load
+    /// @throws ConfigLoadException if an option can't be read
     default void load(Object annotatedConfig, InputStream in) {
         this.load(annotatedConfig, in, this.settings());
     }
@@ -366,6 +373,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load to
     /// @param in the input stream you want to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     void load(Object annotatedConfig, InputStream in, Settings settings);
 
@@ -378,6 +386,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load to
     /// @param reader the reader you want to load
+    /// @throws ConfigLoadException if an option can't be read
     default void load(Object annotatedConfig, Reader reader) {
         this.load(annotatedConfig, reader, this.settings());
     }
@@ -395,6 +404,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load to
     /// @param reader the reader you want to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     void load(Object annotatedConfig, Reader reader, Settings settings);
 
@@ -412,6 +422,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config to load to
     /// @param text the text to load
+    /// @throws ConfigLoadException if an option can't be read
     /// @since 3.1.1
     default void loadFromString(Object annotatedConfig, String text) {
         this.loadFromString(annotatedConfig, text, this.settings());
@@ -430,6 +441,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config to load to
     /// @param text the text to load
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.1
     void loadFromString(Object annotatedConfig, String text, Settings settings);
@@ -440,6 +452,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param file the file you want to load/dump to
+    /// @throws ConfigLoadException if an option can't be read
     default void loadOrDump(Object annotatedConfig, File file) {
         this.loadOrDump(annotatedConfig, file, this.settings());
     }
@@ -450,6 +463,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param path the file path you want to load/dump to
+    /// @throws ConfigLoadException if an option can't be read
     default void loadOrDump(Object annotatedConfig, Path path) {
         this.loadOrDump(annotatedConfig, path, this.settings());
     }
@@ -464,6 +478,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param file the file you want to load/dump to
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     default void loadOrDump(Object annotatedConfig, File file, Settings settings) {
         Objects.requireNonNull(file, "file");
@@ -480,6 +495,7 @@ public interface ConfigResolver {
     /// @param annotatedConfig the annotated config you want to load/dump
     /// @param path the file path you want to load/dump to
     /// @param settings the load settings
+    /// @throws ConfigLoadException if an option can't be read
     /// @throws IllegalArgumentException if the provided settings are immutable
     void loadOrDump(Object annotatedConfig, Path path, Settings settings);
 

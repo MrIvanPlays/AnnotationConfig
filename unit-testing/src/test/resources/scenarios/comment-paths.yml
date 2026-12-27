@@ -4,7 +4,6 @@ top: 1
 plain:
   x:
     y: 2
-  # pool comment
   pool:
     z: 5
 

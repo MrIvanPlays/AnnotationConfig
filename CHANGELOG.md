@@ -235,6 +235,45 @@ Until now such a value was ignored and the section kept its values, so the mista
 unnoticed. The error names the section's path and the value. A section that is missing or has no value
 (`server:`) still keeps its values.
 
+#### A load fails with an error that names the option and the file
+
+A load that finds an option it can't read now always throws a `ConfigLoadException`, not only with
+`REPORT_ALL_ERRORS`. A wrong number used to fail with just `For input string: "oops"`:
+
+```
+1 option of the configuration plugins/example/config.yml could not be read:
+- 'server.port': For input string: "oops"
+```
+
+- Without `REPORT_ALL_ERRORS`, loading still stops at the first such option.
+- It is an `IllegalArgumentException`, so code that catches that still works. Code that catches what a
+  serializer throws, such as a `NumberFormatException`, finds it in
+  `ConfigLoadException#problems()`, as the `cause()` of a problem.
+- A syntax error in YAML, JSON, JSON5 or `.properties` now fails with an `IllegalArgumentException` that
+  names the file and has the parser's exception (`YAMLException`, `JsonSyntaxException`) as its cause.
+  Code that catches the parser's exception has to catch this one. TOML already named the file, and still
+  fails with an `UncheckedIOException`.
+- The error of a `.properties` file with a single backslash before a `u` (`dir=C:\users`) says to write
+  two.
+
+#### A repeated key in JSON fails the load
+
+A JSON or JSON5 file with a key twice in the same object now fails to load, with an error that names the
+key and its path:
+
+```json
+{"server": {"port": 8080, "port": 9090}}
+```
+
+Until now that was so only at the top level of a file. In an object inside it the last value was read, so
+the other one was lost unnoticed. It also applies with a `JsonConfig.GSON_INSTANCE` of your own.
+
+#### A single value for a `SectionObjectList` fails the load
+
+A single value or a list where a `SectionObjectList` is expected (`homes: oops`) now fails the
+load, as it does for a map. Until now it was read as an empty list, so the objects were lost unnoticed.
+An empty text (`''`) is still an empty list.
+
 #### `NullReadHandleOption` has a new constant
 
 `NullReadHandleOption` has a third constant, `FAIL` (see
@@ -712,8 +751,8 @@ private int port = 8080;
 - `@RejectNull` on a field rejects it for that field, whatever the `NULL_READ_HANDLER` setting is.
 - The new `NullReadHandleOption.FAIL` rejects it for every field:
   `new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, NullReadHandleOption.FAIL)`.
-- Loading fails with an `IllegalArgumentException` that names the option, and `REPORT_ALL_ERRORS`
-  collects it with the other options that can't be read.
+- Loading fails as for any other option that can't be read, and `REPORT_ALL_ERRORS` collects it with
+  the others.
 - Both apply to the fields of a config, `@ConfigObject` sections, the fields of custom data types
   and record components.
 - An option missing from the file isn't read, so it is not rejected: it keeps its value. An
@@ -757,7 +796,7 @@ private void playersInOrder() {
 }
 ```
 
-- It rejects them by throwing. The load fails with an `IllegalArgumentException` that holds the
+- It rejects them by throwing. The load fails with a `ConfigLoadException` that holds the
   message, after the path of a section or the name of the field, before the file is backed
   up or written back. `REPORT_ALL_ERRORS` lists each method that fails, under the path of the section (an
   empty one for the config itself), and doesn't run them when an option in it failed already.
@@ -804,6 +843,7 @@ resolver.load(config, path, new Settings().put(ACDefaultSettings.CONFIG_CHARSET,
   missing options or after a migration, writes the replacements.
 - Dumping text the charset can't hold to a file always fails, and an existing file stays as it was.
   Dumping it to an `OutputStream` fails with `strict` and writes `?` without it.
+  The error names the charset.
 - The new `WritableObject#writer(Settings)` gets the settings of the dump, so that the files and
   streams of `WritableObject` use the charset too. By default it calls `writer()`.
 - Readers, writers and strings hold text already: the setting doesn't apply to them.
@@ -811,8 +851,9 @@ resolver.load(config, path, new Settings().put(ACDefaultSettings.CONFIG_CHARSET,
 #### Rejecting duplicate keys in YAML
 
 With `YamlConfig.REJECT_DUPLICATE_KEYS` on (off by default), a YAML file with a key twice in the
-same mapping fails to load with a `DuplicateKeyException` naming the key and where it is, before any
-option is set or the file is written back. Otherwise the last value wins, unnoticed:
+same mapping fails to load with an `IllegalArgumentException` naming the file, the key and where it is,
+before any option is set or the file is written back. Its cause is a
+`DuplicateKeyException`. Otherwise the last value wins, unnoticed:
 
 ```yaml
 port: 8080
@@ -867,6 +908,19 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
 
 ### Fixes
 
+- A custom data type that is rejected gets back the values it had. A load fills the object the field holds,
+  which kept the values read when one of them couldn't be read, or when the validator of a custom
+  annotation on the field rejected it, also with `ValidationResponse.failSilently()`.
+- A value that doesn't fit the type of its field, such as one of the wrong type from a serializer, is
+  reported with the others with `REPORT_ALL_ERRORS`. It stopped the load.
+- `LinkedList`, `Deque` and `Queue` fields are loaded; they could only be dumped. A list of another
+  type fails with a message that names the supported ones.
+- The JSON Schema has every option of a section when a dotted `@Key` into a section inside it
+  (`@Key("a.b.y")`) is declared before it, and the section's description. They were missing.
+- YAML no longer writes the comments of a top-level map above another map with the same key in a section
+  (`limits` and `server.limits`).
+- When a dump to a file or an output stream fails because writing does, the error has why as its cause.
+  It only said that writing failed.
 - A record with one component is read from the component's bare value, as which it is written
   (`record Id(int value)` in a `List<Id>` is `[3]`). The load failed with "does not have an empty
   constructor" in a list, set or array, and with "A field became inaccessible" in a field.

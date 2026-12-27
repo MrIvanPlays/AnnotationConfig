@@ -23,15 +23,15 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
+import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -44,25 +44,24 @@ final class ConfigLoader {
     private final Settings settings;
     private final KeyResolver keyResolver;
     private final LoadErrors errors;
-    // how to set back every field that was set, the last one first; only while a section is read that
-    // its rules can still reject
-    private @Nullable Deque<Runnable> undo;
+    private final UndoLog undo = new UndoLog();
 
-    private ConfigLoader(Settings settings) {
+    private ConfigLoader(Settings settings, String source) {
         this.settings = settings;
         this.keyResolver = settings.getOrThrow(ACDefaultSettings.KEY_RESOLVER);
-        this.errors = new LoadErrors(settings);
+        this.errors = new LoadErrors(settings, source);
     }
 
-    /// Reads `values` into the fields of `config`; with `REPORT_ALL_ERRORS`, throws the options that
-    /// could not be read once every option is read.
+    /// Reads `values` into the fields of `config`.
     ///
     /// @param source what is loaded, for the error message
     /// @return whether options are missing
+    /// @throws ConfigLoadException if an option could not be read; with `REPORT_ALL_ERRORS` once every
+    ///   option is read, listing all that could not
     static boolean load(Object config, Map<String, @Nullable Object> values, Settings settings, String source) {
-        ConfigLoader loader = new ConfigLoader(settings);
-        boolean missingOptions = loader.setFields(config, values, "");
-        loader.errors.throwIfAny(source);
+        ConfigLoader loader = new ConfigLoader(settings, source);
+        boolean missingOptions = loader.undo.during(() -> loader.setFields(config, values, ""));
+        loader.errors.throwIfAny();
         return missingOptions;
     }
 
@@ -118,26 +117,39 @@ final class ConfigLoader {
     private void setValue(FieldInfo info, Object config, @Nullable Object value, String prefix) {
         // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
-        Object read;
-        try {
+        this.readInto(info, config, value, prefix, () -> {
             // a scalar read by the default serializer is read without the data object and context
-            read = serializer == DefaultSerializer.INSTANCE
+            Object read = serializer == DefaultSerializer.INSTANCE
                     ? DefaultSerializer.readScalar(value, info.kind())
                     : DefaultSerializer.NOT_SCALAR;
-            if (read == DefaultSerializer.NOT_SCALAR) {
-                read = serializer.deserialize(
-                        new DataObject(value, true),
-                        SerializationContext.ofField(info.ensureAccessible(), config, this.settings),
-                        info.accessor());
-            }
-            if (!this.accepts(info, read, value == null)) {
-                return;
+            return read != DefaultSerializer.NOT_SCALAR
+                    ? read
+                    : serializer.deserialize(
+                            new DataObject(value, true),
+                            SerializationContext.ofField(info.ensureAccessible(), config, this.settings),
+                            info.accessor());
+        });
+    }
+
+    /// Sets the field `info` to what `reader` reads from `value`. If that fails, or the field keeps its value
+    /// (see [#accepts]), the object it holds gets back the values it had, as `reader` may have filled it.
+    ///
+    /// @param value the value of the option, `null` if it is missing
+    /// @param prefix what precedes the key in the option's path
+    private void readInto(
+            FieldInfo info, Object config, @Nullable Object value, String prefix, Supplier<@Nullable Object> reader) {
+        int before = this.undo.size();
+        try {
+            Object read = reader.get();
+            if (this.accepts(info, read, value == null)) {
+                this.set(info, config, read);
+            } else {
+                this.undo.undoTo(before);
             }
         } catch (RuntimeException e) {
+            this.undo.undoTo(before);
             this.errors.report(prefix + info.key(), value, e);
-            return;
         }
-        this.set(info, config, read);
     }
 
     /// Reads `value`, `null` if it is missing, into the `@ConfigObject` or `@Polymorphic` field
@@ -155,13 +167,7 @@ final class ConfigLoader {
                 this.reportNoSection(info, value, prefix);
                 return false;
             }
-            try {
-                return this.setPolymorphic(info, polymorphic, config, values, prefix);
-            } catch (RuntimeException e) {
-                // an unknown discriminator; the options of the section report themselves
-                this.errors.report(prefix + info.key(), value, e);
-                return false;
-            }
+            return this.setPolymorphic(info, polymorphic, config, values, prefix);
         }
         Object section = info.sectionOf(config);
         if (values == null) {
@@ -170,15 +176,13 @@ final class ConfigLoader {
         }
         if (info.type().isRecord()) {
             // can't be filled field by field: it is read whole, and checked as one value
-            try {
-                Object read = DefaultSerializer.readSection(
-                        values, SerializationContext.ofField(info.ensureAccessible(), config, this.settings));
-                if (this.accepts(info, read, false)) {
-                    this.set(info, config, read);
-                }
-            } catch (RuntimeException e) {
-                this.errors.report(prefix + info.key(), value, e);
-            }
+            this.readInto(
+                    info,
+                    config,
+                    values,
+                    prefix,
+                    () -> DefaultSerializer.readSection(
+                            values, SerializationContext.ofField(info.ensureAccessible(), config, this.settings)));
             return false;
         }
         return this.fill(info, config, section, values, prefix, false);
@@ -204,26 +208,41 @@ final class ConfigLoader {
             Map<String, @Nullable Object> values,
             String prefix) {
         Object current = info.get(config);
-        Class<?> type = polymorphic.typeOf(values, current, () -> info.describeSection(config));
+        Class<?> type;
+        FieldTypeSerializer<Object> own;
+        boolean sameType;
+        Object section;
+        try {
+            type = polymorphic.typeOf(values, current, () -> info.describeSection(config));
+            own = Serializers.implementation(type);
+            sameType = current != null && current.getClass() == type;
+            // null if it is read whole
+            section = own != null || type.isRecord() ? null : sameType ? current : ClassInfo.newInstance(type);
+        } catch (RuntimeException e) {
+            // such as an unknown discriminator
+            this.errors.report(prefix + info.key(), values, e);
+            return false;
+        }
         boolean missingOptions = polymorphic.lacksDiscriminator(values);
-        FieldTypeSerializer<Object> own = Serializers.implementation(type);
-        boolean sameType = current != null && current.getClass() == type;
-        if (own == null && !type.isRecord()) {
-            Object section = sameType ? current : ClassInfo.newInstance(type);
+        if (section != null) {
             return this.fill(info, config, section, values, prefix, !sameType) || missingOptions;
         }
         // read from the section without the discriminator; an empty section keeps the field's value
         if (!values.isEmpty()) {
             // a record as a record @ConfigObject: the components missing from the section take their values
             // from the record the field holds if it is of that type
-            Object read = own == null
-                    ? DefaultSerializer.readSection(
-                            values,
-                            SerializationContext.of(sameType ? current : null, type, type, config, this.settings))
-                    : PolymorphicSerializer.read(polymorphic, own, values, type, current, config, this.settings);
-            if (this.accepts(info, read, false)) {
-                this.set(info, config, read);
-            }
+            this.readInto(
+                    info,
+                    config,
+                    values,
+                    prefix,
+                    () -> own == null
+                            ? DefaultSerializer.readSection(
+                                    values,
+                                    SerializationContext.of(
+                                            sameType ? current : null, type, type, config, this.settings))
+                            : PolymorphicSerializer.read(
+                                    polymorphic, own, values, type, current, config, this.settings));
         }
         return missingOptions;
     }
@@ -243,32 +262,17 @@ final class ConfigLoader {
             String prefix,
             boolean replace) {
         String path = prefix + info.key();
-        Deque<Runnable> outer = this.undo;
-        if (outer == null && !replace && FieldValidation.hasRules(info)) {
-            this.undo = new ArrayDeque<>();
-        }
-        Deque<Runnable> undo = this.undo;
-        int before = undo == null ? 0 : undo.size();
+        int before = this.undo.size();
         final boolean missingOptions = this.setFields(section, values, path);
-        boolean accepted;
-        RuntimeException failure = null;
         try {
-            accepted = FieldValidation.validate(info, info.key(), section, this.settings);
-        } catch (RuntimeException e) {
-            failure = e;
-            accepted = false;
-        }
-        if (!accepted && undo != null) {
-            while (undo.size() > before) {
-                undo.pop().run();
+            if (!FieldValidation.validate(info, info.key(), section, this.settings)) {
+                this.undo.undoTo(before);
+            } else if (replace) {
+                this.set(info, config, section);
             }
-        }
-        this.undo = outer;
-        if (failure != null) {
-            // Report after undoing the changes, as reporting can throw.
-            this.errors.report(path, values, failure);
-        } else if (replace && accepted) {
-            this.set(info, config, section);
+        } catch (RuntimeException e) {
+            this.undo.undoTo(before);
+            this.errors.report(path, values, e);
         }
         return missingOptions;
     }
@@ -290,10 +294,7 @@ final class ConfigLoader {
     }
 
     private void set(FieldInfo info, Object config, @Nullable Object value) {
-        if (this.undo != null) {
-            Object previous = info.get(config);
-            this.undo.push(() -> info.set(config, previous));
-        }
+        this.undo.remember(info, config);
         info.set(config, value);
     }
 

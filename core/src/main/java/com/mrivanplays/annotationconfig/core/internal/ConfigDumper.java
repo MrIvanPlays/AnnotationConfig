@@ -112,7 +112,7 @@ final class ConfigDumper {
         valueWriter.write(values, comments, writer, settings);
         // checkError() flushes first
         if (writer.checkError()) {
-            throw new IOException("Failed to write configuration");
+            throw ConfigStreams.failure(writer, settings);
         }
     }
 

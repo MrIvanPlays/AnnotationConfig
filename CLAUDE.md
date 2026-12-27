@@ -92,6 +92,11 @@ Java 25, Maven multi-module build.
 - `@Polymorphic` is handled in `ConfigDumper` and `ConfigLoader` (config fields and sections) and
   `DefaultSerializer` (everything else).
 - Wherever a `List` field is special, a `Set` field is too.
+- A load fills the objects the fields hold in place; `UndoLog` sets them back when the option is rejected.
+  Whatever sets a field of a held object during a load must add to it first. It is bound per load (`ScopedValue`),
+  as `DefaultSerializer` doesn't know the loader.
+- An option that can't be read always fails with a `ConfigLoadException`, a syntax error with an
+  `IllegalArgumentException` that names the file (TOML: `UncheckedIOException`).
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`
   (`ConfigResolver#schema`). Keep `SchemaGenerator` in step with what the writers and
   `DefaultSerializer` write. Serializers describe their own values in
@@ -119,6 +124,8 @@ Java 25, Maven multi-module build.
 - Reading: `java.util.Properties`, SnakeYAML, Gson, Jackson's `TomlMapper`. Writing:
   `PropertiesDumper`, `YamlHandler` (SnakeYAML node tree), Gson, and by hand `TomlValueWriter`
   (Jackson's TOML writer can't write comments or `java.time`) and `Json5ValueWriter`.
+- JSON and JSON5 always reject a repeated key; Gson itself does so only at the top level, hence `JsonSection`.
+  YAML does so only with `REJECT_DUPLICATE_KEYS`.
 - JSON5 is read with Gson's lenient reader, so `Json5ValueWriter` uses only what that reader reads
   (`//` comments, unquoted keys, `NaN` / `Infinity`; `@Multiline` as `\n` escapes). The limits are
   listed in the CHANGELOG and `JsonConfig#getJson5ConfigResolver()`'s Javadoc; keep them in sync.

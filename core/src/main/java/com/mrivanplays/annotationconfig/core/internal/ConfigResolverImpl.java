@@ -244,13 +244,24 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
     /// Loads with settings combined already, so they aren't passed through passSettings again.
     private void loadWithPassedSettings(Object annotatedConfig, Reader reader, Settings passed) {
-        Map<String, @Nullable Object> values;
+        setMigrated(annotatedConfig, this.read(reader, passed, "the configuration"), passed);
+    }
+
+    /// The values `reader` holds, which is closed afterwards.
+    ///
+    /// @param source what is read, for error messages
+    /// @throws IllegalArgumentException if the text is not valid in the format
+    private Map<String, @Nullable Object> read(Reader reader, Settings settings, String source) {
         try (reader) {
-            values = this.valueReader.read(withoutByteOrderMark(reader), passed);
+            return this.valueReader.read(withoutByteOrderMark(reader), settings);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not read the configuration", e);
+            throw new UncheckedIOException("Could not read " + source, e);
+        } catch (UncheckedIOException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // what the parsers throw for a syntax error doesn't name the file
+            throw new IllegalArgumentException("Could not read " + source + ": " + e.getMessage(), e);
         }
-        setMigrated(annotatedConfig, values, passed);
     }
 
     @Override
@@ -332,14 +343,15 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     private void handlePathLoad(Object annotatedConfig, Path path, Settings settings) {
-        Map<String, @Nullable Object> values;
-        // not Files.newBufferedReader: it always rejects malformed input, which this replaces by default
-        try (Reader reader = ConfigStreams.reader(Files.newInputStream(path), settings)) {
-            values = this.valueReader.read(withoutByteOrderMark(reader), settings);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not read the configuration " + path, e);
-        }
         String source = "the configuration " + path;
+        Reader reader;
+        try {
+            // not Files.newBufferedReader: it always rejects malformed input, which this replaces by default
+            reader = ConfigStreams.reader(Files.newInputStream(path), settings);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + source, e);
+        }
+        Map<String, @Nullable Object> values = this.read(reader, settings, source);
         ConfigMigrator.Result migration = ConfigMigrator.migrate(annotatedConfig, values, settings, source);
         // an empty file misses every option, so with GENERATE_NEW_OPTIONS it gets them written. A file
         // with options that can't be read is not written: load throws first

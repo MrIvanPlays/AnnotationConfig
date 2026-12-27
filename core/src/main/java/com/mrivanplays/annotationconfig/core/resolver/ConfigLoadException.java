@@ -30,10 +30,9 @@ import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Thrown by a load with [ACDefaultSettings#REPORT_ALL_ERRORS] on when options could not be read: it lists every one of
-/// them, in the order they were read. Each failure is also a suppressed exception of this one.
-///
-/// It is an [IllegalArgumentException], as the first failure is without the setting.
+/// Thrown by a load when an option could not be read: it names the option and what was loaded. With
+/// [ACDefaultSettings#REPORT_ALL_ERRORS] on it lists every option that could not be read, in the order they were read;
+/// otherwise only the first, as loading stops there. Each failure is also a suppressed exception of this one.
 ///
 /// ```java
 /// try {
@@ -106,8 +105,7 @@ public final class ConfigLoadException extends IllegalArgumentException {
     /// @param key the option's key, with the keys of the sections it is in, joined by dots (
     ///   `server.port`); empty for the config itself
     /// @param value the value read from the file, as it is. Can be null
-    /// @param cause why it could not be read: the exception loading would have stopped at without
-    ///   [ACDefaultSettings#REPORT_ALL_ERRORS]
+    /// @param cause why it could not be read: what the serializer, rule or [Validate] method failed with
     /// @since 3.1.1
     public record Problem(String key, @Nullable Object value, RuntimeException cause) {
 

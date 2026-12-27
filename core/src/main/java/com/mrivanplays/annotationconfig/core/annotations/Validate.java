@@ -56,10 +56,11 @@ import java.lang.annotation.Target;
 /// value itself. In a record it checks only what a load reads, where the compact constructor checks
 /// every instance.
 ///
-/// The load fails with an [IllegalArgumentException] that holds the message, after the path of a
-/// section or the name of the field, and has what the method threw as its cause. As for an option
-/// that can't be read, the fields keep the values read and the file is not written, nor is a migrated
-/// one; a rejected record is not set. With [ACDefaultSettings#REPORT_ALL_ERRORS] each method that
+/// The load fails with a [ConfigLoadException] that holds the message, after the path of a section or the
+/// name of the field; the cause of its problem has what the method threw as its own cause. The fields of a
+/// config or section keep the values read, a custom data type gets back the values it had and a rejected
+/// record is not set. The file is not written, nor is a migrated one. With [ACDefaultSettings#REPORT_ALL_ERRORS] each
+/// method that
 /// fails is a problem of the [ConfigLoadException], and the methods of a config or section don't run
 /// when one of its options, or of the sections in it, failed.
 ///

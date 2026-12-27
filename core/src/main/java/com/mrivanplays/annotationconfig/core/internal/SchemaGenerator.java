@@ -218,7 +218,8 @@ final class SchemaGenerator {
     }
 
     /// Puts `node` under `key`; when both it and the schema there have properties, as a section and a
-    /// dotted key into it do, they are merged into the one there.
+    /// dotted key into it do, they are merged into the one there, at any depth, with what else `node` says
+    /// about the section.
     ///
     /// @return the schema under `key`
     @SuppressWarnings("unchecked")
@@ -227,7 +228,10 @@ final class SchemaGenerator {
         if (existing instanceof Map<?, ?> map
                 && map.get("properties") instanceof Map<?, ?> existingProperties
                 && node.get("properties") instanceof Map<?, ?> nodeProperties) {
-            ((Map<String, Object>) existingProperties).putAll((Map<String, Object>) nodeProperties);
+            ((Map<String, Object>) nodeProperties)
+                    .forEach((name, property) ->
+                            merge((Map<String, Object>) existingProperties, name, (Map<String, Object>) property));
+            node.forEach(((Map<String, Object>) map)::putIfAbsent);
             return (Map<String, Object>) map;
         }
         properties.put(key, node);

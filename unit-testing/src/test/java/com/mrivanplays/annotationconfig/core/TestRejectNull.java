@@ -55,8 +55,7 @@ class TestRejectNull extends YamlTesting {
     @Test
     void anEmptyNumberFailsToLoad() {
         Guarded config = new Guarded();
-        Assertions.assertEquals(
-                "int port ; read as no value, which @RejectNull rejects", rejected(config, "port: \"\"\n"));
+        assertRejected(config, "port: \"\"\n", "'port': int port ; read as no value, which @RejectNull rejects");
         Assertions.assertEquals(8080, config.port);
     }
 
@@ -92,8 +91,10 @@ class TestRejectNull extends YamlTesting {
     void failRejectsEveryOptionReadAsNoValue() {
         IllegalArgumentException e = Assertions.assertThrows(
                 IllegalArgumentException.class, () -> load(new Guarded(), "players: \"\"\n", fail()));
-        Assertions.assertEquals(
-                "java.lang.Integer players ; read as no value, which the FAIL null read handler rejects",
+        Assertions.assertTrue(
+                e.getMessage()
+                        .contains("java.lang.Integer players ; read as no value, which the FAIL null read handler"
+                                + " rejects"),
                 e.getMessage());
     }
 

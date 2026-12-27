@@ -27,14 +27,19 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.Vector;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.NullMarked;
@@ -61,13 +66,55 @@ class TestCollectionFields extends YamlTesting {
         }
     }
 
+    // <editor-fold desc="List types">
+
+    @Test
+    void aListIsReadAsTheTypeOfItsField() {
+        ListTypes config = load(new ListTypes(), """
+                linked: [a, b]
+                array: [c]
+                deque: [d]
+                collection: [e]
+                """);
+        Assertions.assertEquals(List.of("a", "b"), config.linked);
+        Assertions.assertEquals(List.of("c"), config.array);
+        Assertions.assertEquals("d", config.deque.peek());
+        Assertions.assertEquals(List.of("e"), List.copyOf(config.collection));
+        Assertions.assertEquals(config.linked, roundTrip(config, new ListTypes()).linked);
+    }
+
+    @Test
+    void aListTypeThatIsNotCreatedIsRejected() {
+        assertRejected(
+                new OtherList(),
+                "list: [a]\n",
+                "'list'",
+                "Can't read a java.util.Vector",
+                "declare the field as a List, ArrayList or LinkedList");
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="List types: subjects">
+
+    static class ListTypes {
+        LinkedList<String> linked = new LinkedList<>(List.of("x"));
+        ArrayList<String> array = new ArrayList<>(List.of("x"));
+        Deque<String> deque = new LinkedList<>(List.of("x"));
+        Collection<String> collection = List.of("x");
+    }
+
+    static class OtherList {
+        Vector<String> list = new Vector<>(List.of("x"));
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Arrays">
 
     @Test
     void anEmptyElementOfAPrimitiveArrayIsNamed() {
-        IllegalArgumentException error = Assertions.assertThrows(
-                IllegalArgumentException.class, () -> load(new Numbers(), "numbers: [1, '']\n"));
-        Assertions.assertEquals("No value for element 1 of int array", error.getMessage());
+        assertRejected(new Numbers(), "numbers: [1, '']\n", "'numbers': No value for element 1 of int array");
     }
 
     // </editor-fold>

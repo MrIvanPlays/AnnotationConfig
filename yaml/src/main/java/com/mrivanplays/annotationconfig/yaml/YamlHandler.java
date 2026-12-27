@@ -104,9 +104,8 @@ import org.yaml.snakeyaml.resolver.Resolver;
 /// `NodeEmitter`); a configured instance writes it with [Yaml#serialize(Node,Writer)], which uses
 /// its own options and resolver.
 ///
-/// Comment lookup uses the dotted path of the key from the root (`database.pool.max`). For keys
-/// that hold a map, the plain key (`pool`) is used as a fallback when the dotted path has no
-/// comments. Comments for keys inside list elements are not written.
+/// Comment lookup uses the dotted path of the key from the root (`database.pool.max`). Comments for
+/// keys inside list elements are not written.
 ///
 /// @author claude, Ivan Pekov
 /// @since 3.1.0
@@ -951,10 +950,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         /// @param path dotted path of this map ("" for the root), or null to write no comments below it
         /// @param topLevel true for the root map: a blank line is added between its entries
         MappingNode mapping(Map<?, ?> map, @Nullable String path, boolean topLevel) {
-            // No commented key below this map: no dotted paths are built. A key that holds a map is
-            // still looked up by its plain key, which addComments falls back to, so the path given to
-            // the maps below stays one that isn't in sections.
-            boolean pruned = path != null && !path.isEmpty() && !sections.contains(path);
+            // no commented key below this map: no dotted paths are built
+            boolean commented = path != null && (path.isEmpty() || sections.contains(path));
             List<NodeTuple> tuples = new ArrayList<>(map.size());
             for (Entry<?, ?> entry : map.entrySet()) {
                 Object entryValue = entry.getValue();
@@ -964,19 +961,17 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 }
                 String key = String.valueOf(entry.getKey());
                 String childPath = null;
-                if (path != null && !pruned) {
+                if (commented) {
                     childPath = path.isEmpty() ? key : path + "." + key;
                 }
-                Node value = node(entryValue, pruned ? path : childPath);
+                Node value = node(entryValue, childPath);
 
                 List<CommentLine> lines = new ArrayList<>(0);
                 if (topLevel && !tuples.isEmpty()) {
                     lines.add(new CommentLine(null, null, "", CommentType.BLANK_LINE));
                 }
                 if (childPath != null) {
-                    addComments(lines, childPath, key, value instanceof MappingNode);
-                } else if (pruned && value instanceof MappingNode) {
-                    addComments(lines, comments.get(key));
+                    addComments(lines, comments.get(childPath));
                 }
                 tuples.add(new NodeTuple(keyNode(key, lines), value));
             }
@@ -1036,14 +1031,6 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 return new ScalarNode(Tag.NULL, "null", null, null, ScalarStyle.PLAIN);
             }
             return node(value, null);
-        }
-
-        private void addComments(List<CommentLine> lines, String path, String key, boolean isMap) {
-            List<String> found = comments.get(path);
-            if ((found == null || found.isEmpty()) && isMap && !path.equals(key)) {
-                found = comments.get(key);
-            }
-            addComments(lines, found);
         }
 
         private static void addComments(List<CommentLine> lines, @Nullable List<String> found) {

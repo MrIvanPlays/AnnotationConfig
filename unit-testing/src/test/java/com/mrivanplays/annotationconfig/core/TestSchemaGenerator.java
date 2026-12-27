@@ -854,6 +854,47 @@ class TestSchemaGenerator extends YamlTesting {
 
     // </editor-fold>
 
+    // <editor-fold desc="Dotted keys into sections">
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aDottedKeyBeforeItsSectionIsMergedIntoIt() {
+        Map<String, Object> outer =
+                (Map<String, Object>) schemaOf(new DottedFirst()).get("a");
+        Map<String, Object> inner = (Map<String, Object>) ((Map<String, Object>) outer.get("properties")).get("b");
+        Assertions.assertEquals("The outer section", outer.get("description"));
+        Assertions.assertEquals("The inner section", inner.get("description"));
+        Assertions.assertEquals(
+                List.of("y", "x"), List.copyOf(((Map<String, Object>) inner.get("properties")).keySet()));
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dotted keys into sections: subjects">
+
+    static class DottedFirst {
+
+        @Key("a.b.y")
+        int y = 1;
+
+        @Comment("The outer section")
+        @ConfigObject
+        OuterSection a = new OuterSection();
+    }
+
+    static class OuterSection {
+
+        @Comment("The inner section")
+        @ConfigObject
+        InnerSection b = new InnerSection();
+    }
+
+    static class InnerSection {
+        int x = 1;
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Reference">
 
     @Test

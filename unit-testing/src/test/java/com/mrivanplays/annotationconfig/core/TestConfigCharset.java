@@ -34,6 +34,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.UnmappableCharacterException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -126,9 +127,14 @@ class TestConfigCharset {
     void aFileIsKeptWhenTheCharsetCantHoldTheText(@TempDir Path dir) throws IOException {
         Path file = Files.writeString(dir.resolve("config"), "old");
         for (boolean strict : new boolean[] {false, true}) {
-            Assertions.assertThrows(
+            UncheckedIOException e = Assertions.assertThrows(
                     UncheckedIOException.class,
                     () -> RESOLVER.dump(new Subject(CYRILLIC), file, charset(StandardCharsets.US_ASCII, strict)));
+            Assertions.assertEquals(
+                    "Failed to write configuration: its CONFIG_CHARSET, US-ASCII, can't hold all of its text",
+                    e.getCause().getMessage());
+            Assertions.assertInstanceOf(
+                    UnmappableCharacterException.class, e.getCause().getCause());
             Assertions.assertEquals("old", Files.readString(file));
         }
     }

@@ -44,8 +44,13 @@ class TestValidateMethods extends YamlTesting {
 
     private static final Map<String, Object> REVERSED = Map.of("min", 9, "max", 5);
 
-    private IllegalArgumentException failure(Object config, Map<String, Object> values) {
-        return Assertions.assertThrows(IllegalArgumentException.class, () -> RESOLVER.load(config, values));
+    /// What the one problem a load of `values` stops at was caused by.
+    private RuntimeException failure(Object config, Map<String, Object> values) {
+        List<ConfigLoadException.Problem> problems =
+                Assertions.assertThrows(ConfigLoadException.class, () -> RESOLVER.load(config, values))
+                        .problems();
+        Assertions.assertEquals(1, problems.size());
+        return problems.getFirst().cause();
     }
 
     private List<ConfigLoadException.Problem> problems(Object config, Map<String, Object> values) {
@@ -63,7 +68,7 @@ class TestValidateMethods extends YamlTesting {
         RESOLVER.load(config, Map.of("min", 20, "max", 30));
         Assertions.assertEquals(20, config.min);
 
-        IllegalArgumentException failure = failure(new Range(), REVERSED);
+        RuntimeException failure = failure(new Range(), REVERSED);
         Assertions.assertEquals("min 9 is above max 5", failure.getMessage());
         Assertions.assertInstanceOf(IllegalStateException.class, failure.getCause());
         // the option missing from the file has its default
@@ -219,7 +224,10 @@ class TestValidateMethods extends YamlTesting {
     @Test
     void anInvalidMethodFails() {
         for (Object config : List.of(new StaticMethod(), new WithParameter(), new Returning())) {
-            String message = failure(config, Map.of("value", Map.of("a", 1))).getMessage();
+            String message = Assertions.assertThrows(
+                            IllegalArgumentException.class,
+                            () -> RESOLVER.load(config, Map.of("value", Map.of("a", 1))))
+                    .getMessage();
             Assertions.assertTrue(message.contains("@Validate method 'check' of "), message);
             Assertions.assertTrue(message.contains(" must be an instance method without parameters"), message);
         }

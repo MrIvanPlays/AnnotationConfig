@@ -41,6 +41,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /// The JSON5 resolver: how [JsonConfig#getJson5ConfigResolver()] is set up, the JSON5 syntax of
 /// [Json5ValueWriter], and the JSON5 that Gson's lenient reader reads. What JSON5 shares with the
@@ -57,6 +59,58 @@ class TestJson5 {
         JSON5.loadFromString(config, json5);
         return config;
     }
+
+    // <editor-fold desc="Syntax errors and repeated keys">
+
+    @Test
+    void aSyntaxErrorNamesTheFile(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve("config.json"), "{\"name\": ");
+        IllegalArgumentException e = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> JsonConfig.getConfigResolver().load(new Named(), file));
+        Assertions.assertTrue(e.getMessage().startsWith("Could not read the configuration " + file), e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{counts: {}, counts: {}}",
+                "{counts: {k: 1, k: 2}}",
+                "{counts: {k: {a: 1, b: {}, a: 2}}}",
+                "{counts: {k: [{a: 1}, {a: 1, a: 1}]}}",
+                "{counts: {k: 1, 'k': null}}"
+            })
+    void aRepeatedKeyIsRejected(String text) {
+        for (Settings settings : List.of(new Settings(), new Settings().put(JsonConfig.GSON_INSTANCE, new Gson()))) {
+            IllegalArgumentException e = Assertions.assertThrows(
+                    IllegalArgumentException.class, () -> JSON5.loadFromString(new Counts(), text, settings));
+            Assertions.assertTrue(e.getMessage().contains("Duplicate key '"), e.getMessage());
+        }
+    }
+
+    @Test
+    void aKeyInSeveralObjectsIsNotRepeated() {
+        Counts config = load(new Counts(), "{counts: {k: {k: 1}, l: [{k: 1}, {k: 2}], m: {k: 1}}}");
+        Assertions.assertEquals(List.of("k", "l", "m"), List.copyOf(config.counts.keySet()));
+    }
+
+    @Test
+    void textAfterTheObjectIsRejected() {
+        Assertions.assertThrows(IllegalArgumentException.class, () -> load(new Counts(), "{counts: {}} {}"));
+        load(new Counts(), "{counts: {}} // a comment is fine");
+        // left to the Gson instance: this one rejects it
+        Settings settings = new Settings().put(JsonConfig.GSON_INSTANCE, new Gson());
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> JSON5.loadFromString(new Counts(), "{counts: {}} // comment", settings));
+        Assertions.assertEquals(Map.of("a", 1), load(new Counts(), "").counts);
+    }
+
+    static class Counts {
+        Map<String, Object> counts = Map.of("a", 1);
+    }
+
+    // </editor-fold>
 
     // <editor-fold desc="Resolver">
 

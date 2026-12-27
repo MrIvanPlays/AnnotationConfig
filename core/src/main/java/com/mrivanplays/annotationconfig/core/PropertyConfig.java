@@ -57,7 +57,14 @@ public final class PropertyConfig {
                 .withFileExtension(".properties")
                 .withValueReader((reader, _) -> {
                     Properties properties = new Properties();
-                    properties.load(reader);
+                    try {
+                        properties.load(reader);
+                    } catch (IllegalArgumentException e) {
+                        throw new IllegalArgumentException(
+                                e.getMessage()
+                                        + " A backslash is an escape: write \\\\ for a backslash, as in C:\\\\users",
+                                e);
+                    }
                     Map<String, @Nullable Object> ret = new HashMap<>();
                     for (String key : properties.stringPropertyNames()) {
                         ret.put(key, parseValue(properties.getProperty(key)));

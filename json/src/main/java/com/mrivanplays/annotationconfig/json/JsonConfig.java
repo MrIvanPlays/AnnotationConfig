@@ -41,7 +41,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -74,6 +73,8 @@ public final class JsonConfig {
 
     /// Returns the [ConfigResolver] instance of plain JSON spec configuration.
     ///
+    /// A file with a key twice in the same object fails to load.
+    ///
     /// @return config resolver
     public static ConfigResolver getConfigResolver() {
         return StandardHolder.RESOLVER;
@@ -100,14 +101,15 @@ public final class JsonConfig {
 
     // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
 
-    @SuppressWarnings("unchecked")
     private static ConfigResolver createConfigResolver(boolean json5) {
         ConfigResolver.Builder builder = ConfigResolver.newBuilder()
                 .withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, true)
                 .withSetting(ACDefaultSettings.KEY_RESOLVER, DottedResolver.getInstance())
-                .withValueReader((reader, settings) -> Objects.requireNonNullElse(
-                        settings.get(GSON_INSTANCE).orElse(GSON).fromJson(reader, LinkedHashMap.class),
-                        Collections.emptyMap()));
+                .withValueReader((reader, settings) -> {
+                    JsonSection read = settings.get(GSON_INSTANCE).orElse(GSON).fromJson(reader, JsonSection.class);
+                    // null for an empty file
+                    return read == null ? Collections.emptyMap() : read.values();
+                });
         if (json5) {
             return builder.withValueWriter(new Json5ValueWriter())
                     .withFileExtension(".json5")

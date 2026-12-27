@@ -41,17 +41,23 @@ final class LoadErrors {
 
     private final boolean collect;
 
+    private final String source;
+
     /// Collects if `settings` turn `REPORT_ALL_ERRORS` on, else the first error is thrown.
-    LoadErrors(Settings settings) {
+    ///
+    /// @param source what is loaded, for the message
+    LoadErrors(Settings settings, String source) {
+        this.source = source;
         this.collect = settings.getOrThrow(ACDefaultSettings.REPORT_ALL_ERRORS);
     }
 
-    /// Collects `error`, which reading the option at `key` failed with, or throws it.
+    /// Collects `error`, which reading the option at `key` failed with, or throws a
+    /// [ConfigLoadException] with it.
     void report(String key, @Nullable Object value, RuntimeException error) {
-        if (!this.collect) {
-            throw error;
-        }
         this.problems.add(new ConfigLoadException.Problem(key, value, error));
+        if (!this.collect) {
+            this.throwIfAny();
+        }
         if (error instanceof ValidateMethods.Failure) {
             for (Throwable other : error.getSuppressed()) {
                 if (other instanceof ValidateMethods.Failure failure) {
@@ -67,11 +73,9 @@ final class LoadErrors {
     }
 
     /// Throws a [ConfigLoadException] listing the collected problems, if there are any.
-    ///
-    /// @param source what was loaded, for the message
-    void throwIfAny(String source) {
+    void throwIfAny() {
         if (!this.problems.isEmpty()) {
-            throw new ConfigLoadException(source, this.problems);
+            throw new ConfigLoadException(this.source, this.problems);
         }
     }
 }
