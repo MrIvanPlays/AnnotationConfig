@@ -58,10 +58,11 @@ class TestConfigCharset {
     private static ConfigResolver.Builder builder() {
         return ConfigResolver.newBuilder()
                 .withValueReader(PropertyConfig.getConfigResolver().valueReader())
-                .withValueWriter((values, _, writer, _) -> values.forEach((key, value) -> writer.append(key)
-                        .append("=")
-                        .append(String.valueOf(value))
-                        .append("\n")))
+                .withValueWriter((values, _, writer, _) -> {
+                    for (Map.Entry<String, Object> entry : values.entrySet()) {
+                        writer.append(entry.getKey() + "=" + entry.getValue() + "\n");
+                    }
+                })
                 .withFileExtension(".properties");
     }
 
@@ -131,10 +132,10 @@ class TestConfigCharset {
                     UncheckedIOException.class,
                     () -> RESOLVER.dump(new Subject(CYRILLIC), file, charset(StandardCharsets.US_ASCII, strict)));
             Assertions.assertEquals(
-                    "Failed to write configuration: its CONFIG_CHARSET, US-ASCII, can't hold all of its text",
-                    e.getCause().getMessage());
-            Assertions.assertInstanceOf(
-                    UnmappableCharacterException.class, e.getCause().getCause());
+                    "Failed to dump configuration to " + file
+                            + ": its CONFIG_CHARSET, US-ASCII, can't hold all of its text",
+                    e.getMessage());
+            Assertions.assertInstanceOf(UnmappableCharacterException.class, e.getCause());
             Assertions.assertEquals("old", Files.readString(file));
         }
     }

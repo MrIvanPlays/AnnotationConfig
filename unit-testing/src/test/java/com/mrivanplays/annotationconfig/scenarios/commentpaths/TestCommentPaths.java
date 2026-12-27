@@ -27,7 +27,6 @@ import com.mrivanplays.annotationconfig.scenarios.Format;
 import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,9 +68,7 @@ class TestCommentPaths extends Scenario {
         comments.put("pool", List.of("pool comment"));
 
         StringWriter out = new StringWriter();
-        try (PrintWriter writer = new PrintWriter(out)) {
-            this.format.commentingWriter().write(values, comments, writer, new Settings());
-        }
+        this.format.commentingWriter().write(values, comments, out, new Settings());
         assertOutput("output", out.toString());
         Assertions.assertEquals(numbersAsDecimals(values), numbersAsDecimals(this.format.parse(out.toString())));
     }

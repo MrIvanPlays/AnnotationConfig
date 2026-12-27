@@ -24,6 +24,10 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.io.Writer;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,6 +73,64 @@ class TestConfigFiles {
         Path file = dir.resolve("config.properties");
         Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
         Assertions.assertTrue(Files.notExists(file));
+    }
+
+    @Test
+    void aDumpThatFailsHasTheExceptionOfTheWriterAsItsCause() {
+        IOException full = new IOException("disk full");
+        Assertions.assertSame(full, dumpFailure(new FailingWriter(full, false)).getCause());
+        // also when only closing fails, as a buffer is written then
+        Assertions.assertSame(full, dumpFailure(new FailingWriter(full, true)).getCause());
+
+        OutputStream out = new OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                throw full;
+            }
+        };
+        Assertions.assertSame(
+                full,
+                Assertions.assertThrows(UncheckedIOException.class, () -> RESOLVER.dump(new Subject(), out))
+                        .getCause());
+    }
+
+    @Test
+    void aPrintWriterThatFailsFailsTheDump() {
+        // it swallows the exception, so there is no cause to pass on
+        dumpFailure(new PrintWriter(new FailingWriter(new IOException("disk full"), false)));
+    }
+
+    private static UncheckedIOException dumpFailure(Writer writer) {
+        return Assertions.assertThrows(UncheckedIOException.class, () -> RESOLVER.dump(new Subject(), writer));
+    }
+
+    /// Fails with `failure` when it is written to, or only when it is closed.
+    private static final class FailingWriter extends Writer {
+
+        private final IOException failure;
+        private final boolean onClose;
+
+        FailingWriter(IOException failure, boolean onClose) {
+            this.failure = failure;
+            this.onClose = onClose;
+        }
+
+        @Override
+        public void write(char[] text, int from, int length) throws IOException {
+            if (!this.onClose) {
+                throw this.failure;
+            }
+        }
+
+        @Override
+        public void flush() {}
+
+        @Override
+        public void close() throws IOException {
+            if (this.onClose) {
+                throw this.failure;
+            }
+        }
     }
 
     @Test

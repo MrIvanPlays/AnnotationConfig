@@ -31,7 +31,6 @@ import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
@@ -265,7 +264,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     public void write(
             Map<String, @Nullable Object> values,
             Map<String, List<String>> fieldComments,
-            PrintWriter writer,
+            Writer writer,
             Settings settings)
             throws IOException {
         Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);

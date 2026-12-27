@@ -28,7 +28,8 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
-import java.io.PrintWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -461,8 +462,9 @@ public final class TomlValueWriter implements ValueWriter {
     public void write(
             Map<String, @Nullable Object> values,
             Map<String, List<String>> fieldComments,
-            PrintWriter writer,
-            Settings settings) {
+            Writer writer,
+            Settings settings)
+            throws IOException {
         // built first, so that a value that can't be written fails before anything is
         StringBuilder out = new StringBuilder(256);
         writeTable(out, null, null, values, new Comments(fieldComments), false);

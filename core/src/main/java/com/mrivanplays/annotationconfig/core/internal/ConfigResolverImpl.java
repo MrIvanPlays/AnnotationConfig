@@ -99,10 +99,6 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 source);
     }
 
-    private static PrintWriter newWriter(Writer out) {
-        return out instanceof PrintWriter writer ? writer : new PrintWriter(out);
-    }
-
     @Override
     public ValueReader valueReader() {
         return this.valueReader;
@@ -160,7 +156,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(writer, "writer");
         Objects.requireNonNull(settings, "settings");
-        this.dumpWithPassedSettings(annotatedConfig, newWriter(writer), this.passSettings(settings));
+        this.dumpWithPassedSettings(annotatedConfig, writer, this.passSettings(settings));
     }
 
     /// Dumps with settings combined already, so they aren't passed through passSettings again.
@@ -183,12 +179,16 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 beforeReplace);
     }
 
-    private void dumpWithPassedSettings(Object annotatedConfig, PrintWriter writer, Settings passed) {
+    private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
         ConfigMigrator.checkRequired(annotatedConfig.getClass());
         try (writer) {
             ConfigDumper.write(annotatedConfig, writer, passed, this.commentPrefix, this.valueWriter, null);
+            // one a user passes doesn't throw when it fails
+            if (writer instanceof PrintWriter printWriter && printWriter.checkError()) {
+                throw new IOException("The PrintWriter failed");
+            }
         } catch (IOException e) {
-            throw new UncheckedIOException("Failed to dump configuration to writer", e);
+            throw ConfigStreams.dumpFailure("writer", passed, e);
         }
     }
 
@@ -197,7 +197,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(settings, "settings");
         StringWriter writer = new StringWriter();
-        this.dumpWithPassedSettings(annotatedConfig, newWriter(writer), this.passSettings(settings));
+        this.dumpWithPassedSettings(annotatedConfig, writer, this.passSettings(settings));
         return writer.toString();
     }
 

@@ -28,7 +28,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.file.Path;
@@ -61,12 +60,12 @@ public interface WritableObject {
         Objects.requireNonNull(path, "path");
         return new WritableObject() {
             @Override
-            public PrintWriter writer() {
+            public Writer writer() {
                 return this.writer(new Settings());
             }
 
             @Override
-            public PrintWriter writer(Settings settings) {
+            public Writer writer(Settings settings) {
                 Objects.requireNonNull(settings, "settings");
                 try {
                     // creates the file, or replaces what it holds
@@ -84,7 +83,7 @@ public interface WritableObject {
     /// @return new writable object
     static WritableObject createFromWriter(Writer writer) {
         Objects.requireNonNull(writer, "writer");
-        return () -> writer instanceof PrintWriter printWriter ? printWriter : new PrintWriter(writer);
+        return () -> writer;
     }
 
     /// Creates a new [WritableObject] from a [OutputStream].
@@ -95,32 +94,32 @@ public interface WritableObject {
         Objects.requireNonNull(os, "os");
         return new WritableObject() {
             @Override
-            public PrintWriter writer() {
+            public Writer writer() {
                 return this.writer(new Settings());
             }
 
             @Override
-            public PrintWriter writer(Settings settings) {
+            public Writer writer(Settings settings) {
                 Objects.requireNonNull(settings, "settings");
                 return ConfigStreams.writer(os, settings);
             }
         };
     }
 
-    /// Returns a [PrintWriter] object, which suits AnnotationConfig's needs. One to a file or an
+    /// Returns a [Writer] object, which suits AnnotationConfig's needs. One to a file or an
     /// output stream writes UTF-8.
     ///
     /// @return writer
-    PrintWriter writer();
+    Writer writer();
 
-    /// Returns a [PrintWriter] object for a dump with `settings`; a [ConfigResolver] calls this one.
+    /// Returns a [Writer] object for a dump with `settings`; a [ConfigResolver] calls this one.
     /// One to a file or an output stream writes in the settings' [ACDefaultSettings#CONFIG_CHARSET],
     /// UTF-8 if they have none. By default, this is [#writer()].
     ///
     /// @param settings the settings of the dump
     /// @return writer
     /// @since 3.2.0
-    default PrintWriter writer(Settings settings) {
+    default Writer writer(Settings settings) {
         return this.writer();
     }
 }

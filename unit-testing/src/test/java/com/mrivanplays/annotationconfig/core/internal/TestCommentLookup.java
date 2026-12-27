@@ -30,7 +30,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.utils.AnnotationUtils;
-import java.io.PrintWriter;
+import java.io.Writer;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -196,7 +196,7 @@ class TestCommentLookup {
         public void write(
                 Map<String, @Nullable Object> values,
                 Map<String, List<String>> fieldComments,
-                PrintWriter writer,
+                Writer writer,
                 Settings settings) {
             this.comments = fieldComments;
         }

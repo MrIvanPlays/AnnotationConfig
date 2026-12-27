@@ -28,7 +28,8 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
-import java.io.PrintWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -265,8 +266,9 @@ public final class Json5ValueWriter implements ValueWriter {
     public void write(
             Map<String, @Nullable Object> values,
             Map<String, List<String>> fieldComments,
-            PrintWriter writer,
-            Settings settings) {
+            Writer writer,
+            Settings settings)
+            throws IOException {
         StringBuilder out = new StringBuilder(256);
         Comments comments = new Comments(fieldComments);
         // without comments there is nothing to look up, so no dotted paths are built

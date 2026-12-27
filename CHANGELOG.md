@@ -268,6 +268,16 @@ key and its path:
 Until now that was so only at the top level of a file. In an object inside it the last value was read, so
 the other one was lost unnoticed. It also applies with a `JsonConfig.GSON_INSTANCE` of your own.
 
+#### `ValueWriter` and `WritableObject` use a `Writer`
+
+`ValueWriter#write` gets a `Writer` instead of a `PrintWriter`, and `WritableObject#writer()` returns one.
+A `PrintWriter` hides why writing failed.
+
+- In a `ValueWriter`, change the type of the parameter, and use `write` or `append` instead of `print`,
+  `println` and `printf`. These throw an `IOException`, which `write` may throw too. A lambda
+  inside it can't, so write the options in a loop, not with `values.forEach(...)`.
+- A `WritableObject` that returns a `PrintWriter` still compiles. Code that calls `writer()` gets a `Writer`.
+
 #### A single value for a `SectionObjectList` fails the load
 
 A single value or a list where a `SectionObjectList` is expected (`homes: oops`) now fails the
@@ -919,8 +929,9 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   (`@Key("a.b.y")`) is declared before it, and the section's description. They were missing.
 - YAML no longer writes the comments of a top-level map above another map with the same key in a section
   (`limits` and `server.limits`).
-- When a dump to a file or an output stream fails because writing does, the error has why as its cause.
-  It only said that writing failed.
+- When a dump fails because writing does, the error has the exception of the file, stream or writer as its
+  cause. It only said that writing failed, and nothing failed when closing the writer did. A `PrintWriter`
+  you pass keeps its exceptions to itself, so there the error still can't say why.
 - A record with one component is read from the component's bare value, as which it is written
   (`record Id(int value)` in a `List<Id>` is `[3]`). The load failed with "does not have an empty
   constructor" in a list, set or array, and with "A field became inaccessible" in a field.

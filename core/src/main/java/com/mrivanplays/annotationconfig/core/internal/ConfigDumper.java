@@ -34,7 +34,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,7 +79,7 @@ final class ConfigDumper {
     /// @throws IOException if writing failed
     static void write(
             Object config,
-            PrintWriter writer,
+            Writer writer,
             Settings settings,
             @Nullable String commentPrefix,
             ValueWriter valueWriter,
@@ -103,30 +103,27 @@ final class ConfigDumper {
         if (commentPrefix != null) {
             for (Class<?> commented : layout.commentedClasses()) {
                 for (String comment : ClassInfo.of(commented).comments()) {
-                    writer.print(commentPrefix + comment);
+                    writer.append(commentPrefix + comment);
                     writer.append('\n');
                 }
                 writer.append('\n');
             }
         }
         valueWriter.write(values, comments, writer, settings);
-        // checkError() flushes first
-        if (writer.checkError()) {
-            throw ConfigStreams.failure(writer, settings);
-        }
     }
 
     /// Writes the comment that refers to `schema`, for a format that has one.
     ///
     /// @return the values to write: for a format that refers to it with a key, `values` after that key
     private static Map<String, @Nullable Object> writeSchemaReference(
-            String schema, Map<String, @Nullable Object> values, PrintWriter writer, ValueWriter valueWriter) {
+            String schema, Map<String, @Nullable Object> values, Writer writer, ValueWriter valueWriter)
+            throws IOException {
         if (schema.indexOf('\n') != -1 || schema.indexOf('\r') != -1) {
             throw new IllegalArgumentException("The schema reference must not hold a line break: '" + schema + "'");
         }
         String comment = valueWriter.schemaComment(schema);
         if (comment != null) {
-            writer.print(comment);
+            writer.append(comment);
             writer.append('\n');
         }
         if (!valueWriter.writesSchemaKey()) {

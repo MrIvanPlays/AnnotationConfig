@@ -23,7 +23,8 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
-import java.io.PrintWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.lang.reflect.Array;
 import java.util.Collection;
 import java.util.List;
@@ -53,9 +54,8 @@ final class PropertiesDumper {
     /// @param fieldComments comment lines per key. Comments that contain line breaks are split so
     ///   that every line gets its own "#" prefix
     static void dump(
-            PrintWriter writer,
-            Map<String, ? extends @Nullable Object> values,
-            Map<String, List<String>> fieldComments) {
+            Writer writer, Map<String, ? extends @Nullable Object> values, Map<String, List<String>> fieldComments)
+            throws IOException {
         // built first, so that an unsupported value fails before anything is written
         StringBuilder out = new StringBuilder(64 * values.size() + 16);
         boolean first = true;
@@ -82,7 +82,6 @@ final class PropertiesDumper {
             out.append(EOL);
         }
         writer.append(out);
-        writer.flush();
     }
 
     /// Whether `map` is empty, or holds only such maps: a type whose only field is an empty map is written

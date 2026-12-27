@@ -35,7 +35,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -133,7 +133,7 @@ public final class JsonConfig {
             public void write(
                     Map<String, @Nullable Object> values,
                     Map<String, List<String>> fieldComments,
-                    PrintWriter writer,
+                    Writer writer,
                     Settings settings)
                     throws IOException {
                 // one write, as the other writers do; a text file ends with a line break

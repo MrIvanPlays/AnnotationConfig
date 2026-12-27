@@ -112,6 +112,8 @@ Java 25, Maven multi-module build.
   under 325 bytes of bytecode (HotSpot's `FreqInlineSize`) so the JIT inlines it.
   Nothing checks it: after changing it, read its size with `javap -c -p` on `core/target/classes`,
   and put new branches in methods of their own.
+- Dumps write to a plain `Writer`, never a `PrintWriter`, which swallows the exception that says why writing
+  failed. One a user passes is only checked with `checkError()`.
 - Each writer builds its whole output in one `StringBuilder` and writes it once; SnakeYAML and Gson
   get a `utils.StringBuilderWriter` (Gson must get a `Writer`, not an `Appendable`). Buffering
   centrally in `ConfigDumper` was measured slower.
