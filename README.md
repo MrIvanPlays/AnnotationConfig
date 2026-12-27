@@ -151,6 +151,24 @@ public class MyConfig {
 Records are the exception: a record is created with its constructor, so its components are final
 as usual. The field that holds the record must still not be final.
 
+# Quote text in YAML
+
+YAML gives a value without quotes a type before AnnotationConfig sees it, so a `String` field doesn't always
+get the text that is in the file:
+
+| In the file       | What a `String` field gets                               |
+|-------------------|----------------------------------------------------------|
+| `day: 2026-05-06` | `Wed May 06 03:00:00 EEST 2026` (in the local time zone) |
+| `version: 1.10`   | `1.1`                                                    |
+| `time: 12:30`     | `750`                                                    |
+| `code: 010`       | `8`                                                      |
+| `answer: yes`     | `true`                                                   |
+
+If the file is written again, such as to add new options, it then holds that text. Put quotes around such
+values (`version: "1.10"`), as AnnotationConfig does when it writes a `String`, and tell the users of your
+config to do the same. A `LocalTime` needs the quotes too; a `LocalDate`, `LocalDateTime` or `OffsetDateTime`
+is also read without them, the last one converted to UTC.
+
 # Layering config files
 
 To let one file override some options of another, such as a `config.local.yml` on one machine, load
