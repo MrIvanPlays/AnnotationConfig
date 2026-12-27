@@ -45,6 +45,9 @@ final class ConfigLoader {
     private final KeyResolver keyResolver;
     private final LoadErrors errors;
     private final UndoLog undo = new UndoLog();
+    // whether a rule can still reject the section being read, so that its fields may have to be set back.
+    // Remembering every field made loads of small configs a tenth slower
+    private boolean undoable;
 
     private ConfigLoader(Settings settings, String source) {
         this.settings = settings;
@@ -263,7 +266,11 @@ final class ConfigLoader {
             boolean replace) {
         String path = prefix + info.key();
         int before = this.undo.size();
+        boolean outer = this.undoable;
+        // a new section that is rejected is dropped
+        this.undoable = outer || (!replace && FieldValidation.hasRules(info));
         final boolean missingOptions = this.setFields(section, values, path);
+        this.undoable = outer;
         try {
             if (!FieldValidation.validate(info, info.key(), section, this.settings)) {
                 this.undo.undoTo(before);
@@ -294,7 +301,9 @@ final class ConfigLoader {
     }
 
     private void set(FieldInfo info, Object config, @Nullable Object value) {
-        this.undo.remember(info, config);
+        if (this.undoable) {
+            this.undo.remember(info, config);
+        }
         info.set(config, value);
     }
 
