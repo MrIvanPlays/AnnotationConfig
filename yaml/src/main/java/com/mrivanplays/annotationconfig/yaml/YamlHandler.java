@@ -733,18 +733,25 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             }
         }
 
-        private void comments(@Nullable List<CommentLine> comments) throws IOException {
+        // Over 325 bytes of bytecode on purpose: it is recursive, and split into smaller methods the JIT
+        // inlined it into itself, which made dumps up to 5% slower
+        private void node(Node node) throws IOException {
+            List<CommentLine> comments = node.getBlockComments();
             if (comments != null) {
                 for (CommentLine line : comments) {
                     emitter.emit(new CommentEvent(line.getCommentType(), line.getValue(), null, null));
                 }
             }
-        }
-
-        private void node(Node node) throws IOException {
-            comments(node.getBlockComments());
             switch (node) {
-                case ScalarNode scalar -> emitter.emit(event(scalar));
+                case ScalarNode scalar -> {
+                    Tag tag = scalar.getTag();
+                    String value = scalar.getValue();
+                    ScalarStyle style = scalar.getScalarStyle();
+                    String tagValue =
+                            tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
+                    emitter.emit(
+                            new ScalarEvent(null, tagValue, implicit(tag, value, style), value, null, null, style));
+                }
                 case SequenceNode sequence -> {
                     emitter.emit(new SequenceStartEvent(
                             null, Tag.SEQ.getValue(), true, null, null, sequence.getFlowStyle()));
@@ -764,14 +771,6 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 }
                 default -> throw new IllegalStateException("Unexpected node " + node);
             }
-        }
-
-        private ScalarEvent event(ScalarNode scalar) {
-            Tag tag = scalar.getTag();
-            String value = scalar.getValue();
-            ScalarStyle style = scalar.getScalarStyle();
-            String tagValue = tag.equals(Tag.STR) && value.length() < taggedStringLength ? null : tag.getValue();
-            return new ScalarEvent(null, tagValue, implicit(tag, value, style), value, null, null, style);
         }
 
         private ImplicitTuple implicit(Tag tag, String value, ScalarStyle style) {
