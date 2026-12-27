@@ -134,7 +134,8 @@ Java 25, Maven multi-module build.
 - Every writer ends lines with `'\n'`, never `println()` or `System.lineSeparator()`, and every file
   ends with a line break. Every scenario that compares a dump catches
   regressions, but only on Windows.
-- `TomlConfig` registers the `java.time` serializers in the shared registry on first use.
+- `DefaultSerializer` reads and writes the dates (`DATES`): as text, or as they are with `NATIVE_DATES`, which
+  TOML sets. SnakeYAML reads an unquoted date as a `java.util.Date`, which it converts.
 - Jackson's TOML parser before 2.23 misreads 19-digit integers (`TestValues#numbersAreReadExactly`).
 
 ## Build

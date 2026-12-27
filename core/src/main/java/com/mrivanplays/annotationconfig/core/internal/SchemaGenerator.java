@@ -294,6 +294,10 @@ final class SchemaGenerator {
             node.put("type", scalar);
             return withDefault(node, written);
         }
+        if (DefaultSerializer.isDate(raw)) {
+            node.put("type", "string");
+            return withDefault(node, written);
+        }
         if (raw.isEnum()) {
             node.put("type", "string");
             // as they are written; they are read ignoring case
@@ -635,7 +639,7 @@ final class SchemaGenerator {
                     }
                     yield converted;
                 }
-                // such as a java.time value a registered serializer writes
+                // such as a java.time value, native in TOML
                 yield written.toString();
             }
         };

@@ -30,6 +30,10 @@ import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import org.jspecify.annotations.NullMarked;
 
 /// Represents a holder of the default [Settings] for AnnotationConfig.
@@ -166,6 +170,13 @@ public final class ACDefaultSettings {
     /// @since 3.2.0
     public static final Setting<ConfigCharset> CONFIG_CHARSET = Setting.of("config_charset", ConfigCharset.class);
 
+    /// Whether the [ValueWriter] gets an [OffsetDateTime], [LocalDateTime], [LocalDate] or [LocalTime] as it
+    /// is, for a format that has dates of its own, instead of as ISO text (`2026-01-02`). Defaults to `false`;
+    /// TOML sets it.
+    ///
+    /// @since 3.2.0
+    public static final Setting<Boolean> NATIVE_DATES = Setting.of("native_dates", Boolean.class);
+
     private ACDefaultSettings() {
         throw new IllegalStateException("Instantiation of utility-type class");
     }
@@ -190,6 +201,7 @@ public final class ACDefaultSettings {
                 .put(BACKUP_MIGRATED_FILES, true)
                 .put(KEY_RESOLVER, KeyResolver.DEFAULT)
                 .put(DEPRECATION_HANDLER, DeprecationHandler.DEFAULT)
+                .put(NATIVE_DATES, false)
                 .put(CONFIG_CHARSET, new ConfigCharset(StandardCharsets.UTF_8, false))
                 .copy(true);
     }

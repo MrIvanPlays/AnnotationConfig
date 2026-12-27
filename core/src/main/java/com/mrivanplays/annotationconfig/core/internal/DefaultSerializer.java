@@ -37,10 +37,18 @@ import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.Array;
 import java.lang.reflect.Type;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalQuery;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -58,7 +66,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Writes and reads the values that have no serializer: scalars, enums, lists, sets, arrays, maps,
+/// Writes and reads the values that have no serializer: scalars, enums, dates and times, lists, sets, arrays, maps,
 /// records, custom data types and `@Polymorphic` values.
 ///
 /// @hidden
@@ -82,7 +90,32 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     // written as nothing
     private static final Object NO_VALUE = new Object();
 
+    /// The date and time types it writes and reads, as ISO text or as the native ones of a format.
+    private static final Map<Class<?>, DateFormat> DATES = Map.of(
+            OffsetDateTime.class, new DateFormat(DateTimeFormatter.ISO_OFFSET_DATE_TIME, OffsetDateTime::from),
+            LocalDateTime.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_DATE_TIME, LocalDateTime::from),
+            LocalDate.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_DATE, LocalDate::from),
+            LocalTime.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_TIME, LocalTime::from));
+
+    private record DateFormat(DateTimeFormatter text, TemporalQuery<?> type) {}
+
     private DefaultSerializer() {}
+
+    /// Whether `type` is one of the date and time types, which are single values.
+    static boolean isDate(Class<?> type) {
+        return DATES.containsKey(type);
+    }
+
+    private static Object readDate(Class<?> type, Object raw) {
+        if (type.isInstance(raw)) {
+            return raw;
+        }
+        DateFormat format = DATES.get(type);
+        // what SnakeYAML reads an unquoted date as; one without an offset is in UTC
+        return raw instanceof Date date
+                ? format.type().queryFrom(date.toInstant().atOffset(ZoneOffset.UTC))
+                : format.text().parse(raw.toString(), format.type());
+    }
 
     /// The field `fieldName` of `annotatedConfig`'s class or of a class it extends, as
     /// `FIND_PARENT_FIELDS` finds fields; `null` if there is none.
@@ -571,7 +604,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (dataMap.isEmpty()) {
             return fieldType.isEnum()
                     ? deserializeEnum(fieldType, data.getAsString())
-                    : readOneFieldType(data, context, section);
+                    : isDate(fieldType) && data.isSingleValue()
+                            ? readDate(fieldType, data.getAsObject())
+                            : readOneFieldType(data, context, section);
         }
         return fieldType.isRecord()
                 ? readRecord(fieldType, dataMap, context, section, keys)
@@ -608,6 +643,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return type == Object.class
                 || !(Scalars.holdsScalars(type)
                         || type.isEnum()
+                        || isDate(type)
                         || type.isArray()
                         || Collection.class.isAssignableFrom(type));
     }
@@ -623,7 +659,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             Object current = currentValue(context);
             scalar = current == null || Scalars.kind(current.getClass()).scalar();
         }
-        if (scalar || type.isEnum()) {
+        if (scalar || type.isEnum() || isDate(type)) {
             throw new IllegalArgumentException(
                     "Can't read the section " + section + " as a " + type.getName() + ": it needs a single value");
         }
@@ -1035,7 +1071,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             try {
                 Object written = key == null ? null : this.write(key);
                 // NO_VALUE is no scalar either
-                if (written == null || !Scalars.kind(written.getClass()).converts()) {
+                if (written == null || !(Scalars.kind(written.getClass()).converts() || isDate(written.getClass()))) {
                     throw new IllegalArgumentException("a key is a single value");
                 }
                 return String.valueOf(written);
@@ -1132,7 +1168,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
     }
 
-    /// Fails for a type of the JDK whose fields can't be accessed, such as `LocalDate`, before it fails
+    /// Fails for a type of the JDK whose fields can't be accessed, such as `Locale`, before it fails
     /// with an error about one of them.
     ///
     /// @param type the class of the value
@@ -1235,8 +1271,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     /// `value`, a record or a custom data type, as the section of its fields, or as the value of its only
-    /// one.
+    /// one; a date or time as a single value.
     private static DataObject serializeObject(Object value, SerializationContext<Object> context) {
+        if (isDate(value.getClass())) {
+            boolean asIs =
+                    context.getSettings().get(ACDefaultSettings.NATIVE_DATES).orElse(false);
+            return new DataObject(asIs ? value : value.toString());
+        }
         // static fields only with FIND_STATIC_FIELDS, and never synthetic ones: a class with one field
         // and a constant is written as that one field's value, as a class with only the field is
         requireAccessible(value.getClass(), "write", context);

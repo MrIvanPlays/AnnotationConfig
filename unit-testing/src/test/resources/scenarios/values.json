@@ -88,3 +88,14 @@
 // --- unquoted-text
 {"version": 2, "enabled": true}
 
+// --- dates
+{
+  "offsetDateTime": "2026-01-02T03:04:05+02:00",
+  "localDateTime": "2026-01-02T03:04:05.500",
+  "localTime": "13:30:15",
+  "days": [
+    "2026-01-02",
+    "2027-03-04"
+  ]
+}
+

@@ -190,7 +190,7 @@ their `toString()`, TOML failed, and what was read was text or a map.
 
 - A value that can't be read as its type fails the load. Until now it was kept as it was read, also in a
   list (`Map<String, List<Location>>`).
-- A type of the JDK, such as `UUID` or `LocalDate`, needs a serializer, as everywhere else. Until now YAML and
+- A type of the JDK, such as `UUID` or `Path`, needs a serializer, as everywhere else. Until now YAML and
   JSON wrote its `toString()`, which was read as text.
 - The values of a `Map<String, Object>` are still written and read as they are.
 
@@ -690,6 +690,25 @@ migration, in every format, as `renameDottedKey` moves one:
 - `DataObject#transformKey(key, transformation)` does the same for a key of the data object itself, as
   `renameKey` does: `values.transformKey("timeout", old -> old.getAsLong() + "s")`.
 
+#### Dates and times in every format
+
+`OffsetDateTime`, `LocalDateTime`, `LocalDate` and `LocalTime` are written and read by the default serializer,
+as fields, elements and map keys. `.properties`, YAML, JSON and JSON5 hold them as ISO text, and TOML as its own
+dates, as before:
+
+```yaml
+day: "2026-01-02"
+opens: "08:30"
+```
+
+- Until now they had serializers only once `TomlConfig` was used, which registered them for every format.
+  They are no longer in the `SerializerRegistry`, so registering your own for one of these types always works,
+  and it is used instead.
+- YAML also reads an unquoted date (`day: 2026-01-02`), but put quotes around a time: YAML reads an unquoted
+  `12:30` as the number 750.
+- A `ValueWriter` gets them as text. For a format with dates of its own, set the new
+  `ACDefaultSettings.NATIVE_DATES`, as TOML does, to get them as they are.
+
 #### `DurationSerializer` with a unit per field
 
 `DurationSerializer.Seconds`, `Minutes`, `Hours` and `Days` write durations in their unit and can be
@@ -929,6 +948,8 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   (`@Key("a.b.y")`) is declared before it, and the section's description. They were missing.
 - YAML no longer writes the comments of a top-level map above another map with the same key in a section
   (`limits` and `server.limits`).
+- A comment on a config class that has a line break is written with every line as a comment, as one on a field
+  is. Only its first line was, so the file couldn't be loaded, or had an option that was meant as a comment.
 - When a dump fails because writing does, the error has the exception of the file, stream or writer as its
   cause. It only said that writing failed, and nothing failed when closing the writer did. A `PrintWriter`
   you pass keeps its exceptions to itself, so there the error still can't say why.
@@ -948,7 +969,7 @@ Settings settings = new Settings().put(ACDefaultSettings.DEPRECATION_HANDLER, ha
   used to be lost.
 - The arrays of scalars in a map (`Map<String, int[]>`) are read as arrays. They were read as lists, so using
   one failed with a `ClassCastException`.
-- A type of the JDK without a serializer, such as `LocalDate` or `Path`, fails a dump or load with a
+- A type of the JDK without a serializer, such as `Locale` or `Path`, fails a dump or load with a
   message that says to register one. It failed with an `InaccessibleObjectException` about one of its
   private fields, or said that the type needs a section.
 - A value that isn't a section, read into a map, fails with a message that says so.

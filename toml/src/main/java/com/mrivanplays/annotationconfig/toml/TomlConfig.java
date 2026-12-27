@@ -30,16 +30,8 @@ import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
-import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Function;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -94,13 +86,10 @@ public final class TomlConfig {
     // <editor-fold desc="Internal Implementation" defaultstate="collapsed">
     @SuppressWarnings("unchecked")
     private static ConfigResolver createConfigResolver() {
-        registerDateTimeSerializer(OffsetDateTime.class, OffsetDateTime::parse);
-        registerDateTimeSerializer(LocalDateTime.class, LocalDateTime::parse);
-        registerDateTimeSerializer(LocalDate.class, LocalDate::parse);
-        registerDateTimeSerializer(LocalTime.class, LocalTime::parse);
         return ConfigResolver.newBuilder()
                 .withSetting(MAPPER_KEY, DEFAULT_TOML_MAPPER)
                 .withSetting(ACDefaultSettings.GENERATE_NEW_OPTIONS, false)
+                .withSetting(ACDefaultSettings.NATIVE_DATES, true)
                 .withSetting(ACDefaultSettings.KEY_RESOLVER, TOML_KEY_RESOLVER)
                 .withSetting(ACDefaultSettings.SHOULD_REVERSE_FIELDS, true)
                 .withValueWriter(TOML_VALUE_WRITER)
@@ -111,31 +100,6 @@ public final class TomlConfig {
                         .reader()
                         .readValue(reader, LinkedHashMap.class))
                 .build();
-    }
-
-    /// Registers a serializer for a date or time type, unless one is registered already.
-    ///
-    /// The registry is shared by all formats. In TOML, whose resolver carries [#MAPPER_KEY], the
-    /// value is written as a native TOML date-time; every other format gets the ISO string, as
-    /// before. Reading accepts both the native value (TOML) and a string.
-    private static <T> void registerDateTimeSerializer(Class<T> type, Function<String, T> parse) {
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        if (registry.hasSerializer(type)) {
-            return;
-        }
-        try {
-            registry.registerSerializer(
-                    type,
-                    FieldTypeSerializer.functional(
-                            (data, _, _) -> {
-                                Object raw = data.getAsObject();
-                                return type.isInstance(raw) ? type.cast(raw) : parse.apply(data.getAsString());
-                            },
-                            (value, context, _) ->
-                                    new DataObject(context.getSettings().has(MAPPER_KEY) ? value : value.toString())));
-        } catch (IllegalArgumentException alreadyRegistered) {
-            // another thread registered one in the meantime, which is fine
-        }
     }
 
     /// Builds the resolver on first use; class initialisation makes that happen exactly once.

@@ -136,6 +136,7 @@ final class UnreadValues {
         return !type.isPrimitive()
                 && !type.isArray()
                 && !Enum.class.isAssignableFrom(type)
+                && !DefaultSerializer.isDate(type)
                 && !Map.class.isAssignableFrom(type)
                 && !Collection.class.isAssignableFrom(type)
                 && !ClassInfo.isJdkType(type);

@@ -28,6 +28,10 @@ import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/// Values of every type a field can have, in every format: numbers, text, booleans and enums.
+/// Values of every type a field can have, in every format: numbers, text, booleans, enums and dates.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
 class TestValues extends Scenario {
@@ -240,6 +244,19 @@ class TestValues extends Scenario {
 
     // </editor-fold>
 
+    // <editor-fold desc="Dates">
+
+    @Test
+    void datesAreWrittenAndReadBack() {
+        Dates read = loadText(new Dates(), assertDump("dates", Dates.other()));
+        Assertions.assertEquals(Dates.other().offsetDateTime, read.offsetDateTime);
+        Assertions.assertEquals(Dates.other().localDateTime, read.localDateTime);
+        Assertions.assertEquals(Dates.other().localTime, read.localTime);
+        Assertions.assertEquals(Dates.other().days, read.days);
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Numbers: subjects">
 
     enum Mode {
@@ -305,6 +322,26 @@ class TestValues extends Scenario {
             map.put("exact", new BigDecimal("0.12345678901234567890"));
             map.put("big", HUGE);
             return map;
+        }
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dates: subjects">
+
+    static class Dates {
+        OffsetDateTime offsetDateTime = OffsetDateTime.MIN;
+        LocalDateTime localDateTime = LocalDateTime.MIN;
+        LocalTime localTime = LocalTime.MIN;
+        List<LocalDate> days = List.of();
+
+        static Dates other() {
+            Dates dates = new Dates();
+            dates.offsetDateTime = OffsetDateTime.parse("2026-01-02T03:04:05+02:00");
+            dates.localDateTime = LocalDateTime.parse("2026-01-02T03:04:05.5");
+            dates.localTime = LocalTime.parse("13:30:15");
+            dates.days = List.of(LocalDate.parse("2026-01-02"), LocalDate.parse("2027-03-04"));
+            return dates;
         }
     }
 

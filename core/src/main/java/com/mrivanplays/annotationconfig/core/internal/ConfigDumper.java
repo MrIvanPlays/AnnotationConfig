@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.utils.LinesHelper;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import java.io.IOException;
 import java.io.Writer;
@@ -103,8 +104,10 @@ final class ConfigDumper {
         if (commentPrefix != null) {
             for (Class<?> commented : layout.commentedClasses()) {
                 for (String comment : ClassInfo.of(commented).comments()) {
-                    writer.append(commentPrefix + comment);
-                    writer.append('\n');
+                    for (String line : LinesHelper.split(comment)) {
+                        writer.append(commentPrefix + line);
+                        writer.append('\n');
+                    }
                 }
                 writer.append('\n');
             }

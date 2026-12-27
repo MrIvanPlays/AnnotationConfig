@@ -32,14 +32,8 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
-import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -52,8 +46,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/// TOML date-times: written natively when the settings hold `MAPPER_KEY`, as the TOML resolver
-/// does, and as strings in the other formats.
+/// TOML date-times: written natively, where the other formats have text.
 ///
 /// A migration of a TOML file of 3.0.x, which wrote dotted keys as one quoted key. The migrations
 /// of every format are the `migration` scenarios.
@@ -122,26 +115,6 @@ class TestToml {
         Assertions.assertEquals(LocalDateTime.parse("2020-01-02T03:04"), loaded.localDateTime);
         Assertions.assertEquals(LocalDate.parse("2020-01-02"), loaded.localDate);
         Assertions.assertEquals(LocalTime.parse("03:04"), loaded.localTime);
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void otherFormatsStillGetDatesAsStrings() {
-        // the serializers are shared by all formats; only the TOML resolver has MAPPER_KEY
-        //noinspection ResultOfMethodCallIgnored
-        TomlConfig.getConfigResolver(); // registers the date serializers
-        FieldTypeSerializer<OffsetDateTime> serializer = (FieldTypeSerializer<OffsetDateTime>)
-                SerializerRegistry.INSTANCE.getSerializer(OffsetDateTime.class).orElseThrow();
-        OffsetDateTime value = OffsetDateTime.parse("2021-11-10T17:31:48+02:00");
-        DataObject serialized = serializer.serialize(
-                value,
-                SerializationContext.of(
-                        OffsetDateTime.class,
-                        OffsetDateTime.class,
-                        new Object(),
-                        ACDefaultSettings.getDefault().copy()),
-                AnnotationAccessor.EMPTY);
-        Assertions.assertEquals("2021-11-10T17:31:48+02:00", serialized.getAsObject());
     }
 
     // </editor-fold>

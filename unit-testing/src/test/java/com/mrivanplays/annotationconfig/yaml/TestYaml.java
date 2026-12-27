@@ -29,6 +29,9 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -163,6 +166,33 @@ class TestYaml {
     static class DecimalSubject {
 
         Map<String, Object> values = Map.of();
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dates">
+
+    @Test
+    void unquotedDatesAreRead() {
+        // SnakeYAML reads them as a java.util.Date
+        Dates config = new Dates();
+        YamlConfig.getConfigResolver()
+                .loadFromString(
+                        config, "day: 2026-01-02\nlocal: 2026-01-02T03:04:05\noffset: 2026-01-02T03:04:05+02:00\n");
+        Assertions.assertEquals(LocalDate.parse("2026-01-02"), config.day);
+        Assertions.assertEquals(LocalDateTime.parse("2026-01-02T03:04:05"), config.local);
+        // the same moment: the offset is lost
+        Assertions.assertEquals(OffsetDateTime.parse("2026-01-02T01:04:05Z"), config.offset);
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dates: subjects">
+
+    static class Dates {
+        LocalDate day = LocalDate.EPOCH;
+        LocalDateTime local = LocalDateTime.MIN;
+        OffsetDateTime offset = OffsetDateTime.MIN;
     }
 
     // </editor-fold>
