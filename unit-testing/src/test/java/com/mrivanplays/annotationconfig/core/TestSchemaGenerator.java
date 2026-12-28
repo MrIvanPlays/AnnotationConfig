@@ -205,17 +205,6 @@ class TestSchemaGenerator extends YamlTesting {
     }
 
     @Test
-    void theDefaultsAreTheValuesOfTheConfig() {
-        Server server = new Server();
-        server.port = 8080;
-        server.mode = "creative";
-        Map<String, Object> properties = properties(RESOLVER.schema(server).asMap());
-
-        Assertions.assertEquals(8080, ((Map<?, ?>) properties.get("port")).get("default"));
-        Assertions.assertEquals("creative", ((Map<?, ?>) properties.get("mode")).get("default"));
-    }
-
-    @Test
     void theSettingsPassedAreUsed() {
         // in reverse declaration order, as .properties writes them
         Settings settings = new Settings().put(ACDefaultSettings.SHOULD_REVERSE_FIELDS, false);

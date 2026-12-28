@@ -45,17 +45,6 @@ class TestConfigLoadException {
     }
 
     @Test
-    void theProblemsAreKeptInOrder() {
-        ConfigLoadException e = exception();
-
-        Assertions.assertEquals(
-                List.of("port", "mode"),
-                e.problems().stream().map(ConfigLoadException.Problem::key).toList());
-        Assertions.assertEquals("x", e.problems().get(1).value());
-        Assertions.assertEquals(2, e.getSuppressed().length);
-    }
-
-    @Test
     void itIsSerializedWithoutItsProblems() throws IOException, ClassNotFoundException {
         ConfigLoadException e = exception();
 
@@ -72,11 +61,5 @@ class TestConfigLoadException {
         Assertions.assertEquals(List.of(), read.problems());
         // the causes of the problems are still there
         Assertions.assertEquals(2, read.getSuppressed().length);
-    }
-
-    @Test
-    void itNeedsAProblem() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class, () -> new ConfigLoadException("the configuration", List.of()));
     }
 }

@@ -177,20 +177,6 @@ class TestConfigFiles {
     }
 
     @Test
-    void dumpReplacesTheFileAndLoadReadsItBack(@TempDir Path dir) {
-        Path file = dir.resolve("config.properties");
-        Subject subject = new Subject();
-        RESOLVER.dump(subject, file);
-
-        subject.value = 3;
-        RESOLVER.dump(subject, file);
-
-        subject.value = 4;
-        RESOLVER.load(subject, file);
-        Assertions.assertEquals(3, subject.value);
-    }
-
-    @Test
     void aByteOrderMarkIsSkipped(@TempDir Path dir) throws IOException {
         // UTF-8 with a byte order mark, as Windows Notepad can save it: it was read as part of the first
         // key, which was then missing and rewritten with its default

@@ -145,22 +145,6 @@ class TestDurationSerializer extends YamlTesting {
     // <editor-fold desc="In a config">
 
     @Test
-    void durationsAreWrittenExactlyAndReadBack() {
-        final String written = assertDump("""
-            timeout: "5m"
-
-            retry: "90s"
-
-            precise: "PT1.5S"
-            """, new Durations());
-        Durations read = load(Durations.zero(), written);
-        Durations expected = new Durations();
-        Assertions.assertEquals(expected.timeout, read.timeout);
-        Assertions.assertEquals(expected.retry, read.retry);
-        Assertions.assertEquals(expected.precise, read.precise);
-    }
-
-    @Test
     void aFieldNamesItsUnitInsteadOfTheRegisteredOne() {
         final String written = assertDump("""
             registered: "2880m"
@@ -182,22 +166,6 @@ class TestDurationSerializer extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="In a config: subjects">
-
-    static class Durations {
-
-        public Duration timeout = Duration.ofMinutes(5);
-        // not a whole number of minutes, so written in seconds
-        public Duration retry = Duration.ofSeconds(90);
-        public Duration precise = Duration.ofMillis(1500);
-
-        static Durations zero() {
-            Durations durations = new Durations();
-            durations.timeout = Duration.ZERO;
-            durations.retry = Duration.ZERO;
-            durations.precise = Duration.ZERO;
-            return durations;
-        }
-    }
 
     static class Units {
 

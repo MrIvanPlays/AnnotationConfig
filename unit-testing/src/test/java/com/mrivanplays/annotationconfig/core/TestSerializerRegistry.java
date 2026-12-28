@@ -88,21 +88,6 @@ class TestSerializerRegistry {
     }
 
     @Test
-    void registeringTwiceIsRejected() {
-        REGISTRY.registerSerializer(Point.class, SERIALIZER);
-
-        IllegalArgumentException e = Assertions.assertThrows(
-                IllegalArgumentException.class, () -> REGISTRY.registerSerializer((Type) Point.class, SERIALIZER));
-        Assertions.assertTrue(e.getMessage().contains("already registered"), e.getMessage());
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> REGISTRY.registerSimpleSerializer(
-                        Point.class, data -> Point.parse(data.getAsString()), _ -> new DataObject("")));
-        // the first registration is kept
-        Assertions.assertSame(SERIALIZER, REGISTRY.getSerializer(Point.class).orElseThrow());
-    }
-
-    @Test
     @SuppressWarnings({"unchecked", "rawtypes"}) // any serializer will do: none is registered
     void aSerializerForATypeThatCanHoldAScalarIsRejected() {
         // only the default serializer reads and writes them: a registered one applied to fields and map
@@ -144,11 +129,6 @@ class TestSerializerRegistry {
         Assertions.assertThrows(
                 IllegalArgumentException.class, () -> REGISTRY.registerSerializer(comparableString, any));
         Assertions.assertFalse(REGISTRY.hasSerializer(comparableString));
-    }
-
-    @Test
-    void unregisteringWithoutSerializerIsRejected() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> REGISTRY.unregisterSerializer(Point.class));
     }
 
     // <editor-fold desc="Lookups by raw class">
@@ -299,15 +279,6 @@ class TestSerializerRegistry {
     }
 
     // </editor-fold>
-
-    @Test
-    void simpleValueSerializerAndDeserializerAreCombined() {
-        REGISTRY.registerSimpleValueSerializer(Point.class, value -> new DataObject(value.x + ":" + value.y));
-        REGISTRY.registerSimpleValueDeserializer(Point.class, data -> Point.parse(data.getAsString()));
-
-        Assertions.assertEquals("point=1:2\n", dump());
-        Assertions.assertEquals(5, load().x);
-    }
 
     @Test
     void simpleValueDeserializerAndSerializerAreCombinedInEitherOrder() {

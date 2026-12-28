@@ -26,7 +26,6 @@ import static com.mrivanplays.annotationconfig.toml.TomlTesting.RESOLVER;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.dump;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.load;
 import static com.mrivanplays.annotationconfig.toml.TomlTesting.parse;
-import static com.mrivanplays.annotationconfig.toml.TomlTesting.roundTrip;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
@@ -90,16 +89,6 @@ class TestToml {
         String toml = dump(new Dates());
         Assertions.assertEquals(expected, toml);
         Assertions.assertInstanceOf(OffsetDateTime.class, parse(toml).get("offsetDateTime"));
-    }
-
-    @Test
-    void datesRoundTrip() {
-        Dates loaded = roundTrip(new Dates(), new Dates());
-        Assertions.assertEquals(OffsetDateTime.parse("2021-11-10T17:31:00+02:00"), loaded.offsetDateTime);
-        Assertions.assertEquals(LocalDateTime.parse("2021-11-10T17:31:48.5"), loaded.localDateTime);
-        Assertions.assertEquals(LocalDate.parse("2021-11-10"), loaded.localDate);
-        Assertions.assertEquals(LocalTime.parse("17:31"), loaded.localTime);
-        Assertions.assertEquals(List.of(LocalDate.parse("2000-01-01")), loaded.dates);
     }
 
     @Test

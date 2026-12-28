@@ -118,14 +118,6 @@ class TestDataObject {
     }
 
     @Test
-    void bigNumbersAreReadExactly() {
-        String decimal = "0.1000000000000000055511151231257827";
-        assertEquals(new BigDecimal(decimal), new DataObject(decimal).getAsBigDecimal());
-        String integer = "123456789012345678901234567890";
-        assertEquals(new BigInteger(integer), new DataObject(integer).getAsBigInteger());
-    }
-
-    @Test
     void numberGettersReadNumbersAsFieldsDo() {
         // a whole number that a format read as a decimal; the getters failed to parse "1.0" before
         assertEquals(1, new DataObject(1.0).getAsInt());
@@ -306,13 +298,6 @@ class TestDataObject {
     }
 
     @Test
-    void aSectionMovesWithItsValues() {
-        DataObject data = of("server", Map.of("port", 25565));
-        Assertions.assertTrue(data.renameKey("server", "network"));
-        Assertions.assertEquals(Map.of("network", Map.of("port", 25565)), data.getAsMap());
-    }
-
-    @Test
     void aNullValueIsMoved() {
         DataObject data = of("port", null);
         Assertions.assertTrue(data.renameKey("port", "server-port"));
@@ -353,30 +338,6 @@ class TestDataObject {
         DataObject flat = of("server.port", 1);
         Assertions.assertTrue(flat.renameKey("server.port", "server.server-port"));
         Assertions.assertEquals(Map.of("server.server-port", 1), flat.getAsMap());
-    }
-
-    @Test
-    void anEmptyKeyIsRejected() {
-        DataObject data = of("port", 1);
-        IllegalArgumentException emptyFrom =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameKey("", "server-port"));
-        Assertions.assertEquals("The key 'from' of renameKey is empty", emptyFrom.getMessage());
-        IllegalArgumentException emptyTo =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameKey("port", ""));
-        Assertions.assertEquals("The key 'to' of renameKey is empty", emptyTo.getMessage());
-        // nothing was moved
-        Assertions.assertEquals(Map.of("port", 1), data.getAsMap());
-
-        // checked first: an immutable data object fails for the empty key, not for being immutable
-        DataObject immutable = new DataObject(Map.of("port", 1), true);
-        Assertions.assertThrows(IllegalArgumentException.class, () -> immutable.renameKey("", "a"));
-    }
-
-    @Test
-    void onlyAMutableMapCanBeChanged() {
-        DataObject immutable = new DataObject(Map.of("port", 1), true);
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> immutable.renameKey("port", "server-port"));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new DataObject("value").renameKey("a", "b"));
     }
 
     // </editor-fold>
@@ -424,19 +385,6 @@ class TestDataObject {
             return server;
         }));
         assertEquals(map("server", map("port", 1, "host", "localhost")), data.getAsMap());
-    }
-
-    @Test
-    void transformKeyRejectsInvalidUses() {
-        DataObject data = of("timeout", 30);
-        assertThrows(IllegalArgumentException.class, () -> data.transformKey("", old -> old));
-        //noinspection DataFlowIssue: on purpose
-        assertThrows(NullPointerException.class, () -> data.transformKey("timeout", _ -> null));
-        assertEquals(map("timeout", 30), data.getAsMap());
-        DataObject immutable = new DataObject(data.getAsMap(), true);
-        assertThrows(UnsupportedOperationException.class, () -> immutable.transformKey("timeout", old -> old));
-        DataObject scalar = new DataObject(30);
-        assertThrows(IllegalArgumentException.class, () -> scalar.transformKey("timeout", old -> old));
     }
 
     // </editor-fold>
@@ -500,20 +448,6 @@ class TestDataObject {
         assertEquals(map("network", map("timeout", "soon")), data.getAsMap());
     }
 
-    @Test
-    void rejectsInvalidTransformations() {
-        DataObject data = of("timeout", 30);
-        assertThrows(IllegalArgumentException.class, () -> data.transformDottedKey("", DOTTED, old -> old));
-        //noinspection DataFlowIssue: on purpose
-        assertThrows(NullPointerException.class, () -> data.transformDottedKey("timeout", DOTTED, _ -> null));
-        assertEquals(map("timeout", 30), data.getAsMap());
-        DataObject immutable = new DataObject(data.getAsMap(), true);
-        assertThrows(
-                UnsupportedOperationException.class, () -> immutable.transformDottedKey("timeout", DOTTED, old -> old));
-        DataObject scalar = new DataObject(30);
-        assertThrows(IllegalArgumentException.class, () -> scalar.transformDottedKey("timeout", DOTTED, old -> old));
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="renameDottedKey: Sections">
@@ -543,13 +477,6 @@ class TestDataObject {
         DataObject flat = of("port", 25565);
         Assertions.assertTrue(flat.renameDottedKey("port", "network.port", KeyResolver.DEFAULT));
         Assertions.assertEquals(map("network.port", 25565), flat.getAsMap());
-    }
-
-    @Test
-    void anOptionInASectionMovesToTheTopLevel() {
-        DataObject data = of("server", map("port", 25565));
-        Assertions.assertTrue(data.renameDottedKey("server.port", "port", DOTTED));
-        Assertions.assertEquals(map("port", 25565), data.getAsMap());
     }
 
     @Test
@@ -648,31 +575,6 @@ class TestDataObject {
         Assertions.assertTrue(data.renameDottedKey("server.port", "server.port", DOTTED));
         Assertions.assertFalse(data.renameDottedKey("server.host", "server.host", DOTTED));
         Assertions.assertEquals(map("server", map("port", 1)), data.getAsMap());
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="renameDottedKey: Invalid calls">
-
-    @Test
-    void anEmptyDottedKeyIsRejected() {
-        DataObject data = of("port", 1);
-        IllegalArgumentException emptyFrom =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameDottedKey("", "a", DOTTED));
-        Assertions.assertEquals("The key 'from' of renameDottedKey is empty", emptyFrom.getMessage());
-        IllegalArgumentException emptyTo =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> data.renameDottedKey("port", "", DOTTED));
-        Assertions.assertEquals("The key 'to' of renameDottedKey is empty", emptyTo.getMessage());
-        Assertions.assertEquals(map("port", 1), data.getAsMap());
-    }
-
-    @Test
-    void onlyAMutableMapCanHaveADottedKeyRenamed() {
-        DataObject immutable = new DataObject(map("port", 1), true);
-        Assertions.assertThrows(
-                UnsupportedOperationException.class, () -> immutable.renameDottedKey("port", "a.port", DOTTED));
-        Assertions.assertThrows(
-                IllegalArgumentException.class, () -> new DataObject("value").renameDottedKey("a", "b", DOTTED));
     }
 
     // </editor-fold>

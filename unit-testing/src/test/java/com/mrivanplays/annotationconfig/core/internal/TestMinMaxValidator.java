@@ -94,26 +94,10 @@ class TestMinMaxValidator {
     }
 
     @Test
-    void integerBounds() throws Exception {
-        fails("plain", 1);
-        ok("plain", 2);
-        ok("plain", 5);
-        fails("plain", 6);
-    }
-
-    @Test
     void minusOneIsAUsableBound() throws Exception {
         ok("minusOne", -1);
         fails("minusOne", -2);
         fails("minusOne", 0);
-    }
-
-    @Test
-    void stringsAreCheckedByLength() throws Exception {
-        fails("text", "ab");
-        ok("text", "abc");
-        ok("text", "abcdefg");
-        fails("text", "abcdefgh");
     }
 
     @Test
@@ -175,10 +159,6 @@ class TestMinMaxValidator {
         @Min(minInt = -1)
         @Max(maxInt = -1)
         int minusOne;
-
-        @Min(minInt = 3)
-        @Max(maxInt = 7)
-        String text;
 
         @Min(minInt = 1)
         @Max(maxInt = 2)

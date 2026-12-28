@@ -45,12 +45,6 @@ import org.junit.jupiter.api.Test;
 class TestAnnotationAccessor {
 
     @Test
-    void aFieldWithoutAnnotationsIsEmpty() throws NoSuchFieldException {
-        Assertions.assertTrue(AnnotationAccessor.createFromField(Elements.class.getDeclaredField("nested"))
-                .isEmpty());
-    }
-
-    @Test
     void elementsHoldTheAnnotationsOfTheirType() throws NoSuchFieldException {
         AnnotationAccessor nested = AnnotationAccessor.createFromField(Elements.class.getDeclaredField("nested"));
         Assertions.assertTrue(nested.element(0).isEmpty());

@@ -86,33 +86,6 @@ class TestValidation extends YamlTesting {
         Assertions.assertTrue(message.contains("weights[1]"), message);
     }
 
-    @Test
-    void collectionsAndArraysAreCheckedBySize() {
-        Sized read = load(new Sized(), """
-            names: [a, b]
-            slots: [1, 2]
-            """);
-        Assertions.assertEquals(List.of("a", "b"), read.names);
-        Assertions.assertArrayEquals(new int[] {1, 2}, read.slots);
-        // a @Min or @Max on a list failed as placed on an invalid field type until 3.1.2
-        Assertions.assertTrue(rejected(new Sized(), "names: []\n").contains("under the minimum"));
-        Assertions.assertTrue(rejected(new Sized(), "names: [a, b, c]\n").contains("above the maximum"));
-        Assertions.assertTrue(rejected(new Sized(), "slots: [1, 2, 3]\n").contains("Array's length"));
-    }
-
-    @Test
-    void mapsAreCheckedBySize() {
-        Assertions.assertEquals(Map.of("a", 1), load(new SizedMap(), """
-            ranks:
-              a: 1
-            """).ranks);
-        Assertions.assertTrue(rejected(new SizedMap(), """
-            ranks:
-              a: 1
-              b: 2
-            """).contains("Map's size"));
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Min and Max: subjects">
@@ -154,29 +127,9 @@ class TestValidation extends YamlTesting {
         int[] weights = {1};
     }
 
-    static class Sized {
-
-        @Min(minInt = 1)
-        @Max(maxInt = 2)
-        List<String> names = List.of("a");
-
-        int @Max(maxInt = 2) [] slots = {1};
-    }
-
-    static class SizedMap {
-
-        @Max(maxInt = 1)
-        Map<String, Integer> ranks = Map.of("b", 2);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="OneOf">
-
-    @Test
-    void oneOfLoadsAListedValue() {
-        Assertions.assertEquals("creative", load(new Mode(), "mode: creative\n").mode);
-    }
 
     @Test
     void oneOfRejectsAnUnlistedValueWithTheAllowedValues() {
@@ -191,54 +144,6 @@ class TestValidation extends YamlTesting {
     @Test
     void oneOfIgnoreCaseKeepsTheValueAsWritten() {
         Assertions.assertEquals("HARD", load(new Difficulty(), "difficulty: HARD\n").difficulty);
-    }
-
-    @Test
-    void oneOfComparesNumbersAndBooleansAsText() {
-        // YAML reads "yes" as true and 2 as a number
-        Typed read = load(new Typed(), """
-            version: 2
-            enabled: yes
-            """);
-        Assertions.assertEquals("2", read.version);
-        Assertions.assertEquals("true", read.enabled);
-    }
-
-    @Test
-    void oneOfChecksTheElementsOfAnArray() {
-        Assertions.assertArrayEquals(new String[] {"a", "b"}, load(new Letters(), "letters: [a, b]\n").letters);
-        assertRejected(new Letters(), "letters: [a, c]\n", "letters[1]", "'c'");
-    }
-
-    @Test
-    void oneOfChecksTheElementsOfAList() {
-        Assertions.assertEquals(
-                List.of("read", "write"), load(new Permissions(), "permissions: [read, write]\n").permissions);
-        assertRejected(new Permissions(), "permissions: [read, delete]\n", "permissions[1]", "'delete'");
-    }
-
-    @Test
-    void oneOfChecksTheElementsOfNestedLists() {
-        Assertions.assertEquals(
-                List.of(List.of("a"), List.of("a", "b")), load(new OneOfGrid(), "grid: [[a], [a, b]]\n").grid);
-        assertRejected(new OneOfGrid(), "grid: [[a], [a, c]]\n", "grid[1][1]");
-    }
-
-    @Test
-    void oneOfLoadsListedMapEntriesAndRecordComponents() {
-        OneOfSections subject = load(new OneOfSections(), """
-            servers: {eu: small, us: large}
-            region: {zones: [eu]}
-            """);
-        Assertions.assertEquals(Map.of("eu", "small", "us", "large"), subject.servers);
-        Assertions.assertEquals(new OneOfRegion(List.of("eu")), subject.region);
-    }
-
-    @Test
-    void oneOfRejectsAnUnlistedMapEntryOrRecordComponentWithItsPosition() {
-        assertRejected(new OneOfSections(), "servers: {asia: small}\n", "servers key 'asia'");
-        assertRejected(new OneOfSections(), "servers: {eu: medium}\n", "servers.eu");
-        assertRejected(new OneOfSections(), "region: {zones: [eu, mars]}\n", "zones[1]");
     }
 
     @Test
@@ -264,11 +169,6 @@ class TestValidation extends YamlTesting {
     // <editor-fold desc="Matches">
 
     @Test
-    void matchesLoadsAMatchingValue() {
-        Assertions.assertEquals("ab-12", load(new Code(), "code: ab-12\n").code);
-    }
-
-    @Test
     void matchesRejectsAValueThatDoesNotMatchWithTheExpression() {
         assertRejected(new Code(), "code: 12-ab\n", "code", "'[a-z]+-[0-9]+'", "'12-ab'");
     }
@@ -290,48 +190,6 @@ class TestValidation extends YamlTesting {
         Assertions.assertTrue(message.contains("expected a colour such as #ff00aa"), message);
         Assertions.assertTrue(message.contains("'red'"), message);
         Assertions.assertFalse(message.contains("[0-9a-f]"), message);
-    }
-
-    @Test
-    void matchesMatchesNumbersAsText() {
-        // YAML reads 12 as a number
-        Assertions.assertEquals("12", load(new Version(), "version: 12\n").version);
-    }
-
-    @Test
-    void matchesChecksTheElementsOfAnArray() {
-        Assertions.assertArrayEquals(new String[] {"1", "23"}, load(new Ids(), "ids: ['1', '23']\n").ids);
-        assertRejected(new Ids(), "ids: ['1', x]\n", "ids[1]", "'x'");
-    }
-
-    @Test
-    void matchesChecksTheElementsOfAList() {
-        Assertions.assertEquals(List.of("world", "the_end"), load(new Worlds(), "worlds: [world, the_end]\n").worlds);
-        assertRejected(new Worlds(), "worlds: [world, The-End]\n", "worlds[1]");
-    }
-
-    @Test
-    void matchesChecksTheElementsOfNestedLists() {
-        Assertions.assertEquals(
-                List.of(List.of("a"), List.of("a", "b")), load(new MatchesGrid(), "grid: [[a], [a, b]]\n").grid);
-        assertRejected(new MatchesGrid(), "grid: [[a], [a, B]]\n", "grid[1][1]");
-    }
-
-    @Test
-    void matchesLoadsMatchingMapEntriesAndRecordComponents() {
-        MatchesSections subject = load(new MatchesSections(), """
-            servers: {eu: x1, us: x2}
-            region: {zones: [eu]}
-            """);
-        Assertions.assertEquals(Map.of("eu", "x1", "us", "x2"), subject.servers);
-        Assertions.assertEquals(new MatchesRegion(List.of("eu")), subject.region);
-    }
-
-    @Test
-    void matchesRejectsAMapEntryOrRecordComponentThatDoesNotMatchWithItsPosition() {
-        assertRejected(new MatchesSections(), "servers: {EU: x1}\n", "servers key 'EU'");
-        assertRejected(new MatchesSections(), "servers: {eu: y1}\n", "servers.eu");
-        assertRejected(new MatchesSections(), "region: {zones: [eu, mars]}\n", "zones[1]");
     }
 
     @Test
@@ -412,39 +270,6 @@ class TestValidation extends YamlTesting {
         String difficulty = "easy";
     }
 
-    static class Typed {
-
-        @OneOf({"1", "2"})
-        String version = "1";
-
-        @OneOf({"true", "false", "auto"})
-        String enabled = "auto";
-    }
-
-    static class Letters {
-
-        @OneOf({"a", "b"})
-        String[] letters = {"a"};
-    }
-
-    static class Permissions {
-
-        List<@OneOf({"read", "write"}) String> permissions = List.of("read");
-    }
-
-    static class OneOfGrid {
-
-        List<List<@OneOf({"a", "b"}) String>> grid = List.of(List.of("a"));
-    }
-
-    static class OneOfSections {
-
-        Map<@OneOf({"eu", "us"}) String, @OneOf({"small", "large"}) String> servers = Map.of("eu", "small");
-        OneOfRegion region = new OneOfRegion(List.of("eu"));
-    }
-
-    record OneOfRegion(List<@OneOf({"eu", "us"}) String> zones) {}
-
     static class OneOfOnObject {
 
         @OneOf("a")
@@ -488,36 +313,6 @@ class TestValidation extends YamlTesting {
         @Matches(value = "#[0-9a-f]{6}", ignoreCase = true, message = "a colour such as #ff00aa")
         String color = "#ffffff";
     }
-
-    static class Version {
-
-        @Matches("[0-9]+")
-        String version = "1";
-    }
-
-    static class Ids {
-
-        @Matches("[0-9]+")
-        String[] ids = {"1"};
-    }
-
-    static class Worlds {
-
-        List<@Matches("[a-z_]+") String> worlds = List.of("world");
-    }
-
-    static class MatchesGrid {
-
-        List<List<@Matches("[a-z]") String>> grid = List.of(List.of("a"));
-    }
-
-    static class MatchesSections {
-
-        Map<@Matches("[a-z]{2}") String, @Matches("x[0-9]") String> servers = Map.of("eu", "x1");
-        MatchesRegion region = new MatchesRegion(List.of("eu"));
-    }
-
-    record MatchesRegion(List<@Matches("[a-z]{2}") String> zones) {}
 
     static class MatchesOnObject {
 

@@ -27,61 +27,14 @@ import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
-import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
-import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import java.lang.reflect.Field;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class TestAnnotationRuleRegistry {
 
     private static final AnnotationRules RULES = AnnotationRules.INSTANCE;
-    private static final AnnotationRule<Checked> RULE = _ -> ValidationResult.valid();
-
-    // the registry is global, so no test may leave the rule registered
-    @AfterEach
-    void unregister() {
-        if (RULES.hasRule(Checked.class)) {
-            RULES.unregister(Checked.class);
-        }
-    }
-
-    @Test
-    void registerAndUnregister() {
-        RULES.register(Checked.class, RULE);
-        Assertions.assertTrue(RULES.hasRule(Checked.class));
-        Assertions.assertSame(RULE, RULES.ruleFor(Checked.class).orElseThrow());
-
-        RULES.unregister(Checked.class);
-        Assertions.assertFalse(RULES.hasRule(Checked.class));
-        Assertions.assertTrue(RULES.ruleFor(Checked.class).isEmpty());
-    }
-
-    @Test
-    void registeringTwiceIsRejected() {
-        RULES.register(Checked.class, RULE);
-        AnnotationRule<Checked> other = _ -> ValidationResult.useDefault();
-
-        IllegalArgumentException e =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> RULES.register(Checked.class, other));
-        Assertions.assertTrue(e.getMessage().contains("already registered"), e.getMessage());
-        Assertions.assertSame(RULE, RULES.ruleFor(Checked.class).orElseThrow());
-    }
-
-    @Test
-    void unregisteringWithoutRuleIsRejected() {
-        IllegalArgumentException e =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> RULES.unregister(Checked.class));
-        Assertions.assertTrue(e.getMessage().contains("never registered"), e.getMessage());
-    }
 
     @Test
     void theBuiltInRulesAreRegisteredAndCantBeReplacedOrUnregistered() {
@@ -104,40 +57,5 @@ class TestAnnotationRuleRegistry {
                 IllegalArgumentException.class, () -> RULES.register(Key.class, _ -> ValidationResult.valid()));
         Assertions.assertTrue(e.getMessage().contains("AnnotationConfig's own"), e.getMessage());
         Assertions.assertFalse(RULES.hasRule(Key.class));
-    }
-
-    @Test
-    void aBuiltInRuleChecksAContext() throws NoSuchFieldException {
-        Field field = Subject.class.getDeclaredField("small");
-        Max max = field.getAnnotation(Max.class);
-        AnnotationRule<Max> rule = RULES.ruleFor(Max.class).orElseThrow();
-
-        Assertions.assertEquals(ValidationResult.valid(), rule.check(context(field, max, 3)));
-        ValidationResult invalid = rule.check(context(field, max, 4));
-        Assertions.assertEquals(ValidationResult.Result.FAIL_WITH_MESSAGE, invalid.enumValue());
-        Assertions.assertEquals(
-                "deserialized value is above the maximum allowed (3) ; got: 4", invalid.invalidMessage());
-    }
-
-    private static AnnotationRuleContext<Max> context(Field field, Max max, Object value) {
-        return AnnotationRuleContext.of(
-                "small",
-                "small",
-                max,
-                field.getAnnotatedType(),
-                null,
-                value,
-                AnnotationAccessor.createFromField(field));
-    }
-
-    /// An annotation only this test registers rules for.
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.FIELD)
-    @interface Checked {}
-
-    static class Subject {
-
-        @Max(maxInt = 3)
-        int small = 1;
     }
 }

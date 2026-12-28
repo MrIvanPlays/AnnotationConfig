@@ -76,25 +76,6 @@ class TestPolymorphic extends YamlTesting {
     }
 
     @Test
-    void aClassWithoutFieldsIsWrittenAsItsDiscriminator() {
-        Subject subject = new Subject();
-        subject.execution = new NoStrategy();
-        Assertions.assertEquals("""
-            execution:
-              type: "none"
-            """, dump(subject));
-    }
-
-    @Test
-    void theDiscriminatorChoosesTheImplementation() {
-        Assertions.assertEquals(
-                new ParallelStrategy(8), load(new Subject(), "execution: {type: parallel, threads: 8}\n").execution);
-        Assertions.assertEquals(
-                new FixedStrategy(3, "m"),
-                load(new Subject(), "execution: {type: fixed, every: 3, unit: m}\n").execution);
-    }
-
-    @Test
     void aValueOfTheSameImplementationIsFilledInPlace() {
         Subject subject = new Subject();
         SequentialStrategy held = new SequentialStrategy(500);

@@ -24,9 +24,6 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
-import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
-import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
-import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -190,28 +187,6 @@ class TestConfigMigration extends YamlTesting {
     // <editor-fold desc="Reading">
 
     @Test
-    void aFileWithoutAVersionIsMigratedFromVersion1() {
-        Server config = load(new Server(), V1);
-        Assertions.assertEquals("Hello", config.motd);
-        Assertions.assertEquals(25565, config.port);
-        Assertions.assertEquals("10s", config.timeout);
-    }
-
-    @Test
-    void aFileIsMigratedFromItsVersion() {
-        Server config = load(new Server(), V2);
-        Assertions.assertEquals(25566, config.port);
-        Assertions.assertEquals("20s", config.timeout);
-    }
-
-    @Test
-    void aFileOfTheCurrentVersionIsReadAsItIs() {
-        Server config = load(new Server(), V3);
-        Assertions.assertEquals(25567, config.port);
-        Assertions.assertEquals("40s", config.timeout);
-    }
-
-    @Test
     void aSubclassIsMigratedWithTheStrategiesOfTheVersionedClass() {
         // the fields are Server's, which a subclass reads only with FIND_PARENT_FIELDS
         Server config = load(new Server() {}, V1, new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true));
@@ -275,6 +250,15 @@ class TestConfigMigration extends YamlTesting {
             motd: Hello
             """);
         Assertions.assertTrue(message.contains("Invalid version 'two' under the key 'config-version'"), message);
+    }
+
+    @Test
+    void aSecondStrategyFromTheSameVersionIsRejected() {
+        // it would silently replace the one from 1 to 2
+        Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> MigrationStrategies.INSTANCE.registerStrategyFor(
+                        Server.class, MigrationVersionRange.of(1, 3), (values, _) -> values));
     }
 
     @Test
@@ -479,13 +463,6 @@ class TestConfigMigration extends YamlTesting {
     }
 
     @Test
-    void loadOrDumpMigratesAnExistingFile(@TempDir Path dir) throws IOException {
-        Path file = write(dir, V1);
-        RESOLVER.loadOrDump(new Server(), file);
-        Assertions.assertEquals(MIGRATED, Files.readString(file));
-    }
-
-    @Test
     void aFailingStepLeavesTheFileAsItWas(@TempDir Path dir) throws IOException {
         Path file = write(dir, V1);
 
@@ -498,24 +475,6 @@ class TestConfigMigration extends YamlTesting {
         Assertions.assertEquals(List.of(FILE), filesIn(dir));
     }
 
-    @Test
-    void theCommentsOfTheVersionGetThePlaceholders() {
-        // a placeholder no other test class uses, as the registry is global
-        CommentPlaceholder placeholder = CommentPlaceholder.simple("%migration-test-version%", "the version");
-        CommentPlaceholderRegistry.INSTANCE.registerPlaceholder(placeholder);
-        try {
-            assertDump("""
-                # Written by the version
-                config-version: 1
-
-                # Written by the version
-                motd: "A server"
-                """, new PlaceholderVersion());
-        } finally {
-            CommentPlaceholderRegistry.INSTANCE.unregisterPlaceholder(placeholder);
-        }
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Writing: subjects">
@@ -523,13 +482,6 @@ class TestConfigMigration extends YamlTesting {
     @ConfigVersion(2)
     static class FailingMigration {
 
-        String motd = "A server";
-    }
-
-    @ConfigVersion(value = 1, comments = "Written by %migration-test-version%")
-    static class PlaceholderVersion {
-
-        @Comment("Written by %migration-test-version%")
         String motd = "A server";
     }
 

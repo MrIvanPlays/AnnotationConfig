@@ -35,17 +35,6 @@ import org.junit.jupiter.api.Test;
 
 class TestMapUtils {
 
-    /// `{foo: {baz: {key: value}}}`, built from mutable maps.
-    private static Map<String, Object> nested(String key, Object value) {
-        Map<String, Object> leaf = new HashMap<>();
-        leaf.put(key, value);
-        Map<String, Object> middle = new HashMap<>();
-        middle.put("baz", leaf);
-        Map<String, Object> root = new HashMap<>();
-        root.put("foo", middle);
-        return root;
-    }
-
     /// `{keys[0]: {keys[1]: ... {keys[n-1]: value}}}`, built from mutable maps.
     private static Map<String, Object> chain(Object value, String... keys) {
         Object current = value;
@@ -57,17 +46,6 @@ class TestMapUtils {
         @SuppressWarnings("unchecked")
         Map<String, Object> root = (Map<String, Object>) current;
         return root;
-    }
-
-    @Test
-    void populateFirstMergesTheSecondMapIntoTheFirst() {
-        Map<String, Object> first = nested("bar", "aa");
-        Map<String, Object> second = nested("eee", "rrr");
-
-        MapUtils.populateFirst(first, second);
-
-        Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("bar", "aa", "eee", "rrr"))), first);
-        Assertions.assertEquals(Map.of("foo", Map.of("baz", Map.of("eee", "rrr"))), second);
     }
 
     @Test

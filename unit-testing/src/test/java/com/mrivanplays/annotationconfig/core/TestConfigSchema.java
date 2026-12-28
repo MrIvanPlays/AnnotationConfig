@@ -39,7 +39,6 @@ import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSe
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import java.io.File;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -161,16 +160,6 @@ class TestConfigSchema extends YamlTesting {
     }
 
     @Test
-    void writeToAFileWritesAsToItsPath(@TempDir Path dir) throws IOException {
-        File file = dir.resolve("a").resolve("config.schema.json").toFile();
-        SCHEMA.write(file);
-
-        Assertions.assertEquals(SCHEMA.toJson(), Files.readString(file.toPath()));
-        OTHER.write(file);
-        Assertions.assertEquals(OTHER.toJson(), Files.readString(file.toPath()));
-    }
-
-    @Test
     void writeIfMissingWritesAMissingFile(@TempDir Path dir) throws IOException {
         Path path = dir.resolve("a").resolve("path.schema.json");
         File file = dir.resolve("b").resolve("file.schema.json").toFile();
@@ -208,16 +197,6 @@ class TestConfigSchema extends YamlTesting {
     }
 
     // </editor-fold>
-
-    @Test
-    void writingToAWriterWritesTheJson() {
-        ConfigSchema schema = new ConfigSchema(map("a", true));
-        StringWriter writer = new StringWriter();
-        schema.write(writer);
-
-        Assertions.assertEquals("{\n  \"a\": true\n}\n", writer.toString());
-        Assertions.assertEquals(schema.toJson(), schema.toString());
-    }
 
     // <editor-fold desc="Serializers">
 

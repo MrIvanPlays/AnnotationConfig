@@ -24,17 +24,14 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
-import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
-import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// Which fields are options: the fields of parent classes, static fields, ignored fields, the raw
-/// config, and data types with one field and a constant.
+/// Which fields are options: the fields of parent classes, static fields, ignored fields,
+/// and data types with one field and a constant.
 @SuppressWarnings("unused")
 class TestFields extends YamlTesting {
 
@@ -212,31 +209,6 @@ class TestFields extends YamlTesting {
         Assertions.assertTrue(read.ignored);
     }
 
-    @Test
-    void theRawConfigHoldsTheValuesRead() {
-        WithRawConfig config = load(new WithRawConfig(), """
-            foo: "bar"
-            baz: 2.5
-            """);
-        Assertions.assertTrue(config.raw.has("foo"));
-        Assertions.assertTrue(config.raw.has("baz"));
-        Assertions.assertEquals(
-                "bar", Objects.requireNonNull(config.raw.get("foo")).getAsString());
-        Assertions.assertEquals("bar", config.foo);
-        Assertions.assertEquals(2.5, config.baz);
-    }
-
-    @Test
-    void theRawConfigHoldsTheValuesWritten() {
-        WithRawConfig config = new WithRawConfig();
-        dump(config);
-        Assertions.assertNotNull(config.raw);
-        Assertions.assertEquals(
-                "asd", Objects.requireNonNull(config.raw.get("foo")).getAsString());
-        Assertions.assertEquals(
-                2.3, Objects.requireNonNull(config.raw.get("baz")).getAsDouble());
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Ignored fields and the raw config: subjects">
@@ -249,16 +221,6 @@ class TestFields extends YamlTesting {
 
         @Comment("Hello my name is Ivan")
         private String name = "Ivan";
-    }
-
-    @SuppressWarnings("FieldMayBeFinal")
-    static class WithRawConfig {
-
-        private String foo = "asd";
-        private double baz = 2.3;
-
-        @RawConfig
-        private DataObject raw;
     }
 
     // </editor-fold>

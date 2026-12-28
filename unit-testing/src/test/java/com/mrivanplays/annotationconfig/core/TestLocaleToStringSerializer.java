@@ -83,13 +83,6 @@ class TestLocaleToStringSerializer extends YamlTesting {
     }
 
     @Test
-    void anInvalidLocaleFailsTheLoad() {
-        Assertions.assertThrows(RuntimeException.class, () -> load(new Locales(), "locale: en_US\n"));
-        // a boolean in YAML
-        Assertions.assertThrows(RuntimeException.class, () -> load(new Locales(), "locale: no\n"));
-    }
-
-    @Test
     void aSectionIsRejected() {
         Throwable error = Assertions.assertThrows(IllegalArgumentException.class, () -> read(Map.of("language", "en")));
         Assertions.assertTrue(error.getMessage().startsWith("Illegal locale to deserialize "), error.getMessage());

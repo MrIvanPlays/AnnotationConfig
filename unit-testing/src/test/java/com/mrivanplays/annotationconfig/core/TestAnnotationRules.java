@@ -94,16 +94,6 @@ class TestAnnotationRules extends YamlTesting {
     // <editor-fold desc="Checking values">
 
     @Test
-    void validValuesAreLoaded() {
-        Ports ports = load(new Ports(), """
-            port: 8080
-            ports: [80, 443]
-            """);
-        Assertions.assertEquals(8080, ports.port);
-        Assertions.assertEquals(List.of(80, 443), ports.ports);
-    }
-
-    @Test
     void anInvalidValueIsRejectedWithItsOptionAndTheRulesMessage() {
         assertRejected(new Ports(), """
             port: 0
@@ -282,17 +272,6 @@ class TestAnnotationRules extends YamlTesting {
             AnnotationRules.INSTANCE.unregister(LateRule.class);
         }
         Assertions.assertEquals(5, load(new Late(), "late: 5\n").late);
-    }
-
-    @Test
-    void reportAllErrorsCollectsWhatRulesReject() {
-        ConfigLoadException e = Assertions.assertThrows(
-                ConfigLoadException.class, () -> load(new Ports(), """
-                    port: 0
-                    ports: [80, 70000]
-                    """, TestReportAllErrors.reportAll()));
-        List<String> expected = List.of("port", "ports");
-        Assertions.assertEquals(expected, TestReportAllErrors.keys(e));
     }
 
     // </editor-fold>

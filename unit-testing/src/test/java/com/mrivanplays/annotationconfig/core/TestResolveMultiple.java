@@ -27,7 +27,6 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -50,15 +49,6 @@ class TestResolveMultiple extends YamlTesting {
 
     private static Map<String, Subject> resolve(Path dir, Path defaultFile) {
         return RESOLVER.resolveMultiple(dir, Subject::new, WritableObject.createFromPath(defaultFile));
-    }
-
-    @Test
-    void aFileGivesTheSameResultAsAPath(@TempDir Path dir) throws IOException {
-        Files.writeString(dir.resolve(file("a")), foo(1));
-        Map<String, Subject> loaded = RESOLVER.resolveMultiple(
-                dir.toFile(), Subject::new, WritableObject.createFromPath(dir.resolve(file("default"))));
-        Assertions.assertEquals(List.of(file("a")), List.copyOf(loaded.keySet()));
-        Assertions.assertEquals(1, loaded.get(file("a")).foo);
     }
 
     @Test

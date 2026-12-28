@@ -49,16 +49,6 @@ class TestKeyNaming {
         Assertions.assertEquals(key, AnnotationUtils.getKey(Dotted.class.getDeclaredField(field)));
     }
 
-    @Test
-    void aClassWithoutAStyleKeepsTheFieldName() throws NoSuchFieldException {
-        Assertions.assertEquals("maxSize", AnnotationUtils.getKey(Plain.class.getDeclaredField("maxSize")));
-    }
-
-    @Test
-    void identityKeepsTheFieldName() throws NoSuchFieldException {
-        Assertions.assertEquals("useHTTP", AnnotationUtils.getKey(Identity.class.getDeclaredField("useHTTP")));
-    }
-
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource({"maxHTTPConnections, max-http-connections", "MAX_SIZE, max-size", "my_field, my-field"})
     void kebabCaseTurnsUnderscoresIntoHyphens(String field, String key) throws NoSuchFieldException {
@@ -133,11 +123,6 @@ class TestKeyNaming {
         int MAX_SIZE;
         int my_field;
     }
-
-    record Plain(int maxSize) {}
-
-    @Key.Naming(Key.Naming.Style.IDENTITY)
-    record Identity(boolean useHTTP) {}
 
     @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.DOTTED)

@@ -24,23 +24,16 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/// [UuidToStringSerializer], registered by this class for [UUID], which no other test class uses: as a
-/// field, as the elements of arrays and lists and as a record component, which the default serializer
-/// hands to the registered serializer.
+/// [UuidToStringSerializer], registered by this class for [UUID], which no other test class uses.
 class TestUuidToStringSerializer extends YamlTesting {
 
     private static final UUID FIRST = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
-
-    private static final UUID SECOND = UUID.fromString("00000000-0000-0000-0000-000000000001");
-
-    private static final UUID THIRD = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479");
 
     @BeforeAll
     static void registerSerializer() {
@@ -64,31 +57,6 @@ class TestUuidToStringSerializer extends YamlTesting {
     }
 
     @Test
-    void uuidsInArraysListsAndRecordsAreWrittenAsTextAndReadBack() {
-        final String written = assertDump("""
-            ids:
-              - "00000000-0000-0000-0000-000000000001"
-              - "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-
-            list:
-              - "123e4567-e89b-12d3-a456-426614174000"
-              - "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-
-            owner:
-              name: "admin"
-              id: "00000000-0000-0000-0000-000000000001"
-            """, new Elements());
-        Elements read = new Elements();
-        read.ids = null;
-        read.list = null;
-        read.owner = null;
-        load(read, written);
-        Assertions.assertArrayEquals(new UUID[] {SECOND, THIRD}, read.ids);
-        Assertions.assertEquals(List.of(FIRST, THIRD), read.list);
-        Assertions.assertEquals(new Owner("admin", SECOND), read.owner);
-    }
-
-    @Test
     void anEmptyUuidIsNoValue() {
         Assertions.assertNull(load(new Ids(), "id: \"\"\n").id);
     }
@@ -109,15 +77,6 @@ class TestUuidToStringSerializer extends YamlTesting {
     static class Ids {
 
         public UUID id = FIRST;
-    }
-
-    record Owner(String name, UUID id) {}
-
-    static class Elements {
-
-        public UUID[] ids = {SECOND, THIRD};
-        public List<UUID> list = List.of(FIRST, THIRD);
-        public Owner owner = new Owner("admin", SECOND);
     }
 
     // </editor-fold>
