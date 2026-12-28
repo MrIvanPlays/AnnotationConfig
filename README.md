@@ -152,15 +152,34 @@ public class MyConfig {
 Records are the exception: a record is created with its constructor, so its components are final
 as usual. The field that holds the record must still not be final.
 
-# Declare enum fields as the enum
+# Fields of an interface type
 
-The declared type of a field decides how its value is written and read. An enum constant in a field declared as
-an interface it implements, or as `Object`, is not supported: the interface doesn't say which enum, or other
-class, the value in the file is of. This won't be fixed; use the enum itself:
+A field can be declared as an interface or an abstract class with `@Polymorphic`, which lists the classes or
+records its value can be of. The file names the one it holds:
 
 ```java
-Rank rank = Level.LOW;  // an interface: not supported
-Level rank = Level.LOW; // written as "low"
+@Polymorphic({
+  @Polymorphic.Subtype(name = "file", type = FileStorage.class),
+  @Polymorphic.Subtype(name = "mysql", type = MysqlStorage.class)
+})
+private Storage storage = new FileStorage();
+```
+
+```yaml
+storage:
+  type: "mysql"
+  host: "localhost"
+```
+
+On a sealed interface, `@Polymorphic` needs no list. `.properties` files don't support it, as they have no
+sections.
+
+Enums can't be listed in `@Polymorphic`. An enum constant in a field declared as an interface the enum
+implements, or as `Object`, is not supported, and this won't be fixed: declare the field as the enum itself.
+
+```java
+private Rank rank = Level.LOW;  // an interface: not supported
+private Level rank = Level.LOW; // written as "low"
 ```
 
 # Quote text in YAML
