@@ -343,6 +343,51 @@ class TestDataObject {
 
     // </editor-fold>
 
+    // <editor-fold desc="removeDottedKey">
+
+    @Test
+    void removingASectionPrunesOnlyTheParentsItEmptied() {
+        DataObject data = of("a", map("b", map("c", map("d", 1)), "keep", 2));
+        assertEquals(of("d", 1), data.removeDottedKey("a.b.c", DOTTED));
+        assertEquals(map("a", map("keep", 2)), data.getAsMap());
+        assertEquals(new DataObject(2), data.removeDottedKey("a.keep", DOTTED));
+        assertTrue(data.isEmpty());
+    }
+
+    @Test
+    void removesOnlyTheEntryTheResolverRead() {
+        DataObject data = of("server.port", 1, "server", map("port", 1));
+        assertEquals(new DataObject(1), data.removeDottedKey("server.port", DOTTED));
+        assertEquals(map("server.port", 1), data.getAsMap());
+        assertEquals(new DataObject(1), data.removeDottedKey("server.port", KeyResolver.DEFAULT));
+        assertTrue(data.isEmpty());
+
+        DataObject both = of("server.port", 1, "server", map("port", 2));
+        assertEquals(new DataObject(1), both.removeDottedKey("server.port", WHOLE_KEY_FIRST));
+        assertEquals(map("server", map("port", 2)), both.getAsMap());
+    }
+
+    @Test
+    void removingMissingNullAndBlockedKeysChangesNothing() {
+        DataObject data = of("server", 1, "network", map("port", null));
+        DataObject network = data.get("network");
+        for (String key : List.of("network.host", "network.port", "server.port")) {
+            Assertions.assertNull(data.removeDottedKey(key, DOTTED));
+        }
+        Assertions.assertSame(network, data.get("network"));
+        assertEquals(map("server", 1, "network", map("port", null)), data.getAsMap());
+    }
+
+    @Test
+    void removingADottedKeyRequiresANonEmptyKeyAndAMutableMap() {
+        DataObject immutable = new DataObject(Map.of(), true);
+        assertThrows(IllegalArgumentException.class, () -> immutable.removeDottedKey("", DOTTED));
+        assertThrows(UnsupportedOperationException.class, () -> immutable.removeDottedKey("a.b", DOTTED));
+        assertThrows(IllegalArgumentException.class, () -> new DataObject(1).removeDottedKey("a.b", DOTTED));
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="transformKey">
 
     @Test

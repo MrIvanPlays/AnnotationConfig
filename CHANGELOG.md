@@ -50,6 +50,13 @@ An annotation of your own can name its `AnnotationRule` with `@Rule`, instead of
   load and dump, so it must be thread-safe.
 - `AnnotationType.RULE` represents `@Rule`.
 
+#### `DataObject#removeDottedKey`
+
+`values.removeDottedKey("chat.formatting", keyResolver)` removes the option a migration's key resolver
+reads and returns its value as a `DataObject`. Use it when an old value would block a new section at
+the same key. As with `renameDottedKey`, sections left empty are removed. A missing or null value, or
+a path blocked by a single value, returns `null` without changing anything.
+
 ### Fixes
 
 - An option with a serializer that is missing from the file keeps its value, as any other. The serializer was

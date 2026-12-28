@@ -396,6 +396,46 @@ public final class DataObject {
         return mutableEntries("remove").remove(key);
     }
 
+    /// Removes an option in a migration, using the same key resolver as
+    /// [#renameDottedKey(String,String,KeyResolver)]. For example, before replacing a value with a section:
+    ///
+    /// ```
+    /// values.removeDottedKey("chat.formatting", keyResolver);
+    /// ```
+    ///
+    /// To keep the old value as an option of the new section, move it there with
+    /// [#renameDottedKey(String,String,KeyResolver)] instead (`chat.formatting` to `chat.formatting.enabled`).
+    ///
+    /// Removes any sections left empty by the removal. A key that holds `null` or whose section is a
+    /// single value counts as missing. After a successful removal the remaining values are wrapped
+    /// again, so data objects obtained from this one before the removal are no longer part of it.
+    ///
+    /// @param key the key of the option to remove, not empty
+    /// @param keyResolver the key resolver the migration gets
+    /// @return the removed value, or `null` if the key was missing
+    /// @throws UnsupportedOperationException if this data object is immutable
+    /// @throws IllegalArgumentException if the key is empty, this data object holds a single value, or
+    ///   the resolver read the value from neither a literal key nor the corresponding sections
+    /// @since 3.2.1
+    public @Nullable DataObject removeDottedKey(String key, KeyResolver keyResolver) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(keyResolver, "keyResolver");
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("The key of removeDottedKey is empty");
+        }
+        final Map<String, DataObject> entries = mutableEntries("removeDottedKey");
+        Map<String, @Nullable Object> values = getAsMap();
+        Object value = readDottedKey(key, values, keyResolver);
+        if (value == null) {
+            return null;
+        }
+        editRead(key, value, values, keyResolver, null);
+        Map<String, DataObject> updated = wrap(values, false);
+        entries.clear();
+        entries.putAll(updated);
+        return new DataObject(value);
+    }
+
     /// Binds the specified [DataObject] to the specified key.
     ///
     /// @param key the key you want the value to be bound to

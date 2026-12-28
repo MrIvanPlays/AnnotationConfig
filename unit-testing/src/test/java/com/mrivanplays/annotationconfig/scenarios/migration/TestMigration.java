@@ -78,12 +78,18 @@ class TestMigration extends Scenario {
             values.renameDottedKey("server.port", "network.port", keyResolver);
             return values;
         });
+        // version 2 replaced a fixed port with a range
+        strategies.registerStrategyFor(PortRange.class, MigrationVersionRange.of(1, 2), (values, keyResolver) -> {
+            values.removeDottedKey("server.port", keyResolver);
+            return values;
+        });
     }
 
     @AfterAll
     static void unregisterStrategies() {
         MigrationStrategies.INSTANCE.unregisterStrategiesFor(Server.class);
         MigrationStrategies.INSTANCE.unregisterStrategiesFor(MovedSection.class);
+        MigrationStrategies.INSTANCE.unregisterStrategiesFor(PortRange.class);
     }
 
     /// The names of the files in `dir`, sorted.
@@ -185,6 +191,14 @@ class TestMigration extends Scenario {
         Assertions.assertEquals(25565, read.port);
     }
 
+    @Test
+    void aRemovedValueDoesNotBlockTheNewSection() {
+        PortRange config = load(new PortRange(), "nested-v1");
+        Assertions.assertEquals("example.org", config.host);
+        Assertions.assertEquals(8000, config.min);
+        Assertions.assertEquals(9000, config.max);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Comments of the version">
@@ -234,6 +248,19 @@ class TestMigration extends Scenario {
 
         @Key("network.port")
         int port = 8080;
+    }
+
+    @ConfigVersion(2)
+    static class PortRange {
+
+        @Key("server.host")
+        String host = "localhost";
+
+        @Key("server.port.min")
+        int min = 8000;
+
+        @Key("server.port.max")
+        int max = 9000;
     }
 
     @ConfigVersion(1)

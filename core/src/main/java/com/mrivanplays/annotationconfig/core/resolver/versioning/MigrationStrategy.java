@@ -42,6 +42,7 @@ import org.jspecify.annotations.NullMarked;
 /// (values, keyResolver) -> {
 ///   values.renameDottedKey("server.port", "network.port", keyResolver);
 ///   values.transformDottedKey("network.timeout", keyResolver, old -> old.getAsLong() + "s");
+///   values.removeDottedKey("chat.formatting", keyResolver);
 ///   return values;
 /// }
 /// ```
@@ -50,7 +51,11 @@ import org.jspecify.annotations.NullMarked;
 /// ([DataObject#getAsInt()], ...) to read them.
 ///
 /// Keys it doesn't move are kept, but only the keys of the config's fields are read, and the file
-/// is rewritten from the fields: a strategy doesn't have to remove keys that are no longer used.
+/// is rewritten from the fields: a strategy doesn't have to remove keys that are no longer used. The
+/// exception is an old value where the new version has a section, such as `chat.formatting: true` when there
+/// is a `chat.formatting.color` now, which fails the load: remove it with
+/// [DataObject#removeDottedKey(String,KeyResolver)], or move it into the section with
+/// [DataObject#renameDottedKey(String,String,KeyResolver)].
 ///
 /// @author Ivan Pekov
 /// @since 3.1.0
