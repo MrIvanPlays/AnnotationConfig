@@ -84,7 +84,7 @@ final class UndoLog {
 
     /// Remembers the value of the field `info` of `target`, which is about to be set.
     void remember(FieldInfo info, Object target) {
-        @Nullable Object previous = info.get(target);
+        Object previous = info.get(target);
         this.changes.add(() -> info.set(target, previous));
     }
 

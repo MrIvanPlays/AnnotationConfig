@@ -35,6 +35,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// A custom data type that is rejected gets back the values it had, although a load fills the object
 /// the field holds, also the ones inside it and those in a rejected section.
+@SuppressWarnings("unused")
 class TestRejectedValues extends YamlTesting {
 
     private static final String VALUES = "{x: 9, y: 9, inner: {z: 9}}";
@@ -199,6 +201,7 @@ class TestRejectedValues extends YamlTesting {
     }
 
     /// Loads another config while it reads a value.
+    @NullMarked
     static class LoadingSerializer implements ContextFreeFieldTypeSerializer<String> {
 
         @Override
