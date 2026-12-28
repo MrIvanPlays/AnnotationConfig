@@ -27,6 +27,7 @@ import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.Type;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -85,15 +86,13 @@ public final class Serializers {
         return own != null ? own : registered(info.genericType(), info.kind());
     }
 
-    /// The serializer of the values of the type `type` in a list or other container: the one its declaration
-    /// names, else the one registered for it, else the default serializer.
-    ///
-    /// @throws IllegalArgumentException if the declared serializer can't be created
-    public static FieldTypeSerializer<Object> ofValues(Class<?> type) {
-        FieldTypeSerializer<Object> declared = declared(type);
+    /// See [SerializerRegistry#getSerializerForValues(Type)].
+    public static FieldTypeSerializer<Object> ofValues(Type type) {
+        Class<?> raw = TypeUtils.rawClass(type);
+        FieldTypeSerializer<Object> declared = declared(raw);
         return declared != null
-                ? polymorphic(PolymorphicInfo.ofType(type), declared)
-                : registered(type, Scalars.kind(type));
+                ? polymorphic(PolymorphicInfo.ofType(raw), declared)
+                : registeredForElement(type, raw, Scalars.kind(raw));
     }
 
     /// The serializer registered for `type`, else the default serializer. Skip the lookup for scalar

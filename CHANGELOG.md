@@ -26,6 +26,12 @@ if (result.hasMigrated()) {
 - The values are not read into the fields, so an option that a load would reject afterwards isn't noticed.
 - An empty file, or one that doesn't exist, counts as current. A class without `@ConfigVersion` is an error.
 
+#### The serializer of the values in a container
+
+`SerializerRegistry#getSerializerForValues(Type)` returns the serializer the library uses for the values in a
+list or map: the one a `@Serializer` on the declaration of their class names, else the registered one, else the
+default serializer. Use it in the serializer of a container type of your own.
+
 ### Fixes
 
 - An option with a serializer that is missing from the file keeps its value, as any other. The serializer was

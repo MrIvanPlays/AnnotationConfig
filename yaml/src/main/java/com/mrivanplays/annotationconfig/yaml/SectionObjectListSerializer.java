@@ -22,11 +22,11 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
-import com.mrivanplays.annotationconfig.core.internal.Serializers;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -57,7 +57,8 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         // a copy of the read maps, so they can be read without being copied again
         Map<String, @Nullable Object> map = data.getAsMap();
         Map<String, T> deserialized = new LinkedHashMap<>();
-        FieldTypeSerializer<Object> serializer = Serializers.ofValues(def.getObjectsType());
+        FieldTypeSerializer<Object> serializer =
+                SerializerRegistry.INSTANCE.getSerializerForValues(def.getObjectsType());
         for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
             // an object of a type with one field is written as that field's value
             if (entry.getValue() == null) {
@@ -90,7 +91,8 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         if (value.isEmpty()) {
             return ret;
         }
-        FieldTypeSerializer<Object> serializer = Serializers.ofValues(value.getObjectsType());
+        FieldTypeSerializer<Object> serializer =
+                SerializerRegistry.INSTANCE.getSerializerForValues(value.getObjectsType());
         for (Map.Entry<String, T> entry : value) {
             T object = value.getObjectsType().cast(entry.getValue());
             DataObject serialized = serializer.serialize(

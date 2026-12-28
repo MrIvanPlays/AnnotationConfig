@@ -24,7 +24,9 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.internal.DefaultSerializer;
+import com.mrivanplays.annotationconfig.core.internal.Serializers;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
+import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Map;
@@ -332,5 +334,20 @@ public enum SerializerRegistry {
     /// @return default serializer
     public FieldTypeSerializer<Object> getDefaultSerializer() {
         return DefaultSerializer.get();
+    }
+
+    /// Returns the serializer that writes and reads the values of the type `type` in a list, map or other
+    /// container: the one a [Serializer] on the declaration of its class names, else the one registered for
+    /// `type`, else the one registered for its class (`Foo` for `Foo<String>`), else the default serializer.
+    ///
+    /// A serializer of a container type of your own uses it for the values it holds. A [Serializer] where
+    /// the type is used (`List<@Serializer(...) Foo>`) isn't part of a [Type], so it isn't considered.
+    ///
+    /// @param type the type of the values, e.g. of [TypeUtils#typeArgument(Type,int)]
+    /// @return the serializer of the values
+    /// @throws IllegalArgumentException if the serializer the declaration names can't be created
+    /// @since 3.2.1
+    public FieldTypeSerializer<Object> getSerializerForValues(Type type) {
+        return Serializers.ofValues(Objects.requireNonNull(type, "type"));
     }
 }
