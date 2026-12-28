@@ -276,10 +276,18 @@ final class ConfigLoader {
             String prefix,
             boolean replace) {
         String path = prefix + info.key();
+        boolean hasRules;
+        try {
+            hasRules = FieldValidation.hasRules(info);
+        } catch (RuntimeException e) {
+            // a rule named by a @Rule can't be created
+            this.errors.report(path, values, e);
+            return false;
+        }
         int before = this.undo.size();
         boolean outer = this.undoable;
         // a new section that is rejected is dropped
-        this.undoable = outer || (!replace && FieldValidation.hasRules(info));
+        this.undoable = outer || (!replace && hasRules);
         final boolean missingOptions = this.setFields(section, values, path);
         this.undoable = outer;
         try {

@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Matches;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
+import com.mrivanplays.annotationconfig.core.annotations.custom.Rule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -50,8 +51,8 @@ import java.util.regex.PatternSyntaxException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-/// Checks a value against the [AnnotationRule]s that [AnnotationRules] holds for the annotations
-/// of its field and of the element types of its type (`List<@Max(...) Integer>`, map keys and
+/// Checks a value against the [AnnotationRule]s that [AnnotationRules] holds, or a [Rule] names, for the
+/// annotations of its field and of the element types of its type (`List<@Max(...) Integer>`, map keys and
 /// values, nested types, wildcard bounds, arrays). Used for the fields of a config and its config
 /// objects, the fields of custom data types and the components of records alike.
 ///
@@ -74,6 +75,14 @@ public final class FieldValidation {
     private static final String READ_PREFIX = "deserialized ";
 
     private static final AtomicInteger RULES_VERSION = new AtomicInteger();
+
+    // the instance of each class a @Rule names; a class that can't be created fails every time
+    private static final ClassValue<AnnotationRule<?>> NAMED_RULES = new ClassValue<>() {
+        @Override
+        protected AnnotationRule<?> computeValue(Class<?> type) {
+            return (AnnotationRule<?>) ClassInfo.newInstance(type);
+        }
+    };
 
     private FieldValidation() {
         throw new IllegalStateException("Instantiation of utility-type class");
@@ -106,6 +115,32 @@ public final class FieldValidation {
         return rules;
     }
 
+    /// The rule of `annotation`: the one registered in [AnnotationRules], else the one the [Rule] on its
+    /// declaration names, else `null`.
+    ///
+    /// @throws IllegalArgumentException if the rule its [Rule] names can't be created
+    @SuppressWarnings("unchecked") // a rule takes the annotation it is registered for or named on
+    static @Nullable AnnotationRule<Annotation> ruleOf(Annotation annotation) {
+        Class<Annotation> type = (Class<Annotation>) annotation.annotationType();
+        AnnotationRule<Annotation> registered =
+                AnnotationRules.INSTANCE.ruleFor(type).orElse(null);
+        if (registered != null) {
+            return registered;
+        }
+        Rule named = type.getDeclaredAnnotation(Rule.class);
+        if (named == null) {
+            return null;
+        }
+        try {
+            return (AnnotationRule<Annotation>) NAMED_RULES.get(named.value());
+        } catch (IllegalStateException e) {
+            throw new IllegalArgumentException(
+                    "Annotation " + type.getName() + ": @Rule(" + named.value().getName() + ".class): "
+                            + e.getMessage(),
+                    e);
+        }
+    }
+
     /// Called by [AnnotationRules] after a rule was registered or unregistered.
     public static void rulesChanged() {
         RULES_VERSION.incrementAndGet();
@@ -135,6 +170,8 @@ public final class FieldValidation {
     }
 
     /// Whether `field` or one of its element types has a rule.
+    ///
+    /// @throws IllegalArgumentException if a rule a [Rule] names can't be created
     static boolean hasRules(FieldInfo field) {
         return field.checks().any;
     }
@@ -176,9 +213,10 @@ public final class FieldValidation {
             this.type = type;
             List<Check> checks = new ArrayList<>();
             for (Annotation annotation : annotations) {
-                AnnotationRules.INSTANCE
-                        .ruleFor(annotation.annotationType())
-                        .ifPresent(rule -> checks.add(new Check(rule, annotation, type)));
+                AnnotationRule<Annotation> rule = ruleOf(annotation);
+                if (rule != null) {
+                    checks.add(new Check(rule, annotation, type));
+                }
             }
             checks.sort(Comparator.comparingInt(check -> BuiltInRule.order(check.rule)));
             this.checks = checks.toArray(new Check[0]);

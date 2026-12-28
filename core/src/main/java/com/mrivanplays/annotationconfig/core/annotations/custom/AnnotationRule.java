@@ -50,6 +50,9 @@ import org.jspecify.annotations.NullMarked;
 /// AnnotationRules.INSTANCE.register(Port.class, new PortRule());
 /// ```
 ///
+/// Instead of registering it, the annotation can name its rule: `@Rule(PortRule.class) @interface Port {}`, see
+/// [Rule].
+///
 /// The rule checks the values of every field with the annotation: the fields of configs and their
 /// sections, the fields of custom data types and the components of records. With `TYPE_USE` in its
 /// `@Target`, the annotation can also be put on element types, at any depth, and the rule checks

@@ -32,6 +32,24 @@ if (result.hasMigrated()) {
 list or map: the one a `@Serializer` on the declaration of their class names, else the registered one, else the
 default serializer. Use it in the serializer of a container type of your own.
 
+#### `@Rule`
+
+An annotation of your own can name its `AnnotationRule` with `@Rule`, instead of the rule being registered in
+`AnnotationRules`:
+
+```java
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.FIELD, ElementType.TYPE_USE})
+@Rule(PortRule.class)
+@interface Port {}
+```
+
+- A rule registered for the annotation is used instead of the named one. `AnnotationRules#hasRule` and `ruleFor`
+  tell only of registered rules.
+- The rule is created with its empty constructor, which may be private, on first use. One instance serves every
+  load and dump, so it must be thread-safe.
+- `AnnotationType.RULE` represents `@Rule`.
+
 ### Fixes
 
 - An option with a serializer that is missing from the file keeps its value, as any other. The serializer was

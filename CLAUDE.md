@@ -66,6 +66,8 @@ Java 25, Maven multi-module build.
   boxed types, `BigDecimal`, `BigInteger` and their supertypes): a scalar gets a serializer only
   through `@Serializer`. Serializer precedence: use site, then type declaration, then registry,
   then the default serializer.
+- A rule registered in `AnnotationRules` beats the one a `@Rule` names (unlike `@Serializer` on a type);
+  `hasRule` and `ruleFor` are for the registry only. `FieldValidation#ruleOf` finds either.
 - Records are created with their canonical constructor, in `Class#getRecordComponents()` order;
   never by parameter names (obfuscators strip them).
 - `ACDefaultSettings.SCHEMA_REFERENCE` has no default: a dump writes a schema reference only when set.

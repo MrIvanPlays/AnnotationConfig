@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
+import com.mrivanplays.annotationconfig.core.annotations.custom.Rule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
@@ -315,6 +316,45 @@ class TestAnnotationRules extends YamlTesting {
 
     // </editor-fold>
 
+    // <editor-fold desc="@Rule">
+
+    @Test
+    void notRegisteredRuleAppliedByRuleStillRuns() {
+        assertRejected(new NotRegisteredSubject(), "foo: 2\n", "int foo ; Called!");
+    }
+
+    @Test
+    void aRegisteredRuleIsUsedInsteadOfTheNamedOne() {
+        AnnotationRules.INSTANCE.register(NotRegistered.class, _ -> ValidationResult.valid());
+        try {
+            Assertions.assertEquals(2, load(new NotRegisteredSubject(), "foo: 2\n").foo);
+        } finally {
+            AnnotationRules.INSTANCE.unregister(NotRegistered.class);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aNamedRuleDescribesWhatItAllowsInTheSchema() {
+        ConfigSchema schema = RESOLVER.schema(new NotRegisteredSubject());
+        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+
+        Assertions.assertEquals(5, ((Map<String, Object>) properties.get("foo")).get("minimum"));
+    }
+
+    @Test
+    void aNamedRuleOfASectionThatCantBeCreatedIsReportedWithTheOtherErrors() {
+        Settings settings = new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
+        ConfigLoadException e =
+                Assertions.assertThrows(ConfigLoadException.class, () -> load(new UncreatableSubject(), """
+            section: {port: 8080}
+            count: many
+            """, settings));
+        Assertions.assertEquals(2, e.problems().size());
+    }
+
+    // </editor-fold>
+
     // <editor-fold desc="Schema: subjects">
 
     /// Writes a port as text.
@@ -564,6 +604,65 @@ class TestAnnotationRules extends YamlTesting {
 
         @LateRule
         int late = 1;
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="@Rule: subjects">
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @Rule(NotRegisteredRule.class)
+    @interface NotRegistered {}
+
+    @NullMarked
+    static class NotRegisteredRule implements AnnotationRule<NotRegistered> {
+
+        NotRegisteredRule() {}
+
+        @Override
+        public ValidationResult check(AnnotationRuleContext<NotRegistered> context) {
+            return ValidationResult.invalid("Called!");
+        }
+
+        @Override
+        public void populateSchema(NotRegistered annotation, AnnotatedType annotatedType, Map<String, Object> schema) {
+            schema.put("minimum", 5);
+        }
+    }
+
+    static class NotRegisteredSubject {
+
+        @NotRegistered
+        int foo = 1;
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @Rule(UncreatableRule.class)
+    @interface Uncreatable {}
+
+    @NullMarked
+    record UncreatableRule(String message) implements AnnotationRule<Uncreatable> {
+
+        @Override
+        public ValidationResult check(AnnotationRuleContext<Uncreatable> context) {
+            return ValidationResult.invalid(this.message);
+        }
+    }
+
+    static class UncreatableSubject {
+
+        @ConfigObject
+        @Uncreatable
+        Section section = new Section();
+
+        int count = 1;
+
+        /// Not a record, which would be read as one value.
+        static class Section {
+            int port = 80;
+        }
     }
 
     // </editor-fold>

@@ -41,6 +41,9 @@ import org.jspecify.annotations.NullMarked;
 /// AnnotationRules.INSTANCE.register(Port.class, new PortRule());
 /// ```
 ///
+/// A rule an annotation names with [Rule] needs no registration, and the registry doesn't hold it. One
+/// registered for the same annotation is used instead of it.
+///
 /// Registering or unregistering a rule applies to the values read from then on, also for the fields
 /// of classes that were loaded before.
 ///
@@ -97,21 +100,21 @@ public enum AnnotationRules {
         }
     }
 
-    /// Returns whether `annotationClass` has a rule; the built-in annotations `@Min`, `@Max`,
-    /// `@OneOf` and `@Matches` always have one.
+    /// Returns whether a rule is registered for `annotationClass`; one always is for the built-in
+    /// annotations `@Min`, `@Max`, `@OneOf` and `@Matches`. A rule named with [Rule] doesn't count.
     ///
     /// @param annotationClass the annotation
-    /// @return whether it has a rule
+    /// @return whether a rule is registered for it
     public boolean hasRule(Class<? extends Annotation> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");
         return this.rules.containsKey(annotationClass);
     }
 
-    /// Returns the rule of `annotationClass`.
+    /// Returns the rule registered for `annotationClass`, not one named with [Rule].
     ///
     /// @param annotationClass the annotation
     /// @param <A> the annotation type
-    /// @return its rule, empty if it has none
+    /// @return its registered rule, empty if there is none
     @SuppressWarnings("unchecked")
     public <A extends Annotation> Optional<AnnotationRule<A>> ruleFor(Class<A> annotationClass) {
         Objects.requireNonNull(annotationClass, "annotationClass");

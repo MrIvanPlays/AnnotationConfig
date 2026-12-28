@@ -42,6 +42,7 @@ import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comments;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
+import com.mrivanplays.annotationconfig.core.annotations.custom.Rule;
 import java.lang.annotation.Annotation;
 import java.util.HashMap;
 import java.util.Map;
@@ -78,7 +79,8 @@ public enum AnnotationType {
     DEPRECATED_OPTION(DeprecatedOption.class),
     VALIDATE(Validate.class),
     NAMING(Key.Naming.class),
-    SKIP_SCHEMA_DEFAULT(SkipSchemaDefault.class);
+    SKIP_SCHEMA_DEFAULT(SkipSchemaDefault.class),
+    RULE(Rule.class);
 
     private static final Map<Class<? extends Annotation>, AnnotationType> BY_ANNOTATION_CLASS = new HashMap<>();
 

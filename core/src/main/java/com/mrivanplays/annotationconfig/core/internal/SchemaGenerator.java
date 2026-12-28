@@ -26,7 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
-import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
@@ -567,13 +567,13 @@ final class SchemaGenerator {
     }
 
     /// Lets the rules of `annotations`, on `type`, describe what they allow in `node`.
-    @SuppressWarnings("unchecked")
     private static Map<String, Object> rules(
             Map<String, Object> node, AnnotatedType type, List<Annotation> annotations) {
         for (Annotation annotation : annotations) {
-            AnnotationRules.INSTANCE
-                    .ruleFor((Class<Annotation>) annotation.annotationType())
-                    .ifPresent(rule -> rule.populateSchema(annotation, type, node));
+            AnnotationRule<Annotation> rule = FieldValidation.ruleOf(annotation);
+            if (rule != null) {
+                rule.populateSchema(annotation, type, node);
+            }
         }
         return node;
     }
