@@ -169,10 +169,10 @@ class TestSectionObjectList {
     }
 
     @Test
-    void theSerializerDescribesASectionOfSections() {
+    void theSerializerDescribesASection() {
         Map<String, Object> schema = new HashMap<>();
         new SectionObjectListSerializer<>().populateSchema(schema);
-        Assertions.assertEquals(Map.of("type", "object", "additionalProperties", Map.of("type", "object")), schema);
+        Assertions.assertEquals(Map.of("type", "object", "additionalProperties", Map.of()), schema);
     }
 
     @Test

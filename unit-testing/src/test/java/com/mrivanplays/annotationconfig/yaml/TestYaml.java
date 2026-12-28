@@ -306,8 +306,6 @@ class TestYaml {
                 "a: {x: 1}\nb:\n  <<: [{x: 2}]\n",
                 "? [a, b]\n: c\n",
                 "? {a: 1}\n: c\n",
-                "- 1\n- 2\n",
-                "hello\n",
                 "",
                 "~\n",
                 "a: 1\n---\nb: 2\n",
@@ -318,6 +316,15 @@ class TestYaml {
     void leavesTheRestToSnakeYaml(String text) {
         Assertions.assertNull(YamlConfig.HANDLER.readEvents(text), text);
         Assertions.assertEquals(outcome(() -> YamlConfig.HANDLER.readWithSnakeYaml(text)), outcome(() -> read(text)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"- 1\n- 2\n", "hello\n"})
+    void aDocumentWithoutOptionsSaysSo(String text) {
+        // SnakeYAML's error is about a LinkedHashMap that can't be constructed
+        String message = Assertions.assertThrows(IllegalArgumentException.class, () -> read(text))
+                .getMessage();
+        Assertions.assertTrue(message.contains("expected options (key: value), got "), message);
     }
 
     /// SnakeYAML rejects a document nested deeper than `LoaderOptions#getNestingDepthLimit()`.

@@ -204,7 +204,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The `@Polymorphic` that applies to a value of `type`: the one on the field (`annotations`),
     /// else the one on the declaration of `type`. On a list or array field, the field's annotation
     /// applies to the elements, see [AnnotationAccessor#element(int)].
-    private static @Nullable PolymorphicInfo polymorphic(Class<?> type, AnnotationAccessor annotations) {
+    static @Nullable PolymorphicInfo polymorphic(Class<?> type, AnnotationAccessor annotations) {
         if (FieldInfo.holdsElements(type)) {
             return null;
         }
@@ -499,43 +499,15 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 + " EnumMap, ConcurrentMap or ConcurrentHashMap");
     }
 
-    /// Converts the values of `map`, read for a `Map<K, V>` field, to `V`: numbers and text to its
-    /// type, lists, sets, arrays and maps by their own type arguments. A value that can't be converted is kept
-    /// as it was read, unless a `@Validate` method rejected it. One of a type that is
-    /// [serialized][Elements#serialized()] fails instead.
+    /// Reads the values of `map`, read for a `Map<K, V>` field, as `V`, as the elements of a list are read. Those
+    /// of a raw map or a `Map<K, Object>` are kept as they were read.
+    ///
+    /// @throws IllegalArgumentException if one can't be read
     private static void readMapValues(
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
         Elements values = Elements.ofMap(context, annotations);
-        if (values == null) {
-            return;
-        }
-        if (values.serialized()) {
+        if (values != null && (values.context.getClassType() != Object.class || values.serialized())) {
             map.replaceAll((_, value) -> values.read(value));
-            return;
-        }
-        Class<?> type = values.context.getClassType();
-        if (type == Object.class) {
-            return;
-        }
-        // Lists, sets and arrays take any single value as one element, except empty text, which
-        // means no elements. A map takes a section or empty text.
-        boolean elements = FieldInfo.holdsElements(type);
-        boolean nestedMap = Map.class.isAssignableFrom(type);
-        for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
-            Object value = entry.getValue();
-            if (value == null
-                    || !(elements
-                            || (values.kind.scalar() && Scalars.holdsScalars(value.getClass()))
-                            || (nestedMap && (value instanceof Map || isEmptyText(value))))) {
-                continue;
-            }
-            try {
-                entry.setValue(values.read(value));
-            } catch (ValidateMethods.Failure e) {
-                throw e;
-            } catch (RuntimeException e) {
-                // kept as read
-            }
         }
     }
 
@@ -577,7 +549,31 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return readMap(data, fieldType, context, annotations);
         }
         // a section has the keys of its fields, also with one field
-        return readValue(data, fieldType, context, annotations.hasAnnotation(ConfigObject.class), null);
+        return readValue(
+                data,
+                fieldType,
+                context,
+                annotations.hasAnnotation(ConfigObject.class) && !isBareSection(data, context),
+                null);
+    }
+
+    /// Whether `data`, read for a `@ConfigObject` field of a data type, is the section of the only field of its
+    /// type, without that field's key: 3.2.0 wrote it so. Only the value of a map or an object is a section.
+    private static boolean isBareSection(DataObject data, SerializationContext<Object> context) {
+        Map<String, @Nullable Object> section = ACCESS.mapView(data);
+        if (section.isEmpty()) {
+            return false;
+        }
+        Object current = currentValue(context);
+        Class<?> type = current != null ? current.getClass() : context.getClassType();
+        List<FieldInfo> fields = type.isRecord()
+                ? ClassInfo.of(type).record().components()
+                : ClassInfo.of(type).dataFields(findStaticFields(context));
+        if (fields.size() != 1) {
+            return false;
+        }
+        FieldInfo field = fields.getFirst();
+        return !field.kind().scalar() && !FieldInfo.holdsElements(field.type()) && !section.containsKey(field.key());
     }
 
     /// The record of the type of `context` read from `values`, a section of a config. Its options have the keys
@@ -607,12 +603,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (!data.isSingleValue()) {
             rejectSectionForScalar(dataMap, fieldType, context);
         }
-        if (dataMap.isEmpty()) {
+        // every field is missing from an empty section, so it is read as any other section
+        if (dataMap.isEmpty() && (data.isSingleValue() || !section)) {
             return fieldType.isEnum()
                     ? deserializeEnum(fieldType, data.getAsString())
                     : isDate(fieldType) && data.isSingleValue()
                             ? readDate(fieldType, data.getAsObject())
-                            : readOneFieldType(data, context, section);
+                            : readOneFieldType(data, context);
         }
         return fieldType.isRecord()
                 ? readRecord(fieldType, dataMap, context, section, keys)
@@ -721,17 +718,13 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// A value of the context's type, a type with exactly one field, whose field is read from `data`: a
     /// single value or an empty section.
-    private static Object readOneFieldType(DataObject data, SerializationContext<Object> context, boolean section) {
+    private static Object readOneFieldType(DataObject data, SerializationContext<Object> context) {
         Class<?> type = context.getClassType();
         String action = "read " + data + " as";
         if (type.isRecord()) {
             FieldInfo component = onlyField(type, ClassInfo.of(type).record().components(), action);
             return readRecord(
-                    type,
-                    Collections.singletonMap(component.key(), bareValue(data, component, section)),
-                    context,
-                    true,
-                    null);
+                    type, Collections.singletonMap(component.key(), bareValue(data, component)), context, true, null);
         }
         Object instance = instanceFor(context);
         FieldInfo info = onlyField(
@@ -741,17 +734,15 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         setField(
                 info,
                 instance,
-                readField(info, instance, bareValue(data, info, section), context, nullReadHandle(context), null));
+                readField(info, instance, bareValue(data, info), context, nullReadHandle(context), null));
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
     }
 
     /// The value of the one field `info` in `data`, see [#readOneFieldType]: an empty section is an empty
     /// one of the field, if it can be a section, and else no value.
-    private static @Nullable Object bareValue(DataObject data, FieldInfo info, boolean section) {
-        return data.isSingleValue() || section || !writtenAsSection(info.type())
-                ? data.getAsObject()
-                : ACCESS.mapView(data);
+    private static @Nullable Object bareValue(DataObject data, FieldInfo info) {
+        return data.isSingleValue() || !writtenAsSection(info.type()) ? data.getAsObject() : ACCESS.mapView(data);
     }
 
     /// The one field of `fields`, the fields of the class `type`, through which it is read from and
@@ -1272,12 +1263,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (polymorphic != null) {
             return serializePolymorphic(polymorphic, value, context, annotations);
         }
-        return serializeObject(value, context);
+        return serializeObject(value, context, annotations.hasAnnotation(ConfigObject.class));
     }
 
     /// `value`, a record or a custom data type, as the section of its fields, or as the value of its only
     /// one; a date or time as a single value.
-    private static DataObject serializeObject(Object value, SerializationContext<Object> context) {
+    ///
+    /// @param section whether its only field is written below its key too, as for a `@ConfigObject`
+    private static DataObject serializeObject(Object value, SerializationContext<Object> context, boolean section) {
         if (isDate(value.getClass())) {
             boolean asIs =
                     context.getSettings().get(ACDefaultSettings.NATIVE_DATES).orElse(false);
@@ -1291,7 +1284,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return ACCESS.owning(
                     serializeFields(value, fields, context, LinkedHashMap.newLinkedHashMap(fields.size())));
         }
-        return serializeOneFieldType(value, fields, context);
+        return serializeOneFieldType(value, fields, context, section);
     }
 
     private static boolean validates(SerializationContext<?> context) {
@@ -1299,7 +1292,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     }
 
     private static DataObject serializeOneFieldType(
-            Object value, List<FieldInfo> fields, SerializationContext<Object> context) {
+            Object value, List<FieldInfo> fields, SerializationContext<Object> context, boolean section) {
         FieldInfo info = onlyField(value.getClass(), fields, "write");
         Object fieldValue = info.get(value);
         if (fieldValue == null) {
@@ -1317,22 +1310,27 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (validate) {
             ValidateMethods.run(value, context.getName().orElse(null), null);
         }
-        return needsFieldKey(result, info, serializer, fieldValue)
+        return needsFieldKey(result, info, serializer, fieldValue, section)
                 ? ACCESS.owning(Collections.singletonMap(info.key(), written(result, serializer)))
                 : result;
     }
 
     /// Whether `result`, the value of the only field `info` of a type, is written below the field's key and
-    /// not as it is: it is a section that has that key itself, so it would be read as the section of the type
-    /// (see [#withFieldKey]), or an empty map or list, which would be left out.
+    /// not as it is: its type is written as a `section`, or it is a section that has that key itself, so it
+    /// would be read as the section of the type (see [#withFieldKey]), or an empty map or list, which would be
+    /// left out.
     private static boolean needsFieldKey(
-            @Nullable DataObject result, FieldInfo info, FieldTypeSerializer<?> serializer, Object fieldValue) {
+            @Nullable DataObject result,
+            FieldInfo info,
+            FieldTypeSerializer<?> serializer,
+            Object fieldValue,
+            boolean section) {
         if (result == null || result.isSingleValue()) {
-            return false;
+            return result != null && section;
         }
         return result.isEmpty()
                 ? (serializer == INSTANCE && fieldValue instanceof Map) || isEmptyIterable(fieldValue)
-                : ACCESS.mapView(result).containsKey(info.key());
+                : section || ACCESS.mapView(result).containsKey(info.key());
     }
 
     /// `value`, of an implementation of a `@Polymorphic` type, as a section with the discriminator

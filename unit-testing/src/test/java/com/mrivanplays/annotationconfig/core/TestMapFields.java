@@ -462,6 +462,14 @@ class TestMapFields extends YamlTesting {
     // <editor-fold desc="Containers as values">
 
     @Test
+    void aValueThatCantBeReadAsItsTypeFailsTheLoad() {
+        // were kept as text, so using one failed with a ClassCastException
+        assertRejected(new NumberValues(), "numbers: {a: 1, b: oops}\n", "'numbers'", "got 'oops'");
+        assertRejected(new NumberValues(), "lists: {a: [1, oops]}\n", "'lists'", "got 'oops'");
+        assertRejected(new Containers(), "maps: {a: oops}\n", "'maps'", "Can't read oops as a java.util.Map");
+    }
+
+    @Test
     void emptyTextInAMapMeansNoElementsOrEntries() {
         Containers read = load(new Containers(), """
             arrays: {a: ''}
@@ -490,20 +498,21 @@ class TestMapFields extends YamlTesting {
     }
 
     @Test
-    void textAndValuesThatCannotBeConvertedAreKept() {
-        Containers read = load(new Containers(), """
-            text: {a: ''}
-            arrays: {a: oops}
-            maps: {a: oops}
-            """);
-        Assertions.assertEquals(Map.of("a", ""), read.text);
-        Assertions.assertEquals(Map.of("a", "oops"), read.arrays);
-        Assertions.assertEquals(Map.of("a", "oops"), read.maps);
+    void anEmptyTextInAMapIsKept() {
+        Assertions.assertEquals(Map.of("a", ""), load(new Containers(), "text: {a: ''}\n").text);
     }
 
     // </editor-fold>
 
     // <editor-fold desc="Containers as values: subjects">
+
+    @SuppressWarnings("unused")
+    static class NumberValues {
+
+        Map<String, Integer> numbers = Map.of();
+
+        Map<String, List<Integer>> lists = Map.of();
+    }
 
     static class Containers {
         Map<String, int[]> arrays = Map.of();

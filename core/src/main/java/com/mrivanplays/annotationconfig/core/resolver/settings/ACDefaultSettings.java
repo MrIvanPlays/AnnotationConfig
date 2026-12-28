@@ -101,7 +101,7 @@ public final class ACDefaultSettings {
     public static final Setting<Boolean> FIND_STATIC_FIELDS = Setting.of("find_static_fields", Boolean.class);
 
     /// Whether loading reads every option before it reports the options that could not be read. With
-    /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `Max`, not one
+    /// it on, a load that finds a value it can't read (out of the bounds of `@Min` or `@Max`, not one
     /// of `@OneOf`, not matching `@Matches`, an unknown enum constant, a number that isn't one, ...)
     /// reads the other options and then throws one [ConfigLoadException] that lists them all. With
     /// it off, loading stops at the first one, which the [ConfigLoadException] names. Defaults to `false`.
@@ -109,6 +109,9 @@ public final class ACDefaultSettings {
     /// With it on, every option that could be read gets its value and the ones that failed keep
     /// theirs; with it off, so do the options read before the failure, and the ones after it are not
     /// read. Either way a file that misses options is not written again.
+    ///
+    /// With it on, `ConfigResolver#resolveMultiple` reads every file too, and throws the error of the first one
+    /// that failed, with those of the others as [suppressed][Throwable#getSuppressed()].
     ///
     /// @since 3.1.1
     public static final Setting<Boolean> REPORT_ALL_ERRORS = Setting.of("report_all_errors", Boolean.class);

@@ -325,11 +325,28 @@ public final class ConfigResolverImpl implements ConfigResolver {
             this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile, passed);
             return Collections.emptyMap();
         }
+        boolean reportAll = passed.getOrThrow(ACDefaultSettings.REPORT_ALL_ERRORS);
+        RuntimeException failure = null;
         Map<String, T> ret = new LinkedHashMap<>();
         for (Path path : configFiles) {
             T config = configToResolveTo.get();
-            this.handlePathLoad(config, path, passed);
+            try {
+                this.handlePathLoad(config, path, passed);
+            } catch (IllegalArgumentException | UncheckedIOException e) {
+                if (!reportAll) {
+                    throw e;
+                }
+                // each names its file
+                if (failure == null) {
+                    failure = e;
+                } else {
+                    failure.addSuppressed(e);
+                }
+            }
             ret.put(fileName(path), config);
+        }
+        if (failure != null) {
+            throw failure;
         }
         return ret;
     }

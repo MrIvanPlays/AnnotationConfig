@@ -22,11 +22,11 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
+import com.mrivanplays.annotationconfig.core.internal.Serializers;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -57,9 +57,10 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         // a copy of the read maps, so they can be read without being copied again
         Map<String, @Nullable Object> map = data.getAsMap();
         Map<String, T> deserialized = new LinkedHashMap<>();
-        FieldTypeSerializer<Object> serializer = serializerFor(def.getObjectsType());
+        FieldTypeSerializer<Object> serializer = Serializers.ofValues(def.getObjectsType());
         for (Map.Entry<String, @Nullable Object> entry : map.entrySet()) {
-            if (!(entry.getValue() instanceof Map)) {
+            // an object of a type with one field is written as that field's value
+            if (entry.getValue() == null) {
                 throw new IllegalArgumentException("Invalid SectionObjectList: " + data);
             }
             Object obj = serializer.deserialize(
@@ -89,7 +90,7 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         if (value.isEmpty()) {
             return ret;
         }
-        FieldTypeSerializer<Object> serializer = serializerFor(value.getObjectsType());
+        FieldTypeSerializer<Object> serializer = Serializers.ofValues(value.getObjectsType());
         for (Map.Entry<String, T> entry : value) {
             T object = value.getObjectsType().cast(entry.getValue());
             DataObject serialized = serializer.serialize(
@@ -108,20 +109,13 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
         return ret;
     }
 
-    /// Describes the list as a section that holds a section for each object. What the objects hold is
-    /// not described, as their type is known only from the list.
+    /// Describes the list as a section. The objects in it are not described, as their type is known only from
+    /// the list.
     ///
     /// @since 3.2.0
     @Override
     public void populateSchema(Map<String, Object> schema) {
         schema.put("type", "object");
-        schema.put("additionalProperties", Map.of("type", "object"));
-    }
-
-    /// The serializer registered for `type`, else the default serializer.
-    @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-    private static FieldTypeSerializer<Object> serializerFor(Class<?> type) {
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        return (FieldTypeSerializer<Object>) registry.getSerializer(type).orElse(registry.getDefaultSerializer());
+        schema.put("additionalProperties", Map.of());
     }
 }

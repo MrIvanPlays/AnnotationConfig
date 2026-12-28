@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.Reader;
+import java.io.Serial;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
@@ -387,8 +388,16 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 expect(parser.getEvent(), Event.ID.StreamStart);
                 expect(parser.getEvent(), Event.ID.DocumentStart);
                 // Yaml#loadAs with a map type fails for any other document, and reads a null as no map
-                if (!(parser.getEvent() instanceof MappingStartEvent start)) {
-                    return null;
+                Event first = parser.getEvent();
+                if (!(first instanceof MappingStartEvent start)) {
+                    // its error is about Java classes, unless the document is invalid
+                    Object value = node(parser, first);
+                    expect(parser.getEvent(), Event.ID.DocumentEnd);
+                    expect(parser.getEvent(), Event.ID.StreamEnd);
+                    if (value == null) {
+                        return null;
+                    }
+                    throw new NoOptionsException(value instanceof List ? "a list" : "'" + value + "'");
                 }
                 Map<@Nullable Object, @Nullable Object> root = mapping(parser, start);
                 expect(parser.getEvent(), Event.ID.DocumentEnd);
@@ -396,11 +405,22 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 expect(parser.getEvent(), Event.ID.StreamEnd);
                 //noinspection unchecked,rawtypes: a key can be a number, which DataObject reads as text
                 return (Map) root;
-            } catch (DuplicateKeyException e) {
+            } catch (DuplicateKeyException | NoOptionsException e) {
                 throw e;
             } catch (RuntimeException e) {
                 // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
                 return null;
+            }
+        }
+
+        /// A document that is no mapping.
+        private static final class NoOptionsException extends IllegalArgumentException {
+
+            @Serial
+            private static final long serialVersionUID = 1L;
+
+            NoOptionsException(String found) {
+                super("expected options (key: value), got " + found);
             }
         }
 

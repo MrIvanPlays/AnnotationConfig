@@ -22,11 +22,13 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -87,6 +89,21 @@ class TestResolveMultiple extends YamlTesting {
         // UPPER.PROPERTIES was not found before
         Assertions.assertEquals(Set.of(upper, file("lower")), read.keySet());
         Assertions.assertEquals(2, read.get(upper).foo);
+    }
+
+    @Test
+    void everyFileThatFailsIsReportedWithReportAllErrors(@TempDir Path dir) throws IOException {
+        for (String name : List.of("a", "b", "c")) {
+            Files.writeString(dir.resolve(file(name)), "foo: " + (name.equals("b") ? "1" : "oops") + "\n");
+        }
+        WritableObject defaults = WritableObject.createFromWriter(new StringWriter());
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class,
+                () -> RESOLVER.resolveMultiple(dir, Subject::new, defaults, TestReportAllErrors.reportAll()));
+        Assertions.assertTrue(e.getMessage().contains(file("a")), e.getMessage());
+        // after the problems of its own file
+        Throwable other = e.getSuppressed()[1];
+        Assertions.assertTrue(other.getMessage().contains(file("c")), other.getMessage());
     }
 
     @Test

@@ -112,8 +112,6 @@ class TestCollections extends Scenario {
         Assertions.assertEquals(Map.of("odd", List.of(1, 3), "even", List.of(2)), config.groups);
         Assertions.assertEquals(
                 Integer.class, ((Object) config.groups.get("odd").getFirst()).getClass());
-        // a value that can't be converted is kept as read, as it was before 3.1.0
-        Assertions.assertEquals("many", ((Map<?, ?>) config.amounts).get("x"));
     }
 
     @Test
@@ -256,7 +254,6 @@ class TestCollections extends Scenario {
         public List<String> texts;
         public Map<String, Long> counts;
         public Map<String, List<Integer>> groups;
-        public Map<String, Integer> amounts;
     }
 
     record ScalarRecord(byte b, short s, int i, long l, float f, double d, char c, boolean z, BigDecimal decimal) {}

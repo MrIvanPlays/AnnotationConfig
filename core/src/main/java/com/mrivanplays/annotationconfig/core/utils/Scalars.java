@@ -130,6 +130,34 @@ public final class Scalars {
     /// @return the converted value; `null` for no value
     /// @throws IllegalArgumentException if `value` can't be converted
     public static @Nullable Object read(@Nullable Object value, Kind kind) {
+        try {
+            return convert(value, kind);
+        } catch (NumberFormatException e) {
+            throw notRead(value, kind, e);
+        }
+    }
+
+    /// The exception for a `value` that is no number of `kind`: that of Java says `For input string: "abc"`, or
+    /// nothing at all.
+    private static NumberFormatException notRead(@Nullable Object value, Kind kind, NumberFormatException cause) {
+        String expected = switch (kind) {
+            case BYTE -> wholeNumber(Byte.MIN_VALUE, Byte.MAX_VALUE);
+            case SHORT -> wholeNumber(Short.MIN_VALUE, Short.MAX_VALUE);
+            case INT -> wholeNumber(Integer.MIN_VALUE, Integer.MAX_VALUE);
+            case LONG -> wholeNumber(Long.MIN_VALUE, Long.MAX_VALUE);
+            case BIG_INTEGER -> "a whole number";
+            default -> "a number";
+        };
+        NumberFormatException failure = new NumberFormatException("expected " + expected + ", got '" + value + "'");
+        failure.initCause(cause);
+        return failure;
+    }
+
+    private static String wholeNumber(long min, long max) {
+        return "a whole number from " + min + " to " + max;
+    }
+
+    private static @Nullable Object convert(@Nullable Object value, Kind kind) {
         return switch (kind) {
             case NONE, AS_READ -> value;
             case STRING -> readString(value);

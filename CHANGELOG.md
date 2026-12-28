@@ -50,6 +50,23 @@ if (result.hasMigrated()) {
   in upper case, such as `Vip`, is read back.
 - A dump through a relative symbolic link in a directory that is reached through a link itself writes the file
   the link points to. A `..` in the link could lead to another directory.
+- A value in a map that can't be read as the type of the map's values fails the load, as an element of a list does.
+  `oops` in a `Map<String, Integer>`, or in a list in a `Map<String, List<Integer>>`, was kept as text, so
+  using it failed with a `ClassCastException`.
+- A `@ConfigObject` in a custom data type or record whose type has one field is written with the key of that
+  field, which a load expects. It was left out, so the values of a map or an object were ignored. Files without
+  the key still load.
+- An empty section (`{}`) for a `@ConfigObject` in a custom data type or record keeps the values, as the fields in
+  it are missing options. If its type had one field, that field was set to `null`, or rejected by the `FAIL` null
+  read handler; with more fields, the load failed.
+- A `SectionObjectList` of a type with one field can be loaded; what was written for it was rejected. The
+  `@Serializer` or `@Polymorphic` on the declaration of the type of the objects applies, as in a `List`.
+- `resolveMultiple` reads every file with `REPORT_ALL_ERRORS`, and throws the error of the first one that failed
+  with those of the others as suppressed exceptions. It stopped at the first.
+- A number that can't be read fails with a message that says what is expected, such as `expected a whole number
+  from -2147483648 to 2147483647, got 'abc'`. It said `For input string: "abc"`. A YAML file that is a list or
+  text and not options fails with one that says so.
+- The JSON Schema describes a field with `@Polymorphic` in a custom data type or record. It allowed anything.
 - `Deque`, `Queue` and `Collection` fields that hold another collection than a list or set, such as an
   `ArrayDeque`, are dumped. They failed.
 - TOML writes an enum constant in a `Map<String, Object>`, as the other formats do. It failed.

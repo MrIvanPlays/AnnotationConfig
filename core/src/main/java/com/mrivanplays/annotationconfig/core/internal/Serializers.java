@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @hidden
 @NullMarked
-final class Serializers {
+public final class Serializers {
 
     // the @Serializer on the declaration of a type, empty when there is none
     private static final ClassValue<Optional<Serializer>> DECLARED = new ClassValue<>() {
@@ -83,6 +83,17 @@ final class Serializers {
     static FieldTypeSerializer<Object> of(FieldInfo info) {
         FieldTypeSerializer<Object> own = info.serializer();
         return own != null ? own : registered(info.genericType(), info.kind());
+    }
+
+    /// The serializer of the values of the type `type` in a list or other container: the one its declaration
+    /// names, else the one registered for it, else the default serializer.
+    ///
+    /// @throws IllegalArgumentException if the declared serializer can't be created
+    public static FieldTypeSerializer<Object> ofValues(Class<?> type) {
+        FieldTypeSerializer<Object> declared = declared(type);
+        return declared != null
+                ? polymorphic(PolymorphicInfo.ofType(type), declared)
+                : registered(type, Scalars.kind(type));
     }
 
     /// The serializer registered for `type`, else the default serializer. Skip the lookup for scalar

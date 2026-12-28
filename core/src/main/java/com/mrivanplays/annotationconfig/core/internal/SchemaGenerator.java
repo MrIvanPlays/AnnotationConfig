@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
@@ -338,7 +339,7 @@ final class SchemaGenerator {
             }
             return withDefault(node, written);
         }
-        PolymorphicInfo polymorphic = PolymorphicInfo.ofType(raw);
+        PolymorphicInfo polymorphic = DefaultSerializer.polymorphic(raw, annotations);
         if (polymorphic != null) {
             return this.polymorphicSchema(polymorphic, null, ConfigLoader.asSection(written), false);
         }
@@ -349,7 +350,7 @@ final class SchemaGenerator {
             // anything
             return withDefault(node, written);
         }
-        return this.dataSchema(raw, written);
+        return this.dataSchema(raw, written, annotations.hasAnnotation(ConfigObject.class));
     }
 
     /// The JSON Schema type of the scalar type `raw`; `null` if it is no scalar type, or an enum.
@@ -408,14 +409,16 @@ final class SchemaGenerator {
     }
 
     /// The schema of a record or custom data type, as the default serializer writes it.
-    private Map<String, Object> dataSchema(Class<?> type, @Nullable Object written) {
+    ///
+    /// @param withKey whether a type with one field has that field's key too, as a `@ConfigObject` does
+    private Map<String, Object> dataSchema(Class<?> type, @Nullable Object written, boolean withKey) {
         if (!this.describing.add(type)) {
             // a type that holds itself; described once
             return new LinkedHashMap<>();
         }
         try {
             List<FieldInfo> fields = this.dataFields(type);
-            if (fields.size() == 1) {
+            if (fields.size() == 1 && !withKey) {
                 FieldInfo field = fields.getFirst();
                 Object value = this.defaultOf(field, written);
                 Map<String, Object> bare =

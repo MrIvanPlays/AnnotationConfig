@@ -126,10 +126,10 @@ class TestScalarFields {
     }
 
     @Test
-    void aMapValueThatIsNoScalarIsKeptAsRead() {
+    void mapValuesAreReadAsElementsAre() {
         Map<String, Object> raw = Map.of("list", List.of(1, 2), "number", 3);
         Assertions.assertEquals(
-                Map.of("list", List.of(1, 2), "number", "3"),
+                Map.of("list", "[1, 2]", "number", "3"),
                 DefaultSerializer.INSTANCE.deserialize(
                         new DataObject(raw, true),
                         SerializationContext.of(Map.class, new TypeToken<Map<String, String>>() {}.getType(), null),

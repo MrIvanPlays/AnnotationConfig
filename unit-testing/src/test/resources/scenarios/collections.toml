@@ -48,7 +48,6 @@ wildcard = [1, 2.5]
 texts = ['', 'a']
 counts = {a = 1, b = 2}
 groups = {odd = [1, 3], even = [2]}
-amounts = {x = 'many'}
 
 # --- arrays-read
 intArray = [1, 2, 3, 4, 5, 6]

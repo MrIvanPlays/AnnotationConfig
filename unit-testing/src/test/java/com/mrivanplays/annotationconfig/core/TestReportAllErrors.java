@@ -148,7 +148,8 @@ class TestReportAllErrors extends YamlTesting {
 
         Assertions.assertEquals(
                 "1 option of the configuration " + file
-                        + " could not be read:\n- 'limits.inner.retries': For input string: \"oops\"",
+                        + " could not be read:\n- 'limits.inner.retries': expected a whole number from -2147483648"
+                        + " to 2147483647, got 'oops'",
                 e.getMessage());
         Assertions.assertInstanceOf(
                 NumberFormatException.class, e.problems().getFirst().cause());

@@ -53,11 +53,12 @@ import org.junit.jupiter.api.Test;
 /// the migration scenarios run it through the formats themselves.
 class TestDataObject {
 
-    /// `actual` fails as `expected` does, with the same message.
+    /// `actual` fails as `expected` does, with a message that has the value.
     private static void assertSameFailure(Runnable expected, Runnable actual) {
         NumberFormatException expectedFailure = assertThrows(NumberFormatException.class, expected::run);
         NumberFormatException actualFailure = assertThrows(NumberFormatException.class, actual::run);
-        assertEquals(expectedFailure.getMessage(), actualFailure.getMessage());
+        String value = expectedFailure.getMessage().split("\"")[1];
+        assertTrue(actualFailure.getMessage().endsWith("got '" + value + "'"), actualFailure.getMessage());
     }
 
     private static Map<Object, Object> source() {

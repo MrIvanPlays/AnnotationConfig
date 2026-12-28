@@ -30,6 +30,7 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOpt
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -107,6 +108,42 @@ class TestObjectFields extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Types with one field">
+
+    @Test
+    void anEmptyConfigObjectInADataTypeKeepsItsValues() {
+        // its fields are missing, which no null read handler applies to: the map was null with SET_NULL
+        for (NullReadHandleOption option : NullReadHandleOption.values()) {
+            Settings settings = new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, option);
+            Nested config = load(new Nested(), "holder: {section: {}, several: {}}\n", settings);
+            Assertions.assertEquals(Map.of("a", 1), config.holder.section.limits, option.name());
+            Assertions.assertEquals(2, config.holder.several.b, option.name());
+        }
+    }
+
+    @Test
+    void aConfigObjectInADataTypeHasTheKeyOfItsOnlyField() {
+        Nested config = new Nested();
+        String written = assertDump("""
+            holder:
+              x: 1
+              section:
+                limits:
+                  a: 1
+              several:
+                a: 1
+                b: 2
+            """, config);
+        // the section was written without the key and read with it, so what it held was ignored
+        Assertions.assertEquals(
+                Map.of("a", 50),
+                load(config, written.replace("limits:\n      a: 1", "limits:\n      a: 50")).holder.section.limits);
+        // as 3.2.0 wrote it
+        Assertions.assertEquals(
+                Map.of("b", 2), load(config, "holder: {x: 1, section: {b: 2}}\n").holder.section.limits);
+        Map<?, ?> holder = (Map<?, ?>) schemaOf(config).get("holder");
+        Map<?, ?> section = (Map<?, ?>) ((Map<?, ?>) holder.get("properties")).get("section");
+        Assertions.assertEquals(Set.of("limits"), ((Map<?, ?>) section.get("properties")).keySet());
+    }
 
     @Test
     void aTypeWithOneFieldIsReadFromTheValueItIsWrittenAs() {
@@ -274,6 +311,34 @@ class TestObjectFields extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Types with one field: subjects">
+
+    static class Nested {
+
+        NestedHolder holder = new NestedHolder();
+    }
+
+    static class NestedHolder {
+
+        int x = 1;
+
+        @ConfigObject
+        OnlyLimits section = new OnlyLimits();
+
+        @ConfigObject
+        Several several = new Several();
+    }
+
+    static class Several {
+
+        int a = 1;
+
+        int b = 2;
+    }
+
+    static class OnlyLimits {
+
+        Map<String, Integer> limits = Map.of("a", 1);
+    }
 
     record Id(int value) {}
 
