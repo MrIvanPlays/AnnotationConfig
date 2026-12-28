@@ -2,6 +2,30 @@
 
 This file summarises the notable changes of each version.
 
+## Version 3.2.1
+
+### New features
+
+#### Dry runs of migrations
+
+`ConfigResolver#dryMigrate(config, path)` returns what loading a file would migrate, without changing
+the file or the config. It also takes a `File`, and `Settings`:
+
+```java
+MigrationResult result = YamlConfig.getConfigResolver().dryMigrate(config, path);
+if (result.hasMigrated()) {
+  System.out.println("Steps: " + result.steps().keySet() + ", values: " + result.values());
+}
+```
+
+- The registered strategies are run on a copy of the values, and a missing or failing one fails the dry
+  run as it fails a load. The file is neither rewritten nor backed up.
+- `fromVersion()` is the version the file is of, 1 if it holds none (`isConfigVersionMissing()`), and
+  `toVersion()` the version of the class. If the file is older but `hasMigrated()` is `false`, no strategy
+  is registered for the class.
+- The values are not read into the fields, so an option that a load would reject afterwards isn't noticed.
+- An empty file, or one that doesn't exist, counts as current. A class without `@ConfigVersion` is an error.
+
 ## Version 3.2.0
 
 This version contains breaking changes. Read [Breaking changes](#breaking-changes) before

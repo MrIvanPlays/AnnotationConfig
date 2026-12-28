@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationResult;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
@@ -149,21 +150,26 @@ final class ConfigMigrator {
     /// @param settings the settings the values are read with; their key resolver is passed to the
     ///   strategies
     /// @param source what the values were read from, for error messages
-    /// @return the values to set the fields from: `values` itself if nothing was migrated
+    /// @return the migration, with the values to set the fields from: those of `values` if nothing was
+    ///   migrated. Both its versions are 0 if the class has no version
     /// @throws IllegalArgumentException if the version in the values is invalid or newer than the
     ///   class's
     /// @throws IllegalStateException if a strategy is missing on the way or fails, or if
     ///   the version requires every migration and one is not registered
-    static Result migrate(Object config, Map<String, @Nullable Object> values, Settings settings, String source) {
+    static MigrationResult migrate(
+            Object config, Map<String, @Nullable Object> values, Settings settings, String source) {
         Class<?> type = config.getClass();
         checkRequired(type);
         ConfigVersion version = versionOf(type);
-        // an empty file has no options to migrate: it misses all of them, the version included
-        if (version == null || values.isEmpty()) {
-            return new Result(values, 0, false);
+        if (version == null) {
+            return MigrationResult.of(values, 0, 0, false, Map.of());
         }
         String key = version.key();
         int current = version.value();
+        // an empty file has no options to migrate: it misses all of them, the version included
+        if (values.isEmpty()) {
+            return MigrationResult.of(values, current, current, true, Map.of());
+        }
         Object stored = values.get(key);
         // a file written before the class had a version is version 1
         int fileVersion = stored == null ? 1 : parseVersion(stored, key, source);
@@ -177,7 +183,7 @@ final class ConfigMigrator {
                     + type.getName());
         }
         if (fileVersion == current) {
-            return new Result(values, 0, stored == null);
+            return MigrationResult.of(values, fileVersion, current, stored == null, Map.of());
         }
 
         Class<?> versionClass = versionClass(type);
@@ -193,7 +199,7 @@ final class ConfigMigrator {
                     current,
                     type.getName(),
                     versionClass.getName());
-            return new Result(values, 0, false);
+            return MigrationResult.of(values, fileVersion, current, stored == null, Map.of());
         }
         // the whole chain is found first, so a missing step fails before any strategy runs
         Map<MigrationVersionRange, MigrationStrategy> steps = steps(versionClass, fileVersion, current, source, "");
@@ -219,7 +225,7 @@ final class ConfigMigrator {
             }
             tree = migrated;
         }
-        return new Result(tree.getAsMap(), fileVersion, false);
+        return MigrationResult.of(tree.getAsMap(), fileVersion, current, stored == null, steps);
     }
 
     /// The version `stored` under `key`: a whole number, also as text.
@@ -258,18 +264,6 @@ final class ConfigMigrator {
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not back up " + path + " before migrating it", e);
-        }
-    }
-
-    /// The values to set the fields from.
-    ///
-    /// @param fromVersion the version the values were migrated from; 0 if they were not migrated
-    /// @param versionMissing whether the values are current but lack the version, so it is a missing
-    ///   option
-    record Result(Map<String, @Nullable Object> values, int fromVersion, boolean versionMissing) {
-
-        boolean migrated() {
-            return this.fromVersion != 0;
         }
     }
 }

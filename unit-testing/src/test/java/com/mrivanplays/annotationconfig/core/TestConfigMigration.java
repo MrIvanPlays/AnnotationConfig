@@ -30,6 +30,7 @@ import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationResult;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategies;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationVersionRange;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -416,6 +417,31 @@ class TestConfigMigration extends YamlTesting {
     static class MissingStep {
 
         String motd = "A server";
+    }
+
+    // </editor-fold>
+
+    // <editor-fold desc="Dry runs">
+
+    @Test
+    void aDryRunMigratesWithoutChangingAnything(@TempDir Path dir) throws IOException {
+        Path file = write(dir, V2);
+        Server config = new Server();
+
+        MigrationResult result = RESOLVER.dryMigrate(config, file);
+
+        Assertions.assertTrue(result.hasMigrated());
+        Assertions.assertFalse(result.isConfigVersionMissing());
+        Assertions.assertEquals(2, result.fromVersion());
+        Assertions.assertEquals(3, result.toVersion());
+        Assertions.assertEquals(Map.of("motd", "Hello", "server-port", 25566, "timeout", "20s"), result.values());
+        Assertions.assertEquals(
+                List.of(MigrationVersionRange.of(2, 3)),
+                List.copyOf(result.steps().keySet()));
+
+        Assertions.assertEquals("A server", config.motd);
+        Assertions.assertEquals(V2, Files.readString(file));
+        Assertions.assertEquals(List.of(FILE), filesIn(dir));
     }
 
     // </editor-fold>

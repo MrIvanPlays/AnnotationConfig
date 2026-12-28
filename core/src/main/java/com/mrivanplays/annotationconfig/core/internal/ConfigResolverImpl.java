@@ -29,6 +29,7 @@ import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -342,8 +343,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
         return false;
     }
 
-    private void handlePathLoad(Object annotatedConfig, Path path, Settings settings) {
-        String source = "the configuration " + path;
+    /// The values the file at `path` holds.
+    ///
+    /// @param source what is read, for error messages
+    private Map<String, @Nullable Object> readFile(Path path, Settings settings, String source) {
         Reader reader;
         try {
             // not Files.newBufferedReader: it always rejects malformed input, which this replaces by default
@@ -351,20 +354,31 @@ public final class ConfigResolverImpl implements ConfigResolver {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read " + source, e);
         }
-        Map<String, @Nullable Object> values = this.read(reader, settings, source);
-        ConfigMigrator.Result migration = ConfigMigrator.migrate(annotatedConfig, values, settings, source);
+        return this.read(reader, settings, source);
+    }
+
+    private void handlePathLoad(Object annotatedConfig, Path path, Settings settings) {
+        String source = "the configuration " + path;
+        Map<String, @Nullable Object> values = this.readFile(path, settings, source);
+        MigrationResult migration = ConfigMigrator.migrate(annotatedConfig, values, settings, source);
+        // whether the file is current and lacks only its version. An older one that was not migrated must
+        // not get the new version
+        boolean versionMissing = migration.isConfigVersionMissing()
+                && migration.fromVersion() == migration.toVersion()
+                && !values.isEmpty();
         // an empty file misses every option, so with GENERATE_NEW_OPTIONS it gets them written. A file
         // with options that can't be read is not written: load throws first
         boolean missingOptions =
-                ConfigLoader.load(annotatedConfig, migration.values(), settings, source) || migration.versionMissing();
+                ConfigLoader.load(annotatedConfig, migration.values(), settings, source) || versionMissing;
         // a migrated file is always rewritten in the current version, also in formats that keep
         // GENERATE_NEW_OPTIONS off, once the old one is copied (unless BACKUP_MIGRATED_FILES is off).
         // It is copied only when the new one is complete: a dump that fails leaves the old version in
         // place, so each load would add another copy
-        Runnable backup = migration.migrated() && settings.getOrThrow(ACDefaultSettings.BACKUP_MIGRATED_FILES)
+        Runnable backup = migration.hasMigrated() && settings.getOrThrow(ACDefaultSettings.BACKUP_MIGRATED_FILES)
                 ? () -> ConfigMigrator.backup(path, migration.fromVersion())
                 : null;
-        if (migration.migrated() || (missingOptions && settings.getOrThrow(ACDefaultSettings.GENERATE_NEW_OPTIONS))) {
+        if (migration.hasMigrated()
+                || (missingOptions && settings.getOrThrow(ACDefaultSettings.GENERATE_NEW_OPTIONS))) {
             // the deprecated options the file has stay in it
             this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
         }
@@ -394,6 +408,22 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(settings, "settings");
         return new ConfigSchema(SchemaGenerator.generate(annotatedConfig, this.passSettings(settings)));
+    }
+
+    @Override
+    public MigrationResult dryMigrate(Object annotatedConfig, Path path, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(path, "path");
+        Objects.requireNonNull(settings, "settings");
+        if (ConfigMigrator.versionOf(annotatedConfig.getClass()) == null) {
+            throw new IllegalArgumentException(
+                    annotatedConfig.getClass().getName() + " has no @ConfigVersion to migrate to");
+        }
+        Settings passed = this.passSettings(settings);
+        String source = "the configuration " + path;
+        Map<String, @Nullable Object> values =
+                Files.notExists(path) ? new LinkedHashMap<>() : this.readFile(path, passed, source);
+        return ConfigMigrator.migrate(annotatedConfig, values, passed, source);
     }
 
     private Settings passSettings(Settings passed) {

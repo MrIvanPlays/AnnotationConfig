@@ -28,6 +28,7 @@ import com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationResult;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.io.File;
@@ -617,6 +618,65 @@ public interface ConfigResolver {
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.1
     ConfigSchema schema(Object annotatedConfig, Settings settings);
+
+    /// Migrates the values of `file` as [#load(Object,File)] would, without changing the file or
+    /// `annotatedConfig`, using the default [Settings] from the builder of this config resolver, or
+    /// [ACDefaultSettings#getDefault()]. See [#dryMigrate(Object,Path,Settings)].
+    ///
+    /// @param annotatedConfig the config the file is of
+    /// @param file the file to read
+    /// @return what a load would migrate
+    /// @since 3.2.1
+    default MigrationResult dryMigrate(Object annotatedConfig, File file) {
+        return this.dryMigrate(annotatedConfig, file, this.settings());
+    }
+
+    /// Migrates the values of `file` as [#load(Object,File,Settings)] would, without changing the
+    /// file or `annotatedConfig`. See [#dryMigrate(Object,Path,Settings)].
+    ///
+    /// @param annotatedConfig the config the file is of
+    /// @param file the file to read
+    /// @param settings the settings to read the file with; mutable, as for
+    ///   [#load(Object,File,Settings)]
+    /// @return what a load would migrate
+    /// @since 3.2.1
+    default MigrationResult dryMigrate(Object annotatedConfig, File file, Settings settings) {
+        Objects.requireNonNull(file, "file");
+        return this.dryMigrate(annotatedConfig, file.toPath(), settings);
+    }
+
+    /// Migrates the values of the file at `path` as [#load(Object,Path)] would, without changing the
+    /// file or `annotatedConfig`, using the default [Settings] from the builder of this config
+    /// resolver, or [ACDefaultSettings#getDefault()]. See [#dryMigrate(Object,Path,Settings)].
+    ///
+    /// @param annotatedConfig the config the file is of
+    /// @param path the path of the file to read
+    /// @return what a load would migrate
+    /// @since 3.2.1
+    default MigrationResult dryMigrate(Object annotatedConfig, Path path) {
+        return this.dryMigrate(annotatedConfig, path, this.settings());
+    }
+
+    /// Migrates the values of the file at `path` as [#load(Object,Path,Settings)] would, without
+    /// changing anything: the file is neither rewritten nor backed up, and the fields of
+    /// `annotatedConfig` are not set.
+    ///
+    /// The registered migration strategies are really run, on a copy of the values, and the dry run
+    /// fails where the migration of a load does. The migrated values are not read into fields, so an
+    /// option a load would reject afterwards is not noticed.
+    ///
+    /// A file that doesn't exist has no values and is not migrated, as with a load.
+    ///
+    /// @param annotatedConfig the config the file is of, whose class has a [ConfigVersion]
+    /// @param path the path of the file to read
+    /// @param settings the settings to read the file with; mutable, as for
+    ///   [#load(Object,Path,Settings)]
+    /// @return what a load would migrate
+    /// @throws IllegalArgumentException if the class has no [ConfigVersion], the file can't be parsed,
+    ///   its version is invalid or newer than the class's, or the provided settings are immutable
+    /// @throws IllegalStateException if a migration strategy is missing or fails
+    /// @since 3.2.1
+    MigrationResult dryMigrate(Object annotatedConfig, Path path, Settings settings);
 
     /// Represents a builder of a [ConfigResolver].
     ///

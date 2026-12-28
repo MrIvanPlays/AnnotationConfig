@@ -184,6 +184,9 @@ Java 25, Maven multi-module build.
 
 ## Tests
 
+- No tests for simple changes: a small or obvious change (a wrapper, a getter, a rename, a one-line fix, a
+  follow-up tweak) gets no new test and no new assertion in an existing one. Only new features and
+  non-obvious bugs get tests, and few.
 - All tests are in `unit-testing`, in the package of the module they test.
 - Behaviour that depends on the format is tested as a scenario in `scenarios.<topic>`: a
   `@ParameterizedClass` extending `Scenario` with a `Sources` method (`ALL`, `WITH_SECTIONS`, ...).
