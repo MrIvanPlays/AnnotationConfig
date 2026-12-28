@@ -24,7 +24,6 @@ package com.mrivanplays.annotationconfig.core.serialization;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -186,11 +185,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
             return null;
         }
 
-        // try to make our lives easier
-        if (possibleConstants.size() == 1) {
-            return possibleConstants.iterator().next();
-        }
-
         // last effort: findTheBestMatch
         return findTheBestMatch(possibleConstants, parts);
     }
@@ -260,9 +254,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     /// @param val the value which needs splitting
     /// @return parts list, or an empty list
     private List<String> getParts(String val) {
-        if (!containsChar(val, '_') && !containsChar(val, ' ')) {
-            return Collections.emptyList();
-        }
         List<String> parts = new ArrayList<>();
         // underscores and spaces in any mix; empty parts from repeated separators are skipped
         for (String part : val.split("[_ ]")) {

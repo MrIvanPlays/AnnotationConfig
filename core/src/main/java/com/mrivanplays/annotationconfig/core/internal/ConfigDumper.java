@@ -239,8 +239,8 @@ final class ConfigDumper {
             written = value;
         } else {
             DataObject serialized = this.serialize(config, info, value, serializer);
-            // a serializer that writes nothing leaves the option out, but an empty map is a value
-            if (serialized.isEmpty() && !(value instanceof Map)) {
+            // a serializer that writes nothing leaves the option out, but an empty map or list is a value
+            if (serialized.isEmpty() && !(value instanceof Map) && !DefaultSerializer.isEmptyIterable(value)) {
                 return;
             }
             written = DefaultSerializer.written(serialized, serializer);

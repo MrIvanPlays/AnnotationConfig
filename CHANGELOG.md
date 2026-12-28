@@ -26,6 +26,37 @@ if (result.hasMigrated()) {
 - The values are not read into the fields, so an option that a load would reject afterwards isn't noticed.
 - An empty file, or one that doesn't exist, counts as current. A class without `@ConfigVersion` is an error.
 
+### Fixes
+
+- An option with a serializer that is missing from the file keeps its value, as any other. The serializer was
+  called with no value, whose text is `null`: a missing `Duration`, `UUID` or `Locale` failed the load, so a
+  config couldn't get such an option in a new version, and a `URI`, `Path` or a type of your own could lose its
+  default and be written to the file as `"null"`.
+  - A serializer is no longer called for a missing option, so one that made up a value for it no longer does:
+    give the field that value instead.
+  - A `SectionObjectList` missing from the file keeps its default entries; it was emptied.
+- An empty `SectionObjectList` is written (`kits: {}`), so that it stays empty. It was left out of the file. So is
+  any other empty list, set or `Iterable` whose serializer writes an empty section for it; a serializer that
+  writes one for another value still leaves the option out.
+- An option with a dotted key whose section is a value (`server: 5` for `@Key("server.port")`) fails with a
+  `ConfigLoadException`, which `REPORT_ALL_ERRORS` collects with the others. The error no longer lists every
+  value of the file. A section without a value (`server:`, `"server": null`) counts as missing; it failed the
+  load.
+- A dump to a file through `WritableObject#createFromPath` or `createFromFile`, also the defaults of
+  `resolveMultiple`, writes it as a dump to a `Path` does. One that failed left the file empty, and the next
+  `resolveMultiple` read it as a config. Missing directories are created too.
+- `AdvancedEnumSerializer` compares the words with the constant when only one has as many of them. It was
+  returned for any words: `reject everything` was read as `ACCEPT_TRUE`. A constant of one word whose name isn't
+  in upper case, such as `Vip`, is read back.
+- A dump through a relative symbolic link in a directory that is reached through a link itself writes the file
+  the link points to. A `..` in the link could lead to another directory.
+- `Deque`, `Queue` and `Collection` fields that hold another collection than a list or set, such as an
+  `ArrayDeque`, are dumped. They failed.
+- TOML writes an enum constant in a `Map<String, Object>`, as the other formats do. It failed.
+- TOML writes a `BigDecimal` without decimals that doesn't fit in 64 bits as a string, as a `BigInteger`: TOML
+  doesn't allow such an integer.
+- Loading a directory fails with a message that says so. It said that a config can't be written to one.
+
 ## Version 3.2.0
 
 This version contains breaking changes. Read [Breaking changes](#breaking-changes) before

@@ -82,7 +82,14 @@ final class ConfigLoader {
             this.set(rawConfig, config, new DataObject(values, true));
         }
         for (FieldInfo info : layout.fields()) {
-            Object value = this.keyResolver.unbox(info.key(), values);
+            Object value;
+            try {
+                value = this.keyResolver.unbox(info.key(), values);
+            } catch (RuntimeException e) {
+                // such as a dotted key below a value that is no section
+                this.errors.report(prefix + info.key(), null, e);
+                continue;
+            }
             boolean missing = value == null;
             boolean section = info.configObject();
             if (value == null || (section && asSection(value) == null)) {
@@ -114,10 +121,14 @@ final class ConfigLoader {
         return missingOptions;
     }
 
-    /// Reads `value`, `null` if it is missing, as one value into the field `info`.
+    /// Reads `value` as one value into the field `info`, which keeps its value if `value` is `null`: a missing
+    /// option is not read, also not by a serializer.
     ///
     /// @param prefix what precedes the key in the option's path
     private void setValue(FieldInfo info, Object config, @Nullable Object value, String prefix) {
+        if (value == null) {
+            return;
+        }
         // an invalid @Serializer, so not collected with REPORT_ALL_ERRORS
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
         this.readInto(info, config, value, prefix, () -> {
@@ -137,14 +148,14 @@ final class ConfigLoader {
     /// Sets the field `info` to what `reader` reads from `value`. If that fails, or the field keeps its value
     /// (see [#accepts]), the object it holds gets back the values it had, as `reader` may have filled it.
     ///
-    /// @param value the value of the option, `null` if it is missing
+    /// @param value the value of the option
     /// @param prefix what precedes the key in the option's path
     private void readInto(
-            FieldInfo info, Object config, @Nullable Object value, String prefix, Supplier<@Nullable Object> reader) {
+            FieldInfo info, Object config, Object value, String prefix, Supplier<@Nullable Object> reader) {
         int before = this.undo.size();
         try {
             Object read = reader.get();
-            if (this.accepts(info, read, value == null)) {
+            if (this.accepts(info, read)) {
                 this.set(info, config, read);
             } else {
                 this.undo.undoTo(before);
@@ -284,18 +295,16 @@ final class ConfigLoader {
         return missingOptions;
     }
 
-    /// Whether the field is set to `read`: not if it is `null` and the option is missing, or the field is
-    /// primitive or a section, which can't be `null`, or with `USE_DEFAULT_VALUE`; nor if a rule of the
-    /// field keeps the default.
+    /// Whether the field is set to `read`: not if it is `null` and the field is primitive or a section, which
+    /// can't be `null`, or with `USE_DEFAULT_VALUE`; nor if a rule of the field keeps the default.
     ///
-    /// @throws IllegalArgumentException if a rule rejects the value, or a present option is read as null
-    ///   and `@RejectNull` or `FAIL` rejects that
-    private boolean accepts(FieldInfo info, @Nullable Object read, boolean missingOption) {
+    /// @throws IllegalArgumentException if a rule rejects the value, or it is `null` and `@RejectNull` or
+    ///   `FAIL` rejects that
+    private boolean accepts(FieldInfo info, @Nullable Object read) {
         if (read != null) {
             return FieldValidation.validate(info, info.key(), read, this.settings);
         }
-        return !missingOption
-                && FieldValidation.checkNullRead(info, this.settings.getOrThrow(ACDefaultSettings.NULL_READ_HANDLER))
+        return FieldValidation.checkNullRead(info, this.settings.getOrThrow(ACDefaultSettings.NULL_READ_HANDLER))
                 && !info.type().isPrimitive()
                 && !info.section();
     }

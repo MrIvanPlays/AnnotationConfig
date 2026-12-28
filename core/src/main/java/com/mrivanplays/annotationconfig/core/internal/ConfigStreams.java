@@ -156,14 +156,15 @@ public final class ConfigStreams {
         }
     }
 
-    /// The file `path` points to, following symbolic links, also to a file that is missing.
+    /// The file the absolute `path` points to, following symbolic links, also to a file that is missing.
     private static Path followLinks(Path path) throws IOException {
         Path current = path;
         // a cycle of links is not followed forever
         for (int i = 0; i < 40 && Files.isSymbolicLink(current); i++) {
-            Path link = Files.readSymbolicLink(current);
-            Path parent = current.getParent();
-            current = (parent == null ? link : parent.resolve(link)).normalize();
+            // relative to the directory that holds the link, which can be reached through a link itself: a
+            // `..` is not the one before it in the path then, so the path isn't normalized
+            Path parent = Objects.requireNonNull(current.getParent(), "parent");
+            current = parent.toRealPath().resolve(Files.readSymbolicLink(current));
         }
         return current;
     }

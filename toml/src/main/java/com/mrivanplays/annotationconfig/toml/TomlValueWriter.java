@@ -212,6 +212,8 @@ public final class TomlValueWriter implements ValueWriter {
             case Long number -> out.append(number.longValue());
             case Double number -> appendDouble(out, number);
             case Number number -> appendNumber(out, number, table, key);
+            // in a Map<String, Object>, whose values are written as they are; as the other formats write it
+            case Enum<?> constant -> appendString(out, constant.toString());
             case TemporalAccessor time -> appendTime(out, time, table, key);
             case Map<?, ?> map -> appendInlineTable(out, map, table, key);
             case Collection<?> collection -> appendCollection(out, collection, table, key);
@@ -222,6 +224,9 @@ public final class TomlValueWriter implements ValueWriter {
     private static void appendNumber(StringBuilder out, Number value, @Nullable String table, String key) {
         switch (value) {
             case BigInteger number when number.bitLength() >= Long.SIZE -> appendString(out, number.toString());
+            case BigDecimal number
+            when number.scale() == 0 && number.unscaledValue().bitLength() >= Long.SIZE ->
+                appendString(out, number.toString());
             // TOML floats only need an integer part followed by a fraction or exponent, which is what
             // BigDecimal#toString writes; a scale of 0 is written as an integer
             case BigInteger _, BigDecimal _, Short _, Byte _ -> out.append(value);

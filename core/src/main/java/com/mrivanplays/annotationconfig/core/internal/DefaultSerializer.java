@@ -267,10 +267,16 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                             .orElse("Serialized type: ")
                     + context.getClassType().getName());
         }
-        // Keep an empty map in a record or data type, just as in a config.
-        return serialized.isEmpty() && !(serializer == INSTANCE && value instanceof Map)
+        // Keep an empty map or list in a record or data type, just as in a config.
+        return serialized.isEmpty() && !(serializer == INSTANCE && value instanceof Map) && !isEmptyIterable(value)
                 ? NO_VALUE
                 : written(serialized, serializer);
+    }
+
+    /// Whether `value` is a list, or anything else that is iterated, without elements. Its serializer can write
+    /// it as an empty section, as that of a `SectionObjectList` does, which is a value and not left out.
+    static boolean isEmptyIterable(Object value) {
+        return value instanceof Iterable<?> elements && !elements.iterator().hasNext();
     }
 
     /// The context of a field of a custom data type or record, which holds `value`.
@@ -1249,9 +1255,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (fieldType.isEnum()) {
             return new DataObject(writtenNames(fieldType).get(((Enum<?>) value).ordinal()));
         }
-        if (value instanceof List<?> || value instanceof Set<?>) {
-            // a set is written as a list, in its iteration order
-            Collection<?> values = (Collection<?>) value;
+        if (value instanceof Collection<?> values) {
+            // a set, deque or other collection is written as a list, in its iteration order
             if (values.isEmpty()) {
                 return new DataObject(values instanceof List ? values : new ArrayList<>());
             }
@@ -1319,14 +1324,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// Whether `result`, the value of the only field `info` of a type, is written below the field's key and
     /// not as it is: it is a section that has that key itself, so it would be read as the section of the type
-    /// (see [#withFieldKey]), or an empty map, which would be left out.
+    /// (see [#withFieldKey]), or an empty map or list, which would be left out.
     private static boolean needsFieldKey(
             @Nullable DataObject result, FieldInfo info, FieldTypeSerializer<?> serializer, Object fieldValue) {
         if (result == null || result.isSingleValue()) {
             return false;
         }
         return result.isEmpty()
-                ? serializer == INSTANCE && fieldValue instanceof Map
+                ? (serializer == INSTANCE && fieldValue instanceof Map) || isEmptyIterable(fieldValue)
                 : ACCESS.mapView(result).containsKey(info.key());
     }
 

@@ -89,6 +89,14 @@ class TestSerializerAnnotation extends YamlTesting {
     }
 
     @Test
+    void aMissingOptionIsNotReadByItsSerializer() {
+        // the serializers got the text "null", which this one read and the UUID's failed on
+        Greetings config = load(new Greetings(), "plain: hi\ngreeting:\n");
+        Assertions.assertEquals("hello", config.greeting);
+        Assertions.assertEquals(ID, config.id);
+    }
+
+    @Test
     void theFieldsOfDataTypesAndRecordComponentsUseTheirSerializer() {
         Assertions.assertEquals("""
             profile:

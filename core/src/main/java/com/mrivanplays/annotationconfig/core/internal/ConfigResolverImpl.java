@@ -86,7 +86,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
 
     private static void checkNotDirectory(Path path) {
         if (Files.isDirectory(path)) {
-            throw new IllegalArgumentException("Cannot write a config file to a directory: " + path);
+            throw new IllegalArgumentException("Not a config file but a directory: " + path);
         }
     }
 
@@ -148,8 +148,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(writableObject, "writableObject");
         Objects.requireNonNull(settings, "settings");
-        Settings passed = this.passSettings(settings);
-        this.dumpWithPassedSettings(annotatedConfig, writableObject.writer(passed), passed);
+        this.dumpWithPassedSettings(annotatedConfig, writableObject, this.passSettings(settings));
     }
 
     @Override
@@ -178,6 +177,17 @@ public final class ConfigResolverImpl implements ConfigResolver {
                 writer ->
                         ConfigDumper.write(annotatedConfig, writer, passed, this.commentPrefix, this.valueWriter, read),
                 beforeReplace);
+    }
+
+    private void dumpWithPassedSettings(Object annotatedConfig, WritableObject target, Settings passed) {
+        if (target instanceof WritableFile(Path path)) {
+            checkNotDirectory(path);
+            this.dumpWithPassedSettings(annotatedConfig, path, passed, null, null);
+            return;
+        }
+        // before the writer is opened, which nothing would close
+        ConfigMigrator.checkRequired(annotatedConfig.getClass());
+        this.dumpWithPassedSettings(annotatedConfig, target.writer(passed), passed);
     }
 
     private void dumpWithPassedSettings(Object annotatedConfig, Writer writer, Settings passed) {
@@ -312,7 +322,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
         }
         if (configFiles.isEmpty()) {
             // the settings are combined already: they aren't passed through passSettings again
-            this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile.writer(passed), passed);
+            this.dumpWithPassedSettings(configToResolveTo.get(), dumpFile, passed);
             return Collections.emptyMap();
         }
         Map<String, T> ret = new LinkedHashMap<>();
@@ -419,6 +429,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
             throw new IllegalArgumentException(
                     annotatedConfig.getClass().getName() + " has no @ConfigVersion to migrate to");
         }
+        checkNotDirectory(path);
         Settings passed = this.passSettings(settings);
         String source = "the configuration " + path;
         Map<String, @Nullable Object> values =
@@ -431,7 +442,7 @@ public final class ConfigResolverImpl implements ConfigResolver {
             return this.settings;
         }
         if (passed.immutable()) {
-            throw new IllegalArgumentException("Settings passed in #load, #dump and #loadOrDump must be mutable");
+            throw new IllegalArgumentException("Settings passed to a ConfigResolver must be mutable");
         }
         return passed.combine(this.settings);
     }

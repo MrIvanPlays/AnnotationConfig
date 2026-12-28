@@ -82,17 +82,15 @@ public final class DottedResolver implements KeyResolver {
             String part = key.substring(start, end);
             Object next = currentMap.get(part);
 
-            if (next == null && !currentMap.containsKey(part)) {
+            // missing, or an explicit null, which counts as missing
+            if (next == null) {
                 return null;
             }
 
             if (!(next instanceof Map)) {
-                throw new IllegalArgumentException("Can't read the key '"
-                        + key
-                        + "': '"
-                        + part
-                        + "' is a value, not a section ; values: "
-                        + values);
+                // without the values, which can hold secrets
+                throw new IllegalArgumentException(
+                        "Can't read the key '" + key + "': '" + part + "' is a value, not a section");
             }
 
             currentMap = (Map<String, @Nullable Object>) next;

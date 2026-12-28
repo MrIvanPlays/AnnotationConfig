@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
@@ -102,6 +103,20 @@ class TestReportAllErrors extends YamlTesting {
     }
 
     @Test
+    void aDottedKeyBelowAValueIsReportedWithTheOthers() {
+        // stopped the load with an error that listed every value of the file
+        ConfigLoadException e = Assertions.assertThrows(
+                ConfigLoadException.class, () -> load(new Dotted(), "server: secret\nplayers: many\n", reportAll()));
+        Assertions.assertEquals(List.of("server.port", "players"), keys(e));
+        Assertions.assertFalse(e.getMessage().contains("secret"), e.getMessage());
+
+        // no value is a missing section
+        Dotted config = load(new Dotted(), "server:\nplayers: 5\n");
+        Assertions.assertEquals(8080, config.port);
+        Assertions.assertEquals(5, config.players);
+    }
+
+    @Test
     void theOptionsThatCanBeReadAreRead() {
         Server config = new Server();
         Assertions.assertThrows(ConfigLoadException.class, () -> load(config, ERRORS_THREE, reportAll()));
@@ -162,6 +177,14 @@ class TestReportAllErrors extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Reporting: subjects">
+
+    static class Dotted {
+
+        @Key("server.port")
+        int port = 8080;
+
+        int players = 20;
+    }
 
     static class WrongType {
 

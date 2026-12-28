@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -73,6 +74,19 @@ class TestConfigFiles {
         Path file = dir.resolve("config.properties");
         Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
         Assertions.assertTrue(Files.notExists(file));
+    }
+
+    @Test
+    void aDumpToAWritableObjectThatFailsLeavesTheFile(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("config.properties");
+        WritableObject target = WritableObject.createFromPath(file);
+        // left an empty file, which the next call loaded as a config
+        Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.resolveMultiple(dir, Broken::new, target));
+        Assertions.assertTrue(Files.notExists(file));
+
+        Files.writeString(file, "value=7\n");
+        Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), target));
+        Assertions.assertEquals("value=7\n", Files.readString(file));
     }
 
     @Test
@@ -168,6 +182,24 @@ class TestConfigFiles {
         // the link was replaced by a regular file before
         Assertions.assertTrue(Files.isSymbolicLink(link));
         Assertions.assertEquals("value=1\n", Files.readString(target));
+    }
+
+    @Test
+    void aLinkIsRelativeToTheRealDirectoryItIsIn(@TempDir Path dir) throws IOException {
+        Path conf = Files.createDirectories(dir.resolve("app").resolve("conf"));
+        Path shared = Files.createDirectories(dir.resolve("app").resolve("shared"));
+        Path target = Files.writeString(shared.resolve("config.properties"), "value=7\n");
+        Path linkedDir = dir.resolve("linked");
+        try {
+            Files.createSymbolicLink(linkedDir, conf);
+            Files.createSymbolicLink(conf.resolve("config.properties"), Path.of("..", "shared", "config.properties"));
+        } catch (IOException | UnsupportedOperationException e) {
+            Assumptions.abort("symbolic links can't be created here: " + e);
+        }
+        RESOLVER.dump(new Subject(), linkedDir.resolve("config.properties"));
+        // was written to dir/shared
+        Assertions.assertEquals("value=1\n", Files.readString(target));
+        Assertions.assertTrue(Files.notExists(dir.resolve("shared")));
     }
 
     @Test

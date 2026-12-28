@@ -25,11 +25,13 @@ Java 25, Maven multi-module build.
 
 - Empty values: an empty string is the value `""`; an empty number is no value. Read into a list,
   set, array or map it is no elements, in every format. An empty element stays one (`- ''` is
-  `[""]`).
+  `[""]`). An empty map or list is a value and always written, also one a serializer writes as an empty section
+  (`SectionObjectList`); `.properties`, which has no maps, leaves an empty map out.
 - An explicit `null` (`port: ~`, `"port": null`) counts as a missing option (`KeyResolver#unbox`
   returns `null` for both): it keeps its value with every null read handler, and a load from a path
   rewrites it with `GENERATE_NEW_OPTIONS`. Don't add handling for explicit nulls. A missing record
   component keeps its value from the record the field held, like a missing field of a data type.
+- A serializer is never called for a missing option, which keeps its value.
 - `@RejectNull` and `NullReadHandleOption.FAIL` reject only a value read as no value (an empty
   number, a serializer returning `null`), never a missing option.
 - Booleans: `true`, `yes` and `on` (any case) are `true`, anything else `false`, never an error.
@@ -67,7 +69,8 @@ Java 25, Maven multi-module build.
 - `ACDefaultSettings.SCHEMA_REFERENCE` has no default: a dump writes a schema reference only when set.
 - `CONFIG_CHARSET` isn't strict by default: a file with malformed bytes still loads, with U+FFFD.
   Writing a file always fails on text the charset can't hold, strict or not.
-- Not fixed: `-0.0` reading back as `0.0`; SnakeYAML quirks (no SnakeYAML workarounds
+- Not fixed: enums in fields of another type, such as an interface or `Object` (declare the field as the enum;
+  documented in the README); `-0.0` reading back as `0.0`; SnakeYAML quirks (no SnakeYAML workarounds
   in the writer).
 - Kept as they are: `DefaultSerializer`'s `LOGGER` warning and error, `DataObject#putAll`,
   `@author claude, Ivan Pekov`.

@@ -82,6 +82,9 @@ public interface FieldTypeSerializer<T> {
     /// AnnotationConfig invokes this call-back method during deserialization when it encounters a
     /// field of the specified type.
     ///
+    /// It is not called for an option that is missing from the config, or written as an explicit `null`,
+    /// which counts as missing: the field keeps its value.
+    ///
     /// @param data the data we received from the config
     /// @param context serialization context
     /// @param annotations a way to access annotations of the object bound to the deserialized data

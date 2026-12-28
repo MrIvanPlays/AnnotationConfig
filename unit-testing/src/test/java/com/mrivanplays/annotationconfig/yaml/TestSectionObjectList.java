@@ -148,7 +148,7 @@ class TestSectionObjectList {
     }
 
     @Test
-    void anEmptiedListIsLeftOut() {
+    void anEmptiedListIsWrittenAndStaysEmpty() {
         WithOtherOption config = new WithOtherOption();
         Assertions.assertEquals("""
             list:
@@ -160,7 +160,12 @@ class TestSectionObjectList {
             """, resolver.dumpToString(config));
 
         config.list.update("baz", null);
-        Assertions.assertEquals("controlInteger: 1\n", resolver.dumpToString(config));
+        String emptied = resolver.dumpToString(config);
+        Assertions.assertEquals("list: {}\n\ncontrolInteger: 1\n", emptied);
+        // not the defaults, as for a missing option
+        WithOtherOption read = new WithOtherOption();
+        resolver.loadFromString(read, emptied);
+        Assertions.assertTrue(read.list.isEmpty());
     }
 
     @Test

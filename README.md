@@ -73,7 +73,8 @@ in the changelog.
 
 [Example versioned config](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleVersionedConfig.java)
 and [its migrations](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleMigrateConfig.java)
-([output (YAML)](examples/versioned-config.yaml))
+([output (YAML)](examples/versioned-config.yaml)). `ConfigResolver#dryMigrate` returns what they would change,
+without changing the file or the config
 
 [Example of `@Serializer`](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleSerializerConfig.java)
 ([output (YAML)](examples/serializer-config.yaml)): values written by serializers named on fields,
@@ -150,6 +151,17 @@ public class MyConfig {
 
 Records are the exception: a record is created with its constructor, so its components are final
 as usual. The field that holds the record must still not be final.
+
+# Declare enum fields as the enum
+
+The declared type of a field decides how its value is written and read. An enum constant in a field declared as
+an interface it implements, or as `Object`, is not supported: the interface doesn't say which enum, or other
+class, the value in the file is of. This won't be fixed; use the enum itself:
+
+```java
+Rank rank = Level.LOW;  // an interface: not supported
+Level rank = Level.LOW; // written as "low"
+```
 
 # Quote text in YAML
 
