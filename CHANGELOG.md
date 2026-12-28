@@ -57,6 +57,12 @@ reads and returns its value as a `DataObject`. Use it when an old value would bl
 the same key. As with `renameDottedKey`, sections left empty are removed. A missing or null value, or
 a path blocked by a single value, returns `null` without changing anything.
 
+### Changes
+
+- `DataObject#getAsObject(boolean)` is deprecated: with `true` it turns a `BigDecimal` into a `double`, which can
+  lose digits, and fails for a `BigInteger` that doesn't fit in an `int`. Use `getAsObject()`, which returns the
+  value as it is, or a getter of the type you need, such as `getAsInt()` or `getAsDouble()`.
+
 ### Fixes
 
 - An option with a serializer that is missing from the file keeps its value, as any other. The serializer was

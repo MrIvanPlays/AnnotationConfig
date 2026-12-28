@@ -704,6 +704,11 @@ public final class DataObject {
     /// @param serializeBigIntegerAndBigDecimal whether to serialize the value to a primitive if it is
     ///   a [BigInteger] or [BigDecimal]
     /// @return held object
+    /// @deprecated this method of "serializing" BigInteger and BigDecimal has caused problems in the past, and tends to
+    /// lose precision. Natively most (and all of AnnotationConfig's config resolver modules) support writing/reading
+    /// it, and AnnotationConfig passes them directly as they are (since 3.1.0). Use [#getAsObject()] which returns
+    /// BigInteger and BigDecimal as they are.
+    @Deprecated(since = "3.2.1")
     public @Nullable Object getAsObject(boolean serializeBigIntegerAndBigDecimal) {
         if (serializeBigIntegerAndBigDecimal) {
             if (data instanceof BigInteger integer) {
