@@ -78,7 +78,7 @@ class TestConfigObjects extends YamlTesting {
         assertRejected(new ValuesForSections(), "limits: ''\n", "'limits': Can't read ");
         assertRejected(new ValuesForSections(), "size: 5\n", "'size': Can't read 5 as a ");
         assertRejected(new ValuesForSections(), "outer: {limits: 5}\n", "'outer.limits': Can't read 5 as a ");
-        assertRejected(new ValuesForSections(), "area: {size: 5}\n", "'size': Can't read 5 as a ");
+        assertRejected(new ValuesForSections(), "area: {size: 5}\n", "'area.size': Can't read 5 as a ");
     }
 
     @Test

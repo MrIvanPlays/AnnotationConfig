@@ -59,7 +59,8 @@ final class PolymorphicSerializer implements FieldTypeSerializer<Object> {
     /// Fails if `data`, read for a value of `polymorphic`, is no section.
     static void requireSection(PolymorphicInfo polymorphic, DataObject data, SerializationContext<?> context) {
         if (data.isSingleValue()) {
-            throw new IllegalArgumentException("Can't read " + describe(context) + " from " + data
+            throw new IllegalArgumentException("Can't read " + data.getAsObject() + " as a "
+                    + context.getClassType().getName()
                     + ": it is @Polymorphic, so it needs a section with a '" + polymorphic.discriminator()
                     + "' key naming its type");
         }

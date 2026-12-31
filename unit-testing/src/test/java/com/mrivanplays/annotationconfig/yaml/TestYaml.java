@@ -186,9 +186,23 @@ class TestYaml {
         Assertions.assertEquals(OffsetDateTime.parse("2026-01-02T01:04:05Z"), config.offset);
     }
 
+    @Test
+    void anUnquotedDateReadAsTextIsTheTextOfTheFile() {
+        DateTexts config = new DateTexts();
+        YamlConfig.getConfigResolver()
+                .loadFromString(config, "day: 2026-01-02\ntexts:\n  2026-01-03: 2026-01-02 03:04:05 +2\n");
+        Assertions.assertEquals("2026-01-02", config.day);
+        Assertions.assertEquals(Map.of("2026-01-03", "2026-01-02 03:04:05 +2"), config.texts);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Dates: subjects">
+
+    static class DateTexts {
+        String day = "";
+        Map<String, String> texts = Map.of();
+    }
 
     static class Dates {
         LocalDate day = LocalDate.EPOCH;

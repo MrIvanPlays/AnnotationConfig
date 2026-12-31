@@ -151,7 +151,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return null;
     }
 
-    /// `"'key': "` for the field the context is for, as errors of the writers name it.
+    /// `"'key': "` for the field the context is for, as errors of the writers name it. Not for a failed read,
+    /// whose error gets the path of the option from the loader.
     private static String keyPrefix(SerializationContext<?> context) {
         Optional<String> name = context.getName();
         if (name.isEmpty()) {
@@ -184,8 +185,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             if (EnumSet.class.isAssignableFrom(setType)) {
                 Class<?> elementType = firstArgumentClass(context);
                 if (!elementType.isEnum()) {
-                    throw new IllegalArgumentException(
-                            keyPrefix(context) + "Can't read an EnumSet of " + elementType.getName());
+                    throw new IllegalArgumentException("Can't read an EnumSet of " + elementType.getName());
                 }
                 return enumSet(elementType, elements);
             }
@@ -195,8 +195,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         } catch (NullPointerException | ClassCastException e) {
             // a null element, or elements that are not comparable
             throw new IllegalArgumentException(
-                    keyPrefix(context)
-                            + "Can't read "
+                    "Can't read "
                             + elements
                             + " as a "
                             + setType.getSimpleName()
@@ -205,8 +204,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                                     : ": its elements are not comparable"),
                     e);
         }
-        throw new IllegalArgumentException(keyPrefix(context)
-                + "Can't read a "
+        throw new IllegalArgumentException("Can't read a "
                 + setType.getName()
                 + "; declare the field as a Set, HashSet, LinkedHashSet, SortedSet, NavigableSet,"
                 + " TreeSet or EnumSet");
@@ -451,8 +449,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private static Map<?, ?> readMap(
             DataObject data, Class<?> mapType, SerializationContext<?> context, AnnotationAccessor annotations) {
         if (data.isSingleValue() && !isEmptyText(data.getAsObject())) {
-            throw new IllegalArgumentException(keyPrefix(context) + "Can't read " + data.getAsObject() + " as a "
-                    + mapType.getName() + ": it needs a section");
+            throw new IllegalArgumentException(
+                    "Can't read " + data.getAsObject() + " as a " + mapType.getName() + ": it needs a section");
         }
         // also an empty map; the field gets its own copy
         Map<String, @Nullable Object> values = data.isSingleValue() ? new LinkedHashMap<>() : data.getAsMap();
@@ -476,8 +474,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             Object key = keys == null ? entry.getKey() : keys.readKey(entry.getKey(), context, map.isEmpty());
             Object value = entry.getValue();
             if (value == null && map instanceof ConcurrentHashMap) {
-                throw new IllegalArgumentException(keyPrefix(context) + "Can't read " + values + " as a "
-                        + mapType.getSimpleName() + ": it can't hold null");
+                throw new IllegalArgumentException(
+                        "Can't read " + values + " as a " + mapType.getSimpleName() + ": it can't hold null");
             }
             boolean repeated;
             try {
@@ -485,13 +483,12 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 map.put(key, value);
             } catch (ClassCastException e) {
                 throw new IllegalArgumentException(
-                        keyPrefix(context) + "Can't read " + values + " as a " + mapType.getSimpleName()
-                                + ": its keys are not comparable",
+                        "Can't read " + values + " as a " + mapType.getSimpleName() + ": its keys are not comparable",
                         e);
             }
             if (repeated) {
-                throw new IllegalArgumentException(keyPrefix(context) + "The key '" + entry.getKey()
-                        + "' is repeated: another key is read as " + key + " too");
+                throw new IllegalArgumentException(
+                        "The key '" + entry.getKey() + "' is repeated: another key is read as " + key + " too");
             }
         }
         return map;
@@ -509,8 +506,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (mapType == EnumMap.class) {
             Class<?> keyType = firstArgumentClass(context);
             if (!keyType.isEnum()) {
-                throw new IllegalArgumentException(
-                        keyPrefix(context) + "Can't read an EnumMap of " + keyType.getName());
+                throw new IllegalArgumentException("Can't read an EnumMap of " + keyType.getName());
             }
             return new EnumMap(keyType);
         }
@@ -520,8 +516,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (mapType.isAssignableFrom(ConcurrentHashMap.class)) {
             return new ConcurrentHashMap<>();
         }
-        throw new IllegalArgumentException(keyPrefix(context)
-                + "Can't read a "
+        throw new IllegalArgumentException("Can't read a "
                 + mapType.getName()
                 + "; declare the field as a Map, HashMap, LinkedHashMap, SortedMap, NavigableMap, TreeMap,"
                 + " EnumMap, ConcurrentMap or ConcurrentHashMap");
@@ -721,30 +716,27 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 ret.add(elements.readElement(o, ret.size()));
             }
         }
-        return isSet(fieldType) ? toSet(fieldType, ret, context) : toList(fieldType, ret, context);
+        return isSet(fieldType) ? toSet(fieldType, ret, context) : toList(fieldType, ret);
     }
 
     /// The elements read for a field of the type `listType` in a list of that type: `elements` itself, an
     /// `ArrayList`, or a `LinkedList` for a `LinkedList`, `Deque` or `Queue`.
-    private static Collection<@Nullable Object> toList(
-            Class<?> listType, List<@Nullable Object> elements, SerializationContext<?> context) {
+    private static Collection<@Nullable Object> toList(Class<?> listType, List<@Nullable Object> elements) {
         if (listType.isInstance(elements)) {
             return elements;
         }
         if (listType.isAssignableFrom(LinkedList.class)) {
             return new LinkedList<>(elements);
         }
-        throw new IllegalArgumentException(keyPrefix(context)
-                + "Can't read a "
-                + listType.getName()
-                + "; declare the field as a List, ArrayList or LinkedList");
+        throw new IllegalArgumentException(
+                "Can't read a " + listType.getName() + "; declare the field as a List, ArrayList or LinkedList");
     }
 
     /// A value of the context's type, a type with exactly one field, whose field is read from `data`: a
     /// single value or an empty section.
     private static Object readOneFieldType(DataObject data, SerializationContext<Object> context) {
         Class<?> type = context.getClassType();
-        String action = "read " + data + " as";
+        String action = "read " + (data.isSingleValue() ? data.getAsObject() : "the section {}") + " as";
         if (type.isRecord()) {
             FieldInfo component = onlyField(type, ClassInfo.of(type).record().components(), action);
             return readRecord(
@@ -919,7 +911,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return readPolymorphic(polymorphic, data, context, keys);
         }
         if (data.isSingleValue()) {
-            throw info.needsSection(info.key(), data.getAsObject());
+            throw info.needsSection(data.getAsObject());
         }
         return readValue(data, info.type(), context, true, keys);
     }
@@ -1074,9 +1066,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 throw e;
             } catch (RuntimeException e) {
                 throw new IllegalArgumentException(
-                        keyPrefix(map) + "Can't read the key '" + text + "' as a " + type.getName() + ": "
-                                + e.getMessage(),
-                        e);
+                        "Can't read the key '" + text + "' as a " + type.getName() + ": " + e.getMessage(), e);
             }
             return key;
         }
@@ -1237,7 +1227,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Class<?> declared = context.getClassType();
         boolean registrable = !Scalars.holdsScalars(declared);
         return new IllegalArgumentException(
-                keyPrefix(context) + "Can't " + action + " a " + (registrable ? declared : type).getName()
+                (action.equals("write") ? keyPrefix(context) : "") + "Can't " + action + " a "
+                        + (registrable ? declared : type).getName()
                         + " without a serializer: "
                         + (registrable ? "register one for it in the SerializerRegistry, or " : "")
                         + "name one with @Serializer",

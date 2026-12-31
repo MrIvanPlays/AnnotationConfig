@@ -33,6 +33,7 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.Reader;
+import java.io.Serial;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
@@ -42,6 +43,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -866,7 +868,28 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         }
     }
 
-    /// SnakeYAML's default constructor, except that a decimal a `double` can't hold exactly, such as
+    /// An unquoted date, whose text is the one in the file, for a `String` or a key of a map. That of a [Date] is
+    /// `Fri Jan 02 02:00:00 EET 2026`.
+    private static final class DateText extends Date {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        private final String text;
+
+        DateText(Date date, String text) {
+            super(date.getTime());
+            this.text = text;
+        }
+
+        @Override
+        public String toString() {
+            return this.text;
+        }
+    }
+
+    /// SnakeYAML's default constructor, except that a date keeps its text (see [DateText]), and a decimal a `double`
+    /// can't hold exactly, such as
     /// `0.12345678901234567890`, is read as a `BigDecimal`: SnakeYAML reads every decimal as a
     /// `double`, so a `BigDecimal` field wouldn't read back what was written. Other decimals are
     /// read as `Double`.
@@ -875,6 +898,12 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         ExactDecimalConstructor(LoaderOptions options) {
             super(options);
             this.yamlConstructors.put(Tag.FLOAT, new ExactFloat());
+            this.yamlConstructors.put(Tag.TIMESTAMP, new ConstructYamlTimestamp() {
+                @Override
+                public Object construct(Node node) {
+                    return new DateText((Date) super.construct(node), ((ScalarNode) node).getValue());
+                }
+            });
         }
 
         /// Builds a scalar with an implicit tag as [#constructObject(Node)] does, without its

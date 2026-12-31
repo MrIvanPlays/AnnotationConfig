@@ -206,8 +206,7 @@ final class ConfigLoader {
     /// Reports `value`, read for the section `info`, which is no section; nothing if it is missing.
     private void reportNoSection(FieldInfo info, @Nullable Object value, String prefix) {
         if (value != null) {
-            String path = prefix + info.key();
-            this.errors.report(path, value, info.needsSection(path, value));
+            this.errors.report(prefix + info.key(), value, info.needsSection(value));
         }
     }
 

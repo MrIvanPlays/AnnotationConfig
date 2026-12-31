@@ -146,6 +146,10 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
   2026-01-02, got '01.02.2026'`.
 - `PathToStringSerializer` rejects a list, which it read as a path named `[a, b]`. The errors of the serializers of
   this library for a section or a list say what they got, such as `expected a single value, got the list [a, b]`.
+- An unquoted YAML date for a `String`, or as the key of a map, is read as its text in the file (`2026-01-02`). It
+  was read as `Fri Jan 02 02:00:00 EET 2026`. A `YAML_INSTANCE` of your own still reads it so.
+- The error for a value that can't be read names its option once, and shows the value as it is in the file. It
+  said `'limits': 'limits': Can't read 5`, or `Can't read DataObject{value=5, immutable=true}`.
 - The JSON Schema of a field of a parameterized type (`Foo<String>`) isn't described by the serializer registered
   for its class (`Foo`), which doesn't write the field.
 - `DataObject#getAsBigDecimal()` fails for no value as the other getters of numbers do.

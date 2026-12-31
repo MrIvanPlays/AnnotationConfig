@@ -358,10 +358,10 @@ final class FieldInfo {
         return section;
     }
 
-    /// The error for `value`, read for this `@ConfigObject` or `@Polymorphic` field at `path`, which is no section.
-    IllegalArgumentException needsSection(String path, @Nullable Object value) {
+    /// The error for `value`, read for this `@ConfigObject` or `@Polymorphic` field, which is no section.
+    IllegalArgumentException needsSection(@Nullable Object value) {
         return new IllegalArgumentException(
-                "'" + path + "': Can't read " + value + " as a " + this.type().getName() + ": it needs a section");
+                "Can't read " + value + " as a " + this.type().getName() + ": it needs a section");
     }
 
     /// The section of this field in `config`, for error messages.
