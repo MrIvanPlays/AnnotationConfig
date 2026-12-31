@@ -31,6 +31,7 @@ import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import com.mrivanplays.annotationconfig.core.resolver.NoOptionsException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -71,7 +72,7 @@ record JsonSection(Map<String, @Nullable Object> values) {
             JsonToken start = in.peek();
             if (start != JsonToken.BEGIN_OBJECT) {
                 String found = start == JsonToken.BEGIN_ARRAY ? "a list" : "'" + this.scalars.read(in) + "'";
-                throw new JsonSyntaxException("expected options (key: value), got " + found);
+                throw new NoOptionsException(found);
             }
             return new JsonSection(this.readObject(in));
         }

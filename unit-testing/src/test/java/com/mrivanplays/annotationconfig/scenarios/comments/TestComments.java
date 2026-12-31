@@ -73,6 +73,21 @@ class TestComments extends Scenario {
     }
 
     @Test
+    void controlCharactersInACommentCanBeRead() {
+        // YAML and TOML files with them could not be loaded
+        ControlCharacters config = new ControlCharacters();
+        config.value = 2;
+        Assertions.assertEquals(2, roundTrip(config, new ControlCharacters()).value);
+    }
+
+    @Comment("a bell: \u0007")
+    static class ControlCharacters {
+
+        @Comment("an escape: \u001b")
+        int value = 1;
+    }
+
+    @Test
     void sectionsWithKeysOfTheSameName() {
         assumeCommentedSections();
         assertDump("same-keys-in-sections", new SameKeys());

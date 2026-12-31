@@ -63,12 +63,39 @@ With `PropertyConfig.REJECT_DUPLICATE_KEYS` on (off by default), a `.properties`
 load with an `IllegalArgumentException` that names the key, before any option is set. Otherwise the last value
 wins, as before.
 
+#### Where a value in a list, map or object could not be read
+
+The error for a value in the value of an option says where it is, and `ConfigLoadException.Problem#key()` and
+`value()` are those of that value. Only the option was named:
+
+```
+- 'servers[1].port': expected a whole number from -2147483648 to 2147483647, got 'oops'
+```
+
+#### `LinesHelper#escapeControls(String)`
+
+Escapes the control characters of a comment line, for a `ValueWriter` that writes comments itself.
+
+#### `NoOptionsException`
+
+A YAML or JSON file that is a list or text, and not options, fails with an `IllegalArgumentException` that says so
+and has a `NoOptionsException` as its cause. A `ValueReader` of your own can throw it too.
+
 ### Changes
 
 - A load whose file can't be written back, such as a read-only one, no longer fails when options are missing from
   the file or it was migrated: the config is loaded, and a warning is logged through `System.Logger`
   (`com.mrivanplays.annotationconfig.load`). A dump still fails, and so does a load when the text can't be written
-  in the charset.
+  in the charset or a serializer fails.
+- Text that is no number is rejected for a whole number: `192.168.0.1` was read as `192`, and `8080.abc` as `8080`.
+  A decimal is still cut at its point.
+- Spaces around a boolean, number, enum constant or date are ignored. `.properties` keeps those at the end of a
+  line, so `enabled=true` with a space after it was read as `false`, and a number or enum constant failed.
+- An empty enum constant or date is no value, as an empty number is, so `NULL_READ_HANDLER` and `@RejectNull` apply
+  to it. It failed the load.
+- The JSON Schema has the range of `byte`, `short`, `int` and `long` values.
+- `AdvancedEnumSerializer` writes constants that read alike, such as `Vip` and `VIP`, with their names. Both were
+  written as `vip`, which is read as `VIP`.
 - A migration doesn't copy the old file again if a backup of the same version holds the same.
 - `DataObject#getAsObject(boolean)` is deprecated: with `true` it turns a `BigDecimal` into a `double`, which can
   lose digits, and fails for a `BigInteger` that doesn't fit in an `int`. Use `getAsObject()`, which returns the
@@ -96,7 +123,13 @@ wins, as before.
 - `AdvancedEnumSerializer` compares the words with the constant when only one has as many of them. It was
   returned for any words: `reject everything` was read as `ACCEPT_TRUE`. A constant of one word whose name isn't
   in upper case, such as `Vip`, is read back. With `Red_Blue` and `Blue_Red`, `blue red` is read as `Blue_Red`; it
-  was read as the first of them.
+  was read as the first of them. A constant with two underscores in a row, such as `A__B`, is read back too.
+- A whole number with a huge exponent, such as `1e1000000000`, fails to load. It took all the memory.
+- A control character in a comment is written as its escape (`\u0007`): a YAML or TOML file with one couldn't be
+  loaded.
+- The error for a date or time that can't be read says what is expected, such as `expected a date, such as
+  2026-01-02, got '01.02.2026'`.
+- `DataObject#getAsBigDecimal()` fails for no value as the other getters of numbers do.
 - A dump through a relative symbolic link in a directory that is reached through a link itself writes the file
   the link points to. A `..` in the link could lead to another directory.
 - A value in a map that can't be read as the type of the map's values fails the load, as an element of a list does.
@@ -114,8 +147,8 @@ wins, as before.
   with those of the others as suppressed exceptions. It stopped at the first.
 - A number that can't be read fails with a message that says what is expected, such as `expected a whole number
   from -2147483648 to 2147483647, got 'abc'`. It said `For input string: "abc"`. A YAML file that is a list or
-  text and not options fails with one that says so, and so does a JSON file; its message was one of Gson's
-  internals. The message for a TOML file with a syntax error says what is wrong and where.
+  text and not options fails with one that says so, also with a `YAML_INSTANCE` of your own, for which a list was
+  taken for an empty file; and so does a JSON file, whose message was one of Gson's internals. The message for a TOML file with a syntax error says what is wrong and where.
 - The JSON Schema describes a field with `@Polymorphic` in a custom data type or record. It allowed anything.
 - `Deque`, `Queue` and `Collection` fields that hold another collection than a list or set, such as an
   `ArrayDeque`, are dumped. They failed.

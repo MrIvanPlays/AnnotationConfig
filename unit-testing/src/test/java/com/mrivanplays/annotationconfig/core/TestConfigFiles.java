@@ -22,8 +22,11 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -31,6 +34,7 @@ import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -224,9 +228,38 @@ class TestConfigFiles {
         Assertions.assertEquals(7, read.value);
     }
 
+    @Test
+    void aSerializerThatFailsWhileAFileIsWrittenBackFailsTheLoad(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve("config.properties"), "value=7\n");
+        // was taken for a file that can't be written, which is only logged
+        Assertions.assertThrows(UncheckedIOException.class, () -> RESOLVER.load(new WithUnwritable(), file));
+        Assertions.assertEquals("value=7\n", Files.readString(file));
+    }
+
     static class Subject {
 
         int value = 1;
+    }
+
+    static class WithUnwritable {
+
+        int value = 1;
+
+        @Serializer(Unwritable.class)
+        StringBuilder other = new StringBuilder();
+    }
+
+    static final class Unwritable implements ContextFreeFieldTypeSerializer<StringBuilder> {
+
+        @Override
+        public StringBuilder deserializeSimple(DataObject data) {
+            return new StringBuilder(data.getAsString());
+        }
+
+        @Override
+        public DataObject serializeSimple(StringBuilder value) {
+            throw new UncheckedIOException(new NoSuchFileException("other"));
+        }
     }
 
     @SuppressWarnings("unused")

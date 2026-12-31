@@ -23,7 +23,7 @@ Java 25, Maven multi-module build.
 
 ## Decided on purpose: don't change without asking
 
-- Empty values: an empty string is the value `""`; an empty number is no value. Read into a list,
+- Empty values: an empty string is the value `""`; an empty number, enum constant or date is no value. Read into a list,
   set, array or map it is no elements, in every format. An empty element stays one (`- ''` is
   `[""]`). An empty map or list is a value and always written, also one a serializer writes as an empty section
   (`SectionObjectList`); `.properties`, which has no maps, leaves an empty map out.
@@ -32,13 +32,16 @@ Java 25, Maven multi-module build.
   rewrites it with `GENERATE_NEW_OPTIONS`. Don't add handling for explicit nulls. A missing record
   component keeps its value from the record the field held, like a missing field of a data type.
 - A serializer is never called for a missing option, which keeps its value.
-- A load whose file can't be replaced (a `FileSystemException`, such as for a read-only file) logs a warning and
-  succeeds, also after a migration. Any other failure to write it back, and every failed dump, throws.
+- A load whose file can't be written back (`FileNotWrittenException`, such as for a read-only file or a full disk)
+  logs a warning and succeeds, also after a migration. Text the charset can't hold, a failing serializer, and every
+  failed dump, throw.
 - `@RejectNull` and `NullReadHandleOption.FAIL` reject only a value read as no value (an empty
   number, a serializer returning `null`), never a missing option.
 - Booleans: `true`, `yes` and `on` (any case) are `true`, anything else `false`, never an error.
   YAML is read as YAML 1.1 (`yes` / `no` / `on` / `off` are booleans).
-- A decimal read into a whole-number field is cut at its decimal point (`8080.9` is `8080`).
+- A decimal read into a whole-number field is cut at its decimal point (`8080.9` is `8080`). Text that is
+  no decimal (`192.168.0.1`) fails, and so does a whole number with an exponent of over 10,000 digits.
+- Spaces around a boolean, number, enum constant or date are ignored; text and characters keep theirs.
 - `@Min` / `@Max` members default to the bound that never rejects, so `-1` is a usable bound.
 - A class (config, section, record, data type) has at most one `@RawConfig` field; more are an error. It
   is never an option. A dump can't set a record's, which keeps the values it was created with.
@@ -104,6 +107,8 @@ Java 25, Maven multi-module build.
 - A load fills the objects the fields hold in place; `UndoLog` sets them back when the option is rejected.
   Whatever sets a field of a held object during a load must add to it first. It is bound per load (`ThreadLocal`;
   a `ScopedValue` was slower), as `DefaultSerializer` doesn't know the loader.
+- `NestedReadException` carries where in an option's value reading failed (`[1].port`); `LoadErrors` adds it to the
+  option's path and reports the failure it holds. Whatever reads elements or fields must add its step.
 - An option that can't be read always fails with a `ConfigLoadException`, a syntax error with an
   `IllegalArgumentException` that names the file (TOML: `UncheckedIOException`).
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`

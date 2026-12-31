@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -121,6 +120,22 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
         return new AdvancedEnumSerializer<>(enumClass, matchesCondition);
     }
 
+    /// The words of the name of `constant`, joined by one underscore each.
+    private static String joinedParts(Enum<?> constant) {
+        return String.join("_", getParts(constant.name()));
+    }
+
+    /// Whether another constant is read from the same words, such as `Vip` and `VIP`.
+    private boolean readsAlike(E value) {
+        String joined = joinedParts(value);
+        for (E constant : this.enumClass.getEnumConstants()) {
+            if (constant != value && joinedParts(constant).equalsIgnoreCase(joined)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean containsChar(String val, char c) {
         return val.indexOf(c) != -1;
     }
@@ -151,39 +166,26 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
         if (input == null) {
             return null;
         }
-        // try firstly to parse it using Enum#valueOf
-        try {
-            return Enum.valueOf(enumClass, input.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            // no enum constant, continue
+        // the exact name, as constants that read alike are written
+        for (E constant : enumClass.getEnumConstants()) {
+            if (constant.name().equals(input)) {
+                return constant;
+            }
         }
-
         List<String> parts = getParts(input);
         if (parts.isEmpty()) {
             return null;
         }
-        // ofc try to combine them first using _ so if we got an input of "something_asd fp" to be
-        // normalised and tried again
-        StringBuilder enumFriendlyNormalizedInput = new StringBuilder();
-        for (int i = 0; i < parts.size(); i++) {
-            String part = parts.get(i);
-            enumFriendlyNormalizedInput.append(part.toUpperCase(Locale.ROOT));
-            if ((i + 1) < parts.size()) {
-                enumFriendlyNormalizedInput.append('_');
-            }
-        }
-        String friendlyName = enumFriendlyNormalizedInput.toString();
-        // try this input as the enum constant
+        // the words in the order of the constant, before any other order, as Red_Blue and Blue_Red have the
+        // same words. Of constants that read alike, such as Vip and VIP, the one in upper case
+        String joined = String.join("_", parts);
         try {
-            return Enum.valueOf(enumClass, friendlyName);
+            return Enum.valueOf(enumClass, joined.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             // no enum constant, continue
         }
-
-        // the words in the order of the constant, whose name isn't in upper case; before any other order, as
-        // Red_Blue and Blue_Red have the same words
         for (E constant : enumClass.getEnumConstants()) {
-            if (constant.name().equalsIgnoreCase(friendlyName)) {
+            if (joinedParts(constant).equalsIgnoreCase(joined)) {
                 return constant;
             }
         }
@@ -208,7 +210,7 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
         for (E val : values) {
             String name = val.name();
-            List<String> words = new ArrayList<>(Arrays.asList(name.split("_")));
+            List<String> words = getParts(name);
             // every word of the constant is matched by one part at most, so "true true" doesn't match
             // ACCEPT_TRUE
             int matches = 0;
@@ -238,11 +240,8 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
         EnumSet<E> ret = EnumSet.noneOf(enumClass);
         for (E val : enumClass.getEnumConstants()) {
             String name = val.name();
-            if (containsChar(name, '_')) {
-                String[] parts = name.split("_");
-                if (parts.length == length) {
-                    ret.add(val);
-                }
+            if (containsChar(name, '_') && getParts(name).size() == length) {
+                ret.add(val);
             }
         }
         return ret;
@@ -252,7 +251,7 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     ///
     /// @param val the value which needs splitting
     /// @return parts list, or an empty list
-    private List<String> getParts(String val) {
+    private static List<String> getParts(String val) {
         List<String> parts = new ArrayList<>();
         // underscores and spaces in any mix; empty parts from repeated separators are skipped
         for (String part : val.split("[_ ]")) {
@@ -278,13 +277,17 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     }
 
     /// Serializes the specified [`enum constant`][Enum] in a config user-friendly way, by replacing
-    /// underscores with spaces, and lowercase.
+    /// underscores with spaces, and lowercase. Constants that read alike then, such as `Vip` and `VIP`, are
+    /// written with their names.
     ///
     /// @param value value to serialize
     /// @return the [`data object`][DataObject] holding the converted name
     /// @since 3.1.0
     @Override
     public DataObject serializeSimple(E value) {
+        if (this.readsAlike(value)) {
+            return new DataObject(value.name());
+        }
         return new DataObject(value.name().toLowerCase(Locale.ROOT).replace("_", " "));
     }
 }

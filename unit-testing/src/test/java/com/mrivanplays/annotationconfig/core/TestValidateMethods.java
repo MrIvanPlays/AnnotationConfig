@@ -132,7 +132,7 @@ class TestValidateMethods extends YamlTesting {
 
         List<ConfigLoadException.Problem> reported = problems(config, input);
         Assertions.assertEquals(1, reported.size());
-        Assertions.assertEquals("groups", reported.getFirst().key());
+        Assertions.assertEquals("groups.test[0]", reported.getFirst().key());
         Assertions.assertEquals(
                 "Checked ; min 9 is above max 5", reported.getFirst().cause().getMessage());
         Assertions.assertEquals(Map.of(), config.groups);
@@ -172,7 +172,7 @@ class TestValidateMethods extends YamlTesting {
         List<ConfigLoadException.Problem> problems =
                 problems(new Holder(), Map.of("outer", Map.of("range", REVERSED), "list", List.of(REVERSED)));
         Assertions.assertEquals(
-                List.of("list", "outer.range"),
+                List.of("list[0]", "outer.range"),
                 problems.stream().map(ConfigLoadException.Problem::key).sorted().toList());
 
         // both methods of the config

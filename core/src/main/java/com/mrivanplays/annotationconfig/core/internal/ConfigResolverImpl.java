@@ -41,7 +41,6 @@ import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -416,12 +415,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
             // the deprecated options the file has stay in it
             try {
                 this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
-            } catch (UncheckedIOException e) {
-                // the file can't be replaced, such as a read-only one; the config is loaded all the same. Any
-                // other failure, such as text the charset can't hold, is one of the config or the disk
-                if (!(e.getCause() instanceof FileSystemException)) {
-                    throw e;
-                }
+            } catch (FileNotWrittenException e) {
+                // such as a read-only file; the config is loaded all the same
                 LOGGER.log(
                         System.Logger.Level.WARNING,
                         "{0} is loaded, but could not be written back with its {1}: {2}",

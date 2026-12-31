@@ -105,7 +105,9 @@ final class ConfigDumper {
             for (Class<?> commented : layout.commentedClasses()) {
                 for (String comment : ClassInfo.of(commented).comments()) {
                     for (String line : LinesHelper.split(comment)) {
-                        writer.append(commentPrefix).append(line).append('\n');
+                        writer.append(commentPrefix)
+                                .append(LinesHelper.escapeControls(line))
+                                .append('\n');
                     }
                 }
                 writer.append('\n');

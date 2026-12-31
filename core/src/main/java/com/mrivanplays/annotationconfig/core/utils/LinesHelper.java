@@ -74,4 +74,38 @@ public final class LinesHelper {
         }
         return false;
     }
+
+    /// Escapes the characters of a comment line that a file can't hold as they are: YAML and TOML reject
+    /// control characters also in comments. Each is replaced with its Java escape, a backslash, `u` and four digits.
+    /// Tabs are kept, and so
+    /// is every line without such a character, which is returned itself.
+    ///
+    /// @param line a line of a comment, without line breaks
+    /// @return the line without control characters and unpaired surrogates
+    /// @since 3.2.1
+    public static String escapeControls(String line) {
+        StringBuilder escaped = null;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            // the most common characters first
+            boolean allowed = c >= ' ' && c < 0x7f
+                    || c == '\t'
+                    || c > 0x9f && c < 0xfffe && !Character.isSurrogate(c)
+                    || Character.isHighSurrogate(c)
+                            && i + 1 < line.length()
+                            && Character.isLowSurrogate(line.charAt(i + 1))
+                    || Character.isLowSurrogate(c) && i > 0 && Character.isHighSurrogate(line.charAt(i - 1));
+            if (!allowed && escaped == null) {
+                escaped = new StringBuilder(line.length() + 5).append(line, 0, i);
+            }
+            if (escaped != null) {
+                if (allowed) {
+                    escaped.append(c);
+                } else {
+                    escaped.append(String.format("\\u%04X", (int) c));
+                }
+            }
+        }
+        return escaped == null ? line : escaped.toString();
+    }
 }

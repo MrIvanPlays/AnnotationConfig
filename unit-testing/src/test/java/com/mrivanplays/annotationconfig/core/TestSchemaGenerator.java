@@ -117,9 +117,9 @@ class TestSchemaGenerator extends YamlTesting {
                 "port": {
                   "description": "The port to listen on\\nbetween 1 and 65535",
                   "type": "integer",
-                  "default": 25565,
                   "minimum": 1,
-                  "maximum": 65535
+                  "maximum": 65535,
+                  "default": 25565
                 },
                 "mode": {
                   "type": "string",
@@ -168,6 +168,8 @@ class TestSchemaGenerator extends YamlTesting {
                 },
                 "seed": {
                   "type": "integer",
+                  "minimum": -9223372036854775808,
+                  "maximum": 9223372036854775807,
                   "default": 42
                 },
                 "big": {
@@ -182,6 +184,7 @@ class TestSchemaGenerator extends YamlTesting {
                   "type": "array",
                   "items": {
                     "type": "integer",
+                    "minimum": -2147483648,
                     "maximum": 5
                   },
                   "default": [
@@ -334,8 +337,9 @@ class TestSchemaGenerator extends YamlTesting {
                     },
                     "port": {
                       "type": "integer",
-                      "default": 80,
-                      "minimum": 1
+                      "minimum": 1,
+                      "maximum": 2147483647,
+                      "default": 80
                     }
                   }
                 },
@@ -344,12 +348,15 @@ class TestSchemaGenerator extends YamlTesting {
                   "properties": {
                     "rate": {
                       "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
                       "default": 5
                     },
                     "players": {
                       "type": "integer",
-                      "default": 20,
-                      "maximum": 100
+                      "minimum": -2147483648,
+                      "maximum": 100,
+                      "default": 20
                     }
                   }
                 },
@@ -387,8 +394,9 @@ class TestSchemaGenerator extends YamlTesting {
                       "properties": {
                         "players": {
                           "type": "integer",
-                          "default": 20,
-                          "maximum": 100
+                          "minimum": -2147483648,
+                          "maximum": 100,
+                          "default": 20
                         }
                       }
                     }
@@ -402,6 +410,8 @@ class TestSchemaGenerator extends YamlTesting {
                       "properties": {
                         "rate": {
                           "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647,
                           "default": 5
                         }
                       }
@@ -416,12 +426,15 @@ class TestSchemaGenerator extends YamlTesting {
                       "properties": {
                         "x": {
                           "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647,
                           "default": 1
                         },
                         "y": {
                           "type": "integer",
-                          "default": 2,
-                          "maximum": 255
+                          "minimum": -2147483648,
+                          "maximum": 255,
+                          "default": 2
                         }
                       }
                     }
@@ -443,6 +456,7 @@ class TestSchemaGenerator extends YamlTesting {
                   "type": "array",
                   "items": {
                     "type": "integer",
+                    "minimum": -2147483648,
                     "maximum": 100
                   },
                   "default": [
@@ -460,7 +474,9 @@ class TestSchemaGenerator extends YamlTesting {
                     ]
                   },
                   "additionalProperties": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
                   },
                   "default": {
                     "red": 1
@@ -484,7 +500,8 @@ class TestSchemaGenerator extends YamlTesting {
                   "type": "array",
                   "items": {
                     "type": "integer",
-                    "minimum": 0
+                    "minimum": 0,
+                    "maximum": 9223372036854775807
                   },
                   "default": [
                     3
@@ -555,12 +572,15 @@ class TestSchemaGenerator extends YamlTesting {
                   "properties": {
                     "x": {
                       "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
                       "default": 0
                     },
                     "y": {
                       "type": "integer",
-                      "default": 64,
-                      "maximum": 255
+                      "minimum": -2147483648,
+                      "maximum": 255,
+                      "default": 64
                     }
                   }
                 },
@@ -582,6 +602,8 @@ class TestSchemaGenerator extends YamlTesting {
                     },
                     "amount": {
                       "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647,
                       "default": 1
                     },
                     "next": {}
@@ -593,10 +615,13 @@ class TestSchemaGenerator extends YamlTesting {
                     "type": "object",
                     "properties": {
                       "x": {
-                        "type": "integer"
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
                       },
                       "y": {
                         "type": "integer",
+                        "minimum": -2147483648,
                         "maximum": 255
                       }
                     }
@@ -640,8 +665,9 @@ class TestSchemaGenerator extends YamlTesting {
                         },
                         "radius": {
                           "type": "integer",
-                          "default": 1,
-                          "minimum": 1
+                          "minimum": 1,
+                          "maximum": 2147483647,
+                          "default": 1
                         }
                       }
                     },
@@ -651,7 +677,9 @@ class TestSchemaGenerator extends YamlTesting {
                           "const": "square"
                         },
                         "side": {
-                          "type": "integer"
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
                         }
                       }
                     }
@@ -679,7 +707,8 @@ class TestSchemaGenerator extends YamlTesting {
                           },
                           "radius": {
                             "type": "integer",
-                            "minimum": 1
+                            "minimum": 1,
+                            "maximum": 2147483647
                           }
                         }
                       },
@@ -689,7 +718,9 @@ class TestSchemaGenerator extends YamlTesting {
                             "const": "square"
                           },
                           "side": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": -2147483648,
+                            "maximum": 2147483647
                           }
                         }
                       }

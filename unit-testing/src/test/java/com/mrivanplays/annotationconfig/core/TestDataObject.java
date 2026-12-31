@@ -105,6 +105,18 @@ class TestDataObject {
     // <editor-fold desc="Getters">
 
     @Test
+    void textThatIsNoWholeNumberIsRejected() {
+        // were cut at the first point
+        assertThrows(NumberFormatException.class, () -> new DataObject("192.168.0.1").getAsInt());
+        assertThrows(NumberFormatException.class, () -> new DataObject("8080.abc").getAsInt());
+        // ran out of memory
+        assertThrows(NumberFormatException.class, () -> new DataObject("1e1000000000").getAsInt());
+        assertThrows(NumberFormatException.class, () -> new DataObject(new BigDecimal("1e1000000000")).getAsLong());
+        assertEquals(0, new DataObject("1e-1000000000").getAsInt());
+        assertEquals(0, new DataObject(new BigDecimal("1e-1000000000")).getAsInt());
+    }
+
+    @Test
     void getListKeepsSubclassesOfTheTypeAndSkipsNulls() {
         DataObject data = new DataObject(Arrays.asList(1, 2L, "text", null, 3.5));
         assertEquals(List.of(1, 2L, 3.5), data.getList(Number.class));

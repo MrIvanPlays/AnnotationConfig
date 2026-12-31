@@ -22,13 +22,17 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import static com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption.USE_DEFAULT_VALUE;
+
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
 import java.io.StringReader;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -78,6 +82,30 @@ class TestProperties {
         Assertions.assertEquals("x", read.text);
         resolver.loadFromString(read, text);
         Assertions.assertEquals("b", read.text);
+    }
+
+    @Test
+    void spacesAtTheEndOfALineAreNoPartOfAValueThatIsNoText() {
+        Spaced read = new Spaced();
+        resolver.loadFromString(read, "on=true \nport=80 \nunit=days \nday=2026-01-02 \ntext=a \n");
+        Assertions.assertTrue(read.on);
+        Assertions.assertEquals(80, read.port);
+        Assertions.assertEquals(TimeUnit.DAYS, read.unit);
+        Assertions.assertEquals(LocalDate.of(2026, 1, 2), read.day);
+        Assertions.assertEquals("a ", read.text);
+        // no value, as an empty number is
+        resolver.loadFromString(
+                read, "unit=\nday=\n", new Settings().put(ACDefaultSettings.NULL_READ_HANDLER, USE_DEFAULT_VALUE));
+        Assertions.assertEquals(TimeUnit.DAYS, read.unit);
+        Assertions.assertEquals(LocalDate.of(2026, 1, 2), read.day);
+    }
+
+    static class Spaced {
+        boolean on;
+        int port;
+        TimeUnit unit = TimeUnit.HOURS;
+        LocalDate day = LocalDate.EPOCH;
+        String text = "";
     }
 
     // <editor-fold desc="Lists">

@@ -54,6 +54,10 @@ final class LoadErrors {
     /// Collects `error`, which reading the option at `key` failed with, or throws a
     /// [ConfigLoadException] with it.
     void report(String key, @Nullable Object value, RuntimeException error) {
+        if (error instanceof NestedReadException nested) {
+            this.report(key + nested.path(), nested.value(), nested.failure());
+            return;
+        }
         this.problems.add(new ConfigLoadException.Problem(key, value, error));
         if (!this.collect) {
             this.throwIfAny();

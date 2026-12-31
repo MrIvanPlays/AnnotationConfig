@@ -85,6 +85,19 @@ final class SchemaGenerator {
             Byte.class,
             BigInteger.class);
 
+    /// The least and the greatest value of a whole-number type: a load rejects any other.
+    private record Bounds(long min, long max) {}
+
+    private static final Map<Class<?>, Bounds> BOUNDS = Map.of(
+            byte.class, new Bounds(Byte.MIN_VALUE, Byte.MAX_VALUE),
+            Byte.class, new Bounds(Byte.MIN_VALUE, Byte.MAX_VALUE),
+            short.class, new Bounds(Short.MIN_VALUE, Short.MAX_VALUE),
+            Short.class, new Bounds(Short.MIN_VALUE, Short.MAX_VALUE),
+            int.class, new Bounds(Integer.MIN_VALUE, Integer.MAX_VALUE),
+            Integer.class, new Bounds(Integer.MIN_VALUE, Integer.MAX_VALUE),
+            long.class, new Bounds(Long.MIN_VALUE, Long.MAX_VALUE),
+            Long.class, new Bounds(Long.MIN_VALUE, Long.MAX_VALUE));
+
     private static final Set<Class<?>> NUMBERS =
             Set.of(double.class, Double.class, float.class, Float.class, BigDecimal.class, Number.class);
 
@@ -293,6 +306,12 @@ final class SchemaGenerator {
         String scalar = scalarType(raw);
         if (scalar != null) {
             node.put("type", scalar);
+            Bounds bounds = BOUNDS.get(raw);
+            if (bounds != null) {
+                // before the rules, whose bounds replace these
+                node.put("minimum", bounds.min());
+                node.put("maximum", bounds.max());
+            }
             return withDefault(node, written);
         }
         if (DefaultSerializer.isDate(raw)) {

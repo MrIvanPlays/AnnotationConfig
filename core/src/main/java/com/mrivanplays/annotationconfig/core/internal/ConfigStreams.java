@@ -138,7 +138,11 @@ public final class ConfigStreams {
             }
             unfinished = null;
         } catch (IOException e) {
-            throw dumpFailure(path.toString(), settings, e);
+            UncheckedIOException failure = dumpFailure(path.toString(), settings, e);
+            // text the charset can't hold is an error of the config, not of the file
+            throw e instanceof CharacterCodingException
+                    ? failure
+                    : new FileNotWrittenException(failure.getMessage(), e);
         } finally {
             if (unfinished != null) {
                 try {

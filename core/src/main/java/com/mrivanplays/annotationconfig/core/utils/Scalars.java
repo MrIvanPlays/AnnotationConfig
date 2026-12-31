@@ -68,6 +68,9 @@ public final class Scalars {
     // what wholePart returns for a value it can't convert directly
     private static final long NOT_WHOLE = Long.MIN_VALUE;
 
+    // of a whole number with an exponent, the limit Gson has too
+    private static final int MAX_DIGITS = 10_000;
+
     static {
         register(String.class, null, Kind.STRING);
         register(Byte.class, byte.class, Kind.BYTE);
@@ -192,7 +195,8 @@ public final class Scalars {
             // String.valueOf(null) is "null", which would then be parsed
             return null;
         }
-        String text = String.valueOf(value);
+        // .properties keeps the spaces at the end of a line
+        String text = String.valueOf(value).trim();
         return text.isEmpty() ? null : text;
     }
 
@@ -381,6 +385,12 @@ public final class Scalars {
         return digits == null ? null : new BigInteger(digits);
     }
 
+    /// How many digits `number` has before its decimal point; 0 or less for one between -1 and 1. A `long`, as
+    /// the scale can be any `int`.
+    private static long digitsBeforePoint(BigDecimal number) {
+        return (long) number.precision() - number.scale();
+    }
+
     /// The text of `value` cut at its decimal point, for a whole-number type to parse; `null` for
     /// no value.
     private static @Nullable String wholeDigits(@Nullable Object value) {
@@ -391,10 +401,28 @@ public final class Scalars {
         // a whole number can arrive in decimal form, e.g. "5.0" from a double, or with an exponent
         // ("2.0E9"), which double uses from 10^7 on; cutting that at the '.' gave 2
         if (text.indexOf('e') != -1 || text.indexOf('E') != -1) {
-            return new BigDecimal(text).toBigInteger().toString();
+            BigDecimal number = new BigDecimal(text);
+            long digits = digitsBeforePoint(number);
+            if (digits <= 0 || number.signum() == 0) {
+                return "0";
+            }
+            // writing the digits of 1e1000000000 out would take all the memory
+            if (digits > MAX_DIGITS) {
+                throw new NumberFormatException("Too large");
+            }
+            return number.toBigInteger().toString();
         }
         int dot = text.indexOf('.');
-        return dot == -1 ? text : text.substring(0, dot);
+        if (dot == -1) {
+            return text;
+        }
+        for (int i = dot + 1; i < text.length(); i++) {
+            if (!Character.isDigit(text.charAt(i))) {
+                // not a decimal, such as an IP address
+                throw new NumberFormatException("Not a number");
+            }
+        }
+        return text.substring(0, dot);
     }
 
     /// `value` cut at its decimal point, as its text is cut, if it is a whole number (`Integer`,
@@ -410,10 +438,14 @@ public final class Scalars {
             return integer.bitLength() < Long.SIZE ? integer.longValue() : NOT_WHOLE;
         }
         if (value instanceof BigDecimal decimal) {
+            if (digitsBeforePoint(decimal) <= 0) {
+                // setScale would write the zeros of 1e-1000000000 out
+                return 0;
+            }
             // towards zero, as cutting the text at the '.' does ("-8080.9" is -8080)
             BigDecimal whole = decimal.scale() > 0 ? decimal.setScale(0, RoundingMode.DOWN) : decimal;
             // at most 18 digits before the point always fit a long
-            return whole.precision() - whole.scale() <= 18 ? whole.longValue() : NOT_WHOLE;
+            return digitsBeforePoint(whole) <= 18 ? whole.longValue() : NOT_WHOLE;
         }
         return NOT_WHOLE;
     }

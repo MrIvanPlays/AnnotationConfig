@@ -184,7 +184,9 @@ public final class TomlValueWriter implements ValueWriter {
     private static void writeComments(StringBuilder out, List<String> comments) {
         for (String comment : comments) {
             for (String line : LinesHelper.split(comment)) {
-                out.append(line.isEmpty() ? "#" : "# ").append(line).append('\n');
+                out.append(line.isEmpty() ? "#" : "# ")
+                        .append(LinesHelper.escapeControls(line))
+                        .append('\n');
             }
         }
     }

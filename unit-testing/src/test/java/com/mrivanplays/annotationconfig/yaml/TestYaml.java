@@ -25,6 +25,7 @@ package com.mrivanplays.annotationconfig.yaml;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
+import com.mrivanplays.annotationconfig.core.resolver.NoOptionsException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.StringReader;
 import java.math.BigDecimal;
@@ -325,6 +326,16 @@ class TestYaml {
         String message = Assertions.assertThrows(IllegalArgumentException.class, () -> read(text))
                 .getMessage();
         Assertions.assertTrue(message.contains("expected options (key: value), got "), message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"- 1\n", "hello\n"})
+    void aDocumentWithoutOptionsSaysSoWithAConfiguredInstanceToo(String text) {
+        // SnakeYAML reads a list as an empty map, so the file was taken for an empty one
+        Settings settings = new Settings().put(YamlConfig.YAML_INSTANCE, new Yaml());
+        Assertions.assertThrows(
+                NoOptionsException.class, () -> YamlConfig.HANDLER.read(new StringReader(text), settings));
+        Assertions.assertEquals(Map.of(), YamlConfig.HANDLER.read(new StringReader("--- ~\n"), settings));
     }
 
     /// SnakeYAML rejects a document nested deeper than `LoaderOptions#getNestingDepthLimit()`.

@@ -23,6 +23,7 @@
 package com.mrivanplays.annotationconfig.yaml;
 
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
+import com.mrivanplays.annotationconfig.core.resolver.NoOptionsException;
 import com.mrivanplays.annotationconfig.core.resolver.ValueReader;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -32,7 +33,6 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Serial;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
@@ -75,6 +75,7 @@ import org.yaml.snakeyaml.events.Event;
 import org.yaml.snakeyaml.events.ImplicitTuple;
 import org.yaml.snakeyaml.events.MappingEndEvent;
 import org.yaml.snakeyaml.events.MappingStartEvent;
+import org.yaml.snakeyaml.events.NodeEvent;
 import org.yaml.snakeyaml.events.ScalarEvent;
 import org.yaml.snakeyaml.events.SequenceEndEvent;
 import org.yaml.snakeyaml.events.SequenceStartEvent;
@@ -123,7 +124,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         Yaml configured = settings.get(YamlConfig.YAML_INSTANCE).orElse(null);
         if (configured != null) {
             synchronized (configured) {
-                return rejectDuplicates ? loadChecked(configured, readAll(reader)) : load(configured, reader);
+                String text = readAll(reader);
+                return rejectDuplicates ? loadChecked(configured, text) : load(configured, text);
             }
         }
         DefaultInstance instance = defaultInstance();
@@ -139,9 +141,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             if (values != null) {
                 return values;
             }
-            return rejectDuplicates
-                    ? loadChecked(instance.yaml(), text)
-                    : load(instance.yaml(), new StringReader(text));
+            return rejectDuplicates ? loadChecked(instance.yaml(), text) : load(instance.yaml(), text);
         }
     }
 
@@ -159,13 +159,36 @@ public final class YamlHandler implements ValueReader, ValueWriter {
     Map<String, @Nullable Object> readWithSnakeYaml(String text) {
         DefaultInstance instance = defaultInstance();
         synchronized (instance.yaml()) {
-            return load(instance.yaml(), new StringReader(text));
+            return load(instance.yaml(), text);
         }
     }
 
-    private static Map<String, @Nullable Object> load(Yaml yaml, Reader reader) {
+    /// Whether `scalar` is a value. A null, such as `~` or nothing after `---`, is a document without options.
+    private static boolean isText(ScalarEvent scalar) {
+        return scalar.getTag() == null
+                && !Tag.NULL.equals(new Resolver()
+                        .resolve(
+                                NodeId.scalar,
+                                scalar.getValue(),
+                                scalar.getImplicit().canOmitTagInPlainScalar()));
+    }
+
+    private static Map<String, @Nullable Object> load(Yaml yaml, String text) {
+        // SnakeYAML makes an empty map of a list, without an error; its error for text is about Java classes
+        for (Event event : yaml.parse(new StringReader(text))) {
+            if (event instanceof SequenceStartEvent) {
+                throw new NoOptionsException("a list");
+            }
+            if (event instanceof ScalarEvent scalar && isText(scalar)) {
+                throw new NoOptionsException("'" + scalar.getValue() + "'");
+            }
+            if (event instanceof NodeEvent) {
+                break;
+            }
+        }
         //noinspection unchecked: SnakeYAML returns a raw map
-        return Objects.requireNonNullElse(yaml.loadAs(reader, LinkedHashMap.class), Collections.emptyMap());
+        return Objects.requireNonNullElse(
+                yaml.loadAs(new StringReader(text), LinkedHashMap.class), Collections.emptyMap());
     }
 
     /// Only for a configured instance or a document the event reader cannot handle. Check the
@@ -176,7 +199,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             if (root != null) {
                 new DuplicateChecker().check(root);
             }
-            return load(yaml, new StringReader(text));
+            return load(yaml, text);
         } catch (org.yaml.snakeyaml.constructor.DuplicateKeyException e) {
             throw new DuplicateKeyException(e);
         }
@@ -410,17 +433,6 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             } catch (RuntimeException e) {
                 // UNSUPPORTED, or an invalid document: SnakeYAML reads it again and throws its exception
                 return null;
-            }
-        }
-
-        /// A document that is no mapping.
-        private static final class NoOptionsException extends IllegalArgumentException {
-
-            @Serial
-            private static final long serialVersionUID = 1L;
-
-            NoOptionsException(String found) {
-                super("expected options (key: value), got " + found);
             }
         }
 
@@ -1058,7 +1070,8 @@ public final class YamlHandler implements ValueReader, ValueWriter {
             for (String comment : found) {
                 // one '#' per line
                 for (String line : LinesHelper.split(comment)) {
-                    lines.add(new CommentLine(null, null, line.isEmpty() ? "" : " " + line, CommentType.BLOCK));
+                    String text = line.isEmpty() ? "" : " " + LinesHelper.escapeControls(line);
+                    lines.add(new CommentLine(null, null, text, CommentType.BLOCK));
                 }
             }
         }

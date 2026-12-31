@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
+import com.mrivanplays.annotationconfig.core.internal.NestedReadException;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -64,16 +65,21 @@ public final class SectionObjectListSerializer<T> implements FieldTypeSerializer
             if (entry.getValue() == null) {
                 throw new IllegalArgumentException("Invalid SectionObjectList: " + data);
             }
-            Object obj = serializer.deserialize(
-                    new DataObject(entry.getValue(), true),
-                    SerializationContext.of(
-                            null,
-                            def.get(entry.getKey()),
-                            def.getObjectsType(),
-                            def.getObjectsType(),
-                            def.getObjectsType().isRecord() ? null : context.getAnnotatedConfig(),
-                            context.getSettings()),
-                    AnnotationAccessor.EMPTY);
+            Object obj;
+            try {
+                obj = serializer.deserialize(
+                        new DataObject(entry.getValue(), true),
+                        SerializationContext.of(
+                                null,
+                                def.get(entry.getKey()),
+                                def.getObjectsType(),
+                                def.getObjectsType(),
+                                def.getObjectsType().isRecord() ? null : context.getAnnotatedConfig(),
+                                context.getSettings()),
+                        AnnotationAccessor.EMPTY);
+            } catch (RuntimeException e) {
+                throw NestedReadException.at("." + entry.getKey(), entry.getValue(), e);
+            }
             if (obj != null) {
                 deserialized.put(entry.getKey(), def.getObjectsType().cast(obj));
             }

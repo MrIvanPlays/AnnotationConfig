@@ -43,6 +43,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalQuery;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,12 +93,23 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// The date and time types it writes and reads, as ISO text or as the native ones of a format.
     private static final Map<Class<?>, DateFormat> DATES = Map.of(
-            OffsetDateTime.class, new DateFormat(DateTimeFormatter.ISO_OFFSET_DATE_TIME, OffsetDateTime::from),
-            LocalDateTime.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_DATE_TIME, LocalDateTime::from),
-            LocalDate.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_DATE, LocalDate::from),
-            LocalTime.class, new DateFormat(DateTimeFormatter.ISO_LOCAL_TIME, LocalTime::from));
+            OffsetDateTime.class,
+                    new DateFormat(
+                            DateTimeFormatter.ISO_OFFSET_DATE_TIME,
+                            OffsetDateTime::from,
+                            "a date and time with an offset, such as 2026-01-02T15:30:00+02:00"),
+            LocalDateTime.class,
+                    new DateFormat(
+                            DateTimeFormatter.ISO_LOCAL_DATE_TIME,
+                            LocalDateTime::from,
+                            "a date and time, such as 2026-01-02T15:30:00"),
+            LocalDate.class,
+                    new DateFormat(DateTimeFormatter.ISO_LOCAL_DATE, LocalDate::from, "a date, such as 2026-01-02"),
+            LocalTime.class,
+                    new DateFormat(DateTimeFormatter.ISO_LOCAL_TIME, LocalTime::from, "a time, such as 15:30:00"));
 
-    private record DateFormat(DateTimeFormatter text, TemporalQuery<?> type) {}
+    /// @param example what is expected, for the error of text that can't be read
+    private record DateFormat(DateTimeFormatter text, TemporalQuery<?> type, String example) {}
 
     private DefaultSerializer() {}
 
@@ -111,10 +123,15 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return raw;
         }
         DateFormat format = DATES.get(type);
-        // what SnakeYAML reads an unquoted date as; one without an offset is in UTC
-        return raw instanceof Date date
-                ? format.type().queryFrom(date.toInstant().atOffset(ZoneOffset.UTC))
-                : format.text().parse(raw.toString(), format.type());
+        if (raw instanceof Date date) {
+            // what SnakeYAML reads an unquoted date as; one without an offset is in UTC
+            return format.type().queryFrom(date.toInstant().atOffset(ZoneOffset.UTC));
+        }
+        try {
+            return format.text().parse(raw.toString().trim(), format.type());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("expected " + format.example() + ", got '" + raw + "'", e);
+        }
     }
 
     /// The field `fieldName` of `annotatedConfig`'s class or of a class it extends, as
@@ -323,6 +340,15 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
     };
 
+    /// The enum constant or date read from `raw`, a single value; `null` for an empty one, which is no value as
+    /// an empty number is.
+    private static @Nullable Object readEnumOrDate(Class<?> type, @Nullable Object raw) {
+        if (raw == null || (raw instanceof String text && text.isBlank())) {
+            return null;
+        }
+        return type.isEnum() ? deserializeEnum(type, raw.toString().trim()) : readDate(type, raw);
+    }
+
     private static Object deserializeEnum(Class<?> enumType, String value) {
         Object match = null;
         for (Object constant : ENUM_CONSTANTS.get(enumType)) {
@@ -507,7 +533,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             Map<String, @Nullable Object> map, SerializationContext<?> context, AnnotationAccessor annotations) {
         Elements values = Elements.ofMap(context, annotations);
         if (values != null && (values.context.getClassType() != Object.class || values.serialized())) {
-            map.replaceAll((_, value) -> values.read(value));
+            map.replaceAll(values::readValueOf);
         }
     }
 
@@ -578,7 +604,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     /// The record of the type of `context` read from `values`, a section of a config. Its options have the keys
     /// a dump writes them with, by the key resolver, as those of any section.
-    static Object readSection(Map<String, @Nullable Object> values, SerializationContext<Object> context) {
+    static @Nullable Object readSection(Map<String, @Nullable Object> values, SerializationContext<Object> context) {
         KeyResolver keys = context.getSettings().getOrThrow(ACDefaultSettings.KEY_RESOLVER);
         return readValue(new DataObject(values, true), context.getClassType(), context, true, keys);
     }
@@ -592,7 +618,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     ///   also from the bare value of its field
     /// @param keys finds the options of a section of a config; `null` for any other value, whose keys are
     ///   taken as they are, also dotted ones
-    private static Object readValue(
+    private static @Nullable Object readValue(
             DataObject data,
             Class<?> fieldType,
             SerializationContext<Object> context,
@@ -605,11 +631,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         // every field is missing from an empty section, so it is read as any other section
         if (dataMap.isEmpty() && (data.isSingleValue() || !section)) {
-            return fieldType.isEnum()
-                    ? deserializeEnum(fieldType, data.getAsString())
-                    : isDate(fieldType) && data.isSingleValue()
-                            ? readDate(fieldType, data.getAsObject())
-                            : readOneFieldType(data, context);
+            return fieldType.isEnum() || isDate(fieldType)
+                    ? readEnumOrDate(fieldType, data.getAsObject())
+                    : readOneFieldType(data, context);
         }
         return fieldType.isRecord()
                 ? readRecord(fieldType, dataMap, context, section, keys)
@@ -678,7 +702,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         Elements elements = Elements.of(componentType(context), context, annotations.element(0));
         for (int i = 0; i < read.size(); i++) {
-            Object element = elements.read(read.get(i));
+            Object element = elements.readElement(read.get(i), i);
             if (element == null && type.isPrimitive()) {
                 throw new IllegalArgumentException("No value for element " + i + " of " + type.getName() + " array");
             }
@@ -694,7 +718,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (!read.isEmpty()) {
             Elements elements = Elements.of(listElementGenericType(context), context, annotations.element(0));
             for (Object o : read) {
-                ret.add(elements.read(o));
+                ret.add(elements.readElement(o, ret.size()));
             }
         }
         return isSet(fieldType) ? toSet(fieldType, ret, context) : toList(fieldType, ret, context);
@@ -778,7 +802,12 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            Object read = readOption(component, null, current, dataMap, context, nullReadHandle, keys);
+            Object read;
+            try {
+                read = readOption(component, null, current, dataMap, context, nullReadHandle, keys);
+            } catch (RuntimeException e) {
+                throw inField(component, data, dataMap, keys, e);
+            }
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 read = current != null ? component.get(current) : null;
@@ -806,11 +835,37 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Map<String, @Nullable Object> dataMap = section ? data : withFieldKey(fields, data);
         for (FieldInfo info : fields) {
             if (!info.ignored()) {
-                setField(info, instance, readOption(info, instance, instance, dataMap, context, nullReadHandle, keys));
+                Object read;
+                try {
+                    read = readOption(info, instance, instance, dataMap, context, nullReadHandle, keys);
+                } catch (RuntimeException e) {
+                    throw inField(info, data, dataMap, keys, e);
+                }
+                setField(info, instance, read);
             }
         }
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
+    }
+
+    /// `failure`, which reading the field `info` failed with, with the field's key; as it is if the file doesn't
+    /// have that key, as `data` is the bare value of the field (see [#withFieldKey]).
+    private static RuntimeException inField(
+            FieldInfo info,
+            Map<String, @Nullable Object> data,
+            Map<String, @Nullable Object> dataMap,
+            @Nullable KeyResolver keys,
+            RuntimeException failure) {
+        if (data != dataMap) {
+            return failure;
+        }
+        Object raw = null;
+        try {
+            raw = keys == null ? data.get(info.key()) : keys.unbox(info.key(), data);
+        } catch (RuntimeException e) {
+            // is the failure itself: a dotted key below a value that is no section
+        }
+        return NestedReadException.at("." + info.key(), raw, failure);
     }
 
     /// The value of the field `info` of an object or record read from its section `dataMap`: all of it
@@ -994,6 +1049,26 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return read != NOT_SCALAR
                     ? read
                     : this.serializer.deserialize(new DataObject(raw, true), this.context, this.annotations);
+        }
+
+        /// [#read] for the element at `index`, which a failure names.
+        @Nullable
+        Object readElement(@Nullable Object raw, int index) {
+            try {
+                return this.read(raw);
+            } catch (RuntimeException e) {
+                throw NestedReadException.at("[" + index + "]", raw, e);
+            }
+        }
+
+        /// [#read] for the value of `key` in a map, which a failure names.
+        @Nullable
+        Object readValueOf(String key, @Nullable Object raw) {
+            try {
+                return this.read(raw);
+            } catch (RuntimeException e) {
+                throw NestedReadException.at("." + key, raw, e);
+            }
         }
 
         /// The key read from its text in the map of `map`.

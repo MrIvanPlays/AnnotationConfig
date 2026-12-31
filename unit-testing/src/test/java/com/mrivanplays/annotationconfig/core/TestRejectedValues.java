@@ -94,7 +94,7 @@ class TestRejectedValues extends YamlTesting {
                 ConfigLoadException.class,
                 () -> load(
                         config, "point: {x: 9, inner: {z: 9}, y: oops}\nother: 2\n", TestReportAllErrors.reportAll()));
-        Assertions.assertEquals("point", e.problems().getFirst().key());
+        Assertions.assertEquals("point.y", e.problems().getFirst().key());
         assertDefault(config.point);
         Assertions.assertEquals(2, config.other);
     }

@@ -37,6 +37,7 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -139,7 +140,7 @@ class TestRawConfig extends YamlTesting {
     void generatingASchemaLeavesTheRawConfigUntouchedAndOut() {
         WithData config = new WithData();
         Map<?, ?> data = (Map<?, ?>) schemaOf(config).get("data");
-        Assertions.assertEquals(Map.of("port", Map.of("type", "integer", "default", 1)), data.get("properties"));
+        Assertions.assertEquals(Set.of("port"), ((Map<?, ?>) data.get("properties")).keySet());
         Assertions.assertNull(config.data.raw);
     }
 

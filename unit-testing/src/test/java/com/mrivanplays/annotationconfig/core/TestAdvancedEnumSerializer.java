@@ -96,6 +96,23 @@ class TestAdvancedEnumSerializer {
         assertEquals(Mixed.Blue_Red, mixed.deserializeSimple(mixed.serializeSimple(Mixed.Blue_Red)));
     }
 
+    @Test
+    void constantsThatReadAlikeAreWrittenWithTheirNames() {
+        AdvancedEnumSerializer<Alike> alike = AdvancedEnumSerializer.forEnum(Alike.class);
+        for (Alike constant : Alike.values()) {
+            assertEquals(constant, alike.deserializeSimple(alike.serializeSimple(constant)));
+        }
+        assertEquals(Alike.VIP, alike.deserializeSimple("vip"));
+    }
+
+    enum Alike {
+        Vip,
+        VIP,
+        A__B,
+        A_B,
+        C__D
+    }
+
     enum Mixed {
         Red_Blue,
         Blue_Red

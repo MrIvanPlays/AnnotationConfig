@@ -103,7 +103,8 @@ public final class ConfigLoadException extends IllegalArgumentException {
     /// An option that could not be read, or a config or section that a [Validate] method rejected.
     ///
     /// @param key the option's key, with the keys of the sections it is in, joined by dots (
-    ///   `server.port`); empty for the config itself
+    ///   `server.port`); empty for the config itself. Since 3.2.1, for a value in the option's value that could
+    ///   not be read, where it is: `servers[1].port`
     /// @param value the value read from the file, as it is. Can be null
     /// @param cause why it could not be read: what the serializer, rule or [Validate] method failed with
     /// @since 3.1.1

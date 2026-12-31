@@ -847,10 +847,7 @@ public final class DataObject {
     /// @return held big decimal
     /// @see #getAsObject()
     public BigDecimal getAsBigDecimal() {
-        if (data instanceof BigDecimal decimal) {
-            return decimal;
-        }
-        return new BigDecimal(getAsString());
+        return (BigDecimal) number(BigDecimal.class);
     }
 
     /// Returns the held value by this data object as a [BigInteger], read as a `BigInteger` field

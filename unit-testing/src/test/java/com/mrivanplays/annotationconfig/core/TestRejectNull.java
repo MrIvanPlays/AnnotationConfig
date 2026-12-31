@@ -173,7 +173,7 @@ class TestRejectNull extends YamlTesting {
               max: ""
             """).contains("max ; read as no value, which @RejectNull"));
         Assertions.assertEquals(10, config.bounds.max);
-        Assertions.assertEquals(List.of("bounds"), keys("""
+        Assertions.assertEquals(List.of("bounds.max"), keys("""
             bounds:
               max: ""
             """));

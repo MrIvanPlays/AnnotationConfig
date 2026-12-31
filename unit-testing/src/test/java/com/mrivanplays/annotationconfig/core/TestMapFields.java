@@ -464,9 +464,9 @@ class TestMapFields extends YamlTesting {
     @Test
     void aValueThatCantBeReadAsItsTypeFailsTheLoad() {
         // were kept as text, so using one failed with a ClassCastException
-        assertRejected(new NumberValues(), "numbers: {a: 1, b: oops}\n", "'numbers'", "got 'oops'");
-        assertRejected(new NumberValues(), "lists: {a: [1, oops]}\n", "'lists'", "got 'oops'");
-        assertRejected(new Containers(), "maps: {a: oops}\n", "'maps'", "Can't read oops as a java.util.Map");
+        assertRejected(new NumberValues(), "numbers: {a: 1, b: oops}\n", "'numbers.b'", "got 'oops'");
+        assertRejected(new NumberValues(), "lists: {a: [1, oops]}\n", "'lists.a[1]'", "got 'oops'");
+        assertRejected(new Containers(), "maps: {a: oops}\n", "'maps.a'", "Can't read oops as a java.util.Map");
     }
 
     @Test
