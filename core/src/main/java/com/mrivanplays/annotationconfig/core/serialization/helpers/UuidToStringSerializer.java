@@ -64,11 +64,8 @@ public final class UuidToStringSerializer implements ContextFreeFieldTypeSeriali
 
     @Override
     public @Nullable UUID deserializeSimple(DataObject data) {
-        if (data.isEmpty() || !data.isSingleValue()) {
-            throw new IllegalArgumentException("Illegal UUID to deserialize " + data);
-        }
-        String text = data.getAsString().trim();
-        if (text.isEmpty()) {
+        String text = data.getSingleText();
+        if (text == null) {
             return null;
         }
         // UUID#fromString also takes shortened groups, such as 1-2-3-4-5

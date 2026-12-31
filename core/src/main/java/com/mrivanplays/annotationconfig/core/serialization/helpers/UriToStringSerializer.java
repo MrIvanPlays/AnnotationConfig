@@ -98,11 +98,8 @@ public final class UriToStringSerializer implements ContextFreeFieldTypeSerializ
 
     @Override
     public @Nullable URI deserializeSimple(DataObject data) {
-        if (data.isEmpty() || !data.isSingleValue()) {
-            throw new IllegalArgumentException("Illegal URI to deserialize " + data);
-        }
-        String text = data.getAsString().trim();
-        if (text.isEmpty()) {
+        String text = data.getSingleText();
+        if (text == null) {
             return null;
         }
         URI uri;

@@ -178,10 +178,6 @@ public enum SerializerRegistry {
         });
     }
 
-    // The default serializer with the caller's context, so the settings, the generic type and the
-    // default value are kept, and a value without an annotated config (e.g. a record component)
-    // works as well.
-
     /// Registers a new [FieldTypeSerializer] with only a serialize method which can resolve without a
     /// [SerializationContext] and an [AnnotationAccessor].
     ///

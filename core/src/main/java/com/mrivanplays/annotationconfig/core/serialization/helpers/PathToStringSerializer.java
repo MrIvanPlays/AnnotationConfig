@@ -61,11 +61,8 @@ public final class PathToStringSerializer implements ContextFreeFieldTypeSeriali
 
     @Override
     public @Nullable Path deserializeSimple(DataObject data) {
-        if (data.isEmpty() || !data.isSingleValue()) {
-            throw new IllegalArgumentException("Illegal path to deserialize " + data);
-        }
-        String text = data.getAsString().trim();
-        if (text.isEmpty()) {
+        String text = data.getSingleText();
+        if (text == null) {
             return null;
         }
         try {

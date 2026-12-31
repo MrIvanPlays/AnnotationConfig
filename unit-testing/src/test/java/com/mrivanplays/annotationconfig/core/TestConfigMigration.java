@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
+import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -486,6 +487,18 @@ class TestConfigMigration extends YamlTesting {
         Assertions.assertInstanceOf(IllegalArgumentException.class, error.getCause());
         Assertions.assertEquals(V1, Files.readString(file));
         Assertions.assertEquals(List.of(FILE), filesIn(dir));
+    }
+
+    @Test
+    void everyFileWhoseMigrationFailsIsReportedWithReportAllErrors(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("a.yml"), V1);
+        Files.writeString(dir.resolve("b.yml"), V1);
+        WritableObject defaults = WritableObject.createFromPath(dir.resolve("default.yml"));
+        IllegalStateException e = Assertions.assertThrows(
+                IllegalStateException.class,
+                () -> RESOLVER.resolveMultiple(dir, FailingMigration::new, defaults, TestReportAllErrors.reportAll()));
+        Assertions.assertTrue(e.getMessage().contains("a.yml"), e.getMessage());
+        Assertions.assertTrue(e.getSuppressed()[0].getMessage().contains("b.yml"));
     }
 
     // </editor-fold>

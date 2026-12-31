@@ -63,11 +63,8 @@ public final class LocaleToStringSerializer implements ContextFreeFieldTypeSeria
 
     @Override
     public @Nullable Locale deserializeSimple(DataObject data) {
-        if (data.isEmpty() || !data.isSingleValue()) {
-            throw new IllegalArgumentException("Illegal locale to deserialize " + data);
-        }
-        String text = data.getAsString().trim();
-        if (text.isEmpty()) {
+        String text = data.getSingleText();
+        if (text == null) {
             return null;
         }
         Locale locale;

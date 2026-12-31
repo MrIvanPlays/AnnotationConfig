@@ -747,6 +747,29 @@ public final class DataObject {
         return String.valueOf(data);
     }
 
+    /// Returns the text of the single value held, without surrounding spaces, for the serializer of a type that is
+    /// written as text. Unlike [#getAsString()], it returns `null` for no value, which an empty text is too, and
+    /// rejects a section or a list.
+    ///
+    /// ```java
+    /// String text = data.getSingleText();
+    /// return text == null ? null : ZoneId.of(text);
+    /// ```
+    ///
+    /// @return the text, `null` for no value
+    /// @throws IllegalArgumentException if this data object holds a section or a list
+    /// @since 3.2.1
+    public @Nullable String getSingleText() {
+        if (!isSingleValue()) {
+            throw new IllegalArgumentException("expected a single value, got the section " + getAsMap());
+        }
+        if (data instanceof List<?>) {
+            throw new IllegalArgumentException("expected a single value, got the list " + data);
+        }
+        String text = data == null ? "" : getAsString().trim();
+        return text.isEmpty() ? null : text;
+    }
+
     /// Returns the held value by this data object as an `int`, read as an `int` field reads it: a
     /// decimal, such as a `1.0` read by YAML, is cut at its decimal point.
     ///

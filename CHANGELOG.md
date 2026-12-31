@@ -75,6 +75,11 @@ The error for a value in the value of an option says where it is, and `ConfigLoa
 The serializer of a container of your own does the same by throwing a `NestedReadException`:
 `throw NestedReadException.at("[" + index + "]", raw, failure)`.
 
+#### `DataObject#getSingleText()`
+
+Returns the text a serializer reads its value from, without surrounding spaces, and `null` for an empty one. It
+rejects a section or a list, which `getAsString()` returns the text of.
+
 #### `LinesHelper#escapeControls(String)`
 
 Escapes the control characters of a comment line, for a `ValueWriter` that writes comments itself.
@@ -139,6 +144,8 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
   loaded.
 - The error for a date or time that can't be read says what is expected, such as `expected a date, such as
   2026-01-02, got '01.02.2026'`.
+- `PathToStringSerializer` rejects a list, which it read as a path named `[a, b]`. The errors of the serializers of
+  this library for a section or a list say what they got, such as `expected a single value, got the list [a, b]`.
 - The JSON Schema of a field of a parameterized type (`Foo<String>`) isn't described by the serializer registered
   for its class (`Foo`), which doesn't write the field.
 - `DataObject#getAsBigDecimal()` fails for no value as the other getters of numbers do.

@@ -339,7 +339,8 @@ public final class ConfigResolverImpl implements ConfigResolver {
             T config = configToResolveTo.get();
             try {
                 this.handlePathLoad(config, path, passed);
-            } catch (IllegalArgumentException | UncheckedIOException e) {
+            } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException e) {
+                // an IllegalStateException is a migration that failed or is missing
                 if (!reportAll) {
                     throw e;
                 }
