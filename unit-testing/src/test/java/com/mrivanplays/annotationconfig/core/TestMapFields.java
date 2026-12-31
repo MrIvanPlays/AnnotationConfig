@@ -32,6 +32,7 @@ import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeS
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
+import java.io.Serializable;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
@@ -450,6 +451,21 @@ class TestMapFields extends YamlTesting {
     }
 
     @Test
+    void aSectionIsASerializableValue() {
+        SerializableValues config = load(new SerializableValues(), """
+            values: {a: {b: 1}}
+            lists: {a: [2, {b: 3}]}
+            """);
+        Assertions.assertEquals(Map.of("a", Map.of("b", 1)), config.values);
+        Assertions.assertEquals(Map.of("a", List.of(2, Map.of("b", 3))), config.lists);
+    }
+
+    @Test
+    void theErrorOfABareRecordDoesNotNameItsComponent() {
+        assertRejected(new DataValues(), "bare: {a: oops}\n", "'bare.a'", "got 'oops'");
+    }
+
+    @Test
     void emptyTextInAMapMeansNoElementsOrEntries() {
         Containers read = load(new Containers(), """
             arrays: {a: ''}
@@ -480,6 +496,13 @@ class TestMapFields extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Containers as values: subjects">
+
+    static class SerializableValues {
+
+        Map<String, Serializable> values = Map.of();
+
+        Map<String, List<Serializable>> lists = Map.of();
+    }
 
     static class NumberValues {
 

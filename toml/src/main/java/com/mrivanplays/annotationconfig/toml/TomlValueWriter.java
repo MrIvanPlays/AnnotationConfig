@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.toml;
 
+import com.mrivanplays.annotationconfig.core.internal.DateText;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -216,6 +217,8 @@ public final class TomlValueWriter implements ValueWriter {
             case Number number -> appendNumber(out, number, table, key);
             // in a Map<String, Object>, whose values are written as they are; as the other formats write it
             case Enum<?> constant -> appendString(out, constant.toString());
+            // read from YAML, in a Map<String, Object> too
+            case DateText date -> appendString(out, date.toString());
             case TemporalAccessor time -> appendTime(out, time, table, key);
             case Map<?, ?> map -> appendInlineTable(out, map, table, key);
             case Collection<?> collection -> appendCollection(out, collection, table, key);

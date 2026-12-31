@@ -27,7 +27,9 @@ import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.NoOptionsException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.json.JsonConfig;
 import java.io.StringReader;
+import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -196,9 +198,24 @@ class TestYaml {
         Assertions.assertEquals(Map.of("2026-01-03", "2026-01-02 03:04:05 +2"), config.texts);
     }
 
+    @Test
+    void anUnquotedDateIsWrittenAsItsTextInJson() {
+        AnyDates config = new AnyDates();
+        YamlConfig.getConfigResolver().loadFromString(config, "values: {day: 2026-01-02, days: [2026-01-03]}\n");
+        StringWriter json = new StringWriter();
+        JsonConfig.getConfigResolver().dump(config, json);
+        AnyDates read = new AnyDates();
+        JsonConfig.getConfigResolver().loadFromString(read, json.toString());
+        Assertions.assertEquals(Map.of("day", "2026-01-02", "days", List.of("2026-01-03")), read.values);
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="Dates: subjects">
+
+    static class AnyDates {
+        Map<String, Object> values = Map.of();
+    }
 
     static class DateTexts {
         String day = "";

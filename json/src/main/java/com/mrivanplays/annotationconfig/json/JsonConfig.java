@@ -26,6 +26,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.Strictness;
 import com.google.gson.ToNumberPolicy;
+import com.mrivanplays.annotationconfig.core.internal.DateText;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.ValueWriter;
@@ -138,7 +139,7 @@ public final class JsonConfig {
                     throws IOException {
                 // one write, as the other writers do; a text file ends with a line break
                 StringBuilderWriter stringBuilderWriter = new StringBuilderWriter(this.lastLength);
-                settings.get(GSON_INSTANCE).orElse(GSON).toJson(unwrapMultiline(values), stringBuilderWriter);
+                settings.get(GSON_INSTANCE).orElse(GSON).toJson(unwrap(values), stringBuilderWriter);
                 stringBuilderWriter.append('\n');
                 this.lastLength = stringBuilderWriter.length();
                 stringBuilderWriter.writeTo(writer);
@@ -158,18 +159,21 @@ public final class JsonConfig {
     }
 
     /// JSON has no multiline string syntax, so `@Multiline` values are written as plain strings. Gson
-    /// would otherwise write the [MultilineString] wrapper as an object.
-    private static @Nullable Object unwrapMultiline(@Nullable Object value) {
+    /// would otherwise write the [MultilineString] wrapper as an object, and so a [DateText], a date read from YAML.
+    private static @Nullable Object unwrap(@Nullable Object value) {
         if (value instanceof MultilineString multiline) {
             return multiline.getString();
         }
-        // a map or list is only copied once a value in it changes, so values without @Multiline
-        // strings, which is most of them, are written as they are
+        if (value instanceof DateText date) {
+            return date.toString();
+        }
+        // a map or list is only copied once a value in it changes, so values without either, which is most of
+        // them, are written as they are
         if (value instanceof Map<?, ?> map) {
             Map<Object, @Nullable Object> copy = null;
             for (Map.Entry<?, ?> entry : map.entrySet()) {
                 Object original = entry.getValue();
-                Object unwrapped = unwrapMultiline(original);
+                Object unwrapped = unwrap(original);
                 if (unwrapped != original) {
                     if (copy == null) {
                         copy = new LinkedHashMap<>(map);
@@ -184,7 +188,7 @@ public final class JsonConfig {
             List<@Nullable Object> copy = null;
             int index = 0;
             for (Object original : list) {
-                Object unwrapped = unwrapMultiline(original);
+                Object unwrapped = unwrap(original);
                 if (unwrapped != original) {
                     if (copy == null) {
                         copy = new ArrayList<>(list);

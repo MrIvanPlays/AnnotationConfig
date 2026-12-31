@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.yaml;
 
+import com.mrivanplays.annotationconfig.core.internal.DateText;
 import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import com.mrivanplays.annotationconfig.core.resolver.NoOptionsException;
 import com.mrivanplays.annotationconfig.core.resolver.ValueReader;
@@ -33,7 +34,6 @@ import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.StringBuilderWriter;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Serial;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
@@ -865,26 +865,6 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 index++;
             }
             return index;
-        }
-    }
-
-    /// An unquoted date, whose text is the one in the file, for a `String` or a key of a map. That of a [Date] is
-    /// `Fri Jan 02 02:00:00 EET 2026`.
-    private static final class DateText extends Date {
-
-        @Serial
-        private static final long serialVersionUID = 1L;
-
-        private final String text;
-
-        DateText(Date date, String text) {
-            super(date.getTime());
-            this.text = text;
-        }
-
-        @Override
-        public String toString() {
-            return this.text;
         }
     }
 

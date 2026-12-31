@@ -163,6 +163,7 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - A value in a map that can't be read as the type of the map's values fails the load, as an element of a list does.
   `oops` in a `Map<String, Integer>`, or in a list in a `Map<String, List<Integer>>`, was kept as text, so
   using it failed with a `ClassCastException`.
+- A section in a `List<Serializable>` is read as a map, as in a `Map<String, Serializable>`. It failed the load.
 - A `@ConfigObject` in a custom data type or record whose type has one field is written with the key of that
   field, which a load expects. It was left out, so the values of a map or an object were ignored. Files without
   the key still load.
@@ -180,7 +181,8 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - The JSON Schema describes a field with `@Polymorphic` in a custom data type or record. It allowed anything.
 - `Deque`, `Queue` and `Collection` fields that hold another collection than a list or set, such as an
   `ArrayDeque`, are dumped. They failed.
-- TOML writes an enum constant in a `Map<String, Object>`, as the other formats do. It failed.
+- TOML writes an enum constant in a `Map<String, Object>`, as the other formats do. It failed. So did an unquoted
+  date read from YAML, which is written as its text.
 - TOML writes a `BigDecimal` without decimals that doesn't fit in 64 bits as a string, as a `BigInteger`: TOML
   doesn't allow such an integer.
 - Loading a directory fails with a message that says so. It said that a config can't be written to one.

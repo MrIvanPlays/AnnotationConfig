@@ -38,6 +38,7 @@ import com.mrivanplays.annotationconfig.core.utils.Containers;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
+import java.io.Serializable;
 import java.lang.reflect.Array;
 import java.lang.reflect.Type;
 import java.time.LocalDate;
@@ -547,7 +548,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     : readOneFieldType(data, context);
         }
         return fieldType.isRecord()
-                ? readRecord(fieldType, dataMap, context, section, keys)
+                ? readRecord(fieldType, dataMap, context, section, false, keys)
                 : readObject(dataMap, context, section, keys);
     }
 
@@ -646,8 +647,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         String action = "read " + (data.isSingleValue() ? data.getAsObject() : "the section {}") + " as";
         if (type.isRecord()) {
             FieldInfo component = onlyField(type, ClassInfo.of(type).record().components(), action);
-            return readRecord(
-                    type, Collections.singletonMap(component.key(), bareValue(data, component)), context, true, null);
+            Map<String, @Nullable Object> values =
+                    Collections.singletonMap(component.key(), bareValue(data, component));
+            return readRecord(type, values, context, true, true, null);
         }
         Object instance = instanceFor(context);
         FieldInfo info = onlyField(
@@ -686,12 +688,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// The record of the type `type` read from the section `data`.
     ///
     /// @param section see [#readValue]
+    /// @param bare whether `data` was made for the bare value of the only component, see [#readOption]
     /// @param keys see [#readValue]
     private static Object readRecord(
             Class<?> type,
             Map<String, @Nullable Object> data,
             SerializationContext<Object> context,
             boolean section,
+            boolean bare,
             @Nullable KeyResolver keys) {
         ClassInfo.RecordInfo record = ClassInfo.of(type).record();
         NullReadHandleOption nullReadHandle = nullReadHandle(context);
@@ -701,7 +705,8 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            Object read = readOption(component, null, current, dataMap, dataMap != data, context, nullReadHandle, keys);
+            Object read = readOption(
+                    component, null, current, dataMap, bare || dataMap != data, context, nullReadHandle, keys);
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 read = current != null ? component.get(current) : null;
@@ -926,9 +931,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         @Nullable
         Object read(@Nullable Object raw) {
             Object read = readScalar(raw, this.kind);
-            return read != NOT_SCALAR
-                    ? read
-                    : this.serializer.deserialize(new DataObject(raw, true), this.context, this.annotations);
+            if (read != NOT_SCALAR) {
+                return read;
+            }
+            DataObject data = new DataObject(raw, true);
+            // a section is a value of a type such as Serializable: the map it is written from
+            return this.kind == Scalars.Kind.AS_READ && this.context.getClassType() == Serializable.class
+                    ? data.getAsMap()
+                    : this.serializer.deserialize(data, this.context, this.annotations);
         }
 
         /// [#read] for the element at `index`, which a failure names.
