@@ -223,6 +223,7 @@ class TestValidateMethods extends YamlTesting {
 
     @Test
     void anInvalidMethodFails() {
+        //noinspection InstantiationOfUtilityClass: on purpose
         for (Object config : List.of(new StaticMethod(), new WithParameter(), new Returning())) {
             String message = Assertions.assertThrows(
                             IllegalArgumentException.class,

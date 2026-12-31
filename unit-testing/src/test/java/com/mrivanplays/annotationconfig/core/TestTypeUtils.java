@@ -28,6 +28,7 @@ import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,8 @@ class TestTypeUtils {
         Type array = Variables.class.getDeclaredField("array").getGenericType();
         Assertions.assertEquals(List.class, TypeUtils.rawClass(variable));
         Assertions.assertEquals(String.class, TypeUtils.typeArgument(variable, 0));
-        Assertions.assertEquals(list, TypeUtils.typeArgument(TypeUtils.componentType(array), 0));
+        Assertions.assertEquals(
+                list, TypeUtils.typeArgument(Objects.requireNonNull(TypeUtils.componentType(array)), 0));
     }
 
     static class Variables<T extends List<String>, U extends T, A extends List<List<String>>> {

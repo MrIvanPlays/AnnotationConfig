@@ -33,7 +33,7 @@ class TestSerializationContext {
     @Test
     void ofFieldReadsTheValueWhenItIsAskedFor() throws NoSuchFieldException {
         Subject subject = new Subject();
-        SerializationContext<String> context = SerializationContext.ofField(field("value"), subject);
+        SerializationContext<String> context = SerializationContext.ofField(valueField(), subject);
         subject.value = "changed";
         Assertions.assertEquals(Optional.of("changed"), context.getDefaultValue());
         // read once, then kept
@@ -55,14 +55,14 @@ class TestSerializationContext {
     @Test
     void fromFieldReadsTheValueRightAway() throws ReflectiveOperationException {
         Subject subject = new Subject();
-        SerializationContext<String> context = SerializationContext.fromField(field("value"), subject);
+        SerializationContext<String> context = SerializationContext.fromField(valueField(), subject);
         subject.value = "changed";
         Assertions.assertEquals(Optional.of("default"), context.getDefaultValue());
         Assertions.assertTrue(context.originatesFromField());
     }
 
-    private static Field field(String name) throws NoSuchFieldException {
-        Field field = Subject.class.getDeclaredField(name);
+    private static Field valueField() throws NoSuchFieldException {
+        Field field = Subject.class.getDeclaredField("value");
         field.setAccessible(true);
         return field;
     }

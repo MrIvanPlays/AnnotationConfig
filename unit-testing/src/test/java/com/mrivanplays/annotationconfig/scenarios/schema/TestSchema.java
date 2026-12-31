@@ -35,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -63,8 +64,8 @@ class TestSchema extends Scenario {
 
     @Test
     void theOrderAndTheNestingFollowTheFormat() {
-        Map<?, ?> properties =
-                (Map<?, ?>) this.resolver.schema(new Options()).asMap().get("properties");
+        Map<?, ?> properties = (Map<?, ?>) Objects.requireNonNull(
+                this.resolver.schema(new Options()).asMap().get("properties"));
         // .properties writes the fields in reverse and keeps a dotted key whole
         List<String> expected =
                 this.format == Format.PROPERTIES ? List.of("server.name", "port") : List.of("port", "server");

@@ -195,7 +195,6 @@ class TestJson5 {
     }
 
     @Test
-    @SuppressWarnings("UnnecessaryUnicodeEscape")
     void valuesUseJson5Syntax() {
         // a line separator (U+2028) is escaped: JSON5 reads it as a line break in a string
         String expected = """

@@ -110,6 +110,7 @@ class TestToml {
 
     // <editor-fold desc="Dates: subjects">
 
+    @SuppressWarnings("unused")
     static class Dates {
 
         public OffsetDateTime offsetDateTime = OffsetDateTime.parse("2021-11-10T17:31:00+02:00");

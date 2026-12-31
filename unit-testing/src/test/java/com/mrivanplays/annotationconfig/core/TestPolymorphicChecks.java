@@ -246,6 +246,7 @@ class TestPolymorphicChecks {
         @Polymorphic({@Polymorphic.Subtype(name = "a", type = Inner.class)})
         Base value = new A();
 
+        @SuppressWarnings("InnerClassMayBeStatic") // on purpose
         class Inner implements Base {}
     }
 

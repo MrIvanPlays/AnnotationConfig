@@ -317,6 +317,7 @@ class TestObjectFields extends YamlTesting {
         NestedHolder holder = new NestedHolder();
     }
 
+    @SuppressWarnings("unused")
     static class NestedHolder {
 
         int x = 1;
@@ -328,6 +329,7 @@ class TestObjectFields extends YamlTesting {
         Several several = new Several();
     }
 
+    @SuppressWarnings("unused")
     static class Several {
 
         int a = 1;

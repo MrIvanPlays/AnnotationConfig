@@ -211,9 +211,8 @@ final class SchemaGenerator {
         if (existing instanceof Map<?, ?> map
                 && map.get("properties") instanceof Map<?, ?> existingProperties
                 && node.get("properties") instanceof Map<?, ?> nodeProperties) {
-            ((Map<String, Object>) nodeProperties)
-                    .forEach((name, property) ->
-                            merge((Map<String, Object>) existingProperties, name, (Map<String, Object>) property));
+            nodeProperties.forEach((name, property) ->
+                    merge((Map<String, Object>) existingProperties, (String) name, (Map<String, Object>) property));
             node.forEach(((Map<String, Object>) map)::putIfAbsent);
             return (Map<String, Object>) map;
         }

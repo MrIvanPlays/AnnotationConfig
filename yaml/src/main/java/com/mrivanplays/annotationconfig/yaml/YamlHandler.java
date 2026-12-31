@@ -1027,6 +1027,7 @@ public final class YamlHandler implements ValueReader, ValueWriter {
                 if (childPath != null) {
                     addComments(lines, comments.get(childPath));
                 }
+                //noinspection DataFlowIssue: never null; childPath, which can be key, is checked for null
                 tuples.add(new NodeTuple(keyNode(key, lines), value));
             }
             return new MappingNode(Tag.MAP, tuples, FlowStyle.BLOCK);

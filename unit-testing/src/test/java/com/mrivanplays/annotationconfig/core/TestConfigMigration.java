@@ -109,15 +109,14 @@ class TestConfigMigration extends YamlTesting {
     private static void assertRequires(Object config, int missing, Path dir) throws IOException {
         Path older = write(dir, V1);
         Path absent = dir.resolve("absent.yml");
-        List<Executable> uses = List.of(
+        for (Executable use : List.<Executable>of(
                 () -> RESOLVER.load(config, older),
                 // a file of the current version needs no migration, nor does one that doesn't exist
                 () -> RESOLVER.loadFromString(config, V3),
                 () -> RESOLVER.load(config, absent),
                 () -> RESOLVER.loadOrDump(config, absent),
                 () -> RESOLVER.dump(config, older),
-                () -> RESOLVER.dumpToString(config));
-        for (Executable use : uses) {
+                () -> RESOLVER.dumpToString(config))) {
             IllegalStateException error = Assertions.assertThrows(IllegalStateException.class, use);
             Assertions.assertEquals(
                     "Cannot migrate older files from version 1 to version 3: no migration of "
@@ -131,6 +130,7 @@ class TestConfigMigration extends YamlTesting {
 
     // the subjects are used only here, so no other class sees these strategies
     @BeforeAll
+    @SuppressWarnings("DataFlowIssue") // the values are in the files
     static void registerStrategies() {
         MigrationStrategies strategies = MigrationStrategies.INSTANCE;
         // version 2 renamed port to server-port
@@ -371,12 +371,14 @@ class TestConfigMigration extends YamlTesting {
     }
 
     @ConfigVersion(value = 3, requireMigration = true)
+    @SuppressWarnings("unused")
     static class WithoutRequiredMigrations {
 
         String motd = "A server";
     }
 
     @ConfigVersion(value = 3, requireMigration = true)
+    @SuppressWarnings("unused")
     static class LacksRequiredMigration {
 
         String motd = "A server";
@@ -460,7 +462,7 @@ class TestConfigMigration extends YamlTesting {
             // the second load doesn't add another copy
             Assertions.assertTrue(Files.notExists(dir.resolve(FILE + ".v2.bak.2")));
         } finally {
-            dir.toFile().setWritable(true);
+            boolean _ = dir.toFile().setWritable(true);
         }
     }
 
@@ -506,12 +508,14 @@ class TestConfigMigration extends YamlTesting {
     // <editor-fold desc="Writing: subjects">
 
     @ConfigVersion(2)
+    @SuppressWarnings("unused")
     static class FailingMigration {
 
         String motd = "A server";
     }
 
     @ConfigVersion(value = 1, key = "meta.version")
+    @SuppressWarnings("unused")
     static class DottedVersionKey {
 
         String motd = "A server";

@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
 
 /// Values written by the serializers that [Serializer] names, without registering them: on a
 /// field, on an element type, on a type's declaration, on a [ConfigObject] section, and with
@@ -45,6 +45,8 @@ import org.jspecify.annotations.NonNull;
 ///
 /// A serializer named by `@Serializer` is created with its empty constructor; one whose constructors all take
 /// parameters is registered in the `SerializerRegistry` instead.
+@SuppressWarnings("unused")
+@NullMarked
 public class ExampleSerializerConfig {
 
     static void main() {
@@ -100,14 +102,14 @@ public class ExampleSerializerConfig {
             private Line() {}
 
             @Override
-            public Location deserializeSimple(@NonNull DataObject data) {
+            public Location deserializeSimple(DataObject data) {
                 String[] parts = data.getAsString().split(",\\s*");
                 return new Location(
                         parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
             }
 
             @Override
-            public DataObject serializeSimple(@NonNull Location value) {
+            public DataObject serializeSimple(Location value) {
                 return new DataObject(value.world() + ", " + value.x() + ", " + value.y() + ", " + value.z());
             }
         }
@@ -129,7 +131,7 @@ public class ExampleSerializerConfig {
         static final class Url implements ContextFreeFieldTypeSerializer<Database> {
 
             @Override
-            public Database deserializeSimple(@NonNull DataObject data) {
+            public Database deserializeSimple(DataObject data) {
                 // mysql://host:port/name
                 String url = Objects.requireNonNull(data.get("url")).getAsString();
                 String address = url.substring("mysql://".length());
@@ -142,7 +144,7 @@ public class ExampleSerializerConfig {
             }
 
             @Override
-            public DataObject serializeSimple(@NonNull Database value) {
+            public DataObject serializeSimple(Database value) {
                 DataObject data = new DataObject();
                 data.put("url", "mysql://" + value.host + ":" + value.port + "/" + value.name);
                 return data;
@@ -164,13 +166,13 @@ public class ExampleSerializerConfig {
         static final class Coins implements ContextFreeFieldTypeSerializer<MoneyReward> {
 
             @Override
-            public MoneyReward deserializeSimple(@NonNull DataObject data) {
+            public MoneyReward deserializeSimple(DataObject data) {
                 String amount = Objects.requireNonNull(data.get("amount")).getAsString();
                 return new MoneyReward(Integer.parseInt(amount.substring(0, amount.indexOf(' '))));
             }
 
             @Override
-            public DataObject serializeSimple(@NonNull MoneyReward value) {
+            public DataObject serializeSimple(MoneyReward value) {
                 DataObject data = new DataObject();
                 data.put("amount", value.coins() + " coins");
                 return data;

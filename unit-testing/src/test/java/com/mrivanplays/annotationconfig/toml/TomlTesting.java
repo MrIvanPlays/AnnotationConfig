@@ -53,11 +53,6 @@ final class TomlTesting {
         return config;
     }
 
-    /// Dumps `config` and loads the output into `target`.
-    static <T> T roundTrip(Object config, T target) {
-        return load(target, dump(config));
-    }
-
     /// Parses TOML with a parser of its own, independently of AnnotationConfig.
     @SuppressWarnings("unchecked")
     static Map<String, Object> parse(String toml) {

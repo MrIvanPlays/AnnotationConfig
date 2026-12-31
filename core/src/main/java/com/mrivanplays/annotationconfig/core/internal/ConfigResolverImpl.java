@@ -57,6 +57,7 @@ import org.jspecify.annotations.Nullable;
 
 /// @hidden
 @NullMarked
+@SuppressWarnings("ClassCanBeRecord") // no data: two resolvers with the same settings are not equal
 public final class ConfigResolverImpl implements ConfigResolver {
 
     private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.load");

@@ -111,6 +111,7 @@ class TestMapUtils {
         expected.put("none", null);
         Assertions.assertEquals(expected, copy);
         Map<?, ?> copiedInner = (Map<?, ?>) copy.get("inner");
+        //noinspection DataFlowIssue: on purpose
         Assertions.assertThrows(UnsupportedOperationException.class, () -> copy.put("b", 2));
         Assertions.assertThrows(UnsupportedOperationException.class, copiedInner::clear);
         Assertions.assertThrows(UnsupportedOperationException.class, () -> ((List<?>) copiedInner.get("list")).clear());

@@ -236,6 +236,7 @@ class TestReportAllErrors extends YamlTesting {
 
     interface Shape {}
 
+    @SuppressWarnings("unused")
     static class Network {
 
         @ConfigObject
@@ -248,6 +249,7 @@ class TestReportAllErrors extends YamlTesting {
         String name = "a";
     }
 
+    @SuppressWarnings("unused")
     static class Limits {
 
         @Max(maxInt = 10)
@@ -257,6 +259,7 @@ class TestReportAllErrors extends YamlTesting {
         Inner inner = new Inner();
     }
 
+    @SuppressWarnings("unused")
     static class Inner {
 
         TestReportAllErrors.Level level = TestReportAllErrors.Level.EASY;
@@ -264,6 +267,7 @@ class TestReportAllErrors extends YamlTesting {
         int retries = 1;
     }
 
+    @SuppressWarnings("unused")
     static class Circle implements Shape {
 
         @Min(minInt = 1)

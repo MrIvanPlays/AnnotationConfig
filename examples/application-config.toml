@@ -36,7 +36,7 @@ foo-list = ['This is', 'a lore', 'as an example', 'for list']
 # Lists can be of all primitive types
 bar-list = [1, 2, 3, 4]
 
-# And of non primitive types, which also include records
+# And of non-primitive types, which also include records
 foosList = [{bar = 'baz', baz = 1}, {bar = 'lorem', baz = 3}]
 
 # @Polymorphic on a sealed type applies wherever the type is used, lists included

@@ -110,7 +110,7 @@ public class ExampleConfig {
     @Key("bar-list")
     private List<Integer> barList = List.of(1, 2, 3, 4);
 
-    @Comment("And of non primitive types, which also include records")
+    @Comment("And of non-primitive types, which also include records")
     private List<Foo> foosList = List.of(new Foo("baz", 1), new Foo("lorem", 3));
 
     @Comment("Same for maps, but a map can only be Map<String, Object>")

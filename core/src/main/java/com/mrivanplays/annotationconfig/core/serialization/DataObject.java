@@ -83,10 +83,7 @@ public final class DataObject {
     /// Constructs an empty data object: a map without entries, to [`put`][#put(String,String)] values
     /// into. It is [`empty`][#isEmpty()] and not a [`single value`][#isSingleValue()].
     public DataObject() {
-        this.serialize = new LinkedHashMap<>();
-        this.source = null;
-        this.data = null;
-        this.immutable = false;
+        this(null, new LinkedHashMap<>(), false);
     }
 
     /// Constructs a data object, which holds the specified data. If the data is of map type, it gets
@@ -150,25 +147,16 @@ public final class DataObject {
     /// @param data the data which is stored
     /// @param immutable whether immutable
     public DataObject(@Nullable Map<String, ? extends @Nullable Object> data, boolean immutable) {
-        this.data = null;
-        this.immutable = immutable;
-        if (data != null && immutable) {
-            this.serialize = null;
-            this.source = data;
-        } else {
-            // a mutable data object (or no map): an immutable one keeps the map, above
-            this.serialize = data == null ? new LinkedHashMap<>() : wrap(data, false);
-            this.source = null;
-        }
+        // an immutable data object keeps the map, a mutable one wraps it
+        this(
+                immutable ? data : null,
+                data == null ? new LinkedHashMap<>() : immutable ? null : wrap(data, false),
+                immutable);
     }
 
-    // not overloading the public constructors, so that a call of one never picks this
-    private DataObject(
-            @Nullable Object data,
-            @Nullable Map<?, ?> source,
-            @Nullable Map<String, DataObject> serialize,
-            boolean immutable) {
-        this.data = data;
+    /// Constructs a data object that holds a map: `source` as it is, or `serialize`, whose values are wrapped.
+    private DataObject(@Nullable Map<?, ?> source, @Nullable Map<String, DataObject> serialize, boolean immutable) {
+        this.data = null;
         this.source = source;
         this.serialize = serialize;
         this.immutable = immutable;
@@ -179,7 +167,7 @@ public final class DataObject {
     /// when it is changed or its entries are read ([#entries()]); until then [#writtenForm()] hands
     /// it on without a copy.
     static DataObject owning(Map<String, @Nullable Object> map) {
-        return new DataObject(null, map, null, false);
+        return new DataObject(map, null, false);
     }
 
     /// Creates a new [DataObjectBuilder].

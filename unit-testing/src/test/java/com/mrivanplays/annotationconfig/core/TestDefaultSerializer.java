@@ -53,10 +53,6 @@ class TestDefaultSerializer {
         return SerializerRegistry.INSTANCE.getDefaultSerializer();
     }
 
-    private static AnnotationAccessor noAnnotations() {
-        return AnnotationAccessor.EMPTY;
-    }
-
     private static DataObject serialize(Object value) {
         return serializer()
                 .serialize(
@@ -81,7 +77,7 @@ class TestDefaultSerializer {
                 .serialize(
                         new Data(),
                         SerializationContext.of(Data.class, Data.class, (Object) null, settings),
-                        noAnnotations());
+                        AnnotationAccessor.EMPTY);
         Assertions.assertEquals(Map.of("CONSTANT", "constant", "name", "name", "amount", 3), serialized.getAsMap());
     }
 
@@ -91,7 +87,7 @@ class TestDefaultSerializer {
                 .deserialize(
                         new DataObject(Map.of("name", "read", "amount", 2), true),
                         SerializationContext.of(PrivateConstructor.class, PrivateConstructor.class, null),
-                        noAnnotations());
+                        AnnotationAccessor.EMPTY);
         // failed with "does not have an empty constructor" before: only public ones were found
         PrivateConstructor value = Assertions.assertInstanceOf(PrivateConstructor.class, read);
         Assertions.assertEquals("read", value.name);
@@ -131,7 +127,7 @@ class TestDefaultSerializer {
                 .deserialize(
                         new DataObject(Map.of("name", "read"), true),
                         SerializationContext.of("holder", null, Holder.class, Holder.class, config),
-                        noAnnotations());
+                        AnnotationAccessor.EMPTY);
         // a new Holder without the existing amount before
         Assertions.assertSame(existing, read);
         Assertions.assertEquals("read", existing.name);
@@ -146,7 +142,7 @@ class TestDefaultSerializer {
                 .deserialize(
                         new DataObject(Map.of("name", "read"), true),
                         SerializationContext.of("pair", null, Pair.class, Pair.class, new Child(), settings),
-                        noAnnotations());
+                        AnnotationAccessor.EMPTY);
         // the amount had no value, which failed to create the record before
         Assertions.assertEquals(new Pair("read", 7), read);
     }
@@ -183,6 +179,7 @@ class TestDefaultSerializer {
     // <editor-fold desc="Written objects">
 
     @Test
+    @SuppressWarnings("DataFlowIssue") // the values are there
     void aWrittenObjectCanBeReadAndChanged() {
         DataObject written = serialize(new Outer());
         Assertions.assertFalse(written.isImmutable());
@@ -196,6 +193,7 @@ class TestDefaultSerializer {
     }
 
     @Test
+    @SuppressWarnings("DataFlowIssue") // the values are there
     void aWrittenMapIsACopy() {
         Map<Object, Object> inner = new LinkedHashMap<>(Map.of("x", 1));
         Map<Object, Object> map = new LinkedHashMap<>();
@@ -212,6 +210,7 @@ class TestDefaultSerializer {
     }
 
     @Test
+    @SuppressWarnings("DataFlowIssue") // the values are there
     void getAsMapOfAWrittenObjectIsACopy() {
         DataObject written = serialize(new Outer());
         Map<String, @Nullable Object> map = written.getAsMap();

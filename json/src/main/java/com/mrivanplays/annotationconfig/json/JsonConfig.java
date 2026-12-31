@@ -107,7 +107,7 @@ public final class JsonConfig {
                 .withSetting(ACDefaultSettings.KEY_RESOLVER, DottedResolver.getInstance())
                 .withValueReader((reader, settings) -> {
                     JsonSection read = settings.get(GSON_INSTANCE).orElse(GSON).fromJson(reader, JsonSection.class);
-                    // null for an empty file
+                    //noinspection ConstantValue: null for an empty file
                     return read == null ? Collections.emptyMap() : read.values();
                 });
         if (json5) {

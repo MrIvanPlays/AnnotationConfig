@@ -2,7 +2,7 @@
 # Runs every benchmark in its own JVM, after setup.sh. Usage: run.sh <pass> [benchmark-filter]
 # With ONLY=cur (or old), only that version is measured: after a change, the baseline is kept.
 # Appends "pass version format config op ns alloc chars" lines to results.txt.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 sep=':'
 case "${OSTYPE:-}" in msys* | cygwin* | win*) sep=';' ;; esac
 LIBS=$(ls libs/*.jar | tr '\n' "$sep")

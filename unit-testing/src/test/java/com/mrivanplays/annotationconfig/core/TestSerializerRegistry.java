@@ -164,7 +164,7 @@ class TestSerializerRegistry {
         YamlTesting.assertDump(
                 "points:\n  - \"1:2\"\n\nroutes:\n  home:\n    - \"3:4\"\n\nnumbers:\n  -   - 1\n", config);
         YamlTesting.load(config, "points: ['5:6']\n\nroutes: {home: ['7:8']}\n\nnumbers: [[2]]\n");
-        Assertions.assertEquals(5, config.points.getFirst().x);
+        Assertions.assertEquals(5, config.points.getFirst().x());
         Assertions.assertEquals(7, config.routes.get("home").getFirst().x);
         Assertions.assertEquals(List.of(List.of(2L)), config.numbers);
     }
@@ -207,7 +207,7 @@ class TestSerializerRegistry {
                 PropertyConfig.getConfigResolver().dumpToString(config));
         PropertyConfig.getConfigResolver().loadFromString(config, "boxes=[#c]\npoints=[5:6]");
         Assertions.assertEquals("c", config.boxes.getFirst().point);
-        Assertions.assertEquals(5, config.points.getFirst().x);
+        Assertions.assertEquals(5, config.points.getFirst().x());
     }
 
     @Test
@@ -304,15 +304,7 @@ class TestSerializerRegistry {
     }
 
     /// A type only this test registers serializers for.
-    static final class Point {
-
-        final int x;
-        final int y;
-
-        Point(int x, int y) {
-            this.x = x;
-            this.y = y;
-        }
+    record Point(int x, int y) {
 
         static Point parse(String text) {
             String[] parts = text.split(":");

@@ -182,9 +182,9 @@ Java 25, Maven multi-module build.
   in `BENCHMARKS.md`. Compare only numbers from the same harness copy on the same machine.
 - `results.txt` holds 3.1.2 as `old`: don't re-measure it. For a change that can affect speed,
   measure the affected benchmarks against the previous commit first; below ~10% is noise. Then
-  delete their `cur` lines, run `ONLY=cur benchmarks/run.sh` twice (twice more if passes differ by
-  >10%), print the tables with `benchmarks/tables.sh`, replace the numbers in `BENCHMARKS.md` and note
-  which were measured later. Don't add notes on top of old numbers.
+  delete their `cur` lines, run `ONLY=cur benchmarks/run.sh` twice (twice more if passes differ
+  by >10%), print the tables with `benchmarks/tables.sh`, replace the numbers in `BENCHMARKS.md` and
+  note which were measured later. Don't add notes on top of old numbers.
 - Percentages are `new / old - 1` from the rounded numbers; from 2x on write "4.4x slower".
 
 ## Conventions

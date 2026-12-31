@@ -4,7 +4,7 @@
 # range of its runs relative to their median (see summary.sh).
 #
 # Usage: benchmarks/tables.sh <baseline-label> <current-label>    (e.g. 3.1.2 3.2.0-SNAPSHOT)
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 ./summary.sh | awk -v old="$1" -v new="$2" '
 function t(ns, large) { return large ? sprintf("%.2f ms", ns/1e6) : sprintf("%.2f \302\265s", ns/1e3) }
 function num(ns, large) { return large ? sprintf("%.2f", ns/1e6)+0 : sprintf("%.2f", ns/1e3)+0 }

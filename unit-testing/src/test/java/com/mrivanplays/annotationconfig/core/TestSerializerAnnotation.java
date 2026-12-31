@@ -520,13 +520,7 @@ class TestSerializerAnnotation extends YamlTesting {
 
     /// Written with a `#` before its name, by the serializer its declaration names.
     @Serializer(Tag.Hashed.class)
-    static final class Tag {
-
-        final String name;
-
-        Tag(String name) {
-            this.name = name;
-        }
+    record Tag(String name) {
 
         @NullMarked
         static final class Hashed implements ContextFreeFieldTypeSerializer<Tag> {
@@ -948,7 +942,7 @@ class TestSerializerAnnotation extends YamlTesting {
         @Override
         public DataObject serialize(Shape value, SerializationContext<Shape> context, AnnotationAccessor annotations) {
             DataObject data = new DataObject();
-            data.put("size", value instanceof Square square ? square.side() : ((Circle) value).radius());
+            data.put("size", value instanceof Square(int side) ? side : ((Circle) value).radius());
             return data;
         }
     }

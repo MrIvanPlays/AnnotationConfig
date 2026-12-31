@@ -38,7 +38,7 @@ messages:
   third: "Then I have breakfast and go to school by bus."
 ```
 
-By default the supported configuration file formats are "properties"; [JSON](https://www.json.org/)
+By default, the supported configuration file formats are "properties"; [JSON](https://www.json.org/)
 using [gson](https://github.com/google/gson), and [JSON5](https://spec.json5.org) (JSON with
 comments) in the same module; [TOML](https://toml.io/), read
 with [Jackson data formats](https://github.com/FasterXML/jackson-dataformats-text) and written by

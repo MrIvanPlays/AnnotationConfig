@@ -45,6 +45,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
@@ -93,19 +94,20 @@ class TestSectionObjectList {
     }
 
     /// Runs `task` on [#THREADS] threads that start together, and rethrows the first failure.
-    private static void runTogether(Task task) throws Exception {
+    private static void runTogether(IntConsumer task) throws Exception {
         try (ExecutorService executor = Executors.newFixedThreadPool(THREADS)) {
             CountDownLatch start = new CountDownLatch(1);
-            List<Future<Void>> futures = new ArrayList<>();
+            List<Future<?>> futures = new ArrayList<>();
             for (int thread = 0; thread < THREADS; thread++) {
                 int index = thread;
                 futures.add(executor.submit(() -> {
                     start.await();
-                    return task.run(index);
+                    task.accept(index);
+                    return null;
                 }));
             }
             start.countDown();
-            for (Future<Void> future : futures) {
+            for (Future<?> future : futures) {
                 future.get(30, TimeUnit.SECONDS);
             }
         }
@@ -360,7 +362,6 @@ class TestSectionObjectList {
             for (int i = 0; i < perThread; i++) {
                 list.update(thread + "-" + i, "v");
             }
-            return null;
         });
 
         assertEquals(1 + THREADS * perThread, list.getAsMap().size());
@@ -400,21 +401,11 @@ class TestSectionObjectList {
                         assertEquals(String.valueOf(i), keys.get(i), () -> "keys: " + keys);
                     }
                 }
-                return null;
             });
         } finally {
             writer.join();
         }
         assertEquals(2000, list.getAsMap().size());
-    }
-
-    // </editor-fold>
-
-    // <editor-fold desc="Thread safety: subjects">
-
-    private interface Task {
-        @SuppressWarnings("SameReturnValue")
-        Void run(int thread) throws Exception;
     }
 
     // </editor-fold>

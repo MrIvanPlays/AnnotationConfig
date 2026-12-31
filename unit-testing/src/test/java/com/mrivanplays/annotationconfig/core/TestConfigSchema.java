@@ -422,16 +422,19 @@ class TestConfigSchema extends YamlTesting {
     @Polymorphic
     sealed interface TreeNode permits Branch, Leaf {}
 
+    @SuppressWarnings("unused")
     static final class Branch implements TreeNode {
 
         TreeNode child = new Leaf();
     }
 
+    @SuppressWarnings("unused")
     static final class Leaf implements TreeNode {
 
         int value = 1;
     }
 
+    @SuppressWarnings("unused")
     static class NestedNodes {
 
         TreeNode root = new Branch();

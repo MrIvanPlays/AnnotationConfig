@@ -111,6 +111,7 @@ class TestAnnotationAccessor {
         int @Max(maxInt = 3) [] array = {1};
     }
 
+    @SuppressWarnings("unused")
     static class Subject {
 
         @Ignore

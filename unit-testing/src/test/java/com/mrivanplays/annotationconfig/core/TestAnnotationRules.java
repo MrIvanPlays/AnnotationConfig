@@ -32,7 +32,6 @@ import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRules;
 import com.mrivanplays.annotationconfig.core.annotations.custom.Rule;
 import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
-import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
@@ -271,35 +270,29 @@ class TestAnnotationRules extends YamlTesting {
     // <editor-fold desc="Schema">
 
     @Test
-    @SuppressWarnings("unchecked")
     void rulesDescribeWhatTheyAllowInTheSchema() {
-        ConfigSchema schema = RESOLVER.schema(new Ports());
-        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+        Map<String, Object> properties = schemaOf(new Ports());
 
-        Map<String, Object> port = (Map<String, Object>) properties.get("port");
+        Map<?, ?> port = (Map<?, ?>) properties.get("port");
         Assertions.assertEquals(1, port.get("minimum"));
         Assertions.assertEquals(65535, port.get("maximum"));
-        Map<String, Object> ports = (Map<String, Object>) properties.get("ports");
-        Map<String, Object> items = (Map<String, Object>) ports.get("items");
+        Map<?, ?> ports = (Map<?, ?>) properties.get("ports");
+        Map<?, ?> items = (Map<?, ?>) ports.get("items");
         Assertions.assertEquals(1, items.get("minimum"));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void theRulesOnALowerBoundDescribeTheElements() {
-        ConfigSchema schema = RESOLVER.schema(new SuperPortSchema());
-        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+        Map<String, Object> properties = schemaOf(new SuperPortSchema());
 
         // an element of a List<? super Integer> can be of any type, so only the rules describe it
-        Map<String, Object> ports = (Map<String, Object>) properties.get("ports");
+        Map<?, ?> ports = (Map<?, ?>) properties.get("ports");
         Assertions.assertEquals(Map.of("minimum", 1, "maximum", 65535), ports.get("items"));
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void aValueASerializerWritesGetsOnlyItsDefault() {
-        ConfigSchema schema = RESOLVER.schema(new SerializedPort());
-        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+        Map<String, Object> properties = schemaOf(new SerializedPort());
 
         // only the serializer knows what it writes, whatever the rules check after reading it
         Assertions.assertEquals(Map.of("default", "1"), properties.get("port"));
@@ -325,12 +318,10 @@ class TestAnnotationRules extends YamlTesting {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void aNamedRuleDescribesWhatItAllowsInTheSchema() {
-        ConfigSchema schema = RESOLVER.schema(new NotRegisteredSubject());
-        Map<String, Object> properties = (Map<String, Object>) schema.asMap().get("properties");
+        Map<String, Object> properties = schemaOf(new NotRegisteredSubject());
 
-        Assertions.assertEquals(5, ((Map<String, Object>) properties.get("foo")).get("minimum"));
+        Assertions.assertEquals(5, ((Map<?, ?>) properties.get("foo")).get("minimum"));
     }
 
     @Test
@@ -445,6 +436,7 @@ class TestAnnotationRules extends YamlTesting {
         List<? super @Serializer(PortAsText.class) Integer> ports = List.of(1);
     }
 
+    @SuppressWarnings("unused")
     static class Ports {
 
         @Port
@@ -517,7 +509,7 @@ class TestAnnotationRules extends YamlTesting {
 
         @Override
         public ValidationResult check(AnnotationRuleContext<Privileged> context) {
-            return context.value() instanceof Server server && server.port() < 1024
+            return context.value() instanceof Server(int port) && port < 1024
                     ? ValidationResult.valid()
                     : ValidationResult.useDefault();
         }
@@ -575,6 +567,7 @@ class TestAnnotationRules extends YamlTesting {
     @Target(ElementType.FIELD)
     @interface Marker {}
 
+    @SuppressWarnings("unused")
     static class Names {
 
         @Key("names")
@@ -642,6 +635,7 @@ class TestAnnotationRules extends YamlTesting {
         }
     }
 
+    @SuppressWarnings("unused")
     static class UncreatableSubject {
 
         @ConfigObject

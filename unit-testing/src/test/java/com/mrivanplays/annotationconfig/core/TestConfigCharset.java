@@ -60,7 +60,10 @@ class TestConfigCharset {
                 .withValueReader(PropertyConfig.getConfigResolver().valueReader())
                 .withValueWriter((values, _, writer, _) -> {
                     for (Map.Entry<String, Object> entry : values.entrySet()) {
-                        writer.append(entry.getKey() + "=" + entry.getValue() + "\n");
+                        writer.append(entry.getKey())
+                                .append("=")
+                                .append(String.valueOf(entry.getValue()))
+                                .append("\n");
                     }
                 })
                 .withFileExtension(".properties");

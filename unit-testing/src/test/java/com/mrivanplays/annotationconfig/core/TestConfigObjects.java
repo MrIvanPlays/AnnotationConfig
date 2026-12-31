@@ -158,6 +158,7 @@ class TestConfigObjects extends YamlTesting {
         Limits limits = new Limits();
     }
 
+    @SuppressWarnings("unused")
     static class ValuesForSections {
 
         @ConfigObject

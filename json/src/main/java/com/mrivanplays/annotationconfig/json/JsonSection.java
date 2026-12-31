@@ -58,12 +58,12 @@ record JsonSection(Map<String, @Nullable Object> values) {
         }
     }
 
-    /// @param scalars reads the values that are no object or array, as the Gson instance is set to
     private static final class Adapter extends TypeAdapter<JsonSection> {
 
-        private final TypeAdapter<Object> scalars;
+        /// Reads the values that are no object or array, as the Gson instance is set to.
+        private final TypeAdapter<@Nullable Object> scalars;
 
-        Adapter(TypeAdapter<Object> scalars) {
+        Adapter(TypeAdapter<@Nullable Object> scalars) {
             this.scalars = scalars;
         }
 

@@ -54,6 +54,7 @@ public @interface Key {
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
     @Deprecated(since = "3.2.0")
+    @SuppressWarnings("DeprecatedIsStillUsed") // it still works
     @interface ToDotted {}
 
     /// Sets how the names of the fields declared by a class become keys or, on a field, how its own name

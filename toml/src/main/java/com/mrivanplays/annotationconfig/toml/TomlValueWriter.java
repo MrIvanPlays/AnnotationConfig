@@ -301,6 +301,7 @@ public final class TomlValueWriter implements ValueWriter {
                 out.append(", ");
             }
             // the common primitive arrays are written without boxing every element
+            //noinspection IfCanBeSwitch: it runs for every element, so it is kept to plain instanceof checks
             if (array instanceof int[] numbers) {
                 out.append(numbers[i]);
             } else if (array instanceof long[] numbers) {

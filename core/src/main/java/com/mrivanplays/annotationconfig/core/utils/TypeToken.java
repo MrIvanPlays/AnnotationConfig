@@ -39,6 +39,7 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 /// @since 2.1.1
 @NullMarked
+@SuppressWarnings("unused") // T is read from the class that extends it
 public abstract class TypeToken<T> {
 
     private final Type type;

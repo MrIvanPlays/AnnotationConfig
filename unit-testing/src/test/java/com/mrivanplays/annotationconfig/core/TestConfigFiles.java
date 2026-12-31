@@ -39,6 +39,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -87,27 +88,29 @@ class TestConfigFiles {
     }
 
     @Test
-    void aDumpThatFailsHasTheExceptionOfTheWriterAsItsCause() {
+    void aDumpThatFailsHasTheExceptionOfTheWriterAsItsCause() throws IOException {
         IOException full = new IOException("disk full");
         Assertions.assertSame(full, dumpFailure(new FailingWriter(full, false)).getCause());
         // also when only closing fails, as a buffer is written then
         Assertions.assertSame(full, dumpFailure(new FailingWriter(full, true)).getCause());
 
-        OutputStream out = new OutputStream() {
+        try (OutputStream out = new OutputStream() {
             @Override
             public void write(int b) throws IOException {
                 throw full;
             }
-        };
-        Assertions.assertSame(
-                full,
-                Assertions.assertThrows(UncheckedIOException.class, () -> RESOLVER.dump(new Subject(), out))
-                        .getCause());
+        }) {
+            Assertions.assertSame(
+                    full,
+                    Assertions.assertThrows(UncheckedIOException.class, () -> RESOLVER.dump(new Subject(), out))
+                            .getCause());
+        }
     }
 
     @Test
     void aPrintWriterThatFailsFailsTheDump() {
         // it swallows the exception, so there is no cause to pass on
+        //noinspection ThrowableNotThrown: it was thrown, and caught
         dumpFailure(new PrintWriter(new FailingWriter(new IOException("disk full"), false)));
     }
 
@@ -116,6 +119,7 @@ class TestConfigFiles {
     }
 
     /// Fails with `failure` when it is written to, or only when it is closed.
+    @NullMarked
     private static final class FailingWriter extends Writer {
 
         private final IOException failure;
@@ -229,11 +233,13 @@ class TestConfigFiles {
         Assertions.assertEquals("value=7\n", Files.readString(file));
     }
 
+    @SuppressWarnings("unused")
     static class Subject {
 
         int value = 1;
     }
 
+    @SuppressWarnings("unused")
     static class WithUnwritable {
 
         int value = 1;
@@ -242,6 +248,7 @@ class TestConfigFiles {
         StringBuilder other = new StringBuilder();
     }
 
+    @NullMarked
     static final class Unwritable implements ContextFreeFieldTypeSerializer<StringBuilder> {
 
         @Override

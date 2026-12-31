@@ -171,6 +171,7 @@ class TestFields extends YamlTesting {
 
     static class WithOnlyStatic {
 
+        @SuppressWarnings("InstantiationOfUtilityClass") // on purpose
         OnlyStatic holder = new OnlyStatic();
     }
 

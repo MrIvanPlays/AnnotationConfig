@@ -42,6 +42,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -162,7 +163,7 @@ class TestValidateBeforeDump extends YamlTesting {
 
         @Validate
         void check() {
-            seen = raw.get("value").getAsInt();
+            seen = Objects.requireNonNull(raw.get("value")).getAsInt();
         }
     }
 

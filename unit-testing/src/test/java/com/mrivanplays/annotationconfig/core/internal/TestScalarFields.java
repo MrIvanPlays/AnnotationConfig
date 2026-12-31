@@ -188,10 +188,10 @@ class TestScalarFields {
 
         @Override
         public boolean equals(Object other) {
-            return other instanceof Outcome that
-                    && Objects.equals(value, that.value)
-                    && (value == null || value.getClass() == that.value.getClass())
-                    && Objects.equals(failure, that.failure);
+            return other instanceof Outcome(Object otherValue, String otherFailure)
+                    && Objects.equals(value, otherValue)
+                    && (value == null || value.getClass() == otherValue.getClass())
+                    && Objects.equals(failure, otherFailure);
         }
 
         @Override

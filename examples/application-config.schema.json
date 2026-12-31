@@ -144,7 +144,7 @@
       ]
     },
     "foosList": {
-      "description": "And of non primitive types, which also include records",
+      "description": "And of non-primitive types, which also include records",
       "type": "array",
       "items": {
         "type": "object",

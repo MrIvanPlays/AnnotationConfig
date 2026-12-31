@@ -417,6 +417,7 @@ class TestRoundTrip {
             Item item = new Item();
             item.name = name;
             item.count = count;
+            //noinspection DataFlowIssue: doubles() gives no null
             item.weight = weight;
             return item;
         });

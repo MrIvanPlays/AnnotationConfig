@@ -441,7 +441,7 @@ class TestYaml {
 
     // <editor-fold desc="Scalars: subjects">
 
-    @SuppressWarnings({"unused", "FieldMayBeFinal"})
+    @SuppressWarnings("unused")
     static class Scalars {
 
         public int integer = -42;

@@ -7,7 +7,7 @@
 # a change smaller than it is noise. <round-spread> is the widest range of the 10 rounds within one
 # run, relative to that run's time ("-" for runs from before Bench printed its rounds). UNSTABLE
 # marks a benchmark whose first two passes differ by more than 10%: run it twice more.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit
 awk '
 { key = $2 " " $3 " " $4 " " $5; n[key]++; ns[key, n[key]] = $6; al[key, n[key]] = $7; ch[key] = $8
   if (NF >= 10) { r = ($10 - $9) / $6; if (!(key in rs) || r > rs[key]) rs[key] = r } }

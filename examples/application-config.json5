@@ -55,7 +55,7 @@
     3,
     4
   ],
-  // And of non primitive types, which also include records
+  // And of non-primitive types, which also include records
   foosList: [
     {
       bar: "baz",

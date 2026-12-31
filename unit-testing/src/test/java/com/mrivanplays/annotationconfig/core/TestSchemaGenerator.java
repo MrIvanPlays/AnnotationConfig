@@ -50,6 +50,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -95,10 +96,6 @@ class TestSchemaGenerator extends YamlTesting {
         assertReadsBack(schema);
     }
 
-    private static Settings reference(String schema) {
-        return new Settings().put(ACDefaultSettings.SCHEMA_REFERENCE, schema);
-    }
-
     // <editor-fold desc="Values">
 
     @Test
@@ -124,6 +121,7 @@ class TestSchemaGenerator extends YamlTesting {
     record Named<T>(String name) {}
 
     @SuppressWarnings("rawtypes")
+    @NullMarked
     static final class NamedSerializer implements ContextFreeFieldTypeSerializer<Named> {
 
         @Override
@@ -885,7 +883,10 @@ class TestSchemaGenerator extends YamlTesting {
     @Test
     void aReferenceWithALineBreakIsRejected() {
         IllegalArgumentException e = Assertions.assertThrows(
-                IllegalArgumentException.class, () -> dump(new Referenced(), reference("a.json\n# injected")));
+                IllegalArgumentException.class,
+                () -> dump(
+                        new Referenced(),
+                        new Settings().put(ACDefaultSettings.SCHEMA_REFERENCE, "a.json\n# injected")));
 
         Assertions.assertTrue(e.getMessage().contains("line break"), e.getMessage());
     }

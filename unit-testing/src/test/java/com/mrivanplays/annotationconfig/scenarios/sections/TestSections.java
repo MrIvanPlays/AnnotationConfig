@@ -31,6 +31,7 @@ import com.mrivanplays.annotationconfig.scenarios.Scenario;
 import com.mrivanplays.annotationconfig.scenarios.Sources;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -127,8 +128,8 @@ class TestSections extends Scenario {
 
     @Test
     void theSchemaNestsDottedKeysOfRecordSections() {
-        Map<?, ?> properties =
-                (Map<?, ?>) this.resolver.schema(new RecordSections()).asMap().get("properties");
+        Map<?, ?> properties = (Map<?, ?>) Objects.requireNonNull(
+                this.resolver.schema(new RecordSections()).asMap().get("properties"));
         Map<?, ?> spawn = (Map<?, ?>) ((Map<?, ?>) properties.get("spawn")).get("properties");
         Assertions.assertEquals(Set.of("max", "inner", "object"), spawn.keySet());
         List<?> shapes = (List<?>) ((Map<?, ?>) properties.get("shape")).get("anyOf");

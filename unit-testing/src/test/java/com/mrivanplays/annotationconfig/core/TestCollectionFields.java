@@ -104,6 +104,7 @@ class TestCollectionFields extends YamlTesting {
         Collection<String> collection = List.of("x");
     }
 
+    @SuppressWarnings("unused")
     static class OtherList {
         Vector<String> list = new Vector<>(List.of("x"));
     }
