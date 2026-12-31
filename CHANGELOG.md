@@ -184,6 +184,10 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - TOML writes a `BigDecimal` without decimals that doesn't fit in 64 bits as a string, as a `BigInteger`: TOML
   doesn't allow such an integer.
 - Loading a directory fails with a message that says so. It said that a config can't be written to one.
+- A dump of a value that contains itself, such as a list that holds itself, fails with an error that names the
+  option. It was a `StackOverflowError`.
+- The error for a value of a class that only inherits fields says that inherited fields are not used. It said
+  that the class has no fields.
 
 ## Version 3.2.0
 

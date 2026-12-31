@@ -675,7 +675,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// @throws IllegalArgumentException if the class has no field, or more than one
     private static FieldInfo onlyField(Class<?> type, List<FieldInfo> fields, String action) {
         String problem = fields.isEmpty()
-                ? "it has no fields"
+                ? "it has no fields of its own, and inherited ones are not used"
                 : fields.size() > 1 ? "it has more than one field, so it needs a section" : null;
         if (problem != null) {
             throw new IllegalArgumentException("Can't " + action + " a " + type.getName() + ": " + problem);

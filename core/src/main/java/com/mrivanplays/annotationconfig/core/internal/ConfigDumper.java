@@ -195,10 +195,16 @@ final class ConfigDumper {
     ///
     /// @throws NullPointerException if the serializer returns `null`
     private DataObject serialize(Object config, FieldInfo info, Object value, FieldTypeSerializer<Object> serializer) {
-        DataObject serialized = serializer.serialize(
-                value,
-                SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
-                info.accessor());
+        DataObject serialized;
+        try {
+            serialized = serializer.serialize(
+                    value,
+                    SerializationAccess.get().contextForField(info.field(), value, config, this.settings),
+                    info.accessor());
+        } catch (StackOverflowError e) {
+            throw new IllegalArgumentException(
+                    "'" + info.key() + "': the value is nested too deeply; does it contain itself?", e);
+        }
         //noinspection ConstantValue: a serializer written in Java can still return null
         if (serialized == null) {
             throw new NullPointerException("Expected DataObject, but got null ; Field: " + info.name()
