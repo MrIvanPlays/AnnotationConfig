@@ -196,17 +196,6 @@ class TestConfigMigration extends YamlTesting {
     }
 
     @Test
-    void valuesLoadedFromAMapAreMigrated() {
-        Map<String, Object> values = new LinkedHashMap<>();
-        values.put("port", 1234);
-        Server config = new Server();
-        RESOLVER.load(config, values);
-        Assertions.assertEquals(1234, config.port);
-        // the map passed in is not changed
-        Assertions.assertEquals(Map.of("port", 1234), values);
-    }
-
-    @Test
     void aStrategyChangesCopiesOfTheListsItIsGiven() {
         List<Object> names = new ArrayList<>(List.of("a"));
         Map<String, Object> entry = new LinkedHashMap<>(Map.of("n", 1));

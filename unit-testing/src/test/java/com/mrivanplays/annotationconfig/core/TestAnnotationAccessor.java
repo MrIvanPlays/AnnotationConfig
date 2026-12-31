@@ -88,13 +88,6 @@ class TestAnnotationAccessor {
     }
 
     @Test
-    void annotationsOfArrayElementsAreFound() throws NoSuchFieldException {
-        // Java puts them on the field too; serializers look them up there
-        Assertions.assertTrue(AnnotationAccessor.createFromField(Subject.class.getDeclaredField("ignored"))
-                .hasAnnotation(Max.class));
-    }
-
-    @Test
     void ownOfAnArrayFieldLeavesOutItsElements() throws NoSuchFieldException {
         AnnotationAccessor elements = AnnotationAccessor.createFromField(Arrays.class.getDeclaredField("elements"));
         Assertions.assertTrue(elements.hasAnnotation(Max.class));

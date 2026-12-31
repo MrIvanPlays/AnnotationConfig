@@ -1,29 +1,3 @@
-# --- child-sections-read
-foo:
-  barSect:
-    bar: "foo"
-  control: "fff"
-
-# --- child-sections
-# Subject comment
-
-# This is top section comment
-foo:
-  # Control field comment
-  control: "asd"
-  # Child section comment
-  barSect:
-    # Bar comment
-    bar: "aabb"
-
-# --- config-objects-read
-name: Pekov
-server:
-  ip: example.org
-  port: 25577
-  limits:
-    players: 50
-
 # --- config-objects
 # Class comment
 
@@ -80,36 +54,6 @@ limits:
   players:
     max: 100
 
-# --- dotted-keys-and-sections
-# Generated using AnnotationConfig
-
-# This is a test comment on top of a section
-bar:
-  baz:
-    # Foo comment
-    foo: "bar"
-    # Bar comment
-    bar: "foo"
-
-kappa:
-  baz:
-    # Foo comment
-    foo: "bar"
-    # Bar comment
-    bar: "foo"
-
-# This is a control field
-control-field: -1
-
-# --- dotted-keys-read
-commands:
-  subcommands:
-    help:
-      foo: "pepega"
-    this:
-      bar: "baz"
-      baz: 69420
-
 # --- dotted-keys
 commands:
   subcommands:
@@ -136,6 +80,7 @@ spawn:
 chat:
   limits:
     max:
+      # Length comment
       length: 256
 
 spawn:
@@ -155,6 +100,7 @@ server:
   # Limits comment
   limits:
     max:
+      # Length comment
       length: 256
   name: "lobby"
 

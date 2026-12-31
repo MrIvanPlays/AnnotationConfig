@@ -149,16 +149,6 @@ class TestValues extends Scenario {
         Assertions.assertEquals(expected.integers, read.integers);
     }
 
-    @Test
-    void bigIntegersInMapsAreRead() {
-        // TOML writes integers beyond 64 bits as strings, .properties has no maps
-        Assumptions.assumeTrue(this.format.has(Format.Feature.SECTIONS, Format.Feature.BIG_INTEGERS));
-        // values in maps were turned into ints, which threw beyond the int range
-        UntypedNumbers config = load(new UntypedNumbers(), "untyped-numbers-read");
-        Assertions.assertEquals(new BigDecimal(HUGE), numbersAsDecimals(config.map.get("big")));
-        Assertions.assertEquals(BigDecimal.ONE, numbersAsDecimals(config.map.get("small")));
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Text">

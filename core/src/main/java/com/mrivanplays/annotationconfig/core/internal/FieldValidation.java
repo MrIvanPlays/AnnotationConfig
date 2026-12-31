@@ -95,13 +95,11 @@ public final class FieldValidation {
     /// @return whether the field is set to `null`: with `SET_NULL`; else it keeps its value
     /// @throws IllegalArgumentException if the field has `@RejectNull` or `option` is `FAIL`
     static boolean checkNullRead(FieldInfo info, NullReadHandleOption option) {
-        if (info.rejectsNull()) {
+        if (info.rejectsNull() || option == NullReadHandleOption.FAIL) {
             throw new IllegalArgumentException(info.genericType().getTypeName() + " " + info.key()
-                    + " ; read as no value, which @RejectNull rejects");
-        }
-        if (option == NullReadHandleOption.FAIL) {
-            throw new IllegalArgumentException(info.genericType().getTypeName() + " " + info.key()
-                    + " ; read as no value, which the FAIL null read handler rejects");
+                    + " ; read as no value, which "
+                    + (info.rejectsNull() ? "@RejectNull" : "the FAIL null read handler")
+                    + " rejects");
         }
         return option == NullReadHandleOption.SET_NULL;
     }

@@ -213,10 +213,7 @@ public final class ConfigSchema {
     /// @throws UncheckedIOException if writing fails
     public void writeIfMissing(File file) {
         Objects.requireNonNull(file, "file");
-        if (file.exists()) {
-            return;
-        }
-        this.write(file.toPath());
+        this.writeIfMissing(file.toPath());
     }
 
     /// Writes [#toJson()] to `path` as [#write(Path)] does, but only if nothing exists there yet: an
@@ -230,10 +227,9 @@ public final class ConfigSchema {
     /// @throws UncheckedIOException if writing fails
     public void writeIfMissing(Path path) {
         Objects.requireNonNull(path, "path");
-        if (Files.exists(path)) {
-            return;
+        if (!Files.exists(path)) {
+            this.write(path);
         }
-        this.write(path);
     }
 
     @Override

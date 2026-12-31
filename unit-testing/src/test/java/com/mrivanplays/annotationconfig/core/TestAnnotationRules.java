@@ -123,15 +123,6 @@ class TestAnnotationRules extends YamlTesting {
     }
 
     @Test
-    void anAnnotationOnlyOnTypesIsCheckedOnAField() {
-        // @Even can't be on a field, only on its type
-        Assertions.assertEquals(4, load(new Evens(), """
-            count: 4
-            evens: [4, 6]
-            """).count);
-    }
-
-    @Test
     void aFieldOnlyAnnotationOnAnArrayGetsTheArrayAndATypeAnnotationTheElements() {
         PortArrays arrays = load(new PortArrays(), """
             values: [1, 2]

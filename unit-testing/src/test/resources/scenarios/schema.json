@@ -1,10 +1,3 @@
-// --- no-reference
-{
-  "config-version": 1,
-  "port": 25565,
-  "motd": "hi"
-}
-
 // --- reference
 {
   "$schema": "config.schema.json",

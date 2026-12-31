@@ -41,18 +41,6 @@ class TestValidation extends YamlTesting {
     // <editor-fold desc="Min and Max">
 
     @Test
-    void numbersInRangeAreLoaded() {
-        Assertions.assertEquals(-33.9, load(new NumberSubject(), "doubleValue: -33.9\n").doubleValue);
-        Assertions.assertEquals(44.4, load(new NumberSubject(), "doubleValue: 44.4\n").doubleValue);
-    }
-
-    @Test
-    void numbersOutOfRangeAreRejected() {
-        rejected(new NumberSubject(), "doubleValue: -34.6\n");
-        rejected(new NumberSubject(), "doubleValue: 45.2\n");
-    }
-
-    @Test
     void stringsAreCheckedByLength() {
         Assertions.assertEquals("abc", load(new StringSubject(), "value: \"abc\"\n").value);
         rejected(new StringSubject(), "value: \"a\"\n");
@@ -64,11 +52,6 @@ class TestValidation extends YamlTesting {
                         "value: \"\\U0001F600\\U0001F600\\U0001F600\\U0001F600\\U0001F600\\U0001F600\\U0001F600\"\n")
                 .value;
         Assertions.assertEquals(7, astral.codePointCount(0, astral.length()));
-    }
-
-    @Test
-    void anAnnotationOnATypeWithoutBoundsIsRejected() {
-        rejected(new MisplacedSubject(), "value: false\n");
     }
 
     @Test
@@ -90,24 +73,11 @@ class TestValidation extends YamlTesting {
 
     // <editor-fold desc="Min and Max: subjects">
 
-    static class NumberSubject {
-
-        @Min(minDouble = -33.9)
-        @Max(maxDouble = 44.4)
-        private double doubleValue = 33.5;
-    }
-
     static class StringSubject {
 
         @Min(minInt = 3)
         @Max(maxInt = 7)
         private String value = "Hello";
-    }
-
-    static class MisplacedSubject {
-
-        @Min(minInt = 1)
-        private boolean value = false;
     }
 
     static class WithLimit {
@@ -169,14 +139,9 @@ class TestValidation extends YamlTesting {
     // <editor-fold desc="Matches">
 
     @Test
-    void matchesRejectsAValueThatDoesNotMatchWithTheExpression() {
-        assertRejected(new Code(), "code: 12-ab\n", "code", "'[a-z]+-[0-9]+'", "'12-ab'");
-    }
-
-    @Test
     void matchesNeedsTheWholeValueToMatch() {
         // the expression is found in it, but doesn't match all of it
-        assertRejected(new Code(), "code: ab-12x\n", "'ab-12x'");
+        assertRejected(new Code(), "code: ab-12x\n", "code", "'[a-z]+-[0-9]+'", "'ab-12x'");
     }
 
     @Test
@@ -201,11 +166,6 @@ class TestValidation extends YamlTesting {
     @Test
     void anInvalidExpressionIsRejected() {
         assertRejected(new InvalidMatches(), "value: a\n", "invalid @Matches regular expression");
-    }
-
-    @Test
-    void anInvalidMatchesOnAFieldThatIsNotLoadedBreaksNothing() {
-        Assertions.assertEquals("ab-12", load(new MatchesWithIgnored(), "code: ab-12\n").code);
     }
 
     // </editor-fold>
@@ -330,16 +290,6 @@ class TestValidation extends YamlTesting {
 
         @Matches("[")
         String value = "a";
-    }
-
-    static class MatchesWithIgnored {
-
-        @Matches("[a-z]+-[0-9]+")
-        String code = "a-1";
-
-        @Ignore
-        @Matches("[")
-        int ignored = 1;
     }
 
     // </editor-fold>

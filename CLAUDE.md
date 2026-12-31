@@ -109,6 +109,8 @@ Java 25, Maven multi-module build.
   a `ScopedValue` was slower), as `DefaultSerializer` doesn't know the loader.
 - `NestedReadException` carries where in an option's value reading failed (`[1].port`); `LoadErrors` adds it to the
   option's path and reports the failure it holds. Whatever reads elements or fields must add its step.
+- Every exception class the library throws is public API, in `resolver` or `serialization` (`DuplicateKeyException` in
+  `yaml`, as it extends SnakeYAML's).
 - An option that can't be read always fails with a `ConfigLoadException`, a syntax error with an
   `IllegalArgumentException` that names the file (TOML: `UncheckedIOException`).
 - `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`
@@ -201,6 +203,8 @@ Java 25, Maven multi-module build.
 - No tests for simple changes: a small or obvious change (a wrapper, a getter, a rename, a one-line fix, a
   follow-up tweak) gets no new test and no new assertion in an existing one. Only new features and
   non-obvious bugs get tests, and few.
+- No useless tests: none that repeats what another test already runs (search first), only checks which exception
+  class is thrown, or checks Java itself.
 - All tests are in `unit-testing`, in the package of the module they test.
 - Behaviour that depends on the format is tested as a scenario in `scenarios.<topic>`: a
   `@ParameterizedClass` extending `Scenario` with a `Sources` method (`ALL`, `WITH_SECTIONS`, ...).

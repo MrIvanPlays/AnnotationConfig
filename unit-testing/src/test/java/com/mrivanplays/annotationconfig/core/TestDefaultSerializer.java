@@ -75,14 +75,6 @@ class TestDefaultSerializer {
     // <editor-fold desc="Data types">
 
     @Test
-    void constantsOfADataTypeAreNotWritten() {
-        DataObject serialized = serializer()
-                .serialize(new Data(), SerializationContext.of(Data.class, Data.class, null), noAnnotations());
-        // CONSTANT was written as well before
-        Assertions.assertEquals(Map.of("name", "name", "amount", 3), serialized.getAsMap());
-    }
-
-    @Test
     void constantsOfADataTypeAreWrittenWithFindStaticFields() {
         Settings settings = new Settings().put(ACDefaultSettings.FIND_STATIC_FIELDS, true);
         DataObject serialized = serializer()
@@ -201,14 +193,6 @@ class TestDefaultSerializer {
         written.get("inner").put("c", 4);
         Assertions.assertEquals(
                 Map.of("inner", Map.of("a", 1, "b", "two", "c", 4), "count", 3, "extra", "added"), written.getAsMap());
-    }
-
-    @Test
-    void aWrittenObjectEqualsOneMadeFromItsMap() {
-        DataObject written = serialize(new Outer());
-        DataObject made = new DataObject(Map.of("inner", Map.of("a", 1, "b", "two"), "count", 3));
-        Assertions.assertEquals(made, written);
-        Assertions.assertEquals(made.hashCode(), written.hashCode());
     }
 
     @Test

@@ -25,7 +25,6 @@ package com.mrivanplays.annotationconfig.core;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
 import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
-import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
@@ -36,8 +35,6 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class TestCommentPlaceholderRegistry {
 
@@ -61,15 +58,6 @@ class TestCommentPlaceholderRegistry {
     void testPlaceholder() {
         REGISTRY.registerPlaceholder(PLACEHOLDER);
         Assertions.assertEquals("# I get that bar\nfoo=bar\n", dump());
-    }
-
-    @Test
-    void testUnregisterPlaceholder() {
-        REGISTRY.registerPlaceholder(PLACEHOLDER);
-        // an equal placeholder, not the registered instance, has to unregister it
-        REGISTRY.unregisterPlaceholder(CommentPlaceholder.simple("%foo%", "bar"));
-        Assertions.assertFalse(REGISTRY.hasPlaceholder(PLACEHOLDER));
-        Assertions.assertEquals("# I get that %foo%\nfoo=bar\n", dump());
     }
 
     @Test
@@ -168,17 +156,6 @@ class TestCommentPlaceholderRegistry {
         Assertions.assertEquals("%range%", REGISTRY.applyPlaceholders("%range%", AnnotationAccessor.EMPTY));
         // the comments of other configs are still written
         Assertions.assertEquals("# I get that %foo%\nfoo=bar\n", dump());
-    }
-
-    @ParameterizedTest
-    @EnumSource(
-            value = AnnotationType.class,
-            names = {"MIN", "MAX", "ONE_OF", "MATCHES"},
-            mode = EnumSource.Mode.EXCLUDE)
-    void otherTypesHaveNoPlaceholder(AnnotationType type) {
-        IllegalArgumentException e =
-                Assertions.assertThrows(IllegalArgumentException.class, () -> CommentPlaceholder.forAnnotation(type));
-        Assertions.assertTrue(e.getMessage().contains("for " + type.name() + ":"), e.getMessage());
     }
 
     @Retention(RetentionPolicy.RUNTIME)

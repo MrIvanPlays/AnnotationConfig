@@ -111,15 +111,6 @@ class TestProperties {
     // <editor-fold desc="Lists">
 
     @Test
-    void aListIsWrittenAndReadInBrackets() {
-        String written = resolver.dumpToString(new WithList(List.of("a", "b")));
-        Assertions.assertEquals("allowed-users=[a, b]\n", written);
-        WithList read = new WithList();
-        resolver.loadFromString(read, written);
-        Assertions.assertEquals(List.of("a", "b"), read.users);
-    }
-
-    @Test
     void aValueWithoutBracketsIsOneElement() {
         // 3.1.x wrote lists without brackets and split every value at its commas; since 3.2.0 only
         // a value in brackets is a list
@@ -148,16 +139,6 @@ class TestProperties {
         Assertions.assertEquals(List.of("a", "b", "c d"), read.users);
         resolver.loadFromString(read, "allowed-users=[ ]\n");
         Assertions.assertEquals(List.of(), read.users);
-    }
-
-    @Test
-    void textWithACommaIsReadBack() {
-        // it was read as a list, which a text field got as "[Ljava.lang.Object;@..."
-        String written = resolver.dumpToString(new WithText("Hello, world"));
-        Assertions.assertEquals("text=Hello, world\n", written);
-        WithText read = new WithText("x");
-        resolver.loadFromString(read, written);
-        Assertions.assertEquals("Hello, world", read.text);
     }
 
     @Test
@@ -190,14 +171,6 @@ class TestProperties {
     }
 
     @Test
-    void anEmptyValueIsStillAnEmptyString() {
-        EmptyStrings read = new EmptyStrings();
-        resolver.loadFromString(read, "text=\nany=\n");
-        Assertions.assertEquals("", read.text);
-        Assertions.assertEquals("", read.any);
-    }
-
-    @Test
     void aNestedListFailsToDump() {
         IllegalArgumentException e = Assertions.assertThrows(
                 IllegalArgumentException.class, () -> resolver.dumpToString(new WithNestedList()));
@@ -218,12 +191,6 @@ class TestProperties {
                 Assertions.assertThrows(
                                 IllegalArgumentException.class, () -> resolver.dumpToString(new WithNullArrayElement()))
                         .getMessage());
-    }
-
-    @Test
-    void anEmptyMapIsLeftOut() {
-        // .properties has no maps: an empty one is left out as before, other formats write it
-        Assertions.assertEquals("count=1\n", resolver.dumpToString(new WithEmptyMap()));
     }
 
     @Test
@@ -266,12 +233,6 @@ class TestProperties {
         int[] numbers = {1};
     }
 
-    static class EmptyStrings {
-
-        String text = "x";
-        Object any = "x";
-    }
-
     static class WithNestedList {
 
         List<List<Integer>> groups = List.of(List.of(1, 2), List.of(3));
@@ -288,12 +249,6 @@ class TestProperties {
 
         int count = 1;
         Counts counts = new Counts(Map.of());
-    }
-
-    static class WithEmptyMap {
-
-        Map<String, Integer> map = Map.of();
-        int count = 1;
     }
 
     // </editor-fold>

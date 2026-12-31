@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.resolver.FileNotWrittenException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ConfigCharset;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -138,11 +139,11 @@ public final class ConfigStreams {
             }
             unfinished = null;
         } catch (IOException e) {
-            UncheckedIOException failure = dumpFailure(path.toString(), settings, e);
-            // text the charset can't hold is an error of the config, not of the file
-            throw e instanceof CharacterCodingException
-                    ? failure
-                    : new FileNotWrittenException(failure.getMessage(), e);
+            if (e instanceof CharacterCodingException) {
+                // an error of the config, not of the file
+                throw dumpFailure(path.toString(), settings, e);
+            }
+            throw new FileNotWrittenException("Failed to dump configuration to " + path, e);
         } finally {
             if (unfinished != null) {
                 try {

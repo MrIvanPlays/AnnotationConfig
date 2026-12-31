@@ -68,42 +68,25 @@ import org.yaml.snakeyaml.Yaml;
 /// them: each file there is the resource with the recorded outputs replaced or added. Review them
 /// there, then copy them to the resources.
 public enum Format {
-    PROPERTIES(
-            "properties",
-            PropertyConfig.class,
-            "getConfigResolver",
-            Feature.COMMENTS,
-            Feature.GENERATES_NEW_OPTIONS,
-            Feature.SPECIAL_FLOATS),
+    PROPERTIES("properties", Feature.COMMENTS, Feature.GENERATES_NEW_OPTIONS, Feature.SPECIAL_FLOATS),
     YAML(
             "yml",
-            YamlConfig.class,
-            "getConfigResolver",
             Feature.SECTIONS,
             Feature.COMMENTS,
             Feature.GENERATES_NEW_OPTIONS,
             Feature.NULLS,
             Feature.BIG_INTEGERS,
             Feature.SPECIAL_FLOATS),
-    JSON(
-            "json",
-            JsonConfig.class,
-            "getConfigResolver",
-            Feature.SECTIONS,
-            Feature.GENERATES_NEW_OPTIONS,
-            Feature.NULLS,
-            Feature.BIG_INTEGERS),
+    JSON("json", Feature.SECTIONS, Feature.GENERATES_NEW_OPTIONS, Feature.NULLS, Feature.BIG_INTEGERS),
     JSON5(
             "json5",
-            JsonConfig.class,
-            "getJson5ConfigResolver",
             Feature.SECTIONS,
             Feature.COMMENTS,
             Feature.GENERATES_NEW_OPTIONS,
             Feature.NULLS,
             Feature.BIG_INTEGERS,
             Feature.SPECIAL_FLOATS),
-    TOML("toml", TomlConfig.class, "getConfigResolver", Feature.SECTIONS, Feature.COMMENTS, Feature.SPECIAL_FLOATS);
+    TOML("toml", Feature.SECTIONS, Feature.COMMENTS, Feature.SPECIAL_FLOATS);
 
     /// The sections of each resource read so far, by `<topic>.<extension>`.
     private static final Map<String, Map<String, String>> SECTIONS = new ConcurrentHashMap<>();
@@ -112,14 +95,10 @@ public enum Format {
     private static final Map<String, Map<String, String>> RECORDED = new LinkedHashMap<>();
 
     private final String extension;
-    private final Class<?> entryPoint;
-    private final String resolverGetter;
     private final Set<Feature> features;
 
-    Format(String extension, Class<?> entryPoint, String resolverGetter, Feature... features) {
+    Format(String extension, Feature... features) {
         this.extension = extension;
-        this.entryPoint = entryPoint;
-        this.resolverGetter = resolverGetter;
         this.features = features.length == 0 ? Set.of() : EnumSet.copyOf(Arrays.asList(features));
     }
 
@@ -253,16 +232,6 @@ public enum Format {
     /// The file extension of the format, without the dot.
     public String extension() {
         return this.extension;
-    }
-
-    /// The class whose static method [#resolverGetter()] returns the shared resolver.
-    public Class<?> entryPoint() {
-        return this.entryPoint;
-    }
-
-    /// The name of the static method of [#entryPoint()] that returns the shared resolver.
-    public String resolverGetter() {
-        return this.resolverGetter;
     }
 
     /// The writer of the format, which takes the comments by path; formats with comments only.

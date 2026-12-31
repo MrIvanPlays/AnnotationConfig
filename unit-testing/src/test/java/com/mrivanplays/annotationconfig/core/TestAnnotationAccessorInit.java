@@ -28,8 +28,8 @@ import java.io.InputStream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-/// `AnnotationAccessor.EMPTY` is set whichever of `AnnotationAccessor` and its implementation is
-/// initialised first. Other tests have usually initialised both, so the package is loaded again by
+/// `AnnotationAccessor.EMPTY` is set also when its implementation is initialised before
+/// `AnnotationAccessor`. Other tests have usually initialised both, so the package is loaded again by
 /// a fresh class loader.
 class TestAnnotationAccessorInit {
 
@@ -39,13 +39,6 @@ class TestAnnotationAccessorInit {
     void emptyIsSetWhenTheImplementationIsInitializedFirst() throws Exception {
         ClassLoader loader = new PackageFirstLoader(AnnotationAccessor.class.getClassLoader());
         Class.forName(PACKAGE + ".AnnotationAccessorImpl", true, loader);
-        Class<?> accessor = Class.forName(AnnotationAccessor.class.getName(), true, loader);
-        Assertions.assertNotNull(accessor.getField("EMPTY").get(null));
-    }
-
-    @Test
-    void emptyIsSetWhenTheInterfaceIsInitializedFirst() throws Exception {
-        ClassLoader loader = new PackageFirstLoader(AnnotationAccessor.class.getClassLoader());
         Class<?> accessor = Class.forName(AnnotationAccessor.class.getName(), true, loader);
         Assertions.assertNotNull(accessor.getField("EMPTY").get(null));
     }

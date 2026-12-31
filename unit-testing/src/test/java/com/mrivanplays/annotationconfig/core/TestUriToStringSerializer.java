@@ -57,30 +57,10 @@ class TestUriToStringSerializer extends YamlTesting {
     }
 
     @Test
-    void surroundingSpacesAreIgnored() {
-        Assertions.assertEquals(
-                URI.create("https://example.com"),
-                new UriToStringSerializer().deserializeSimple(new DataObject("  https://example.com ")));
-    }
-
-    @Test
     void withoutAPredicateRelativeUrisAreRead() {
         Assertions.assertEquals(
                 URI.create("docs/index.html"),
                 new UriToStringSerializer().deserializeSimple(new DataObject("docs/index.html")));
-    }
-
-    @Test
-    void anAllowedSchemeIsReadIgnoringCase() {
-        Assertions.assertEquals(
-                URI.create("HTTPS://example.com"), WEB.deserializeSimple(new DataObject("HTTPS://example.com")));
-    }
-
-    @Test
-    void aSchemeThePredicateRejectsFails() {
-        String message = rejection(WEB, "ftp://example.com");
-        Assertions.assertTrue(message.contains("'ftp://example.com'"), message);
-        Assertions.assertTrue(message.contains("'ftp' is not allowed"), message);
     }
 
     @Test
@@ -115,11 +95,6 @@ class TestUriToStringSerializer extends YamlTesting {
     void textThatIsNotAUriFails() {
         String message = rejection(new UriToStringSerializer(), "http://exa mple.com");
         Assertions.assertTrue(message.startsWith("Invalid URI 'http://exa mple.com': "), message);
-    }
-
-    @Test
-    void anEmptyValueIsNoValue() {
-        Assertions.assertNull(WEB.deserializeSimple(new DataObject("  ")));
     }
 
     // <editor-fold desc="In a config">

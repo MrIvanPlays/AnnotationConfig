@@ -65,9 +65,6 @@
   "nextLine": ""
 }
 
-// --- untyped-numbers-read
-{"map": {"big": 123456789012345678901234567890, "small": 1}}
-
 // --- untyped-numbers
 {
   "map": {

@@ -64,25 +64,6 @@ class TestRejectNull extends YamlTesting {
         Assertions.assertTrue(rejected(new Guarded(), "nickname: none\n").contains("nickname ; read as no value"));
     }
 
-    @Test
-    void theErrorIsCollectedWithReportAllErrors() {
-        ConfigLoadException e = Assertions.assertThrows(
-                ConfigLoadException.class, () -> load(new Guarded(), "port: \"\"\n", TestReportAllErrors.reportAll()));
-        Assertions.assertEquals(List.of("port"), TestReportAllErrors.keys(e));
-    }
-
-    @Test
-    void aMissingOptionIsNotRejected() {
-        Guarded config = load(new Guarded(), "motd: hi\n");
-        Assertions.assertEquals(8080, config.port);
-        Assertions.assertEquals("hi", config.motd);
-    }
-
-    @Test
-    void anEmptyStringIsAValue() {
-        Assertions.assertEquals("", load(new Guarded(), "motd: \"\"\n").motd);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="FAIL">

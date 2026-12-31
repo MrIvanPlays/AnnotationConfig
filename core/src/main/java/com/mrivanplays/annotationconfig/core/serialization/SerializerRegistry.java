@@ -60,19 +60,6 @@ public enum SerializerRegistry {
     // lookup, which checks it first, never misses a registered serializer
     private final Map<Class<?>, Integer> rawClassCounts = new ConcurrentHashMap<>();
 
-    @SuppressWarnings("unchecked")
-    private static <T> @Nullable T defaultDeserialize(
-            DataObject data, SerializationContext<T> context, AnnotationAccessor annotations) {
-        return (T)
-                INSTANCE.getDefaultSerializer().deserialize(data, (SerializationContext<Object>) context, annotations);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> DataObject defaultSerialize(
-            T value, SerializationContext<T> context, AnnotationAccessor annotations) {
-        return INSTANCE.getDefaultSerializer().serialize(value, (SerializationContext<Object>) context, annotations);
-    }
-
     /// The class `type` is or is a parametrisation of (`List` for `List<String>`); `null` for other
     /// types (arrays of generic types, wildcards, type variables), which are equal only to types of
     /// their own kind and are looked up without the count of [#rawClassCounts].
@@ -212,24 +199,13 @@ public enum SerializerRegistry {
     /// @throws IllegalArgumentException if the type can hold a scalar: `String`, a primitive type or its
     ///   boxed type, `BigDecimal`, `BigInteger`, or a supertype of one (`Number`, `CharSequence`,
     ///   `Object`, ...), which only the default serializer reads and writes
-    @SuppressWarnings("unchecked")
     public <T> void registerSimpleValueSerializer(Class<T> serializedType, Function<T, DataObject> serialize) {
         Objects.requireNonNull(serializedType, "serializedType");
         Objects.requireNonNull(serialize, "serialize");
-        requireNotScalar(serializedType);
-        // compute replaces the entry in one step: there is no moment without a serializer, and
-        // concurrent calls for the same type are applied one after the other. A new entry is counted
-        // in it, before it is added
-        this.serializers.compute(serializedType, (_, existing) -> {
-            if (existing == null) {
-                countRegistered(serializedType);
-            }
-            return FieldTypeSerializer.<T>functional(
-                    existing != null
-                            ? ((FieldTypeSerializer<T>) existing).deserializeAsFunction()
-                            : SerializerRegistry::defaultDeserialize,
-                    (value, _, _) -> serialize.apply(value));
-        });
+        this.replaceSerializer(
+                serializedType,
+                existing -> FieldTypeSerializer.functional(
+                        existing.deserializeAsFunction(), (value, _, _) -> serialize.apply(value)));
     }
 
     /// Registers a new [FieldTypeSerializer] with only a deserialize method which can resolve without
@@ -249,20 +225,30 @@ public enum SerializerRegistry {
     /// @throws IllegalArgumentException if the type can hold a scalar: `String`, a primitive type or its
     ///   boxed type, `BigDecimal`, `BigInteger`, or a supertype of one (`Number`, `CharSequence`,
     ///   `Object`, ...), which only the default serializer reads and writes
-    @SuppressWarnings("unchecked")
     public <T> void registerSimpleValueDeserializer(Class<T> serializedType, Function<DataObject, T> deserialize) {
         Objects.requireNonNull(serializedType, "serializedType");
         Objects.requireNonNull(deserialize, "deserialize");
-        requireNotScalar(serializedType);
-        this.serializers.compute(serializedType, (_, existing) -> {
+        this.replaceSerializer(
+                serializedType,
+                existing -> FieldTypeSerializer.functional(
+                        (data, _, _) -> deserialize.apply(data), existing.serializeAsFunction()));
+    }
+
+    /// Replaces the serializer of `type` with what `replacement` makes of it, or of the default serializer if none
+    /// is registered.
+    @SuppressWarnings("unchecked")
+    private <T> void replaceSerializer(
+            Class<T> type, Function<FieldTypeSerializer<T>, FieldTypeSerializer<T>> replacement) {
+        requireNotScalar(type);
+        // compute replaces the entry in one step: there is no moment without a serializer, and
+        // concurrent calls for the same type are applied one after the other. A new entry is counted
+        // in it, before it is added
+        this.serializers.compute(type, (_, existing) -> {
             if (existing == null) {
-                countRegistered(serializedType);
+                countRegistered(type);
             }
-            return FieldTypeSerializer.<T>functional(
-                    (data, _, _) -> deserialize.apply(data),
-                    existing != null
-                            ? ((FieldTypeSerializer<T>) existing).serializeAsFunction()
-                            : SerializerRegistry::defaultSerialize);
+            return replacement.apply(
+                    (FieldTypeSerializer<T>) (existing != null ? existing : this.getDefaultSerializer()));
         });
     }
 

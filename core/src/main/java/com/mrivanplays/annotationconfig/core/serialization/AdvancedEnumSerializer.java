@@ -23,7 +23,6 @@
 package com.mrivanplays.annotationconfig.core.serialization;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -136,10 +135,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
         return false;
     }
 
-    private static boolean containsChar(String val, char c) {
-        return val.indexOf(c) != -1;
-    }
-
     /// Tries to deserialize the inputted [`data object`][DataObject] into an [`enum constant`][Enum].
     /// If no match is found, returns `null`.
     ///
@@ -190,61 +185,33 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
             }
         }
 
-        // find all the constants with parts.size
-        EnumSet<E> possibleConstants = getSearchThroughConstants(parts.size());
-        if (possibleConstants.isEmpty()) {
-            return null;
-        }
-
-        // last effort: findTheBestMatch
-        return findTheBestMatch(possibleConstants, parts);
-    }
-
-    /// Tries to find the most matching enum constant from the inputted values with the parts
-    /// inputted.
-    ///
-    /// @param values the values to search from
-    /// @param parts the matches to search for in a constant parts
-    /// @return best match
-    @Nullable
-    private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
-        for (E val : values) {
-            String name = val.name();
-            List<String> words = getParts(name);
-            // every word of the constant is matched by one part at most, so "true true" doesn't match
-            // ACCEPT_TRUE
-            int matches = 0;
-            for (String part : parts) {
-                for (int i = 0; i < words.size(); i++) {
-                    if (part.equalsIgnoreCase(words.get(i))) {
-                        words.remove(i);
-                        matches++;
-                        break;
-                    }
-                }
-            }
-            if (matchesCondition.test(matches, parts)) {
-                return val;
+        // last effort: the same words in another order. A constant of one word has no other order
+        for (E constant : enumClass.getEnumConstants()) {
+            List<String> words = getParts(constant.name());
+            if (constant.name().indexOf('_') != -1
+                    && words.size() == parts.size()
+                    && matchesCondition.test(countMatches(words, parts), parts)) {
+                return constant;
             }
         }
-        // sorry but for sure this has been an invalid input
         return null;
     }
 
-    /// Gets the enum constants of several words, parts of which equal the inputted length. A one word
-    /// constant has no other order to search for.
-    ///
-    /// @param length the length of the parts
-    /// @return enum set
-    private EnumSet<E> getSearchThroughConstants(int length) {
-        EnumSet<E> ret = EnumSet.noneOf(enumClass);
-        for (E val : enumClass.getEnumConstants()) {
-            String name = val.name();
-            if (containsChar(name, '_') && getParts(name).size() == length) {
-                ret.add(val);
+    /// How many of `parts` are one of `words`. Every word is matched by one part at most, so "true true" doesn't
+    /// match `ACCEPT_TRUE`.
+    private static int countMatches(List<String> words, List<String> parts) {
+        List<String> unmatched = new ArrayList<>(words);
+        int matches = 0;
+        for (String part : parts) {
+            for (int i = 0; i < unmatched.size(); i++) {
+                if (part.equalsIgnoreCase(unmatched.get(i))) {
+                    unmatched.remove(i);
+                    matches++;
+                    break;
+                }
             }
         }
-        return ret;
+        return matches;
     }
 
     /// Tries to split the value to its base parts.

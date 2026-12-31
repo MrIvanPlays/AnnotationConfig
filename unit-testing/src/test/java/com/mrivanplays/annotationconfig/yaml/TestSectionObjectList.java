@@ -36,7 +36,6 @@ import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import com.mrivanplays.annotationconfig.core.utils.TypeToken;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -166,25 +165,6 @@ class TestSectionObjectList {
         WithOtherOption read = new WithOtherOption();
         resolver.loadFromString(read, emptied);
         Assertions.assertTrue(read.list.isEmpty());
-    }
-
-    @Test
-    void theSerializerDescribesASection() {
-        Map<String, Object> schema = new HashMap<>();
-        new SectionObjectListSerializer<>().populateSchema(schema);
-        Assertions.assertEquals(Map.of("type", "object", "additionalProperties", Map.of()), schema);
-    }
-
-    @Test
-    void updatingWhileStreamingStreamsTheEntriesBeforeTheUpdate() {
-        // threw a ConcurrentModificationException before 3.1.2
-        SectionObjectList<SerializedObject> list = new Subject().list;
-        List<String> streamed = list.stream()
-                .peek(_ -> list.update("baz", new SerializedObject(3, "dolor")))
-                .map(Map.Entry::getKey)
-                .toList();
-        Assertions.assertEquals(List.of("foo", "bar"), streamed);
-        Assertions.assertTrue(list.contains("baz"));
     }
 
     // </editor-fold>

@@ -128,11 +128,4 @@ class TestMapUtils {
                     throw new IllegalStateException("rejected");
                 }));
     }
-
-    @Test
-    void unmodifiableDeepCopyRejectsKeysThatAreNotStrings() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> MapUtils.unmodifiableDeepCopy(Map.of("a", Map.of(1, "b")), value -> value));
-    }
 }

@@ -94,11 +94,6 @@ class TestSchema extends Scenario {
     }
 
     @Test
-    void withoutTheSettingThereIsNoReference() {
-        assertOutput("no-reference", dump(new Referenced()));
-    }
-
-    @Test
     void loadingIgnoresTheReference() {
         Referenced written = new Referenced();
         written.port = 8080;

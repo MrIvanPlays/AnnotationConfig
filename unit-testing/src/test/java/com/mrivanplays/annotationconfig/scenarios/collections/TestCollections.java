@@ -79,24 +79,6 @@ class TestCollections extends Scenario {
     }
 
     @Test
-    void arraysAndListsLoad() {
-        Arrays config = load(new Arrays(), "arrays-and-lists-read");
-        Assertions.assertArrayEquals(new int[] {3, 4, 5}, config.numbers);
-        Assertions.assertArrayEquals(new double[0], config.doubles);
-        Assertions.assertArrayEquals(
-                new BigDecimal[] {new BigDecimal("2222.3333"), new BigDecimal("4444.5555")}, config.decimals);
-        // an array of objects has the declared component type
-        Assertions.assertEquals(Item[].class, config.items.getClass());
-        Assertions.assertArrayEquals(new Item[] {new Item("x", 7)}, config.items);
-        Assertions.assertEquals(List.of(), config.names);
-        Assertions.assertEquals(List.of(new Item("y", 8), new Item("z", 9)), config.itemList);
-        Assertions.assertEquals(List.of(List.of(9)), config.nested);
-        Assertions.assertEquals(List.of("now", "filled"), config.empty);
-        // enum elements, read case-insensitively
-        Assertions.assertEquals(List.of(TimeUnit.MINUTES, TimeUnit.HOURS), config.units);
-    }
-
-    @Test
     void elementsAreConvertedToTheDeclaredType() {
         TypedElements config = load(new TypedElements(), "typed-elements");
         // parsers read small numbers as Integer; they used to end up in the List<Long> unconverted

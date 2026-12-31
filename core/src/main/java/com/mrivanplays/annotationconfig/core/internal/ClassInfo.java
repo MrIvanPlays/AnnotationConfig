@@ -182,6 +182,11 @@ final class ClassInfo {
         return fields;
     }
 
+    /// The fields the default serializer reads: the components of a record, else [#dataFields(boolean)].
+    List<FieldInfo> readFields(boolean findStaticFields) {
+        return this.type.isRecord() ? this.record().components() : this.dataFields(findStaticFields);
+    }
+
     /// Fails if this class has `fields`, but none is an option. A class without fields is valid: an
     /// implementation of a `@Polymorphic` type may need none.
     private void checkHasOption(List<FieldInfo> fields) {

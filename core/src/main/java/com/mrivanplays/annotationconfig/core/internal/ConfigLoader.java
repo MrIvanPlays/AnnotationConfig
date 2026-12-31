@@ -24,6 +24,7 @@ package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.resolver.ValidateException;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
@@ -113,7 +114,7 @@ final class ConfigLoader {
         }
         // not with options that failed and kept their values, which the file doesn't have
         if (this.errors.count() == problems) {
-            ValidateMethods.Failure failure = ValidateMethods.failure(config, path, this.settings);
+            ValidateException failure = ValidateMethods.failure(config, path, this.settings);
             if (failure != null) {
                 this.errors.report(path, values, failure);
             }

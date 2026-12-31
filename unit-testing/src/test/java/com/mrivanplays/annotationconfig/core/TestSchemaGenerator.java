@@ -39,7 +39,9 @@ import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigSchema;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
+import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -98,6 +100,47 @@ class TestSchemaGenerator extends YamlTesting {
     }
 
     // <editor-fold desc="Values">
+
+    @Test
+    void theSerializerOfAClassDoesNotDescribeAFieldOfAParameterizedType() {
+        SerializerRegistry.INSTANCE.registerSerializer(Named.class, new NamedSerializer());
+        try {
+            // it is registered for Named, not for Named<String>, so a dump doesn't use it
+            Assertions.assertFalse(RESOLVER.dumpToString(new WithNamed()).contains("1"));
+            Assertions.assertEquals(
+                    "string",
+                    ((Map<?, ?>) properties(RESOLVER.schema(new WithNamed()).asMap())
+                                    .get("named"))
+                            .get("type"));
+        } finally {
+            SerializerRegistry.INSTANCE.unregisterSerializer(Named.class);
+        }
+    }
+
+    static class WithNamed {
+        Named<String> named = new Named<>("a");
+    }
+
+    record Named<T>(String name) {}
+
+    @SuppressWarnings("rawtypes")
+    static final class NamedSerializer implements ContextFreeFieldTypeSerializer<Named> {
+
+        @Override
+        public Named deserializeSimple(DataObject data) {
+            return new Named(data.getAsString());
+        }
+
+        @Override
+        public DataObject serializeSimple(Named value) {
+            return new DataObject(1);
+        }
+
+        @Override
+        public void populateSchema(Map<String, Object> schema) {
+            schema.put("type", "integer");
+        }
+    }
 
     @Test
     void optionsAreDescribedWithTheirAnnotations() {
@@ -377,72 +420,6 @@ class TestSchemaGenerator extends YamlTesting {
               }
             }
             """, new Sections());
-    }
-
-    @Test
-    void dottedNamesAreNestedLikeDottedKeys() {
-        assertSchema("""
-            {
-              "$schema": "http://json-schema.org/draft-07/schema#",
-              "type": "object",
-              "properties": {
-                "server": {
-                  "type": "object",
-                  "properties": {
-                    "max": {
-                      "type": "object",
-                      "properties": {
-                        "players": {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 100,
-                          "default": 20
-                        }
-                      }
-                    }
-                  }
-                },
-                "chat": {
-                  "type": "object",
-                  "properties": {
-                    "limits": {
-                      "type": "object",
-                      "properties": {
-                        "rate": {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647,
-                          "default": 5
-                        }
-                      }
-                    }
-                  }
-                },
-                "spawn": {
-                  "type": "object",
-                  "properties": {
-                    "point": {
-                      "type": "object",
-                      "properties": {
-                        "x": {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 2147483647,
-                          "default": 1
-                        },
-                        "y": {
-                          "type": "integer",
-                          "minimum": -2147483648,
-                          "maximum": 255,
-                          "default": 2
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-            """, new DottedNames());
     }
 
     @Test
@@ -763,18 +740,6 @@ class TestSchemaGenerator extends YamlTesting {
 
         @Key("a.b.c")
         String deep = "deep";
-    }
-
-    @Key.Naming(Key.Naming.Style.DOTTED)
-    static class DottedNames {
-
-        @Max(maxInt = 100)
-        int serverMaxPlayers = 20;
-
-        @ConfigObject
-        Limits chatLimits = new Limits();
-
-        Point spawnPoint = new Point(1, 2);
     }
 
     static class Limits {

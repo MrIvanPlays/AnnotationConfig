@@ -23,8 +23,10 @@
 package com.mrivanplays.annotationconfig.core.internal;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.resolver.ValidateException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.serialization.NestedReadException;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.NullMarked;
@@ -62,9 +64,9 @@ final class LoadErrors {
         if (!this.collect) {
             this.throwIfAny();
         }
-        if (error instanceof ValidateMethods.Failure) {
+        if (error instanceof ValidateException) {
             for (Throwable other : error.getSuppressed()) {
-                if (other instanceof ValidateMethods.Failure failure) {
+                if (other instanceof ValidateException failure) {
                     this.problems.add(new ConfigLoadException.Problem(key, value, failure));
                 }
             }

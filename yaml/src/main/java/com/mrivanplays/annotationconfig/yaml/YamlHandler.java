@@ -939,20 +939,15 @@ public final class YamlHandler implements ValueReader, ValueWriter {
         }
 
         private static String textOf(Object value) {
-            Number number = (Number) value;
-            String text;
             // the same checks as SnakeYAML: a Float NaN is not equal to Double.NaN, so it is written as
             // Float.toString writes it
-            if (number.equals(Double.NaN)) {
-                text = ".NaN";
-            } else if (number.equals(Double.POSITIVE_INFINITY)) {
-                text = ".inf";
-            } else if (number.equals(Double.NEGATIVE_INFINITY)) {
-                text = "-.inf";
-            } else {
-                text = number.toString();
+            if (value.equals(Double.NaN)) {
+                return ".NaN";
             }
-            return text;
+            if (value.equals(Double.POSITIVE_INFINITY)) {
+                return ".inf";
+            }
+            return value.equals(Double.NEGATIVE_INFINITY) ? "-.inf" : value.toString();
         }
 
         private static ScalarNode multiline(MultilineString multiline) {

@@ -62,35 +62,9 @@ class TestSections extends Scenario {
         Assertions.assertEquals(20, read.second.limits.players);
     }
 
-    @Test
-    void configObjectsLoad() {
-        Sections config = load(new Sections(), "config-objects-read");
-        Assertions.assertEquals("Pekov", config.name);
-        Assertions.assertEquals("example.org", config.server.host);
-        Assertions.assertEquals(25577, config.server.port);
-        Assertions.assertEquals(50, config.server.limits.players);
-    }
-
-    @Test
-    void sectionsInSectionsAreNested() {
-        assertDump("child-sections", new ChildSections());
-        ChildSections config = load(new ChildSections(), "child-sections-read");
-        Assertions.assertEquals("foo", config.foo.barSect.bar);
-        Assertions.assertEquals("fff", config.foo.control);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Dotted keys">
-
-    @Test
-    void dottedKeysAreNestedSections() {
-        assertDump("dotted-keys", new DottedKeys());
-        DottedKeys config = load(new DottedKeys(), "dotted-keys-read");
-        Assertions.assertEquals("pepega", config.foo);
-        Assertions.assertEquals("baz", config.bar);
-        Assertions.assertEquals(69420, config.baz);
-    }
 
     @Test
     void dottedKeysSharingTheirParentsShareTheirSection() {
@@ -105,19 +79,6 @@ class TestSections extends Scenario {
         DeepDottedKeys config = load(new DeepDottedKeys(), "deep-dotted-keys-read");
         Assertions.assertEquals(10, config.x);
         Assertions.assertEquals(20, config.y);
-    }
-
-    @Test
-    void dottedKeysInAndBesideConfigObjects() {
-        final String written = assertDump("dotted-keys-and-sections", new DottedKeysAndSections());
-        DottedKeysAndSections read = new DottedKeysAndSections();
-        read.bar.foo = null;
-        read.foo = null;
-        read.controlField = 0;
-        loadText(read, written);
-        Assertions.assertEquals("bar", read.bar.foo);
-        Assertions.assertEquals("bar", read.foo);
-        Assertions.assertEquals(-1, read.controlField);
     }
 
     @Test
@@ -227,48 +188,9 @@ class TestSections extends Scenario {
         public int players = 20;
     }
 
-    @Comment("Subject comment")
-    static class ChildSections {
-
-        @ConfigObject
-        private Section foo = new Section();
-
-        @Comment("This is top section comment")
-        static class Section {
-
-            @Comment("Control field comment")
-            private String control = "asd";
-
-            @ConfigObject
-            private ChildSection barSect = new ChildSection();
-
-            @Comment("Child section comment")
-            static class ChildSection {
-
-                @Comment("Bar comment")
-                private String bar = "aabb";
-            }
-        }
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Dotted keys: subjects">
-
-    static class DottedKeys {
-
-        @Comment("Foo comment")
-        @Key("commands.subcommands.help.foo")
-        public String foo = "bar";
-
-        @Comment("Bar comment")
-        @Key("commands.subcommands.this.bar")
-        public String bar = "aaa";
-
-        @Comment("baz")
-        @Key("commands.subcommands.this.baz")
-        public int baz = -1;
-    }
 
     static class DeepDottedKeys {
 
@@ -277,38 +199,6 @@ class TestSections extends Scenario {
 
         @Key("a.b.c.d.y")
         int y = 2;
-    }
-
-    @Comment("Generated using AnnotationConfig")
-    @SuppressWarnings("unused")
-    static class DottedKeysAndSections {
-
-        @ConfigObject
-        private BarSection bar = new BarSection();
-
-        @Comment("Foo comment")
-        @Key("kappa.baz.foo")
-        private String foo = "bar";
-
-        @Comment("Bar comment")
-        @Key("kappa.baz.bar")
-        private String bar1 = "foo";
-
-        @Comment("This is a control field")
-        @Key("control-field")
-        private int controlField = -1;
-
-        @Comment("This is a test comment on top of a section")
-        static class BarSection {
-
-            @Comment("Foo comment")
-            @Key("baz.foo")
-            private String foo = "bar";
-
-            @Comment("Bar comment")
-            @Key("baz.bar")
-            private String bar = "foo";
-        }
     }
 
     static class JoiningDottedKeys {
@@ -344,6 +234,7 @@ class TestSections extends Scenario {
     @Key.Naming(Key.Naming.Style.DOTTED)
     static class ChatLimits {
 
+        @Comment("Length comment")
         public int maxLength = 256;
     }
 

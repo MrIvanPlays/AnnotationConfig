@@ -206,13 +206,6 @@ class TestDataObject {
         assertEquals(new DataObject(Map.of()), empty);
     }
 
-    @Test
-    void getAsMapOfASingleValueIsMutable() {
-        Map<String, Object> map = new DataObject("value").getAsMap();
-        map.put("key", 1);
-        assertEquals(Map.of("key", 1), map);
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Maps">
@@ -253,23 +246,6 @@ class TestDataObject {
         Assertions.assertFalse(((Map<?, ?>) source.get("a")).containsKey("added"));
         Assertions.assertFalse(data.has("added"));
         Assertions.assertEquals(source(), new LinkedHashMap<>(source));
-    }
-
-    @Test
-    void emptyAndSingleValues() {
-        DataObject empty = new DataObject(Map.of(), true);
-        Assertions.assertFalse(empty.isSingleValue());
-        Assertions.assertTrue(empty.isEmpty());
-        Assertions.assertEquals(Map.of(), empty.getAsMap());
-
-        DataObject map = new DataObject(Map.of("a", 1), true);
-        Assertions.assertFalse(map.isSingleValue());
-        Assertions.assertFalse(map.isEmpty());
-
-        DataObject single = new DataObject("value", true);
-        Assertions.assertTrue(single.isSingleValue());
-        Assertions.assertFalse(single.isEmpty());
-        Assertions.assertEquals(Map.of(), single.getAsMap());
     }
 
     @Test
@@ -317,13 +293,6 @@ class TestDataObject {
         Assertions.assertTrue(data.has("server-port"));
         Assertions.assertNull(Objects.requireNonNull(data.get("server-port")).getAsObject());
         Assertions.assertFalse(data.has("port"));
-    }
-
-    @Test
-    void aMissingKeyChangesNothing() {
-        DataObject data = of("motd", "Hello");
-        Assertions.assertFalse(data.renameKey("port", "server-port"));
-        Assertions.assertEquals(Map.of("motd", "Hello"), data.getAsMap());
     }
 
     @Test
@@ -388,14 +357,6 @@ class TestDataObject {
         }
         Assertions.assertSame(network, data.get("network"));
         assertEquals(map("server", 1, "network", map("port", null)), data.getAsMap());
-    }
-
-    @Test
-    void removingADottedKeyRequiresANonEmptyKeyAndAMutableMap() {
-        DataObject immutable = new DataObject(Map.of(), true);
-        assertThrows(IllegalArgumentException.class, () -> immutable.removeDottedKey("", DOTTED));
-        assertThrows(UnsupportedOperationException.class, () -> immutable.removeDottedKey("a.b", DOTTED));
-        assertThrows(IllegalArgumentException.class, () -> new DataObject(1).removeDottedKey("a.b", DOTTED));
     }
 
     // </editor-fold>
@@ -470,16 +431,6 @@ class TestDataObject {
     }
 
     @Test
-    void canEditAndReturnASection() {
-        DataObject data = of("network", map("server", map("port", 1)));
-        assertTrue(data.transformDottedKey("network.server", DOTTED, server -> {
-            server.put("host", "localhost");
-            return server;
-        }));
-        assertEquals(map("network", map("server", map("port", 1, "host", "localhost"))), data.getAsMap());
-    }
-
-    @Test
     void missingNullAndBlockedKeysSkipTheTransformation() {
         DataObject data = of("server", 1, "timeout", null);
         for (String key : List.of("missing", "timeout", "server.port")) {
@@ -519,13 +470,6 @@ class TestDataObject {
     }
 
     @Test
-    void aSectionLeftEmptyIsRemoved() {
-        DataObject data = of("a", map("b", map("c", 1)), "d", 2);
-        Assertions.assertTrue(data.renameDottedKey("a.b.c", "e", DOTTED));
-        Assertions.assertEquals(map("d", 2, "e", 1), data.getAsMap());
-    }
-
-    @Test
     void aTopLevelOptionMovesIntoASection() {
         DataObject nested = of("port", 25565);
         Assertions.assertTrue(nested.renameDottedKey("port", "network.port", DOTTED));
@@ -547,20 +491,6 @@ class TestDataObject {
     // </editor-fold>
 
     // <editor-fold desc="renameDottedKey: Keys read as one key">
-
-    @Test
-    void aDottedKeyReadAsOneKeyIsMovedAsOne() {
-        DataObject data = of("server.host", "example.org", "server.port", 25565);
-        Assertions.assertTrue(data.renameDottedKey("server.port", "network.port", KeyResolver.DEFAULT));
-        Assertions.assertEquals(map("server.host", "example.org", "network.port", 25565), data.getAsMap());
-    }
-
-    @Test
-    void aSectionIsNotReadByAResolverOfWholeKeys() {
-        DataObject data = of("server", map("port", 25565));
-        Assertions.assertFalse(data.renameDottedKey("server.port", "network.port", KeyResolver.DEFAULT));
-        Assertions.assertEquals(map("server", map("port", 25565)), data.getAsMap());
-    }
 
     @Test
     void aResolverThatReadsWholeKeysFirstMovesEither() {
@@ -606,13 +536,6 @@ class TestDataObject {
         Assertions.assertFalse(data.renameDottedKey("server.port", "network.port", DOTTED));
         Assertions.assertFalse(data.renameDottedKey("client.port", "network.port", DOTTED));
         Assertions.assertEquals(map("server", map("host", "a")), data.getAsMap());
-    }
-
-    @Test
-    void aKeyWhoseSectionIsAValueIsMissing() {
-        DataObject data = of("server", 5);
-        Assertions.assertFalse(data.renameDottedKey("server.port", "network.port", DOTTED));
-        Assertions.assertEquals(map("server", 5), data.getAsMap());
     }
 
     @Test

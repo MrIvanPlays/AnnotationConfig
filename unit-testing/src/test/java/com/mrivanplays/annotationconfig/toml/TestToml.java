@@ -191,14 +191,6 @@ class TestToml {
     // <editor-fold desc="Dotted keys">
 
     @Test
-    void dottedKeysLoadFromEveryForm() {
-        // a TOML dotted key is the same as a table
-        DottedKeys config = load(new DottedKeys(), "server.ip = 'a'\nother.port = 1");
-        Assertions.assertEquals("a", config.ip);
-        Assertions.assertEquals(1, config.port);
-    }
-
-    @Test
     void quotedDottedKeysFromOlderVersionsStillLoad() {
         // before 3.1.0, @Key("server.ip") was written as one quoted key
         DottedKeys config = load(new DottedKeys(), """

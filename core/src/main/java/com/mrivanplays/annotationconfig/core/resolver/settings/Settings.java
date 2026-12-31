@@ -89,9 +89,7 @@ public final class Settings {
     /// @throws IllegalArgumentException when the setting key is occupied by another value data type
     /// @throws UnsupportedOperationException if this settings instance is immutable
     public <T> Settings put(Setting<T> setting, T value) {
-        if (immutable) {
-            throw new UnsupportedOperationException("This settings instance is immutable");
-        }
+        this.requireMutable();
         Objects.requireNonNull(setting, "setting");
         Objects.requireNonNull(value, "value");
         this.values.compute(setting.key(), (key, existing) -> {
@@ -117,9 +115,7 @@ public final class Settings {
     /// @return this instance for chaining
     /// @throws UnsupportedOperationException if this settings instance is immutable
     public Settings combine(Settings settings) {
-        if (immutable) {
-            throw new UnsupportedOperationException("This settings instance is immutable");
-        }
+        this.requireMutable();
         Objects.requireNonNull(settings, "settings");
         settings.values.forEach(this.values::putIfAbsent);
         return this;
@@ -182,18 +178,15 @@ public final class Settings {
         return Optional.of(setting.type().cast(val));
     }
 
+    private void requireMutable() {
+        if (this.immutable) {
+            throw new UnsupportedOperationException("This settings instance is immutable");
+        }
+    }
+
     @Override
     public boolean equals(@Nullable Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        Settings settings = (Settings) o;
-
-        return values.equals(settings.values);
+        return this == o || (o instanceof Settings other && this.values.equals(other.values));
     }
 
     @Override

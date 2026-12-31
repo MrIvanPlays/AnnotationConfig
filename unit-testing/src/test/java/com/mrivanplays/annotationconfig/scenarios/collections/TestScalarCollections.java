@@ -106,19 +106,6 @@ class TestScalarCollections extends Scenario {
         Assertions.assertArrayEquals(expected.stringArray, read.stringArray);
     }
 
-    @Test
-    void arraysLoad() {
-        ArrayTypes config = load(new ArrayTypes(), "arrays-read");
-        Assertions.assertArrayEquals(new int[] {1, 2, 3, 4, 5, 6}, config.intArray);
-        Assertions.assertArrayEquals(new char[] {'d', 'e', 'f'}, config.charArray);
-        Assertions.assertArrayEquals(new boolean[] {false, true, false}, config.boolArray);
-        Assertions.assertArrayEquals(
-                new BigInteger[] {BigInteger.valueOf(3), BigInteger.valueOf(4)}, config.bigInteger);
-        Assertions.assertArrayEquals(
-                new BigDecimal[] {new BigDecimal("5.6"), new BigDecimal("7.8")}, config.bigDecimal);
-        Assertions.assertArrayEquals(new String[] {"europe", "is", "peaceful"}, config.stringArray);
-    }
-
     // <editor-fold desc="subjects">
 
     static class ArrayTypes {

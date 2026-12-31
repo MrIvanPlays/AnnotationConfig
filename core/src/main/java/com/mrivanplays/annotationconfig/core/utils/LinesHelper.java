@@ -85,27 +85,27 @@ public final class LinesHelper {
     /// @since 3.2.1
     public static String escapeControls(String line) {
         StringBuilder escaped = null;
-        for (int i = 0; i < line.length(); i++) {
-            char c = line.charAt(i);
-            // the most common characters first
-            boolean allowed = c >= ' ' && c < 0x7f
-                    || c == '\t'
-                    || c > 0x9f && c < 0xfffe && !Character.isSurrogate(c)
-                    || Character.isHighSurrogate(c)
-                            && i + 1 < line.length()
-                            && Character.isLowSurrogate(line.charAt(i + 1))
-                    || Character.isLowSurrogate(c) && i > 0 && Character.isHighSurrogate(line.charAt(i - 1));
-            if (!allowed && escaped == null) {
-                escaped = new StringBuilder(line.length() + 5).append(line, 0, i);
-            }
-            if (escaped != null) {
-                if (allowed) {
-                    escaped.append(c);
-                } else {
-                    escaped.append(String.format("\\u%04X", (int) c));
+        for (int i = 0; i < line.length(); ) {
+            int c = line.codePointAt(i);
+            if (isControl(c)) {
+                if (escaped == null) {
+                    escaped = new StringBuilder(line.length() + 5).append(line, 0, i);
                 }
+                escaped.append(String.format("\\u%04X", c));
+            } else if (escaped != null) {
+                escaped.appendCodePoint(c);
             }
+            i += Character.charCount(c);
         }
         return escaped == null ? line : escaped.toString();
+    }
+
+    /// Whether `c` is a control character other than a tab, half of a surrogate pair or no character at all.
+    private static boolean isControl(int c) {
+        return c < ' ' && c != '\t'
+                || c >= 0x7f && c <= 0x9f
+                || c >= 0xd800 && c <= 0xdfff
+                || c == 0xfffe
+                || c == 0xffff;
     }
 }

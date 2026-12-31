@@ -34,18 +34,14 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedArrayType;
 import java.lang.reflect.AnnotatedParameterizedType;
 import java.lang.reflect.AnnotatedType;
 import java.lang.reflect.AnnotatedWildcardType;
-import java.lang.reflect.Array;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.Type;
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -72,34 +68,6 @@ final class SchemaGenerator {
 
     // what a key resolver boxes in place of a schema, to find where it puts the key
     private static final Object SLOT = new Object();
-
-    // the types written as JSON Schema integers and numbers
-    private static final Set<Class<?>> INTEGERS = Set.of(
-            int.class,
-            Integer.class,
-            long.class,
-            Long.class,
-            short.class,
-            Short.class,
-            byte.class,
-            Byte.class,
-            BigInteger.class);
-
-    /// The least and the greatest value of a whole-number type: a load rejects any other.
-    private record Bounds(long min, long max) {}
-
-    private static final Map<Class<?>, Bounds> BOUNDS = Map.of(
-            byte.class, new Bounds(Byte.MIN_VALUE, Byte.MAX_VALUE),
-            Byte.class, new Bounds(Byte.MIN_VALUE, Byte.MAX_VALUE),
-            short.class, new Bounds(Short.MIN_VALUE, Short.MAX_VALUE),
-            Short.class, new Bounds(Short.MIN_VALUE, Short.MAX_VALUE),
-            int.class, new Bounds(Integer.MIN_VALUE, Integer.MAX_VALUE),
-            Integer.class, new Bounds(Integer.MIN_VALUE, Integer.MAX_VALUE),
-            long.class, new Bounds(Long.MIN_VALUE, Long.MAX_VALUE),
-            Long.class, new Bounds(Long.MIN_VALUE, Long.MAX_VALUE));
-
-    private static final Set<Class<?>> NUMBERS =
-            Set.of(double.class, Double.class, float.class, Float.class, BigDecimal.class, Number.class);
 
     private final Settings settings;
     private final KeyResolver keyResolver;
@@ -139,7 +107,8 @@ final class SchemaGenerator {
 
     /// Whether a value of `raw` is written as a JSON Schema integer or number.
     static boolean isNumber(Class<?> raw) {
-        return INTEGERS.contains(raw) || NUMBERS.contains(raw);
+        String type = scalarType(raw);
+        return "integer".equals(type) || "number".equals(type);
     }
 
     // <editor-fold desc="Config fields and sections" defaultstate="collapsed">
@@ -259,9 +228,8 @@ final class SchemaGenerator {
     /// The schema of the value of a field that isn't a section, with its default.
     private Map<String, Object> fieldSchema(FieldInfo info, @Nullable Object written) {
         AnnotatedType type = info.field().getAnnotatedType();
-        FieldTypeSerializer<Object> own = info.serializer();
-        FieldTypeSerializer<Object> serializer = own != null ? own : registered(type);
-        if (serializer != null) {
+        FieldTypeSerializer<Object> serializer = Serializers.of(info);
+        if (serializer != DefaultSerializer.INSTANCE) {
             return withDefault(serializedSchema(serializer), written);
         }
         Class<?> raw = info.type();
@@ -270,14 +238,10 @@ final class SchemaGenerator {
         return rules(this.typeSchema(type, value, info.accessor()), type, TypeUtils.fieldAnnotations(info.field()));
     }
 
-    @SuppressWarnings("unchecked") // every serializer takes the values of its type as Object
-    private static @Nullable FieldTypeSerializer<Object> registered(AnnotatedType annotated) {
-        Type type = annotated.getType();
-        Class<?> raw = TypeUtils.rawClass(type);
-        SerializerRegistry registry = SerializerRegistry.INSTANCE;
-        return (FieldTypeSerializer<Object>) registry.getSerializer(type)
-                .or(() -> registry.getSerializer(raw))
-                .orElse(null);
+    /// The serializer registered for elements of the type `element`, as the default serializer finds it.
+    private static FieldTypeSerializer<Object> registered(AnnotatedType element) {
+        Class<?> raw = TypeUtils.rawClass(element.getType());
+        return Serializers.registeredForElement(element.getType(), raw, Scalars.kind(raw));
     }
 
     /// What `serializer` adds to the schema of its values: nothing unless it describes them.
@@ -306,12 +270,7 @@ final class SchemaGenerator {
         String scalar = scalarType(raw);
         if (scalar != null) {
             node.put("type", scalar);
-            Bounds bounds = BOUNDS.get(raw);
-            if (bounds != null) {
-                // before the rules, whose bounds replace these
-                node.put("minimum", bounds.min());
-                node.put("maximum", bounds.max());
-            }
+            putRange(node, raw);
             return withDefault(node, written);
         }
         if (DefaultSerializer.isDate(raw)) {
@@ -372,25 +331,44 @@ final class SchemaGenerator {
         return this.dataSchema(raw, written, annotations.hasAnnotation(ConfigObject.class));
     }
 
-    /// The JSON Schema type of the scalar type `raw`; `null` if it is no scalar type, or an enum.
+    /// The JSON Schema type of the scalar type `raw`; `null` if it is none.
     private static @Nullable String scalarType(Class<?> raw) {
-        if (raw == String.class || raw == char.class || raw == Character.class) {
-            return "string";
+        return switch (Scalars.kind(raw)) {
+            case STRING, CHAR -> "string";
+            case BOOLEAN -> "boolean";
+            case BYTE, SHORT, INT, LONG, BIG_INTEGER -> "integer";
+            case FLOAT, DOUBLE, BIG_DECIMAL -> "number";
+            case AS_READ -> raw == Number.class ? "number" : null;
+            case NONE -> null;
+        };
+    }
+
+    /// Puts the least and the greatest value of the whole-number type `raw` into `node`, as a load rejects any
+    /// other. The rules of the value are applied later, so that their bounds replace these.
+    private static void putRange(Map<String, Object> node, Class<?> raw) {
+        switch (Scalars.kind(raw)) {
+            case BYTE -> putRange(node, Byte.MIN_VALUE, Byte.MAX_VALUE);
+            case SHORT -> putRange(node, Short.MIN_VALUE, Short.MAX_VALUE);
+            case INT -> putRange(node, Integer.MIN_VALUE, Integer.MAX_VALUE);
+            case LONG -> putRange(node, Long.MIN_VALUE, Long.MAX_VALUE);
+            default -> {
+                // no whole number, or one without bounds
+            }
         }
-        if (raw == boolean.class || raw == Boolean.class) {
-            return "boolean";
-        }
-        if (INTEGERS.contains(raw)) {
-            return "integer";
-        }
-        return NUMBERS.contains(raw) ? "number" : null;
+    }
+
+    private static void putRange(Map<String, Object> node, long min, long max) {
+        node.put("minimum", min);
+        node.put("maximum", max);
     }
 
     /// The schema of the keys of the type `key` of a map.
     private Map<String, Object> keySchema(AnnotatedType key, AnnotationAccessor annotations) {
         Map<String, Object> keys = this.elementSchema(key, annotations);
         Class<?> raw = TypeUtils.rawClass(key.getType());
-        if (raw.isEnum() && Serializers.ofElement(raw, annotations) == null && registered(key) == null) {
+        if (raw.isEnum()
+                && Serializers.ofElement(raw, annotations) == null
+                && registered(key) == DefaultSerializer.INSTANCE) {
             // as they are written, not in lower case as values; they are read ignoring case
             List<Object> names = new ArrayList<>();
             for (Object constant : raw.getEnumConstants()) {
@@ -418,7 +396,7 @@ final class SchemaGenerator {
             return serializedSchema(Serializers.polymorphic(info, serializer));
         }
         serializer = registered(element);
-        if (serializer != null) {
+        if (serializer != DefaultSerializer.INSTANCE) {
             return serializedSchema(serializer);
         }
         if (polymorphic != null) {
@@ -474,10 +452,7 @@ final class SchemaGenerator {
     }
 
     private List<FieldInfo> dataFields(Class<?> type) {
-        // record components are never static
-        return type.isRecord()
-                ? ClassInfo.of(type).record().components()
-                : ClassInfo.of(type).dataFields(this.findStaticFields);
+        return ClassInfo.of(type).readFields(this.findStaticFields);
     }
 
     /// The schemas of `fields` of a record or custom data type, by their keys.
@@ -654,12 +629,7 @@ final class SchemaGenerator {
             }
             default -> {
                 if (written.getClass().isArray()) {
-                    int length = Array.getLength(written);
-                    List<@Nullable Object> converted = new ArrayList<>(length);
-                    for (int i = 0; i < length; i++) {
-                        converted.add(json(Array.get(written, i)));
-                    }
-                    yield converted;
+                    yield json(DefaultSerializer.asList(written));
                 }
                 // such as a java.time value, native in TOML
                 yield written.toString();

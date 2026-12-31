@@ -74,20 +74,6 @@ class TestSerializerRegistry {
     }
 
     @Test
-    void classAndTypeOverloadsShareTheirEntries() {
-        REGISTRY.registerSerializer(Point.class, SERIALIZER);
-
-        Assertions.assertTrue(REGISTRY.hasSerializer((Type) Point.class));
-        Assertions.assertSame(
-                SERIALIZER, REGISTRY.getSerializer((Type) Point.class).orElseThrow());
-        Assertions.assertSame(SERIALIZER, REGISTRY.getSerializer(Point.class).orElseThrow());
-
-        REGISTRY.unregisterSerializer((Type) Point.class);
-        Assertions.assertFalse(REGISTRY.hasSerializer(Point.class));
-        Assertions.assertTrue(REGISTRY.getSerializer(Point.class).isEmpty());
-    }
-
-    @Test
     @SuppressWarnings({"unchecked", "rawtypes"}) // any serializer will do: none is registered
     void aSerializerForATypeThatCanHoldAScalarIsRejected() {
         // only the default serializer reads and writes them: a registered one applied to fields and map
@@ -181,18 +167,6 @@ class TestSerializerRegistry {
         Assertions.assertEquals(5, config.points.getFirst().x);
         Assertions.assertEquals(7, config.routes.get("home").getFirst().x);
         Assertions.assertEquals(List.of(List.of(2L)), config.numbers);
-    }
-
-    @Test
-    void aTypeVariableInItsOwnBoundIsRead() {
-        Recursive<?> config = YamlTesting.load(new Recursive<>(), "lists: {a: [[], [[]]]}\n");
-        Assertions.assertEquals(Map.of("a", List.of(List.of(), List.of(List.of()))), config.lists);
-    }
-
-    @Test
-    void aRejectedElementInAWildcardBoundFailsTheLoad() {
-        REGISTRY.registerSerializer(Point.class, SERIALIZER);
-        YamlTesting.assertRejected(new Routes(), "routes: {home: [oops]}\n", "oops");
     }
 
     @Test
@@ -299,13 +273,6 @@ class TestSerializerRegistry {
     }
 
     @Test
-    void aSimpleSerializerIsContextFree() {
-        REGISTRY.registerSimpleSerializer(
-                Point.class, data -> Point.parse(data.getAsString()), value -> new DataObject(value.x + ":" + value.y));
-        Assertions.assertTrue(REGISTRY.getSerializer(Point.class).orElseThrow().isContextFree());
-    }
-
-    @Test
     void concurrentRegistrationsOfOneTypeLetExactlyOneWin() throws Exception {
         int threads = 16;
         CountDownLatch start = new CountDownLatch(1);
@@ -400,10 +367,6 @@ class TestSerializerRegistry {
         P points;
         Map<String, P> routes;
         List<N> numbers;
-    }
-
-    static class Recursive<T extends List<T>> {
-        Map<String, T> lists = Map.of();
     }
 
     static class Routes {

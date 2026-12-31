@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.resolver.MultilineString;
 import java.io.IOException;
 import java.io.Writer;
 import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -121,8 +122,9 @@ final class PropertiesDumper {
             case MultilineString multilineString ->
                 appendEscaped(out, escapeText(multilineString.getString()), false, true);
             default -> {
-                String text =
-                        value.getClass().isArray() ? arrayToString(key, value) : escapeText(String.valueOf(value));
+                String text = value.getClass().isArray()
+                        ? listToString(key, elements(value))
+                        : escapeText(String.valueOf(value));
                 appendEscaped(out, text, false, false);
             }
         }
@@ -131,25 +133,29 @@ final class PropertiesDumper {
     /// Text that isn't a list, with a backslash before the backslashes and `[` it starts with, so that
     /// it isn't read as a list: `PropertyConfig` drops that backslash again.
     private static String escapeText(String text) {
+        return startsWithBracket(text) ? '\\' + text : text;
+    }
+
+    /// Whether `text` starts with `[`, or with backslashes and then `[`.
+    static boolean startsWithBracket(String text) {
         int i = 0;
         while (i < text.length() && text.charAt(i) == '\\') {
             i++;
         }
-        return i < text.length() && text.charAt(i) == '[' ? '\\' + text : text;
+        return i < text.length() && text.charAt(i) == '[';
     }
 
-    /// Works for primitive and object arrays: `[a, b]`, each element escaped as `PropertyConfig` reads
-    /// it.
-    private static String arrayToString(String key, Object array) {
+    /// The elements of an array of objects or primitives.
+    private static List<@Nullable Object> elements(Object array) {
         int length = Array.getLength(array);
-        StringBuilder joined = new StringBuilder(length * 8 + 2).append('[');
+        List<@Nullable Object> elements = new ArrayList<>(length);
         for (int i = 0; i < length; i++) {
-            appendElement(joined, key, Array.get(array, i), i == 0);
+            elements.add(Array.get(array, i));
         }
-        return joined.append(']').toString();
+        return elements;
     }
 
-    /// As [#arrayToString], for a list.
+    /// `[a, b]`, each element escaped as `PropertyConfig` reads it.
     private static String listToString(String key, List<?> list) {
         StringBuilder joined = new StringBuilder(list.size() * 8 + 2).append('[');
         boolean first = true;
@@ -161,13 +167,12 @@ final class PropertiesDumper {
     }
 
     private static void appendElement(StringBuilder joined, String key, @Nullable Object element, boolean first) {
-        if (element != null
-                && (element.getClass().isArray() || element instanceof Map<?, ?> || element instanceof Collection<?>)) {
-            throw new IllegalArgumentException(
-                    "'" + key + "': .properties does not support nested arrays, maps or lists");
-        }
         if (element == null) {
             throw new IllegalArgumentException("'" + key + "': .properties does not support null elements");
+        }
+        if (element.getClass().isArray() || element instanceof Map<?, ?> || element instanceof Collection<?>) {
+            throw new IllegalArgumentException(
+                    "'" + key + "': .properties does not support nested arrays, maps or lists");
         }
         if (!first) {
             joined.append(", ");

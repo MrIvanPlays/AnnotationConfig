@@ -269,6 +269,20 @@ public final class DataObject {
         }
     }
 
+    private static void checkNotEmpty(String key, String name, String action) {
+        if (key.isEmpty()) {
+            throw new IllegalArgumentException("The key '" + name + "' of " + action + " is empty");
+        }
+    }
+
+    /// Replaces `entries`, those of a mutable data object, with `values`, an edited copy of them.
+    private static void replaceEntries(Map<String, DataObject> entries, Map<String, @Nullable Object> values) {
+        // wrapped first, so that a failure leaves the entries as they were
+        Map<String, DataObject> updated = wrap(values, false);
+        entries.clear();
+        entries.putAll(updated);
+    }
+
     private static IllegalArgumentException cannotEdit(String key) {
         return new IllegalArgumentException("The key resolver read '"
                 + key
@@ -420,9 +434,7 @@ public final class DataObject {
     public @Nullable DataObject removeDottedKey(String key, KeyResolver keyResolver) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(keyResolver, "keyResolver");
-        if (key.isEmpty()) {
-            throw new IllegalArgumentException("The key of removeDottedKey is empty");
-        }
+        checkNotEmpty(key, "key", "removeDottedKey");
         final Map<String, DataObject> entries = mutableEntries("removeDottedKey");
         Map<String, @Nullable Object> values = getAsMap();
         Object value = readDottedKey(key, values, keyResolver);
@@ -430,9 +442,7 @@ public final class DataObject {
             return null;
         }
         editRead(key, value, values, keyResolver, null);
-        Map<String, DataObject> updated = wrap(values, false);
-        entries.clear();
-        entries.putAll(updated);
+        replaceEntries(entries, values);
         return new DataObject(value);
     }
 
@@ -464,10 +474,8 @@ public final class DataObject {
     public boolean renameKey(String from, String to) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
-        if (from.isEmpty() || to.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "The key '" + (from.isEmpty() ? "from" : "to") + "' of renameKey is empty");
-        }
+        checkNotEmpty(from, "from", "renameKey");
+        checkNotEmpty(to, "to", "renameKey");
         Map<String, DataObject> entries = mutableEntries("renameKey");
         if (from.equals(to)) {
             return entries.containsKey(from);
@@ -509,10 +517,8 @@ public final class DataObject {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
         Objects.requireNonNull(keyResolver, "keyResolver");
-        if (from.isEmpty() || to.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "The key '" + (from.isEmpty() ? "from" : "to") + "' of renameDottedKey is empty");
-        }
+        checkNotEmpty(from, "from", "renameDottedKey");
+        checkNotEmpty(to, "to", "renameDottedKey");
         // first, so that an immutable data object fails before anything is read
         final Map<String, DataObject> entries = mutableEntries("renameDottedKey");
         // a copy: if writing the new key fails, this data object is left as it was
@@ -529,8 +535,7 @@ public final class DataObject {
         if (keyResolver.unbox(to, values) == null) {
             keyResolver.boxTo(to, value, values);
         }
-        entries.clear();
-        entries.putAll(wrap(values, false));
+        replaceEntries(entries, values);
         return true;
     }
 
@@ -556,9 +561,7 @@ public final class DataObject {
     public boolean transformKey(String key, Function<DataObject, Object> transformation) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(transformation, "transformation");
-        if (key.isEmpty()) {
-            throw new IllegalArgumentException("The key of transformKey is empty");
-        }
+        checkNotEmpty(key, "key", "transformKey");
         Map<String, DataObject> entries = mutableEntries("transformKey");
         DataObject current = entries.get(key);
         if (current == null) {
@@ -616,9 +619,7 @@ public final class DataObject {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(keyResolver, "keyResolver");
         Objects.requireNonNull(transformation, "transformation");
-        if (key.isEmpty()) {
-            throw new IllegalArgumentException("The key of transformDottedKey is empty");
-        }
+        checkNotEmpty(key, "key", "transformDottedKey");
         // first, so that an immutable data object fails before anything is read
         final Map<String, DataObject> entries = mutableEntries("transformDottedKey");
         Map<String, @Nullable Object> values = getAsMap();
@@ -628,9 +629,7 @@ public final class DataObject {
         }
         Object result = transformed(key, value, transformation);
         editRead(key, value, values, keyResolver, new DataObject(result));
-        Map<String, DataObject> updated = wrap(values, false);
-        entries.clear();
-        entries.putAll(updated);
+        replaceEntries(entries, values);
         return true;
     }
 

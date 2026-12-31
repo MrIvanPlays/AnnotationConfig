@@ -72,6 +72,9 @@ The error for a value in the value of an option says where it is, and `ConfigLoa
 - 'servers[1].port': expected a whole number from -2147483648 to 2147483647, got 'oops'
 ```
 
+The serializer of a container of your own does the same by throwing a `NestedReadException`:
+`throw NestedReadException.at("[" + index + "]", raw, failure)`.
+
 #### `LinesHelper#escapeControls(String)`
 
 Escapes the control characters of a comment line, for a `ValueWriter` that writes comments itself.
@@ -80,6 +83,13 @@ Escapes the control characters of a comment line, for a `ValueWriter` that write
 
 A YAML or JSON file that is a list or text, and not options, fails with an `IllegalArgumentException` that says so
 and has a `NoOptionsException` as its cause. A `ValueReader` of your own can throw it too.
+
+#### `FileNotWrittenException` and `ValidateException`
+
+- A dump whose file can't be written, such as a read-only one, throws a `FileNotWrittenException`. It is an
+  `UncheckedIOException`, which was thrown before.
+- What a `@Validate` method rejected is a `ValidateException`, also as the cause of a `ConfigLoadException.Problem`.
+  It is an `IllegalArgumentException`, as before.
 
 ### Changes
 
@@ -129,6 +139,8 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
   loaded.
 - The error for a date or time that can't be read says what is expected, such as `expected a date, such as
   2026-01-02, got '01.02.2026'`.
+- The JSON Schema of a field of a parameterized type (`Foo<String>`) isn't described by the serializer registered
+  for its class (`Foo`), which doesn't write the field.
 - `DataObject#getAsBigDecimal()` fails for no value as the other getters of numbers do.
 - A dump through a relative symbolic link in a directory that is reached through a link itself writes the file
   the link points to. A `..` in the link could lead to another directory.

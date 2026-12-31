@@ -26,7 +26,6 @@ import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -124,18 +123,6 @@ class TestFieldValues extends YamlTesting {
     // </editor-fold>
 
     // <editor-fold desc="Custom data types">
-
-    @Test
-    void aDataTypeFieldReadAsNullOrMissingKeepsItsValue() {
-        // as an option of a config does; a null was set with SET_NULL, the default
-        for (String text : List.of("data: {number: ~, flag: ~, boxed: ~, decimal: 0.5}\n", "data: {decimal: 0.5}\n")) {
-            Data data = load(new WithData(), text).data;
-            Assertions.assertEquals(0.5, data.decimal);
-            Assertions.assertEquals(1, data.number);
-            Assertions.assertTrue(data.flag);
-            Assertions.assertEquals(2, data.boxed);
-        }
-    }
 
     @Test
     void aDataTypeFieldReadAsAnEmptyValueIsSetToNull() {

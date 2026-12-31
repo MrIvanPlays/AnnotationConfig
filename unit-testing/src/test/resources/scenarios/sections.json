@@ -1,22 +1,3 @@
-// --- child-sections-read
-{"foo": {"barSect": {"bar": "foo"}, "control": "fff"}}
-
-// --- child-sections
-{
-  "foo": {
-    "control": "asd",
-    "barSect": {
-      "bar": "aabb"
-    }
-  }
-}
-
-// --- config-objects-read
-{
-  "server": {"ip": "example.org", "port": 25577, "limits": {"players": 50}},
-  "name": "Pekov"
-}
-
 // --- config-objects
 {
   "server": {
@@ -69,29 +50,6 @@
     }
   }
 }
-
-// --- dotted-keys-and-sections
-{
-  "bar": {
-    "baz": {
-      "foo": "bar",
-      "bar": "foo"
-    }
-  },
-  "kappa": {
-    "baz": {
-      "foo": "bar",
-      "bar": "foo"
-    }
-  },
-  "control-field": -1
-}
-
-// --- dotted-keys-read
-{"commands": {"subcommands": {
-  "help": {"foo": "pepega"},
-  "this": {"bar": "baz", "baz": 69420}
-}}}
 
 // --- dotted-keys
 {

@@ -325,12 +325,10 @@ public final class TomlValueWriter implements ValueWriter {
     }
 
     private static void appendFloat(StringBuilder out, float value) {
-        if (Float.isNaN(value)) {
-            out.append("nan");
-        } else if (Float.isInfinite(value)) {
-            out.append(value > 0 ? "inf" : "-inf");
-        } else {
+        if (Float.isFinite(value)) {
             out.append(value);
+        } else {
+            appendDouble(out, value);
         }
     }
 
@@ -344,11 +342,8 @@ public final class TomlValueWriter implements ValueWriter {
 
     /// The key as written in TOML: bare when it can be, quoted otherwise.
     private static String formatKey(String key) {
-        if (isBareKey(key)) {
-            return key;
-        }
         StringBuilder out = new StringBuilder(key.length() + 2);
-        appendString(out, key);
+        appendKey(out, key);
         return out.toString();
     }
 

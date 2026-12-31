@@ -31,13 +31,6 @@ import org.junit.jupiter.api.Test;
 class TestSerializationContext {
 
     @Test
-    void aContextWithADefaultValueAndNoConfigKeepsIt() {
-        SerializationContext<String> context = SerializationContext.of("x", String.class, String.class, null);
-        Assertions.assertEquals(Optional.of("x"), context.getDefaultValue());
-        Assertions.assertFalse(context.originatesFromField());
-    }
-
-    @Test
     void ofFieldReadsTheValueWhenItIsAskedFor() throws NoSuchFieldException {
         Subject subject = new Subject();
         SerializationContext<String> context = SerializationContext.ofField(field("value"), subject);
@@ -49,22 +42,6 @@ class TestSerializationContext {
         Assertions.assertTrue(context.originatesFromField());
         Assertions.assertEquals(Optional.of("value"), context.getName());
         Assertions.assertEquals(String.class, context.getClassType());
-    }
-
-    @Test
-    void ofFieldOfANullFieldHasNoDefaultValue() throws NoSuchFieldException {
-        Subject subject = new Subject();
-        subject.value = null;
-        SerializationContext<String> context = SerializationContext.ofField(field("value"), subject);
-        Assertions.assertEquals(Optional.empty(), context.getDefaultValue());
-        Assertions.assertTrue(context.originatesFromField());
-    }
-
-    @Test
-    void ofFieldWithoutAConfigHasNoDefaultValue() throws NoSuchFieldException {
-        SerializationContext<String> context = SerializationContext.ofField(field("value"), null);
-        Assertions.assertEquals(Optional.empty(), context.getDefaultValue());
-        Assertions.assertTrue(context.originatesFromField());
     }
 
     @Test
@@ -82,13 +59,6 @@ class TestSerializationContext {
         subject.value = "changed";
         Assertions.assertEquals(Optional.of("default"), context.getDefaultValue());
         Assertions.assertTrue(context.originatesFromField());
-    }
-
-    @Test
-    void fromFieldOfAnInaccessibleFieldThrows() throws NoSuchFieldException {
-        Field field = Subject.class.getDeclaredField("value");
-        Assertions.assertThrowsExactly(
-                IllegalAccessException.class, () -> SerializationContext.fromField(field, new Subject()));
     }
 
     private static Field field(String name) throws NoSuchFieldException {

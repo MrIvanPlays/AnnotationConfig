@@ -30,7 +30,6 @@ import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -41,10 +40,6 @@ class TestConfigObjects extends YamlTesting {
 
     private static Settings findParents() {
         return new Settings().put(ACDefaultSettings.FIND_PARENT_FIELDS, true);
-    }
-
-    private static int occurrences(String text, String part) {
-        return text.split(Pattern.quote(part), -1).length - 1;
     }
 
     // <editor-fold desc="Config objects">
@@ -275,9 +270,6 @@ class TestConfigObjects extends YamlTesting {
               childValue: 2
               parentValue: 1
             """, written);
-        // the parent's comment used to be replaced by a second copy of the child's
-        Assertions.assertEquals(1, occurrences(written, "child comment"), written);
-        Assertions.assertEquals(1, occurrences(written, "parent comment"), written);
         WithSection read = new WithSection();
         read.section.parentValue = 0;
         load(read, written, findParents());

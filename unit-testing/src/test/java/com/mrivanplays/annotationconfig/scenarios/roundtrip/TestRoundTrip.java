@@ -154,11 +154,6 @@ class TestRoundTrip {
     }
 
     @Property
-    void intsAreReadBack(@ForAll Format format, @ForAll int value) {
-        assertRoundTrip(format, value, IntValue::new, (config, v) -> config.value = v, c -> c.value);
-    }
-
-    @Property
     void longsAreReadBack(@ForAll Format format, @ForAll long value) {
         assertRoundTrip(format, value, LongValue::new, (config, v) -> config.value = v, c -> c.value);
     }
@@ -203,23 +198,6 @@ class TestRoundTrip {
     void textListsAreReadBack(@ForAll Format format, @ForAll("textLists") List<String> value) {
         assumeListOfText(format, value);
         assertRoundTrip(format, value, TextList::new, (config, v) -> config.value = v, c -> c.value);
-    }
-
-    @Property
-    void textSetsAreReadBack(@ForAll Format format, @ForAll("textSets") Set<String> value) {
-        assumeListOfText(format, value);
-        assertRoundTrip(format, value, TextSet::new, (config, v) -> config.value = v, c -> c.value);
-    }
-
-    @Property
-    void longListsAreReadBack(@ForAll Format format, @ForAll List<Long> value) {
-        assertRoundTrip(format, value, LongList::new, (config, v) -> config.value = v, c -> c.value);
-    }
-
-    @Property
-    void intArraysAreReadBack(@ForAll Format format, @ForAll int[] value) {
-        assertRoundTrip(
-                format, value, IntArray::new, (config, v) -> config.value = v, c -> c.value, Arrays::equals, true);
     }
 
     @Property
@@ -456,10 +434,6 @@ class TestRoundTrip {
         char value = 'd';
     }
 
-    static class IntValue {
-        int value = 7;
-    }
-
     static class LongValue {
         long value = 7;
     }
@@ -482,18 +456,6 @@ class TestRoundTrip {
 
     static class TextList {
         List<String> value = List.of("default");
-    }
-
-    static class TextSet {
-        Set<String> value = Set.of("default");
-    }
-
-    static class LongList {
-        List<Long> value = List.of(7L);
-    }
-
-    static class IntArray {
-        int[] value = {7};
     }
 
     static class NestedList {

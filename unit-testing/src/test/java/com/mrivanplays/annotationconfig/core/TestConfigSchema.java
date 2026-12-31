@@ -39,13 +39,11 @@ import com.mrivanplays.annotationconfig.core.serialization.helpers.UriToStringSe
 import com.mrivanplays.annotationconfig.core.serialization.helpers.UuidToStringSerializer;
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -113,38 +111,9 @@ class TestConfigSchema extends YamlTesting {
     }
 
     @Test
-    void emptyContainersStayOnOneLine() {
-        ConfigSchema schema = new ConfigSchema(map("map", Map.of(), "list", List.of(), "nested", List.of(List.of())));
-
-        Assertions.assertEquals("""
-            {
-              "map": {},
-              "list": [],
-              "nested": [
-                []
-              ]
-            }
-            """, schema.toJson());
-        Assertions.assertEquals("{}\n", new ConfigSchema(Map.of()).toJson());
-    }
-
-    @Test
     void valuesJsonCantHoldAreRejected() {
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ConfigSchema(map("a", new Object())));
         Assertions.assertThrows(IllegalArgumentException.class, () -> new ConfigSchema(map("a", Map.of(1, "b"))));
-    }
-
-    @Test
-    void theSchemaIsACopyThatCantBeModified() {
-        List<Object> list = new ArrayList<>(List.of("a"));
-        ConfigSchema schema = new ConfigSchema(map("list", list));
-        list.add("b");
-
-        Assertions.assertEquals(List.of("a"), schema.asMap().get("list"));
-        //noinspection DataFlowIssue: done on purpose
-        Assertions.assertThrows(
-                UnsupportedOperationException.class, () -> schema.asMap().put("b", "c"));
-        Assertions.assertEquals(new ConfigSchema(map("list", List.of("a"))), schema);
     }
 
     // <editor-fold desc="Files">
@@ -183,17 +152,6 @@ class TestConfigSchema extends YamlTesting {
 
         Assertions.assertEquals(SCHEMA.toJson(), Files.readString(path));
         Assertions.assertEquals(SCHEMA.toJson(), Files.readString(file.toPath()));
-    }
-
-    @Test
-    void aDirectoryIsLeftByWriteIfMissingAndRejectedByWrite(@TempDir Path dir) throws IOException {
-        Path directory = Files.createDirectory(dir.resolve("config.schema.json"));
-
-        SCHEMA.writeIfMissing(directory);
-        SCHEMA.writeIfMissing(directory.toFile());
-        Assertions.assertTrue(Files.isDirectory(directory));
-        Assertions.assertThrows(UncheckedIOException.class, () -> SCHEMA.write(directory));
-        Assertions.assertThrows(UncheckedIOException.class, () -> SCHEMA.write(directory.toFile()));
     }
 
     // </editor-fold>

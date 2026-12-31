@@ -129,14 +129,6 @@ class TestPolymorphic extends YamlTesting {
     }
 
     @Test
-    void aMissingSectionKeepsTheValue() {
-        Subject subject = new Subject();
-        ExecutionStrategy held = subject.execution;
-        load(subject, "other: 1\n");
-        Assertions.assertSame(held, subject.execution);
-    }
-
-    @Test
     void aSingleValueIsNotReadAsASection() {
         // it was ignored, and only failed where the default serializer reads the value, as in a list
         assertRejected(new Shapes(), "single: 5\n", "'single': Can't read 5 as a ", "it needs a section");

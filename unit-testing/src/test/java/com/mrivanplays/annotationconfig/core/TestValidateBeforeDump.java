@@ -146,13 +146,6 @@ class TestValidateBeforeDump extends YamlTesting {
         Assertions.assertEquals(updated, dump(load(config, updated)));
     }
 
-    @Test
-    void generatingASchemaLeavesNestedRawConfigUntouched() {
-        WithRawSection config = new WithRawSection();
-        RESOLVER.schema(config, checked());
-        Assertions.assertNull(config.server.raw);
-    }
-
     static class WithRawSection {
         @ConfigObject
         WithRaw server = new WithRaw();

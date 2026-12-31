@@ -8,6 +8,8 @@
 /// [SimpleValueSerializer] hands values back to the default serializer. [AdvancedEnumSerializer]
 /// writes enum constants as words (`accept only true`) and reads them in any word order.
 ///
+/// A [NestedReadException] says which value in a list, map or object could not be read.
+///
 /// Serializers for some common types are in
 /// [com.mrivanplays.annotationconfig.core.serialization.helpers].
 package com.mrivanplays.annotationconfig.core.serialization;

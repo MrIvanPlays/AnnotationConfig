@@ -25,12 +25,14 @@ package com.mrivanplays.annotationconfig.core.internal;
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
+import com.mrivanplays.annotationconfig.core.resolver.ValidateException;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
+import com.mrivanplays.annotationconfig.core.serialization.NestedReadException;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
@@ -180,7 +182,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 return new LinkedHashSet<>(elements);
             }
             if (EnumSet.class.isAssignableFrom(setType)) {
-                Class<?> elementType = listElementType(context);
+                Class<?> elementType = firstArgumentClass(context);
                 if (!elementType.isEnum()) {
                     throw new IllegalArgumentException(
                             keyPrefix(context) + "Can't read an EnumSet of " + elementType.getName());
@@ -389,8 +391,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return ENUM_NAMES.get(type);
     }
 
-    /// The element class of the context's `List<X>` or `Set<X>`; `Object` when it is raw.
-    private static Class<?> listElementType(SerializationContext<?> context) {
+    /// The class of the first type argument of the context's type, the elements of a `Set<X>` or the keys of a
+    /// `Map<X, Y>`; `Object` when it is raw.
+    private static Class<?> firstArgumentClass(SerializationContext<?> context) {
         return TypeUtils.rawClass(listElementGenericType(context));
     }
 
@@ -404,7 +407,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// A list or array read from a config as a list, an empty string as an empty list (so that
     /// `names: ''` is no elements. `.properties` reads back the empty list it writes as `names=`),
     /// and any other single value as a 1 element list.
-    private static List<?> asList(Object source) {
+    static List<?> asList(Object source) {
         if (isEmptyText(source)) {
             return List.of();
         }
@@ -504,8 +507,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return new LinkedHashMap<>();
         }
         if (mapType == EnumMap.class) {
-            Type type = TypeUtils.typeArgument(context.getGenericType(), 0);
-            Class<?> keyType = type == null ? Object.class : TypeUtils.rawClass(type);
+            Class<?> keyType = firstArgumentClass(context);
             if (!keyType.isEnum()) {
                 throw new IllegalArgumentException(
                         keyPrefix(context) + "Can't read an EnumMap of " + keyType.getName());
@@ -592,9 +594,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         }
         Object current = currentValue(context);
         Class<?> type = current != null ? current.getClass() : context.getClassType();
-        List<FieldInfo> fields = type.isRecord()
-                ? ClassInfo.of(type).record().components()
-                : ClassInfo.of(type).dataFields(findStaticFields(context));
+        List<FieldInfo> fields = ClassInfo.of(type).readFields(findStaticFields(context));
         if (fields.size() != 1) {
             return false;
         }
@@ -802,12 +802,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Object current = currentValue(context);
         for (int i = 0; i < components.size(); i++) {
             FieldInfo component = components.get(i);
-            Object read;
-            try {
-                read = readOption(component, null, current, dataMap, context, nullReadHandle, keys);
-            } catch (RuntimeException e) {
-                throw inField(component, data, dataMap, keys, e);
-            }
+            Object read = readOption(component, null, current, dataMap, dataMap != data, context, nullReadHandle, keys);
             if (read == NO_VALUE) {
                 // its value in the record the field holds, as a field of an object keeps its value
                 read = current != null ? component.get(current) : null;
@@ -835,37 +830,14 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         Map<String, @Nullable Object> dataMap = section ? data : withFieldKey(fields, data);
         for (FieldInfo info : fields) {
             if (!info.ignored()) {
-                Object read;
-                try {
-                    read = readOption(info, instance, instance, dataMap, context, nullReadHandle, keys);
-                } catch (RuntimeException e) {
-                    throw inField(info, data, dataMap, keys, e);
-                }
-                setField(info, instance, read);
+                setField(
+                        info,
+                        instance,
+                        readOption(info, instance, instance, dataMap, dataMap != data, context, nullReadHandle, keys));
             }
         }
         ValidateMethods.run(instance, context.getName().orElse(null), context.getSettings());
         return instance;
-    }
-
-    /// `failure`, which reading the field `info` failed with, with the field's key; as it is if the file doesn't
-    /// have that key, as `data` is the bare value of the field (see [#withFieldKey]).
-    private static RuntimeException inField(
-            FieldInfo info,
-            Map<String, @Nullable Object> data,
-            Map<String, @Nullable Object> dataMap,
-            @Nullable KeyResolver keys,
-            RuntimeException failure) {
-        if (data != dataMap) {
-            return failure;
-        }
-        Object raw = null;
-        try {
-            raw = keys == null ? data.get(info.key()) : keys.unbox(info.key(), data);
-        } catch (RuntimeException e) {
-            // is the failure itself: a dotted key below a value that is no section
-        }
-        return NestedReadException.at("." + info.key(), raw, failure);
     }
 
     /// The value of the field `info` of an object or record read from its section `dataMap`: all of it
@@ -875,24 +847,33 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     ///
     /// @param instance the object, `null` for a record
     /// @param current the object, or the record the field held, if any
+    /// @param bare whether the file has the bare value of the field, without its key (see [#withFieldKey]), which
+    ///   an error doesn't name then
     /// @param keys see [#readValue]
+    /// @throws NestedReadException if it can't be read
     private static @Nullable Object readOption(
             FieldInfo info,
             @Nullable Object instance,
             @Nullable Object current,
             Map<String, @Nullable Object> dataMap,
+            boolean bare,
             SerializationContext<?> context,
             NullReadHandleOption nullReadHandle,
             @Nullable KeyResolver keys) {
         if (info.rawConfig()) {
             return new DataObject(dataMap, true);
         }
-        Object raw = keys == null ? dataMap.get(info.key()) : keys.unbox(info.key(), dataMap);
-        if (raw == null) {
-            UnreadValues.check(info, current, context.getSettings());
-            return NO_VALUE;
+        Object raw = null;
+        try {
+            raw = keys == null ? dataMap.get(info.key()) : keys.unbox(info.key(), dataMap);
+            if (raw == null) {
+                UnreadValues.check(info, current, context.getSettings());
+                return NO_VALUE;
+            }
+            return readField(info, instance, raw, context, nullReadHandle, keys);
+        } catch (RuntimeException e) {
+            throw bare ? e : NestedReadException.at("." + info.key(), raw, e);
         }
-        return readField(info, instance, raw, context, nullReadHandle, keys);
     }
 
     /// The value of the field `info` of `instance` (`null` for a record component) read from `raw`:
@@ -1089,7 +1070,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                                     ? "it is no value"
                                     : "it is read as a " + key.getClass().getName());
                 }
-            } catch (ValidateMethods.Failure e) {
+            } catch (ValidateException e) {
                 throw e;
             } catch (RuntimeException e) {
                 throw new IllegalArgumentException(
@@ -1111,9 +1092,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                 if (ClassInfo.isJdkType(type)) {
                     return;
                 }
-                ClassInfo info = ClassInfo.of(type);
-                List<FieldInfo> fields =
-                        type.isRecord() ? info.record().components() : info.dataFields(findStaticFields(map));
+                List<FieldInfo> fields = ClassInfo.of(type).readFields(findStaticFields(map));
                 if (fields.size() != 1 || Serializers.of(fields.getFirst()) != INSTANCE) {
                     return;
                 }

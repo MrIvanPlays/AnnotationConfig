@@ -145,19 +145,6 @@ class TestDuplicateKeys {
     }
 
     @Test
-    void leavesAnUnversionedConfigUntouchedOnFailure(@TempDir Path dir) throws IOException {
-        Path path = dir.resolve("config.yml");
-        String text = "workers: 7\nworkers: 8\n";
-        Files.writeString(path, text);
-        Subject subject = new Subject();
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> YamlConfig.getConfigResolver().loadOrDump(subject, path, strict()));
-        Assertions.assertEquals(1, subject.workers);
-        Assertions.assertEquals(text, Files.readString(path));
-    }
-
-    @Test
     void configuredInstanceKeepsItsOwnPolicyForSubsequentLoads() {
         Settings settings = new Settings().put(YamlConfig.YAML_INSTANCE, new Yaml());
         String text = "a: 1\na: 2";

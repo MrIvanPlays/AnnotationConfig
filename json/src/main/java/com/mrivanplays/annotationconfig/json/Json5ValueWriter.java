@@ -189,12 +189,10 @@ public final class Json5ValueWriter implements ValueWriter {
     }
 
     private static void appendFloat(StringBuilder out, float value) {
-        if (Float.isNaN(value)) {
-            out.append("NaN");
-        } else if (Float.isInfinite(value)) {
-            out.append(value > 0 ? "Infinity" : "-Infinity");
-        } else {
+        if (Float.isFinite(value)) {
             out.append(value);
+        } else {
+            appendDouble(out, value);
         }
     }
 

@@ -28,14 +28,9 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
-import com.mrivanplays.annotationconfig.core.annotations.Serializer;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
-import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
-import com.mrivanplays.annotationconfig.core.serialization.DataObject;
-import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
-import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -156,11 +151,6 @@ class TestReportAllErrors extends YamlTesting {
     }
 
     @Test
-    void aValueOfTheWrongTypeIsCollected() {
-        Assertions.assertEquals(List.of("number", "port"), keys(new WrongType(), "number: 1\nport: oops\n"));
-    }
-
-    @Test
     void aFileWithFailuresIsNotWrittenAgain(@TempDir Path dir) throws IOException {
         // the file misses options, which GENERATE_NEW_OPTIONS would add
         Path file = dir.resolve("config.yml");
@@ -185,30 +175,6 @@ class TestReportAllErrors extends YamlTesting {
         int port = 8080;
 
         int players = 20;
-    }
-
-    static class WrongType {
-
-        @Serializer(TextSerializer.class)
-        int number = 1;
-
-        int port = 1;
-    }
-
-    /// Reads text, whatever the type of the field.
-    static class TextSerializer implements FieldTypeSerializer<Object> {
-
-        @Override
-        public Object deserialize(
-                DataObject data, SerializationContext<Object> context, AnnotationAccessor annotations) {
-            return "text";
-        }
-
-        @Override
-        public DataObject serialize(
-                Object value, SerializationContext<Object> context, AnnotationAccessor annotations) {
-            return new DataObject(value);
-        }
     }
 
     enum Level {

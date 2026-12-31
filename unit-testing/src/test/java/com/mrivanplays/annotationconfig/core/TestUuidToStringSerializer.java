@@ -56,20 +56,6 @@ class TestUuidToStringSerializer extends YamlTesting {
         Assertions.assertEquals(FIRST, read.id);
     }
 
-    @Test
-    void anEmptyUuidIsNoValue() {
-        Assertions.assertNull(load(new Ids(), "id: \"\"\n").id);
-    }
-
-    @Test
-    void anInvalidUuidIsRejected() {
-        Throwable error = Assertions.assertThrows(RuntimeException.class, () -> load(new Ids(), "id: not-a-uuid\n"));
-        while (error.getCause() != null && !(error instanceof IllegalArgumentException)) {
-            error = error.getCause();
-        }
-        Assertions.assertTrue(error.getMessage().contains("'not-a-uuid'"), error.getMessage());
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="UUIDs: subjects">

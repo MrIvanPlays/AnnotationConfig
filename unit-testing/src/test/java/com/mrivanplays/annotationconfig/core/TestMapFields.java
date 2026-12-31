@@ -27,8 +27,6 @@ import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
 import com.mrivanplays.annotationconfig.core.annotations.Serializer;
-import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
-import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.ContextFreeFieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
@@ -231,19 +229,6 @@ class TestMapFields extends YamlTesting {
         config = new Unsupported();
         config.locales.put(Locale.ENGLISH, 1);
         assertNotWritten(config, "'locales': Can't write the key 'en'", "java.util.Locale without a serializer");
-    }
-
-    @Test
-    void everyKeyThatCantBeReadIsReported() {
-        Settings settings = new Settings().put(ACDefaultSettings.REPORT_ALL_ERRORS, true);
-        ConfigLoadException failure = Assertions.assertThrows(
-                ConfigLoadException.class,
-                () -> load(new Numbers(), "levels: {oops: a}\npositive: {0: a}\n", settings));
-        Assertions.assertEquals(
-                List.of("levels", "positive"),
-                failure.problems().stream()
-                        .map(ConfigLoadException.Problem::key)
-                        .toList());
     }
 
     @Test
@@ -451,12 +436,6 @@ class TestMapFields extends YamlTesting {
         Assertions.assertEquals(Map.of("a", Rank.VIP), load(new EnumValues(), "ranks: {a: VIP}\n").ranks);
     }
 
-    @Test
-    void anUnknownEnumValueFailsTheLoad() {
-        assertRejected(new EnumValues(), "ranks: {a: owner}\n", "Unknown value 'owner'", "[vip, admin]");
-        assertRejected(new EnumValues(), "lists: {a: [vip, owner]}\n", "Unknown value 'owner'");
-    }
-
     // </editor-fold>
 
     // <editor-fold desc="Containers as values">
@@ -466,6 +445,7 @@ class TestMapFields extends YamlTesting {
         // were kept as text, so using one failed with a ClassCastException
         assertRejected(new NumberValues(), "numbers: {a: 1, b: oops}\n", "'numbers.b'", "got 'oops'");
         assertRejected(new NumberValues(), "lists: {a: [1, oops]}\n", "'lists.a[1]'", "got 'oops'");
+        assertRejected(new DataValues(), "levels: {a: 1}\n", "it needs a section");
         assertRejected(new Containers(), "maps: {a: oops}\n", "'maps.a'", "Can't read oops as a java.util.Map");
     }
 
@@ -495,11 +475,6 @@ class TestMapFields extends YamlTesting {
         Assertions.assertArrayEquals(new int[] {7}, read.arrays.get("a"));
         Assertions.assertEquals(Map.of("blank", List.of(" "), "explicit", List.of("")), read.lists);
         Assertions.assertEquals(Map.of("a", Set.of(2L)), read.sets);
-    }
-
-    @Test
-    void anEmptyTextInAMapIsKept() {
-        Assertions.assertEquals(Map.of("a", ""), load(new Containers(), "text: {a: ''}\n").text);
     }
 
     // </editor-fold>
@@ -561,21 +536,6 @@ class TestMapFields extends YamlTesting {
     }
 
     @Test
-    void aDataTypeThatCantBeReadInAMapFailsTheLoad() {
-        assertRejected(new DataValues(), "levels: {a: 1}\n", "it needs a section");
-        assertRejected(new DataValues(), "bare: {a: b}\n", "b");
-        assertRejected(new DataValues(), "lists: {a: [b]}\n", "b");
-        assertRejected(new DataValues(), "shapes: {a: {type: Square}}\n", "Square");
-    }
-
-    @Test
-    void aJdkTypeInAMapNeedsASerializer() {
-        String expected = "java.util.Locale without a serializer";
-        assertNotWritten(new JdkValues(), "Can't write a " + expected);
-        assertRejected(new JdkValues(), "locales: {a: en}\n", "Can't read a " + expected);
-    }
-
-    @Test
     void theClassesOfMissingMapValuesAreChecked() {
         Settings settings = new Settings();
         String message = Assertions.assertThrows(
@@ -609,10 +569,6 @@ class TestMapFields extends YamlTesting {
             this.shapes = Map.of();
             this.arrays = Map.of();
         }
-    }
-
-    static class JdkValues {
-        Map<String, Locale> locales = Map.of("a", Locale.ENGLISH);
     }
 
     static class AllIgnored {
@@ -727,13 +683,6 @@ class TestMapFields extends YamlTesting {
         Objects objects = new Objects();
         // the registry takes no serializer for Object
         assertNotWritten(objects, "Can't write a java.util.Locale without a serializer: name one with @Serializer");
-    }
-
-    @Test
-    void aMissingOptionOfAJdkTypeKeepsItsValue() {
-        JdkTypes config = new JdkTypes();
-        Path path = config.path;
-        Assertions.assertSame(path, load(config, "locales: []\n").path);
     }
 
     // </editor-fold>

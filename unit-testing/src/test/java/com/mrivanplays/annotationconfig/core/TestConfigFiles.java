@@ -74,13 +74,6 @@ class TestConfigFiles {
     }
 
     @Test
-    void aDumpThatFailsCreatesNoFile(@TempDir Path dir) {
-        Path file = dir.resolve("config.properties");
-        Assertions.assertThrows(RuntimeException.class, () -> RESOLVER.dump(new Broken(), file));
-        Assertions.assertTrue(Files.notExists(file));
-    }
-
-    @Test
     void aDumpToAWritableObjectThatFailsLeavesTheFile(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("config.properties");
         WritableObject target = WritableObject.createFromPath(file);

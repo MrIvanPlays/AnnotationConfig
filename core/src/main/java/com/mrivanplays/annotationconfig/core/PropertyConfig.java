@@ -106,17 +106,8 @@ public final class PropertyConfig {
             }
             return end > 0 && s.charAt(end) == ']' ? parseList(s, end) : s;
         }
-        if (first == '\\') {
-            int i = 1;
-            while (i < s.length() && s.charAt(i) == '\\') {
-                i++;
-            }
-            if (i < s.length() && s.charAt(i) == '[') {
-                // backslashes before a leading '[': the writer added one
-                return s.substring(1);
-            }
-        }
-        return s;
+        // backslashes before a leading '[': the writer added one
+        return first == '\\' && PropertiesDumper.startsWithBracket(s) ? s.substring(1) : s;
     }
 
     /// The elements of the list `s` holds between `1` and `to`, separated by commas. Whitespace

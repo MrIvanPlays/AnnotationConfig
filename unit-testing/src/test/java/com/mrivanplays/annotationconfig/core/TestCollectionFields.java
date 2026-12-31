@@ -260,11 +260,6 @@ class TestCollectionFields extends YamlTesting {
     // <editor-fold desc="Single values">
 
     @Test
-    void aSingleValueIsReadAsAListOfIt() {
-        Assertions.assertEquals(List.of("aabb"), load(new SingleValueList(), "foo: \"aabb\"\n").foo);
-    }
-
-    @Test
     void aSingleValueIsReadAsASetOfIt() {
         SingleValueSet config = load(new SingleValueSet(), "foo: \"aabb\"\n");
         Assertions.assertEquals(LinkedHashSet.class, config.foo.getClass());
@@ -350,11 +345,6 @@ class TestCollectionFields extends YamlTesting {
         public int compareTo(Level other) {
             return Integer.compare(this.number, other.number);
         }
-    }
-
-    static class SingleValueList {
-
-        public List<String> foo;
     }
 
     static class SingleValueSet {

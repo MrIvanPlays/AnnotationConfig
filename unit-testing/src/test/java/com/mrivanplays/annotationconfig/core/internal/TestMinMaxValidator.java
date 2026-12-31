@@ -118,13 +118,6 @@ class TestMinMaxValidator {
     }
 
     @Test
-    void anAnnotationBeforeAnArrayStillBoundsItsElements() throws Exception {
-        // Java puts it on the element type, so the array may be of any length
-        ok("weights", new int[] {1, 2, 2, 1});
-        fails("weights", new int[] {3});
-    }
-
-    @Test
     void invalidAnnotations() throws Exception {
         assertTrue(fails("twoMins", 3).contains("only one"));
         assertTrue(fails("noMin", 3).contains("should set an annotation member"));

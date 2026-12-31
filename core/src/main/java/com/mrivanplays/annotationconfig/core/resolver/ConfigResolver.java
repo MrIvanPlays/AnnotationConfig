@@ -111,6 +111,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param file the file you want to dump the annotated config to
+    /// @throws FileNotWrittenException if the file can't be written
     default void dump(Object annotatedConfig, File file) {
         this.dump(annotatedConfig, file, this.settings());
     }
@@ -129,6 +130,7 @@ public interface ConfigResolver {
     /// @param file the file to dump to
     /// @param settings the settings to use
     /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @throws FileNotWrittenException if the file can't be written
     /// @since 3.1.0
     default void dump(Object annotatedConfig, File file, Settings settings) {
         Objects.requireNonNull(file, "file");
@@ -144,6 +146,7 @@ public interface ConfigResolver {
     ///
     /// @param annotatedConfig the annotated config you want to dump
     /// @param path the file path you want to dump the annotation config to
+    /// @throws FileNotWrittenException if the file can't be written
     default void dump(Object annotatedConfig, Path path) {
         this.dump(annotatedConfig, path, this.settings());
     }
@@ -162,6 +165,7 @@ public interface ConfigResolver {
     /// @param path the file path to dump to
     /// @param settings the settings to use
     /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @throws FileNotWrittenException if the file can't be written
     /// @since 3.1.0
     void dump(Object annotatedConfig, Path path, Settings settings);
 

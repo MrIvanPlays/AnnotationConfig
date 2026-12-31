@@ -20,24 +20,34 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package com.mrivanplays.annotationconfig.core.internal;
+package com.mrivanplays.annotationconfig.core.resolver;
 
 import java.io.IOException;
 import java.io.Serial;
 import java.io.UncheckedIOException;
+import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 
-/// A config file could not be written or backed up. Told apart from what a serializer throws, also an
-/// [UncheckedIOException]: a load that writes its file back only logs this one.
+/// Thrown by a dump to a file that could not be written, such as a read-only one or one on a full disk. A file
+/// that existed before is left as it was.
 ///
-/// @hidden
+/// A load that writes its file back logs a warning instead, as the config is loaded all the same. Text that the
+/// charset can't hold, and what a serializer throws, are errors of the config and not of the file, so they are not
+/// thrown as this one.
+///
+/// @author Ivan Pekov
+/// @since 3.2.1
 @NullMarked
-final class FileNotWrittenException extends UncheckedIOException {
+public final class FileNotWrittenException extends UncheckedIOException {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    FileNotWrittenException(String message, IOException cause) {
-        super(message, cause);
+    /// Creates a new exception.
+    ///
+    /// @param message what could not be written
+    /// @param cause why
+    public FileNotWrittenException(String message, IOException cause) {
+        super(Objects.requireNonNull(message, "message"), Objects.requireNonNull(cause, "cause"));
     }
 }

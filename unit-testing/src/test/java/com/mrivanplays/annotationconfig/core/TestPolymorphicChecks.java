@@ -58,13 +58,12 @@ class TestPolymorphicChecks {
     }
 
     @Test
-    void theErrorNamesTheField() {
-        assertRejected(new BlankDiscriminator(), "Field 'value' of ", "BlankDiscriminator");
-    }
-
-    @Test
     void theDiscriminatorMustNotBeBlankOrDotted() {
-        assertRejected(new BlankDiscriminator(), "the discriminator must not be blank");
+        assertRejected(
+                new BlankDiscriminator(),
+                "Field 'value' of ",
+                "BlankDiscriminator",
+                "the discriminator must not be blank");
         assertRejected(new DottedDiscriminator(), "'meta.type' must not hold a dot");
     }
 

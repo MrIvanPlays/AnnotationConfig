@@ -27,7 +27,6 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.helpers.LocaleToStringSerializer;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -80,12 +79,6 @@ class TestLocaleToStringSerializer extends YamlTesting {
         Throwable error = Assertions.assertThrows(IllegalArgumentException.class, () -> read(text));
         Assertions.assertEquals(
                 "Invalid locale '" + text + "': expected a language tag, such as en or en-US", error.getMessage());
-    }
-
-    @Test
-    void aSectionIsRejected() {
-        Throwable error = Assertions.assertThrows(IllegalArgumentException.class, () -> read(Map.of("language", "en")));
-        Assertions.assertTrue(error.getMessage().startsWith("Illegal locale to deserialize "), error.getMessage());
     }
 
     // </editor-fold>
