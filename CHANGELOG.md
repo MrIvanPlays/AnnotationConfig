@@ -57,8 +57,19 @@ reads and returns its value as a `DataObject`. Use it when an old value would bl
 the same key. As with `renameDottedKey`, sections left empty are removed. A missing or null value, or
 a path blocked by a single value, returns `null` without changing anything.
 
+#### Rejecting duplicate keys in `.properties`
+
+With `PropertyConfig.REJECT_DUPLICATE_KEYS` on (off by default), a `.properties` file with a key twice fails to
+load with an `IllegalArgumentException` that names the key, before any option is set. Otherwise the last value
+wins, as before.
+
 ### Changes
 
+- A load whose file can't be written back, such as a read-only one, no longer fails when options are missing from
+  the file or it was migrated: the config is loaded, and a warning is logged through `System.Logger`
+  (`com.mrivanplays.annotationconfig.load`). A dump still fails, and so does a load when the text can't be written
+  in the charset.
+- A migration doesn't copy the old file again if a backup of the same version holds the same.
 - `DataObject#getAsObject(boolean)` is deprecated: with `true` it turns a `BigDecimal` into a `double`, which can
   lose digits, and fails for a `BigInteger` that doesn't fit in an `int`. Use `getAsObject()`, which returns the
   value as it is, or a getter of the type you need, such as `getAsInt()` or `getAsDouble()`.
@@ -84,7 +95,8 @@ a path blocked by a single value, returns `null` without changing anything.
   `resolveMultiple` read it as a config. Missing directories are created too.
 - `AdvancedEnumSerializer` compares the words with the constant when only one has as many of them. It was
   returned for any words: `reject everything` was read as `ACCEPT_TRUE`. A constant of one word whose name isn't
-  in upper case, such as `Vip`, is read back.
+  in upper case, such as `Vip`, is read back. With `Red_Blue` and `Blue_Red`, `blue red` is read as `Blue_Red`; it
+  was read as the first of them.
 - A dump through a relative symbolic link in a directory that is reached through a link itself writes the file
   the link points to. A `..` in the link could lead to another directory.
 - A value in a map that can't be read as the type of the map's values fails the load, as an element of a list does.
@@ -102,7 +114,8 @@ a path blocked by a single value, returns `null` without changing anything.
   with those of the others as suppressed exceptions. It stopped at the first.
 - A number that can't be read fails with a message that says what is expected, such as `expected a whole number
   from -2147483648 to 2147483647, got 'abc'`. It said `For input string: "abc"`. A YAML file that is a list or
-  text and not options fails with one that says so.
+  text and not options fails with one that says so, and so does a JSON file; its message was one of Gson's
+  internals. The message for a TOML file with a syntax error says what is wrong and where.
 - The JSON Schema describes a field with `@Polymorphic` in a custom data type or record. It allowed anything.
 - `Deque`, `Queue` and `Collection` fields that hold another collection than a list or set, such as an
   `ArrayDeque`, are dumped. They failed.

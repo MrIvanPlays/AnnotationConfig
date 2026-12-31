@@ -32,6 +32,8 @@ Java 25, Maven multi-module build.
   rewrites it with `GENERATE_NEW_OPTIONS`. Don't add handling for explicit nulls. A missing record
   component keeps its value from the record the field held, like a missing field of a data type.
 - A serializer is never called for a missing option, which keeps its value.
+- A load whose file can't be replaced (a `FileSystemException`, such as for a read-only file) logs a warning and
+  succeeds, also after a migration. Any other failure to write it back, and every failed dump, throws.
 - `@RejectNull` and `NullReadHandleOption.FAIL` reject only a value read as no value (an empty
   number, a serializer returning `null`), never a missing option.
 - Booleans: `true`, `yes` and `on` (any case) are `true`, anything else `false`, never an error.
@@ -134,7 +136,7 @@ Java 25, Maven multi-module build.
   `PropertiesDumper`, `YamlHandler` (SnakeYAML node tree), Gson, and by hand `TomlValueWriter`
   (Jackson's TOML writer can't write comments or `java.time`) and `Json5ValueWriter`.
 - JSON and JSON5 always reject a repeated key; Gson itself does so only at the top level, hence `JsonSection`.
-  YAML does so only with `REJECT_DUPLICATE_KEYS`.
+  YAML and `.properties` do so only with their `REJECT_DUPLICATE_KEYS`.
 - JSON5 is read with Gson's lenient reader, so `Json5ValueWriter` uses only what that reader reads
   (`//` comments, unquoted keys, `NaN` / `Infinity`; `@Multiline` as `\n` escapes). The limits are
   listed in the CHANGELOG and `JsonConfig#getJson5ConfigResolver()`'s Javadoc; keep them in sync.

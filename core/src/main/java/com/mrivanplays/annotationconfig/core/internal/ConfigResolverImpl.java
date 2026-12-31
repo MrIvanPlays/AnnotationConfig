@@ -40,6 +40,8 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -56,6 +58,8 @@ import org.jspecify.annotations.Nullable;
 /// @hidden
 @NullMarked
 public final class ConfigResolverImpl implements ConfigResolver {
+
+    private static final System.Logger LOGGER = System.getLogger("com.mrivanplays.annotationconfig.load");
 
     private static final int BYTE_ORDER_MARK = 0xFEFF;
 
@@ -266,7 +270,10 @@ public final class ConfigResolverImpl implements ConfigResolver {
         try (reader) {
             return this.valueReader.read(withoutByteOrderMark(reader), settings);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not read " + source, e);
+            // Jackson's syntax errors are IOExceptions; the message of a charset's is just "Input length = 1"
+            String reason =
+                    e instanceof CharacterCodingException || e.getMessage() == null ? "" : ": " + e.getMessage();
+            throw new UncheckedIOException("Could not read " + source + reason, e);
         } catch (UncheckedIOException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -407,7 +414,21 @@ public final class ConfigResolverImpl implements ConfigResolver {
         if (migration.hasMigrated()
                 || (missingOptions && settings.getOrThrow(ACDefaultSettings.GENERATE_NEW_OPTIONS))) {
             // the deprecated options the file has stay in it
-            this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
+            try {
+                this.dumpWithPassedSettings(annotatedConfig, path, settings, migration.values(), backup);
+            } catch (UncheckedIOException e) {
+                // the file can't be replaced, such as a read-only one; the config is loaded all the same. Any
+                // other failure, such as text the charset can't hold, is one of the config or the disk
+                if (!(e.getCause() instanceof FileSystemException)) {
+                    throw e;
+                }
+                LOGGER.log(
+                        System.Logger.Level.WARNING,
+                        "{0} is loaded, but could not be written back with its {1}: {2}",
+                        source,
+                        migration.hasMigrated() ? "migrated options" : "missing options",
+                        e.getCause());
+            }
         }
     }
 

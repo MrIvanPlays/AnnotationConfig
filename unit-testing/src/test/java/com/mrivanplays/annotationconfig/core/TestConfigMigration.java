@@ -49,6 +49,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -448,6 +449,29 @@ class TestConfigMigration extends YamlTesting {
 
         Assertions.assertEquals("older copy", Files.readString(older));
         Assertions.assertEquals(V2, Files.readString(dir.resolve(FILE + ".v2.bak.2")));
+    }
+
+    @Test
+    void aFileThatCannotBeReplacedIsLoaded(@TempDir Path dir) throws IOException {
+        Path file = write(dir, V2);
+        // Windows doesn't replace a read-only file, other systems no file in a read-only directory
+        Assertions.assertTrue(file.toFile().setReadOnly());
+        // false on Windows, which has no read-only directories
+        boolean _ = dir.toFile().setWritable(false);
+        try {
+            Server expected = load(new Server(), V2);
+            for (int i = 0; i < 2; i++) {
+                Server config = new Server();
+                RESOLVER.load(config, file);
+                Assertions.assertEquals(dump(expected), dump(config));
+            }
+            // root can replace it all the same
+            Assumptions.assumeTrue(V2.equals(Files.readString(file)));
+            // the second load doesn't add another copy
+            Assertions.assertTrue(Files.notExists(dir.resolve(FILE + ".v2.bak.2")));
+        } finally {
+            dir.toFile().setWritable(true);
+        }
     }
 
     @Test

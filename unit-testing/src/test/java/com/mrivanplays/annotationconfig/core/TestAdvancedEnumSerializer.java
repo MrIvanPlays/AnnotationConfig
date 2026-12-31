@@ -89,6 +89,18 @@ class TestAdvancedEnumSerializer {
         assertNull(deserialize("deny aa bb cc"));
     }
 
+    @Test
+    void theWordsInOrderComeBeforeAnyOtherOrder() {
+        AdvancedEnumSerializer<Mixed> mixed = AdvancedEnumSerializer.forEnum(Mixed.class);
+        // was read as Red_Blue
+        assertEquals(Mixed.Blue_Red, mixed.deserializeSimple(mixed.serializeSimple(Mixed.Blue_Red)));
+    }
+
+    enum Mixed {
+        Red_Blue,
+        Blue_Red
+    }
+
     enum Values {
         ACCEPT_ALL_TRUE,
         ACCEPT_ALL_FALSE,

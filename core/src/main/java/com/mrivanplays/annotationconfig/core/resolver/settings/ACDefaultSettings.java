@@ -56,6 +56,9 @@ public final class ACDefaultSettings {
 
     /// Whether loading a file that misses options of the config writes the file again with them.
     /// Defaults to `true`.
+    ///
+    /// If the file can't be replaced, such as a read-only one, the config is loaded all the same, and a
+    /// warning is logged through [System.Logger] (`com.mrivanplays.annotationconfig.load`).
     public static final Setting<Boolean> GENERATE_NEW_OPTIONS = Setting.of("generate_new_options", Boolean.class);
 
     /// The [KeyResolver] that puts the values of the options into the written map and gets them out

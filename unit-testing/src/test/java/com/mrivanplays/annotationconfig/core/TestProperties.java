@@ -26,6 +26,7 @@ import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Multiline;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.Arrays;
@@ -63,6 +64,20 @@ class TestProperties {
                 IllegalArgumentException.class, () -> resolver.loadFromString(new WithText("x"), "text=C:\\users\n"));
         Assertions.assertTrue(e.getMessage().startsWith("Could not read the configuration: "), e.getMessage());
         Assertions.assertTrue(e.getMessage().contains("write \\\\ for a backslash"), e.getMessage());
+    }
+
+    @Test
+    void aRepeatedKeyIsRejectedWhenSet() {
+        String text = "text=a\ntext=b\n";
+        WithText read = new WithText("x");
+        IllegalArgumentException e = Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> resolver.loadFromString(
+                        read, text, new Settings().put(PropertyConfig.REJECT_DUPLICATE_KEYS, true)));
+        Assertions.assertEquals("Could not read the configuration: Duplicate key 'text'", e.getMessage());
+        Assertions.assertEquals("x", read.text);
+        resolver.loadFromString(read, text);
+        Assertions.assertEquals("b", read.text);
     }
 
     // <editor-fold desc="Lists">

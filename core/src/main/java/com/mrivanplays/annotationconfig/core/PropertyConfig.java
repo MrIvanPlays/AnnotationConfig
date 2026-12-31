@@ -23,6 +23,8 @@
 package com.mrivanplays.annotationconfig.core;
 
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
+import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +39,12 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 @NullMarked
 public final class PropertyConfig {
+
+    /// Whether to reject a repeated key before loading any options: the load fails with an
+    /// [IllegalArgumentException] that names the key. Defaults to `false`: the last value wins.
+    ///
+    /// @since 3.2.1
+    public static final Setting<Boolean> REJECT_DUPLICATE_KEYS = Setting.of("reject_duplicate_keys", Boolean.class);
 
     private PropertyConfig() {
         throw new IllegalStateException("Instantiation of utility-type class");
@@ -55,8 +63,9 @@ public final class PropertyConfig {
         return ConfigResolver.newBuilder()
                 .withCommentPrefix("# ")
                 .withFileExtension(".properties")
-                .withValueReader((reader, _) -> {
-                    Properties properties = new Properties();
+                .withSetting(REJECT_DUPLICATE_KEYS, false)
+                .withValueReader((reader, settings) -> {
+                    ReadProperties properties = new ReadProperties();
                     try {
                         properties.load(reader);
                     } catch (IllegalArgumentException e) {
@@ -64,6 +73,10 @@ public final class PropertyConfig {
                                 e.getMessage()
                                         + " A backslash is an escape: write \\\\ for a backslash, as in C:\\\\users",
                                 e);
+                    }
+                    if (properties.repeated != null
+                            && settings.get(REJECT_DUPLICATE_KEYS).orElse(false)) {
+                        throw new IllegalArgumentException("Duplicate key '" + properties.repeated + "'");
                     }
                     Map<String, @Nullable Object> ret = new HashMap<>();
                     for (String key : properties.stringPropertyNames()) {
@@ -136,6 +149,24 @@ public final class PropertyConfig {
         }
         elements.add(element.substring(0, kept));
         return elements;
+    }
+
+    /// Remembers the first key that is repeated: [Properties] keeps only its last value.
+    private static final class ReadProperties extends Properties {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        private @Nullable Object repeated;
+
+        @Override
+        public synchronized @Nullable Object put(Object key, Object value) {
+            Object previous = super.put(key, value);
+            if (previous != null && this.repeated == null) {
+                this.repeated = key;
+            }
+            return previous;
+        }
     }
 
     /// Builds the resolver on first use; class initialisation makes that happen exactly once.

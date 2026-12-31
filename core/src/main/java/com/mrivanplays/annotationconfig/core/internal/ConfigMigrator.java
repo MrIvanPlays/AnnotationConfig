@@ -246,7 +246,8 @@ final class ConfigMigrator {
     }
 
     /// Copies `path` to `<name>.v<version>.bak` next to it, or to `<name>.v<version>.bak.<n>` if that
-    /// exists, keeping its attributes. The name doesn't end with the config's extension, so
+    /// exists, keeping its attributes. Nothing is copied if one of them holds the same already, as of an
+    /// earlier load that could not replace the file afterwards. The name doesn't end with the config's extension, so
     /// `resolveMultiple` doesn't read the copy.
     static void backup(Path path, int version) {
         // a loaded file, so not a root, which has no name
@@ -259,6 +260,9 @@ final class ConfigMigrator {
                     Files.copy(path, backup, StandardCopyOption.COPY_ATTRIBUTES);
                     return;
                 } catch (FileAlreadyExistsException e) {
+                    if (Files.isRegularFile(backup) && Files.mismatch(path, backup) == -1) {
+                        return;
+                    }
                     // an older copy is kept, the next name is tried
                 }
             }

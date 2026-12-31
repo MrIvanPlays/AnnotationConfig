@@ -42,7 +42,9 @@ import java.lang.annotation.Target;
 /// read from the file, one step after another, until they are of this version; then the fields are
 /// set from them. A file loaded from a path is then rewritten in the current version, after the old
 /// file is copied to `<name>.v<version>.bak` next to it. Loading from a reader or a map migrates
-/// the values without writing anything.
+/// the values without writing anything. If the file can't be replaced, such as a read-only one, the
+/// migrated values are loaded all the same, a warning is logged through [System.Logger] (
+/// `com.mrivanplays.annotationconfig.load`), and the next load migrates the file again.
 ///
 /// The setting `ACDefaultSettings.BACKUP_MIGRATED_FILES` turns the copy off. Then the file is
 /// rewritten without one, and its values from before the migration are lost: a faulty migration

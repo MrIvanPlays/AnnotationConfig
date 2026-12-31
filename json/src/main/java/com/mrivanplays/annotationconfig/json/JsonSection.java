@@ -29,6 +29,7 @@ import com.google.gson.TypeAdapterFactory;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -67,6 +68,11 @@ record JsonSection(Map<String, @Nullable Object> values) {
 
         @Override
         public JsonSection read(JsonReader in) throws IOException {
+            JsonToken start = in.peek();
+            if (start != JsonToken.BEGIN_OBJECT) {
+                String found = start == JsonToken.BEGIN_ARRAY ? "a list" : "'" + this.scalars.read(in) + "'";
+                throw new JsonSyntaxException("expected options (key: value), got " + found);
+            }
             return new JsonSection(this.readObject(in));
         }
 

@@ -172,11 +172,20 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
                 enumFriendlyNormalizedInput.append('_');
             }
         }
+        String friendlyName = enumFriendlyNormalizedInput.toString();
         // try this input as the enum constant
         try {
-            return Enum.valueOf(enumClass, enumFriendlyNormalizedInput.toString());
+            return Enum.valueOf(enumClass, friendlyName);
         } catch (IllegalArgumentException e) {
             // no enum constant, continue
+        }
+
+        // the words in the order of the constant, whose name isn't in upper case; before any other order, as
+        // Red_Blue and Blue_Red have the same words
+        for (E constant : enumClass.getEnumConstants()) {
+            if (constant.name().equalsIgnoreCase(friendlyName)) {
+                return constant;
+            }
         }
 
         // find all the constants with parts.size
@@ -199,13 +208,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     private E findTheBestMatch(EnumSet<E> values, List<String> parts) {
         for (E val : values) {
             String name = val.name();
-            if (!containsChar(name, '_')) {
-                // a one word constant can only match one part, exactly
-                if (parts.size() == 1 && name.equalsIgnoreCase(parts.getFirst())) {
-                    return val;
-                }
-                continue;
-            }
             List<String> words = new ArrayList<>(Arrays.asList(name.split("_")));
             // every word of the constant is matched by one part at most, so "true true" doesn't match
             // ACCEPT_TRUE
@@ -227,7 +229,8 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
         return null;
     }
 
-    /// Gets the enum constants, parts of which equal the inputted length.
+    /// Gets the enum constants of several words, parts of which equal the inputted length. A one word
+    /// constant has no other order to search for.
     ///
     /// @param length the length of the parts
     /// @return enum set
@@ -238,10 +241,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
             if (containsChar(name, '_')) {
                 String[] parts = name.split("_");
                 if (parts.length == length) {
-                    ret.add(val);
-                }
-            } else {
-                if (length == 1) {
                     ret.add(val);
                 }
             }
