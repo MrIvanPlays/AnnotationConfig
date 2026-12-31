@@ -80,6 +80,11 @@ The serializer of a container of your own does the same by throwing a `NestedRea
 Returns the text a serializer reads its value from, without surrounding spaces, and `null` for an empty one. It
 rejects a section or a list, which `getAsString()` returns the text of.
 
+#### `Containers`
+
+A utility class that creates the lists, sets and maps AnnotationConfig reads into fields, by the type a field is
+declared with, for a serializer that reads one itself: `newCollection` and `newMap`.
+
 #### `LinesHelper#escapeControls(String)`
 
 Escapes the control characters of a comment line, for a `ValueWriter` that writes comments itself.

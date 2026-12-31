@@ -34,6 +34,7 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.NestedReadException;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
+import com.mrivanplays.annotationconfig.core.utils.Containers;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
 import com.mrivanplays.annotationconfig.core.utils.TypeUtils;
@@ -52,19 +53,13 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -165,57 +160,6 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
     private static boolean findStaticFields(SerializationContext<?> context) {
         return context.getSettings().get(ACDefaultSettings.FIND_STATIC_FIELDS).orElse(false);
-    }
-
-    /// Whether `type` is a `Set`, which is read from a list and written as one.
-    private static boolean isSet(Class<?> type) {
-        return Set.class.isAssignableFrom(type);
-    }
-
-    /// The elements read for a field of the set type `setType`, in a set of that type: a
-    /// `LinkedHashSet`, which keeps the order of the file, for `Set`, `HashSet` and `LinkedHashSet`,
-    /// an `EnumSet` for an `EnumSet`, and a `TreeSet` for a `SortedSet`, `NavigableSet` or `TreeSet`.
-    /// A repeated element is read once.
-    private static Set<@Nullable Object> toSet(
-            Class<?> setType, List<@Nullable Object> elements, SerializationContext<?> context) {
-        try {
-            if (setType.isAssignableFrom(LinkedHashSet.class)) {
-                return new LinkedHashSet<>(elements);
-            }
-            if (EnumSet.class.isAssignableFrom(setType)) {
-                Class<?> elementType = firstArgumentClass(context);
-                if (!elementType.isEnum()) {
-                    throw new IllegalArgumentException("Can't read an EnumSet of " + elementType.getName());
-                }
-                return enumSet(elementType, elements);
-            }
-            if (setType.isAssignableFrom(TreeSet.class)) {
-                return new TreeSet<>(elements);
-            }
-        } catch (NullPointerException | ClassCastException e) {
-            // a null element, or elements that are not comparable
-            throw new IllegalArgumentException(
-                    "Can't read "
-                            + elements
-                            + " as a "
-                            + setType.getSimpleName()
-                            + (e instanceof NullPointerException
-                                    ? ": it can't hold null"
-                                    : ": its elements are not comparable"),
-                    e);
-        }
-        throw new IllegalArgumentException("Can't read a "
-                + setType.getName()
-                + "; declare the field as a Set, HashSet, LinkedHashSet, SortedSet, NavigableSet,"
-                + " TreeSet or EnumSet");
-    }
-
-    /// The elements, of the enum type `enumType`, in an `EnumSet`.
-    @SuppressWarnings({"unchecked", "rawtypes"}) // the type was checked to be an enum
-    private static Set<@Nullable Object> enumSet(Class<?> enumType, List<@Nullable Object> elements) {
-        EnumSet set = EnumSet.noneOf((Class<Enum>) enumType);
-        set.addAll(elements);
-        return set;
     }
 
     /// The `@Polymorphic` that applies to a value of `type`: the one on the field (`annotations`),
@@ -459,7 +403,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (keys == null && mapType.isAssignableFrom(LinkedHashMap.class)) {
             return values;
         }
-        return putAll(values, keys, newMap(mapType, context), mapType, context);
+        return putAll(values, keys, Containers.newMap(mapType, firstArgumentClass(context)), mapType, context);
     }
 
     /// Puts `values` into `map`, a new map for a field of the map type `mapType`, under the keys that
@@ -492,34 +436,6 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             }
         }
         return map;
-    }
-
-    /// An empty map for a field of the map type `mapType`: a `LinkedHashMap`, which keeps the order of the
-    /// file, for `Map`, `HashMap` and `LinkedHashMap`, an `EnumMap` for an `EnumMap`, a `TreeMap` for a
-    /// `SortedMap`, `NavigableMap` or `TreeMap`, and a `ConcurrentHashMap` for a `ConcurrentMap` or
-    /// `ConcurrentHashMap`.
-    @SuppressWarnings({"unchecked", "rawtypes"}) // the type was checked to be an enum
-    private static Map<@Nullable Object, @Nullable Object> newMap(Class<?> mapType, SerializationContext<?> context) {
-        if (mapType.isAssignableFrom(LinkedHashMap.class)) {
-            return new LinkedHashMap<>();
-        }
-        if (mapType == EnumMap.class) {
-            Class<?> keyType = firstArgumentClass(context);
-            if (!keyType.isEnum()) {
-                throw new IllegalArgumentException("Can't read an EnumMap of " + keyType.getName());
-            }
-            return new EnumMap(keyType);
-        }
-        if (mapType.isAssignableFrom(TreeMap.class)) {
-            return new TreeMap<>();
-        }
-        if (mapType.isAssignableFrom(ConcurrentHashMap.class)) {
-            return new ConcurrentHashMap<>();
-        }
-        throw new IllegalArgumentException("Can't read a "
-                + mapType.getName()
-                + "; declare the field as a Map, HashMap, LinkedHashMap, SortedMap, NavigableMap, TreeMap,"
-                + " EnumMap, ConcurrentMap or ConcurrentHashMap");
     }
 
     /// Reads the values of `map`, read for a `Map<K, V>` field, as `V`, as the elements of a list are read. Those
@@ -710,26 +626,17 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     private static Object readList(
             List<?> read, Class<?> fieldType, SerializationContext<?> context, AnnotationAccessor annotations) {
         List<@Nullable Object> ret = new ArrayList<>(read.size());
+        Type elementType = listElementGenericType(context);
         if (!read.isEmpty()) {
-            Elements elements = Elements.of(listElementGenericType(context), context, annotations.element(0));
+            Elements elements = Elements.of(elementType, context, annotations.element(0));
             for (Object o : read) {
                 ret.add(elements.readElement(o, ret.size()));
             }
         }
-        return isSet(fieldType) ? toSet(fieldType, ret, context) : toList(fieldType, ret);
-    }
-
-    /// The elements read for a field of the type `listType` in a list of that type: `elements` itself, an
-    /// `ArrayList`, or a `LinkedList` for a `LinkedList`, `Deque` or `Queue`.
-    private static Collection<@Nullable Object> toList(Class<?> listType, List<@Nullable Object> elements) {
-        if (listType.isInstance(elements)) {
-            return elements;
-        }
-        if (listType.isAssignableFrom(LinkedList.class)) {
-            return new LinkedList<>(elements);
-        }
-        throw new IllegalArgumentException(
-                "Can't read a " + listType.getName() + "; declare the field as a List, ArrayList or LinkedList");
+        // most fields are a List, which needs no copy
+        return fieldType.isInstance(ret)
+                ? ret
+                : Containers.newCollection(fieldType, TypeUtils.rawClass(elementType), ret);
     }
 
     /// A value of the context's type, a type with exactly one field, whose field is read from `data`: a
