@@ -169,7 +169,7 @@ Java 25, Maven multi-module build.
 
 - The harness is in `benchmarks/` (steps in its `README.md`), outside the Maven build; results are
   in `BENCHMARKS.md`. Compare only numbers from the same harness copy on the same machine.
-- `results.txt` holds 3.1.2 as `old`: don't re-measure it. For a change that can affect speed, measure the
+- `results.txt` holds 3.2.0 as `old`: don't re-measure it. For a change that can affect speed, measure the
   affected benchmarks against the previous commit first; below ~10% is noise. Then measure them again as the
   `README.md` says, in two passes (two more if they differ by over 10%), replace the numbers in `BENCHMARKS.md`
   and note which were measured later. Don't add notes on top of old numbers.

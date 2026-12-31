@@ -3,6 +3,10 @@
 Dump and load times of AnnotationConfig 3.2.0-SNAPSHOT (after `6d01705`), and a comparison with
 3.1.2. Lower is better.
 
+> **3.2.1** is about as fast as 3.2.0. It was only measured on a computer that was in use, so the numbers are too
+> noisy for the tables: comparing the fastest run of each version, the 66 dumps and loads differ by 0.1% on
+> average, and none by more than 8%, which is within the noise. A TOML flat load allocates about 12% (0.5 KB) more.
+
 ## Setup
 
 - AMD Ryzen 7 7730U (8 cores, 16 threads), 15 GB RAM, Windows 11, OpenJDK 25.0.4.1, `-Xms1g -Xmx1g`
@@ -45,7 +49,7 @@ Dump and load times of AnnotationConfig 3.2.0-SNAPSHOT (after `6d01705`), and a 
   positive, three ports, five strings that must be lowercase or not blank, and a list of 100
   numbers and one of 20 names, each checked as a whole. 3.1.2 checks them with validators in its
   `CustomAnnotationRegistry`, 3.2.0-SNAPSHOT with rules in `AnnotationRules`
-  ([`benchmarks/custom/`](benchmarks/custom/)); both write the same text.
+  ([`benchmarks/Custom.java`](benchmarks/Custom.java)); both write the same text.
 - **Serialized**: values written by serializers registered in the `SerializerRegistry`, as most
   applications have them: a `UUID` and a list of 20 (`UuidToStringSerializer`), two `Duration`s
   (`DurationSerializer`), a list of 20 points written as text, a region written as a section and

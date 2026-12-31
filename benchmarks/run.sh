@@ -23,11 +23,10 @@ i=0
 for b in "${benchmarks[@]}"; do
   echo "$b" | grep -Eq "$filter" || continue
   set -- $b
-  # the parser runs only the format libraries; annotated uses @Serializer, which only the current
-  # version has
+  # the parser runs only the format libraries
   if [ -n "${ONLY:-}" ]; then
     versions=$ONLY
-  elif [ "$3" = parser ] || [ "$2" = annotated ]; then
+  elif [ "$3" = parser ]; then
     versions="cur"
   elif [ $(( (i + pass) % 2 )) -eq 0 ]; then
     versions="old cur"

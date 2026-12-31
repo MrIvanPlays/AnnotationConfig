@@ -15,11 +15,11 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-/// `Bench.Serialized` with `@Serializer` (3.2.0) where its values' types are used and declared,
+/// `Bench.Serialized` with `@Serializer` where its values' types are used and declared,
 /// instead of registered serializers: it writes the same text. Its markers are `Point`s, written
 /// by the serializer their declaration names, where `Bench.Serialized` holds them as text; its
 /// circles are written by the serializer their declaration names, below the discriminator, where
-/// `Bench.Serialized`'s are written field by field. Compiled only for the current version.
+/// `Bench.Serialized`'s are written field by field.
 public class Annotated {
 
     @Comment("The owner of the server")

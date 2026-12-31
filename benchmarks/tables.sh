@@ -3,7 +3,7 @@
 # A change is computed from the rounded numbers the tables show; the spread of each version is the
 # range of its runs relative to their median (see summary.sh).
 #
-# Usage: benchmarks/tables.sh <baseline-label> <current-label>    (e.g. 3.1.2 3.2.0-SNAPSHOT)
+# Usage: benchmarks/tables.sh <baseline-label> <current-label>    (e.g. 3.2.0 3.2.1-SNAPSHOT)
 cd "$(dirname "$0")" || exit
 ./summary.sh | awk -v old="$1" -v new="$2" '
 function t(ns, large) { return large ? sprintf("%.2f ms", ns/1e6) : sprintf("%.2f \302\265s", ns/1e3) }
@@ -22,7 +22,6 @@ END {
     print "" }
   print "## Compared with " old "\n"; print "| Benchmark | " old " | " new " | Change | Spread (" old " / " new ") |"; print "|---|---|---|---|---|"
   for (fi=1; fi<=5; fi++) for (oi=1; oi<=2; oi++) for (ci=1; ci<=nc; ci++) { f=fs[fi]; op=(oi==1?"dump":"load"); c=cs[ci]; L=(c=="large"); k=f" "c" "op
-    # annotated has no baseline: it uses @Serializer, which only the current version has
     if (!(("cur",k) in ns) || !(("old",k) in ns)) continue
     o=num(ns["old",k],L); n=num(ns["cur",k],L); r=n/o; p=sprintf("%.0f", (r-1)*100)+0
     change = r >= 2 ? sprintf("%.1f\303\227 slower", r) : (p>0?"+" p "%":(p<0?"\342\210\222" (-p) "%":"\302\261" "0%"))
