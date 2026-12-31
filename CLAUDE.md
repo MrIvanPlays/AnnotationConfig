@@ -81,7 +81,7 @@ Java 25, Maven multi-module build.
 - Not fixed: enums in fields of another type, such as an interface or `Object` (declare the field as the enum;
   documented in the README); `-0.0` reading back as `0.0`; SnakeYAML quirks (no SnakeYAML workarounds
   in the writer).
-- Kept as they are: `DefaultSerializer`'s `LOGGER` warning and error, `DataObject#putAll`,
+- Kept as they are: the two errors `DefaultSerializer` logs, `DataObject#putAll`,
   `@author claude, Ivan Pekov`.
 - Every module `pom.xml` repeats `url`, `developers`, `licenses` and `scm`: Maven Central requires
   them in each POM. Don't remove them as duplicates.
@@ -90,15 +90,12 @@ Java 25, Maven multi-module build.
 
 - Modules: `core` (annotations, resolver, serialization, settings, `.properties`), `yaml`, `json`
   (JSON and JSON5), `toml`, `examples` (compiled in the build), `unit-testing` (every test).
-- `ConfigDumper` writes one config and `ConfigLoader` reads one; `ConfigStreams` opens and replaces files.
 - `core.internal.ClassInfo` / `FieldInfo` cache reflection per class. The serializer, rule and
   comment placeholder registries can change at runtime, so they are consulted per use (rules
   through a version counter), never cached for good.
 - `FieldValidation` applies annotation rules (`AnnotationRules`; the built-ins are the
   package-private enum `BuiltInRule`) on every path that sets a value: config fields, sections,
   data-type fields, record components, element types.
-- `ValidateMethods` finds and runs `@Validate` methods, at the end of `ConfigLoader#setFields`
-  and where `DefaultSerializer` reads an object or a record.
 - `Serializers` picks every serializer. `@Serializer` and `@Polymorphic` are resolved on first use,
   so an invalid one on an ignored field breaks nothing.
 - `@Polymorphic` is handled in `ConfigDumper` and `ConfigLoader` (config fields and sections) and
@@ -113,14 +110,13 @@ Java 25, Maven multi-module build.
   `yaml`, as it extends SnakeYAML's).
 - An option that can't be read always fails with a `ConfigLoadException`, a syntax error with an
   `IllegalArgumentException` that names the file (TOML: `UncheckedIOException`).
-- `ConfigMigrator` (`@ConfigVersion`), `LoadErrors` (`REPORT_ALL_ERRORS`), `SchemaGenerator`
-  (`ConfigResolver#schema`). Keep `SchemaGenerator` in step with what the writers and
-  `DefaultSerializer` write. Serializers describe their own values in
-  `FieldTypeSerializer#populateSchema`; keep the library's in step with what they read.
+- Keep `SchemaGenerator` in step with what the writers and `DefaultSerializer` write. Serializers describe
+  their own values in `FieldTypeSerializer#populateSchema`; keep the library's in step with what they read.
 - Scalars are the table in `utils.Scalars`; `DefaultSerializer#readScalar` must give what `deserialize`
   gives (`TestScalarFields`). Only add a type there that every writer writes itself; others (`UUID`,
   `Duration`) get a serializer in `serialization.helpers`.
-- Map helpers go in `MapUtils`, not in private copies.
+- Map helpers go in `MapUtils`, and `Containers` creates every list, set and map read into a field: no private
+  copies of either.
 
 ## Performance constraints
 
@@ -139,30 +135,24 @@ Java 25, Maven multi-module build.
 
 ## Formats
 
-- Reading: `java.util.Properties`, SnakeYAML, Gson, Jackson's `TomlMapper`. Writing:
-  `PropertiesDumper`, `YamlHandler` (SnakeYAML node tree), Gson, and by hand `TomlValueWriter`
-  (Jackson's TOML writer can't write comments or `java.time`) and `Json5ValueWriter`.
+- TOML is written by hand (`TomlValueWriter`), as Jackson's writer can't write comments or `java.time`; it only
+  reads it.
 - JSON and JSON5 always reject a repeated key; Gson itself does so only at the top level, hence `JsonSection`.
   YAML and `.properties` do so only with their `REJECT_DUPLICATE_KEYS`.
 - JSON5 is read with Gson's lenient reader, so `Json5ValueWriter` uses only what that reader reads
   (`//` comments, unquoted keys, `NaN` / `Infinity`; `@Multiline` as `\n` escapes). The limits are
-  listed in the CHANGELOG and `JsonConfig#getJson5ConfigResolver()`'s Javadoc; keep them in sync.
+  listed in `JsonConfig#getJson5ConfigResolver()`'s Javadoc.
 - Every writer ends lines with `'\n'`, never `println()` or `System.lineSeparator()`, and every file
-  ends with a line break. Every scenario that compares a dump catches
-  regressions, but only on Windows.
-- `DefaultSerializer` reads and writes the dates (`DATES`): as text, or as they are with `NATIVE_DATES`, which
-  TOML sets. SnakeYAML reads an unquoted date as a `java.util.Date`, which it converts.
-- Jackson's TOML parser before 2.23 misreads 19-digit integers (`TestValues#numbersAreReadExactly`).
+  ends with a line break.
 
 ## Build
 
 - Full build: `mvn -o install`. With every check (as CI): `mvn -o verify`.
 - One test: `mvn -o test -pl unit-testing -am -Dtest=TestPolymorphic -Dsurefire.failIfNoSpecifiedTests=false`.
   Without `-am`, `unit-testing` uses the installed jars: run `mvn -o install -DskipTests` first.
-- Checkstyle fails the build on any violation. It caches passed files, so run `clean` after
-  changing `checkstyle.xml`.
-- Spotless checks the format (open-java-format 21.2.0, matching the IntelliJ plugin; keep them in
-  step) and the license header (`license-header.txt`); `mvn -o spotless:apply` fixes both.
+- Checkstyle caches passed files: run `clean` after changing `checkstyle.xml`.
+- `mvn -o spotless:apply` fixes the format and the license header. Keep its open-java-format version in step with
+  the IntelliJ plugin.
 - Doc comments are Markdown (`///`) and checked only by the javadoc jar:
   `mvn -o -P deployment package -DskipTests -Dgpg.skip`. Run it after changing docs: a broken link
   fails the release.
@@ -173,26 +163,22 @@ Java 25, Maven multi-module build.
 - `.git-blame-ignore-revs` lists reformat-only commits; a future one goes there, committed alone.
 - Release: `mvn deploy -P deployment` (online); `-DskipUpload=true` builds the bundle without
   uploading. `unit-testing` builds an empty jar on purpose (signing needs one).
-- Building an older commit: `git archive <commit> | tar -x -C <dir>`, then
-  `mvn -o package -Dmaven.test.skip=true` there.
 
 ## Benchmarks
 
 - The harness is in `benchmarks/` (steps in its `README.md`), outside the Maven build; results are
   in `BENCHMARKS.md`. Compare only numbers from the same harness copy on the same machine.
-- `results.txt` holds 3.1.2 as `old`: don't re-measure it. For a change that can affect speed,
-  measure the affected benchmarks against the previous commit first; below ~10% is noise. Then
-  delete their `cur` lines, run `ONLY=cur benchmarks/run.sh` twice (twice more if passes differ
-  by >10%), print the tables with `benchmarks/tables.sh`, replace the numbers in `BENCHMARKS.md` and
-  note which were measured later. Don't add notes on top of old numbers.
+- `results.txt` holds 3.1.2 as `old`: don't re-measure it. For a change that can affect speed, measure the
+  affected benchmarks against the previous commit first; below ~10% is noise. Then measure them again as the
+  `README.md` says, in two passes (two more if they differ by over 10%), replace the numbers in `BENCHMARKS.md`
+  and note which were measured later. Don't add notes on top of old numbers.
 - Percentages are `new / old - 1` from the rounded numbers; from 2x on write "4.4x slower".
 
 ## Conventions
 
-- LF line endings everywhere (`.gitattributes`). Java sources are UTF-8: write visible characters
-  as they are, only in strings and comments (names stay ASCII), and invisible or confusable ones as
-  `\uXXXX` escapes (`\u2028`, `\uFEFF`, `\uFFFD`, control characters). Make edits containing
-  backslashes with an editor, not Perl.
+- Java sources are UTF-8: write visible characters as they are, only in strings and comments (names stay
+  ASCII), and invisible or confusable ones as `\uXXXX` escapes (`\u2028`, `\uFEFF`, `\uFFFD`, control
+  characters). Make edits containing backslashes with an editor, not Perl.
 - Conventional Commits (`feat(core):`, `fix(core):`, ...); documentation-only commits end with
   `[ci skip]`. Commit only when asked, as one commit; don't push.
 - Keep `// <editor-fold ...>` comments. Test classes: tests first, then subject classes; each topic
@@ -226,9 +212,6 @@ Java 25, Maven multi-module build.
 - Test classes run in parallel in one JVM. Change global state only under keys no other class uses,
   or mark the class `@Isolated`; a scenario that changes a static field or registry during
   a test uses `@ResourceLock`, as the formats run in parallel.
-- Surefire runs only classes named `Test*`, `*Test`, `*Tests` or `*TestCase`.
-- Use `@TempDir` for files. Expected writer output ends with a line break (closing `"""` on its own
-  line). Writer tests compare exact output and read it back.
-- `dump` fails on a `null` field ("No default value for field").
+- Writer tests compare the exact output and read it back.
 - A test for a fixed bug should fail on the old code: check it against the previous version of the
   class.
