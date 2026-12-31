@@ -27,10 +27,13 @@ import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
+import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
@@ -94,9 +97,63 @@ class TestCollectionFields extends YamlTesting {
                 "declare the field as a List, ArrayList or LinkedList");
     }
 
+    @Test
+    void aCollectionClassWithFieldsIsWrittenAsItsFields() {
+        assertDump("""
+            bag:
+              label: "tools"
+              size: 2
+            """, new Bags());
+    }
+
+    @Test
+    void anIterableObjectWithoutValuesIsLeftOut() {
+        assertDump("port: 1\n", new Regions());
+    }
+
     // </editor-fold>
 
     // <editor-fold desc="List types: subjects">
+
+    static class Bags {
+
+        Bag bag = new Bag();
+    }
+
+    static class Bag extends AbstractCollection<String> {
+
+        String label = "tools";
+        int size = 2;
+
+        @Override
+        @NullMarked
+        public Iterator<String> iterator() {
+            return List.of("hammer").iterator();
+        }
+
+        @Override
+        public int size() {
+            return 1;
+        }
+    }
+
+    static class Regions {
+
+        int port = 1;
+        Region region = new Region();
+    }
+
+    static class Region implements Iterable<String> {
+
+        String name;
+        String owner;
+
+        @Override
+        @NullMarked
+        public Iterator<String> iterator() {
+            return Collections.emptyIterator();
+        }
+    }
 
     static class ListTypes {
         LinkedList<String> linked = new LinkedList<>(List.of("x"));

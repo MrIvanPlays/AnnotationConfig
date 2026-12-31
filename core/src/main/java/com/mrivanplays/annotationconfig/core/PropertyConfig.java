@@ -22,6 +22,7 @@
 
 package com.mrivanplays.annotationconfig.core;
 
+import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Setting;
 import java.io.Serial;
@@ -34,6 +35,10 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /// Represents configuration, utilising the .properties configuration type.
+///
+/// `.properties` has no sections, so [ConfigObject] **is not supported**, and neither are maps and objects with
+/// more than one field: a dump of a config with one fails. Use another format for such a config, or dotted keys
+/// (`@Key("server.port")`), which are written as they are.
 ///
 /// @since 1.0.0
 /// @author Ivan Pekov

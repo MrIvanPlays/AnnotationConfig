@@ -75,6 +75,10 @@ The error for a value in the value of an option says where it is, and `ConfigLoa
 The serializer of a container of your own does the same by throwing a `NestedReadException`:
 `throw NestedReadException.at("[" + index + "]", raw, failure)`.
 
+A failure in a list, map or object now reaches a serializer that calls the default one as a
+`NestedReadException`, an `IllegalArgumentException` whose cause is the failure. One that catches a
+`NumberFormatException` for a `List<Integer>` has to catch it instead.
+
 #### `DataObject#getSingleText()`
 
 Returns the text a serializer reads its value from, without surrounding spaces, and `null` for an empty one. It
@@ -116,6 +120,12 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - The JSON Schema has the range of `byte`, `short`, `int` and `long` values.
 - `AdvancedEnumSerializer` writes constants that read alike, such as `Vip` and `VIP`, with their names. Both were
   written as `vip`, which is read as `VIP`.
+  - `red` and `RED` in one enum are both read as themselves; `red` was read as `RED`. A file in which 3.2.0 wrote
+    `RED` as `red` is now read as `red`.
+- `.properties` never supported `@ConfigObject`, and the error of a dump now says so. One in a type with only that
+  field, whose type has one field too, was written as the bare value and now fails as any other.
+- What a `KeyResolver` of your own throws in a load is the `ConfigLoadException.Problem#cause()` of a
+  `ConfigLoadException`. It was thrown as it is.
 - A migration doesn't copy the old file again if a backup of the same version holds the same.
 - `DataObject#getAsObject(boolean)` is deprecated: with `true` it turns a `BigDecimal` into a `double`, which can
   lose digits, and fails for a `BigInteger` that doesn't fit in an `int`. Use `getAsObject()`, which returns the
@@ -152,7 +162,8 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - `PathToStringSerializer` rejects a list, which it read as a path named `[a, b]`. The errors of the serializers of
   this library for a section or a list say what they got, such as `expected a single value, got the list [a, b]`.
 - An unquoted YAML date for a `String`, or as the key of a map, is read as its text in the file (`2026-01-02`). It
-  was read as `Fri Jan 02 02:00:00 EET 2026`. A `YAML_INSTANCE` of your own still reads it so.
+  was read as `Fri Jan 02 02:00:00 EET 2026`. A `YAML_INSTANCE` of your own still reads it so. In an `Object` field
+  or a `Map<String, Object>` it is written as that text too; it failed the dump, or was written as the other.
 - The error for a value that can't be read names its option once, and shows the value as it is in the file. It
   said `'limits': 'limits': Can't read 5`, or `Can't read DataObject{value=5, immutable=true}`.
 - The JSON Schema of a field of a parameterized type (`Foo<String>`) isn't described by the serializer registered
@@ -162,7 +173,8 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
   the link points to. A `..` in the link could lead to another directory.
 - A value in a map that can't be read as the type of the map's values fails the load, as an element of a list does.
   `oops` in a `Map<String, Integer>`, or in a list in a `Map<String, List<Integer>>`, was kept as text, so
-  using it failed with a `ClassCastException`.
+  using it failed with a `ClassCastException`. A list for a `String` or `Boolean` is read as in a field of that
+  type, as its text (`[a, b]`) or `false`; it was kept as a list.
 - A section in a `List<Serializable>` is read as a map, as in a `Map<String, Serializable>`. It failed the load.
 - A `@ConfigObject` in a custom data type or record whose type has one field is written with the key of that
   field, which a load expects. It was left out, so the values of a map or an object were ignored. Files without
@@ -184,7 +196,9 @@ and has a `NoOptionsException` as its cause. A `ValueReader` of your own can thr
 - TOML writes an enum constant in a `Map<String, Object>`, as the other formats do. It failed. So did an unquoted
   date read from YAML, which is written as its text.
 - TOML writes a `BigDecimal` without decimals that doesn't fit in 64 bits as a string, as a `BigInteger`: TOML
-  doesn't allow such an integer.
+  doesn't allow such an integer. A `BigDecimal` or `BigInteger` field reads it back, but an `Object` field holds the
+  text, and a `Number` field fails to load, as they did for such a number from YAML or TOML. JSON reads whole
+  numbers in such fields as a `BigDecimal`, so those that were loaded from JSON are affected now.
 - Loading a directory fails with a message that says so. It said that a config can't be written to one.
 - A dump of a value that contains itself, such as a list that holds itself, fails with an error that names the
   option. It was a `StackOverflowError`.

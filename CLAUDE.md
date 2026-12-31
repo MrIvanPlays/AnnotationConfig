@@ -53,6 +53,7 @@ Java 25, Maven multi-module build.
   `SHOULD_REVERSE_FIELDS` (`true` means declaration order; the name stays).
 - TOML keeps `GENERATE_NEW_OPTIONS` off. Dotted `@Key`s are nested in every format but
   `.properties`; TOML first reads such a key as one quoted key (`'a.b' = 1`) so 3.0.x files load.
+- `.properties` doesn't support `@ConfigObject`, also in a type with one field: a dump fails.
 - `.properties` has only the `.properties` extension (`.conf` usually means HOCON). Lists are
   written in brackets (`[a, b]`) and only a bracketed value is read as a list. Telling lists from
   text by the field's type isn't possible (the reader doesn't have it; tried and dropped). Inside the

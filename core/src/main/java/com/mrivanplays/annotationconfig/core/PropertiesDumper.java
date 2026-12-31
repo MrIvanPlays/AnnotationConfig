@@ -116,7 +116,10 @@ final class PropertiesDumper {
             case null -> {
                 // .properties has no null; an empty value is the closest thing
             }
-            case Map<?, ?> _ -> throw new IllegalArgumentException("'" + key + "': .properties does not support maps");
+            case Map<?, ?> _ ->
+                throw new IllegalArgumentException(
+                        "'" + key + "': .properties does not support sections: no @ConfigObject,"
+                                + " no maps and no objects with more than one field. Use another format, such as YAML");
             // a list, set or array of a type that isn't scalar, written as an array is
             case List<?> list -> appendEscaped(out, listToString(key, list), false, false);
             case MultilineString multilineString ->

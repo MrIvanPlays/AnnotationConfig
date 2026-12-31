@@ -69,7 +69,9 @@ in the changelog.
 [Example config output (JSON5)](examples/application-config.json5)
 
 [Example .properties config](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleConfigProperties.java)
-([output](examples/application-config.properties)), with the options `.properties` supports
+([output](examples/application-config.properties)), with the options `.properties` supports.
+**`@ConfigObject` is not supported in `.properties`**, which has no sections: use dotted keys
+(`@Key("server.port")`) or another format.
 
 [Example versioned config](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleVersionedConfig.java)
 and [its migrations](/examples/src/main/java/com/mrivanplays/annotationconfig/examples/ExampleMigrateConfig.java)

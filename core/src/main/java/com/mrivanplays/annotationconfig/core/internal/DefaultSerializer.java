@@ -128,7 +128,9 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         try {
             return format.text().parse(raw.toString().trim(), format.type());
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("expected " + format.example() + ", got '" + raw + "'", e);
+            // the same exception with a better message: serializers that wrap this one can catch it
+            throw new DateTimeParseException(
+                    "expected " + format.example() + ", got '" + raw + "'", e.getParsedString(), e.getErrorIndex(), e);
         }
     }
 
@@ -230,15 +232,20 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
                     + context.getClassType().getName());
         }
         // Keep an empty map or list in a record or data type, just as in a config.
-        return serialized.isEmpty() && !(serializer == INSTANCE && value instanceof Map) && !isEmptyIterable(value)
+        return serialized.isEmpty()
+                        && !(serializer == INSTANCE && value instanceof Map)
+                        && !isEmptyIterable(value, serializer)
                 ? NO_VALUE
                 : written(serialized, serializer);
     }
 
-    /// Whether `value` is a list, or anything else that is iterated, without elements. Its serializer can write
-    /// it as an empty section, as that of a `SectionObjectList` does, which is a value and not left out.
-    static boolean isEmptyIterable(Object value) {
-        return value instanceof Iterable<?> elements && !elements.iterator().hasNext();
+    /// Whether `value` is a list, or anything else that is iterated, without elements. A `serializer` of its own can
+    /// write it as an empty section, as that of a `SectionObjectList` does, which is a value and not left out. One
+    /// this serializer writes so is an object whose fields are all `null`.
+    static boolean isEmptyIterable(Object value, FieldTypeSerializer<?> serializer) {
+        return serializer != INSTANCE
+                && value instanceof Iterable<?> elements
+                && !elements.iterator().hasNext();
     }
 
     /// The context of a field of a custom data type or record, which holds `value`.
@@ -1208,7 +1215,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (fieldType.isEnum()) {
             return new DataObject(writtenNames(fieldType).get(((Enum<?>) value).ordinal()));
         }
-        if (value instanceof Collection<?> values) {
+        if (value instanceof Collection<?> values && writtenAsList(values, fieldType)) {
             // a set, deque or other collection is written as a list, in its iteration order
             if (values.isEmpty()) {
                 return new DataObject(values instanceof List ? values : new ArrayList<>());
@@ -1226,6 +1233,17 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return serializePolymorphic(polymorphic, value, context, annotations);
         }
         return serializeObject(value, context, annotations.hasAnnotation(ConfigObject.class));
+    }
+
+    /// Whether `values`, in a field of the type `fieldType`, is written as its elements. A class of the user's own
+    /// that is another collection than a list or set is written as its fields, like any custom data type, unless
+    /// the field is declared as an interface, such as `Collection`.
+    private static boolean writtenAsList(Collection<?> values, Class<?> fieldType) {
+        return values instanceof List
+                || values instanceof Set
+                || fieldType.isInterface()
+                // a class of the JDK, such as ArrayDeque, whose fields can't be read
+                || values.getClass().getClassLoader() == null;
     }
 
     /// `value`, a record or a custom data type, as the section of its fields, or as the value of its only
@@ -1291,7 +1309,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             return result != null && section;
         }
         return result.isEmpty()
-                ? (serializer == INSTANCE && fieldValue instanceof Map) || isEmptyIterable(fieldValue)
+                ? (serializer == INSTANCE && fieldValue instanceof Map) || isEmptyIterable(fieldValue, serializer)
                 : section || ACCESS.mapView(result).containsKey(info.key());
     }
 

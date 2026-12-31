@@ -32,6 +32,9 @@ import java.lang.annotation.Target;
 ///
 /// The annotated field has to be initialised with the section object.
 ///
+/// **Not supported in `.properties`**, which has no sections: a dump of a config with one fails. Use dotted keys
+/// (`@Key("server.port")`) there.
+///
 /// ## Section or plain object
 ///
 /// A field of a custom data type without this annotation is written and read too, as one value, by the
