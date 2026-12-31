@@ -45,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 /// `CONFIG_CHARSET`: files and streams are read and written in the charset, and a strict one rejects
 /// bytes that aren't valid in it instead of replacing them. The resolver decodes and encodes the text
 /// before and after any format sees it, so one format is enough.
+@SuppressWarnings("unused")
 class TestConfigCharset {
 
     private static final Charset WINDOWS_1251 = Charset.forName("windows-1251");
@@ -219,7 +220,6 @@ class TestConfigCharset {
         }
     }
 
-    @SuppressWarnings("unused")
     static class Updated {
 
         String name = "unchanged";

@@ -40,7 +40,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings("DataFlowIssue")
+@SuppressWarnings({"DataFlowIssue", "unused"})
 class TestSerializerRegistry {
 
     private static final SerializerRegistry REGISTRY = SerializerRegistry.INSTANCE;
@@ -317,7 +317,6 @@ class TestSerializerRegistry {
 
         String text = "";
 
-        @SuppressWarnings("unused")
         public Wrapped() {}
 
         Wrapped(String text) {

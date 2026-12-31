@@ -47,6 +47,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// Config files on the file system: what dumping does to directories, permissions and links, empty
 /// files, directories and file extensions.
+@SuppressWarnings("unused")
 class TestConfigFiles {
 
     private static final ConfigResolver RESOLVER = PropertyConfig.getConfigResolver();
@@ -233,13 +234,11 @@ class TestConfigFiles {
         Assertions.assertEquals("value=7\n", Files.readString(file));
     }
 
-    @SuppressWarnings("unused")
     static class Subject {
 
         int value = 1;
     }
 
-    @SuppressWarnings("unused")
     static class WithUnwritable {
 
         int value = 1;
@@ -262,7 +261,6 @@ class TestConfigFiles {
         }
     }
 
-    @SuppressWarnings("unused")
     static class Broken {
 
         // dump requires every field to have a value

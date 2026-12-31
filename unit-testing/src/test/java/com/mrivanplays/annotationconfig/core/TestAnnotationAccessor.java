@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// What the accessors of fields hold.
+@SuppressWarnings("unused")
 class TestAnnotationAccessor {
 
     @Test
@@ -111,7 +112,6 @@ class TestAnnotationAccessor {
         int @Max(maxInt = 3) [] array = {1};
     }
 
-    @SuppressWarnings("unused")
     static class Subject {
 
         @Ignore

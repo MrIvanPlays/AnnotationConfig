@@ -36,6 +36,7 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 /// @since 3.1.1
 @NullMarked
+@SuppressWarnings("unused") // for users of the library
 public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T> {
 
     /// Creates a new [ContextFreeFieldTypeSerializer] from 2 [`functions`][Function].
@@ -46,7 +47,6 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     ///   [ContextFreeFieldTypeSerializer#serializeSimple(Object)]
     /// @param <T> type of which this serializer is being registered.
     /// @return new context free field type serializer
-    @SuppressWarnings("unused") // for users of the library
     static <T> ContextFreeFieldTypeSerializer<T> functional(
             Function<DataObject, @Nullable T> deserialize, Function<T, DataObject> serialize) {
         return new ContextFreeFieldTypeSerializer<>() {
@@ -73,7 +73,6 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     /// Returns [#deserializeSimple(DataObject)] as a [Function].
     ///
     /// @return function of deserialize method
-    @SuppressWarnings("unused") // for users of the library
     default Function<DataObject, @Nullable T> deserializeSimpleAsFunction() {
         return this::deserializeSimple;
     }
@@ -90,7 +89,6 @@ public interface ContextFreeFieldTypeSerializer<T> extends FieldTypeSerializer<T
     /// Returns [#serializeSimple(Object)] as a [Function].
     ///
     /// @return function of serialize method
-    @SuppressWarnings("unused") // for users of the library
     default Function<T, DataObject> serializeSimpleAsFunction() {
         return this::serializeSimple;
     }

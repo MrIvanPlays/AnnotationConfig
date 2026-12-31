@@ -36,6 +36,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings("unused")
 class TestCommentPlaceholderRegistry {
 
     private static final CommentPlaceholder PLACEHOLDER = CommentPlaceholder.simple("%foo%", "bar");
@@ -178,7 +179,6 @@ class TestCommentPlaceholderRegistry {
         private int several = 5;
     }
 
-    @SuppressWarnings("unused")
     static class ArrayBounds {
 
         @Comment("limit %max%")
@@ -196,13 +196,11 @@ class TestCommentPlaceholderRegistry {
     @ConfigVersion(value = 2, comments = "version %version%")
     static class Parent {}
 
-    @SuppressWarnings("unused")
     static class Child extends Parent {
 
         int count = 1;
     }
 
-    @SuppressWarnings("unused")
     static class Subject {
 
         @Comment("I get that %foo%")

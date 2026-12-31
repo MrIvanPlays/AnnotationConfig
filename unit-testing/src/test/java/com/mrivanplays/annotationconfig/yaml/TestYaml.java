@@ -65,6 +65,7 @@ import org.yaml.snakeyaml.Yaml;
 /// SnakeYAML's representer, and its node tree goes to SnakeYAML's emitter without its serializer
 /// (`YamlHandler.NodeEmitter`). The output has to be the same as a configured instance's, which
 /// uses both.
+@SuppressWarnings("unused")
 class TestYaml {
 
     private static Map<String, Object> read(String text) {
@@ -232,7 +233,6 @@ class TestYaml {
 
     interface Value {}
 
-    @SuppressWarnings("unused")
     static class DiscriminatorSubject {
 
         @Polymorphic({@Polymorphic.Subtype(name = "on", type = On.class)})
@@ -441,7 +441,6 @@ class TestYaml {
 
     // <editor-fold desc="Scalars: subjects">
 
-    @SuppressWarnings("unused")
     static class Scalars {
 
         public int integer = -42;
@@ -475,7 +474,6 @@ class TestYaml {
         NULL
     }
 
-    @SuppressWarnings("unused")
     static class Ambiguous {
 
         @Comment("a comment")

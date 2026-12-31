@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings("unused")
 class TestMinMaxValidator {
 
     private static FieldInfo field(String name) throws NoSuchFieldException {
@@ -132,7 +133,6 @@ class TestMinMaxValidator {
         ok("plain", null);
     }
 
-    @SuppressWarnings("unused")
     private static final class Subject {
 
         @Min(minDouble = 0.5)

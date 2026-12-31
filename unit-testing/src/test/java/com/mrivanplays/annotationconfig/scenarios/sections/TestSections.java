@@ -42,6 +42,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// are nested in every format.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
+@SuppressWarnings("unused")
 class TestSections extends Scenario {
 
     TestSections(Format format) {
@@ -262,7 +263,7 @@ class TestSections extends Scenario {
         @Key("c.d")
         int depth;
 
-        @SuppressWarnings("unused") // creates the object when the record holds none
+        // creates the object when the record holds none
         InnerObject() {}
 
         InnerObject(int depth) {

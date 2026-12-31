@@ -481,7 +481,6 @@ class TestMapFields extends YamlTesting {
 
     // <editor-fold desc="Containers as values: subjects">
 
-    @SuppressWarnings("unused")
     static class NumberValues {
 
         Map<String, Integer> numbers = Map.of();

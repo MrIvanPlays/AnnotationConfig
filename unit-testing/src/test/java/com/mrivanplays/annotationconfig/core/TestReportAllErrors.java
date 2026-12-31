@@ -43,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// `REPORT_ALL_ERRORS` reads every option before it reports the ones that failed, and names those of
 /// sections by their path.
+@SuppressWarnings("unused")
 class TestReportAllErrors extends YamlTesting {
 
     private static final String ERRORS_THREE = """
@@ -236,7 +237,6 @@ class TestReportAllErrors extends YamlTesting {
 
     interface Shape {}
 
-    @SuppressWarnings("unused")
     static class Network {
 
         @ConfigObject
@@ -249,7 +249,6 @@ class TestReportAllErrors extends YamlTesting {
         String name = "a";
     }
 
-    @SuppressWarnings("unused")
     static class Limits {
 
         @Max(maxInt = 10)
@@ -259,7 +258,6 @@ class TestReportAllErrors extends YamlTesting {
         Inner inner = new Inner();
     }
 
-    @SuppressWarnings("unused")
     static class Inner {
 
         TestReportAllErrors.Level level = TestReportAllErrors.Level.EASY;
@@ -267,7 +265,6 @@ class TestReportAllErrors extends YamlTesting {
         int retries = 1;
     }
 
-    @SuppressWarnings("unused")
     static class Circle implements Shape {
 
         @Min(minInt = 1)

@@ -60,6 +60,7 @@ import org.jspecify.annotations.Nullable;
 /// @since 2.0.0
 /// @author Ivan Pekov
 @NullMarked
+@SuppressWarnings("unused") // for users of the library
 public interface ConfigResolver {
 
     /// Creates a new [ConfigResolver.Builder].
@@ -79,7 +80,6 @@ public interface ConfigResolver {
     ///
     /// @return value writer
     /// @since 3.1.1
-    @SuppressWarnings("unused") // for users of the library
     ValueWriter valueWriter();
 
     /// Returns the comment prefix for this config resolver. May be null if the config type this
@@ -88,7 +88,6 @@ public interface ConfigResolver {
     ///
     /// @return comment prefix
     /// @since 3.1.1
-    @SuppressWarnings("unused") // for users of the library
     @Nullable
     String commentPrefix();
 
@@ -96,7 +95,6 @@ public interface ConfigResolver {
     ///
     /// @return file extensions
     /// @since 3.1.1
-    @SuppressWarnings("unused") // for users of the library
     List<String> fileExtensions();
 
     /// Returns the [Settings] instance held by this config resolver.

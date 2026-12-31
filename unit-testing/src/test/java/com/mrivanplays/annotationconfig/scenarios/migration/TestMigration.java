@@ -50,6 +50,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// file is written again. `core.TestConfigMigration` covers how files are migrated.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
+@SuppressWarnings("unused")
 class TestMigration extends Scenario {
 
     TestMigration(Format format) {
@@ -229,7 +230,6 @@ class TestMigration extends Scenario {
     // <editor-fold desc="subjects">
 
     @ConfigVersion(3)
-    @SuppressWarnings("unused")
     static class Server {
 
         String motd = "A server";

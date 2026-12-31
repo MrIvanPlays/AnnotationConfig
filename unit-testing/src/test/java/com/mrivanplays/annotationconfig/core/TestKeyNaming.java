@@ -30,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /// How [Key.Naming] turns a field's name into its key.
+@SuppressWarnings("unused")
 class TestKeyNaming {
 
     @ParameterizedTest(name = "{0} -> {1}")
@@ -80,7 +81,6 @@ class TestKeyNaming {
 
     // <editor-fold desc="subjects">
 
-    @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.KEBAB_CASE)
     static class OwnStyles {
 
@@ -100,7 +100,6 @@ class TestKeyNaming {
     /// On a record component, the annotation goes to its field.
     record Position(@Key.Naming(Key.Naming.Style.DOTTED) int posX, int posZ) {}
 
-    @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.KEBAB_CASE)
     static class Kebab {
 
@@ -109,13 +108,11 @@ class TestKeyNaming {
         int my_field;
     }
 
-    @SuppressWarnings("unused")
     static class KebabChild extends Kebab {
 
         int maxSize;
     }
 
-    @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.SNAKE_CASE)
     static class Snake {
 
@@ -124,7 +121,6 @@ class TestKeyNaming {
         int my_field;
     }
 
-    @SuppressWarnings("unused")
     @Key.Naming(Key.Naming.Style.DOTTED)
     static class Dotted {
 

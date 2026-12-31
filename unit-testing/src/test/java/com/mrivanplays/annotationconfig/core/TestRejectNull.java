@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Test;
 
 /// `@RejectNull` and the `FAIL` null read handler make an option read as no value fail to load, also
 /// on the fields of sections, custom data types and records.
+@SuppressWarnings("unused")
 class TestRejectNull extends YamlTesting {
 
     static Settings fail() {
@@ -95,7 +96,6 @@ class TestRejectNull extends YamlTesting {
 
     // <editor-fold desc="@RejectNull: subjects">
 
-    @SuppressWarnings("unused")
     static class Guarded {
 
         @RejectNull

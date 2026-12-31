@@ -54,6 +54,7 @@ import org.junit.jupiter.api.Test;
 
 /// [SectionObjectList]: dumping, loading and streaming it, lists of records, equality (the same
 /// type and the same entries), its values and its thread safety.
+@SuppressWarnings("unused")
 class TestSectionObjectList {
 
     private static final List<Type> LIST_TYPES = List.of(
@@ -202,7 +203,7 @@ class TestSectionObjectList {
                 .build();
     }
 
-    @SuppressWarnings({"unused", "FieldMayBeFinal"})
+    @SuppressWarnings("FieldMayBeFinal")
     static class WithOtherOption {
 
         public SectionObjectList<SerializedObject> list = SectionObjectList.newBuilderForType(SerializedObject.class)
@@ -281,7 +282,6 @@ class TestSectionObjectList {
     /// Has another constructor than the canonical one, which must not be used.
     record KeyedRecord(@Key("super-cool-key") String key, int num, boolean persist) {
 
-        @SuppressWarnings("unused")
         KeyedRecord(String key) {
             this(key, -1, false);
         }

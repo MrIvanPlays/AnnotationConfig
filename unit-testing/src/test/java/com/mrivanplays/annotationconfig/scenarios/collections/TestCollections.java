@@ -44,6 +44,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// Arrays, lists and lists of objects and maps, in every format with sections.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.WITH_SECTIONS)
+@SuppressWarnings("unused")
 class TestCollections extends Scenario {
 
     TestCollections(Format format) {
@@ -204,7 +205,6 @@ class TestCollections extends Scenario {
         public String name;
         public int amount;
 
-        @SuppressWarnings("unused")
         public Item() {}
 
         Item(String name, int amount) {
@@ -289,7 +289,6 @@ class TestCollections extends Scenario {
         public String name;
         public Object value;
 
-        @SuppressWarnings("unused")
         public Named() {}
 
         Named(String name, Object value) {

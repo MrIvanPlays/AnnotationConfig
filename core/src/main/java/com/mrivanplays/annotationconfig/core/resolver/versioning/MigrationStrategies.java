@@ -52,6 +52,7 @@ import org.jspecify.annotations.NullMarked;
 /// @author Ivan Pekov
 /// @since 3.1.0
 @NullMarked
+@SuppressWarnings("unused") // for users of the library
 public enum MigrationStrategies {
     INSTANCE;
 
@@ -92,7 +93,6 @@ public enum MigrationStrategies {
     /// @param configClass the class the strategy is registered for
     /// @param range the range it is registered for
     /// @throws IllegalArgumentException if no strategy is registered for that range
-    @SuppressWarnings("unused") // for users of the library
     public void unregisterStrategyFor(Class<?> configClass, MigrationVersionRange range) {
         Objects.requireNonNull(configClass, "configClass");
         Objects.requireNonNull(range, "range");

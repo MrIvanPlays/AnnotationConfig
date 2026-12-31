@@ -47,6 +47,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /// The JSON5 resolver: how [JsonConfig#getJson5ConfigResolver()] is set up, the JSON5 syntax of
 /// [Json5ValueWriter], and the JSON5 that Gson's lenient reader reads. What JSON5 shares with the
 /// other formats is in the scenarios.
+@SuppressWarnings("unused")
 class TestJson5 {
 
     private static final ConfigResolver JSON5 = JsonConfig.getJson5ConfigResolver();
@@ -277,7 +278,7 @@ class TestJson5 {
         public int dotted = 7;
     }
 
-    @SuppressWarnings({"unused"})
+    @SuppressWarnings({})
     static class Values {
 
         public String plain = "Hello";

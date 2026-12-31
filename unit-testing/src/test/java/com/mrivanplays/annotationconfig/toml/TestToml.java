@@ -52,6 +52,7 @@ import org.junit.jupiter.api.Test;
 ///
 /// What only TOML has: table headers, its forms of dotted keys and no `null`. What TOML shares with
 /// the other formats is in the scenarios.
+@SuppressWarnings("unused")
 class TestToml {
 
     // the subject is used only here, so no other class sees this strategy
@@ -110,7 +111,6 @@ class TestToml {
 
     // <editor-fold desc="Dates: subjects">
 
-    @SuppressWarnings("unused")
     static class Dates {
 
         public OffsetDateTime offsetDateTime = OffsetDateTime.parse("2021-11-10T17:31:00+02:00");
@@ -208,7 +208,6 @@ class TestToml {
 
     // <editor-fold desc="Tables: subjects">
 
-    @SuppressWarnings("unused")
     static class TablesOnly {
 
         @Comment("outer comment")

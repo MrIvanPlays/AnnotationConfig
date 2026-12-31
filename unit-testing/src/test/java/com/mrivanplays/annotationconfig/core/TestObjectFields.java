@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 /// Records and other objects as the default serializer reads and writes them.
+@SuppressWarnings("unused")
 class TestObjectFields extends YamlTesting {
 
     // <editor-fold desc="Records">
@@ -317,7 +318,6 @@ class TestObjectFields extends YamlTesting {
         NestedHolder holder = new NestedHolder();
     }
 
-    @SuppressWarnings("unused")
     static class NestedHolder {
 
         int x = 1;
@@ -329,7 +329,6 @@ class TestObjectFields extends YamlTesting {
         Several several = new Several();
     }
 
-    @SuppressWarnings("unused")
     static class Several {
 
         int a = 1;
@@ -470,7 +469,6 @@ class TestObjectFields extends YamlTesting {
         private int bar;
         private double baz;
 
-        @SuppressWarnings("unused")
         public Plain() {}
 
         Plain(String foo, int bar, double baz) {

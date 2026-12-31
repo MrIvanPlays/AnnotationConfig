@@ -36,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// `@ConfigObject` sections: missing options, names, the comments of parent classes and the fields
 /// the compiler adds.
+@SuppressWarnings("unused")
 class TestConfigObjects extends YamlTesting {
 
     private static Settings findParents() {
@@ -113,7 +114,7 @@ class TestConfigObjects extends YamlTesting {
     }
 
     @Comment("Comments should also be kept!")
-    @SuppressWarnings({"unused", "FieldMayBeFinal"})
+    @SuppressWarnings("FieldMayBeFinal")
     static class OlderSection {
 
         @Comment("This is test subject comment")
@@ -158,7 +159,6 @@ class TestConfigObjects extends YamlTesting {
         Limits limits = new Limits();
     }
 
-    @SuppressWarnings("unused")
     static class ValuesForSections {
 
         @ConfigObject
@@ -228,7 +228,6 @@ class TestConfigObjects extends YamlTesting {
         NamedPoint homePoint = new NamedPoint(5, 6);
     }
 
-    @SuppressWarnings("unused")
     static class ExplicitSection {
 
         @Key("max_players")
@@ -238,7 +237,6 @@ class TestConfigObjects extends YamlTesting {
     record ExplicitPoint(
             @Key("block_x") int x, @Key("block_z") int z) {}
 
-    @SuppressWarnings("unused")
     static class ExplicitSections {
 
         @ConfigObject
@@ -310,7 +308,6 @@ class TestConfigObjects extends YamlTesting {
     }
 
     @Comment("child comment")
-    @SuppressWarnings("unused")
     public static class ChildOfParent extends SectionParent {
 
         public int childValue = 2;
@@ -379,7 +376,6 @@ class TestConfigObjects extends YamlTesting {
         String c = "z";
 
         // an assert statement adds the synthetic field $assertionsDisabled
-        @SuppressWarnings("unused")
         void check() {
             assert c != null;
         }

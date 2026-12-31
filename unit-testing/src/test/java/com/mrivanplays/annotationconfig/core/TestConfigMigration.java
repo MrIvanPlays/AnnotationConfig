@@ -58,6 +58,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// `@ConfigVersion`: older files are migrated step by step with the registered strategies, a migrated
 /// file is copied before it is rewritten, and files that can't be migrated fail without being changed.
+@SuppressWarnings("unused")
 class TestConfigMigration extends YamlTesting {
 
     private static final String MIGRATED = """
@@ -371,14 +372,12 @@ class TestConfigMigration extends YamlTesting {
     }
 
     @ConfigVersion(value = 3, requireMigration = true)
-    @SuppressWarnings("unused")
     static class WithoutRequiredMigrations {
 
         String motd = "A server";
     }
 
     @ConfigVersion(value = 3, requireMigration = true)
-    @SuppressWarnings("unused")
     static class LacksRequiredMigration {
 
         String motd = "A server";
@@ -508,14 +507,12 @@ class TestConfigMigration extends YamlTesting {
     // <editor-fold desc="Writing: subjects">
 
     @ConfigVersion(2)
-    @SuppressWarnings("unused")
     static class FailingMigration {
 
         String motd = "A server";
     }
 
     @ConfigVersion(value = 1, key = "meta.version")
-    @SuppressWarnings("unused")
     static class DottedVersionKey {
 
         String motd = "A server";

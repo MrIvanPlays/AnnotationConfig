@@ -56,6 +56,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /// Rules registered in [AnnotationRules] for annotations of the tests' own, on fields, element types,
 /// sections, records and custom data types.
+@SuppressWarnings("unused")
 class TestAnnotationRules extends YamlTesting {
 
     private static final String RULES_SECTIONS = """
@@ -354,13 +355,11 @@ class TestAnnotationRules extends YamlTesting {
         }
     }
 
-    @SuppressWarnings("unused")
     static class SuperPortSchema {
 
         List<? super @Port Integer> ports = List.of(80);
     }
 
-    @SuppressWarnings("unused")
     static class SerializedPort {
 
         @Port
@@ -436,7 +435,6 @@ class TestAnnotationRules extends YamlTesting {
         List<? super @Serializer(PortAsText.class) Integer> ports = List.of(1);
     }
 
-    @SuppressWarnings("unused")
     static class Ports {
 
         @Port
@@ -567,7 +565,6 @@ class TestAnnotationRules extends YamlTesting {
     @Target(ElementType.FIELD)
     @interface Marker {}
 
-    @SuppressWarnings("unused")
     static class Names {
 
         @Key("names")
@@ -635,7 +632,6 @@ class TestAnnotationRules extends YamlTesting {
         }
     }
 
-    @SuppressWarnings("unused")
     static class UncreatableSubject {
 
         @ConfigObject

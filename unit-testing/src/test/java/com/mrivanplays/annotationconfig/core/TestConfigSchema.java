@@ -57,6 +57,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// [ConfigSchema] writes JSON by hand, and serializers describe their values in it; what else a generated
 /// schema holds is in `TestSchemaGenerator`.
+@SuppressWarnings("unused")
 class TestConfigSchema extends YamlTesting {
 
     private static final ConfigSchema SCHEMA = new ConfigSchema(Map.of("type", "object"));
@@ -335,7 +336,6 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
-    @SuppressWarnings("unused")
     static class Points {
 
         @Serializer(PointSerializer.class)
@@ -386,7 +386,6 @@ class TestConfigSchema extends YamlTesting {
         }
     }
 
-    @SuppressWarnings("unused")
     static class Shapes {
 
         Shape section = new Disc(1);
@@ -422,19 +421,16 @@ class TestConfigSchema extends YamlTesting {
     @Polymorphic
     sealed interface TreeNode permits Branch, Leaf {}
 
-    @SuppressWarnings("unused")
     static final class Branch implements TreeNode {
 
         TreeNode child = new Leaf();
     }
 
-    @SuppressWarnings("unused")
     static final class Leaf implements TreeNode {
 
         int value = 1;
     }
 
-    @SuppressWarnings("unused")
     static class NestedNodes {
 
         TreeNode root = new Branch();
@@ -501,14 +497,12 @@ class TestConfigSchema extends YamlTesting {
 
     record KeyAccess(@SkipSchemaDefault String key, int uses) implements Access {}
 
-    @SuppressWarnings("unused")
     static class Section {
 
         String value = "secret";
         Point point = new Point(1, 2);
     }
 
-    @SuppressWarnings("unused")
     static class Skipped {
 
         @SkipSchemaDefault
@@ -539,7 +533,6 @@ class TestConfigSchema extends YamlTesting {
         Access polymorphicSection = new KeyAccess("secret", 3);
     }
 
-    @SuppressWarnings("unused")
     static class HoldsSkipped {
 
         Login login = new Login("admin", "secret");

@@ -42,6 +42,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /// and `resolveMultiple` reads the files with the format's extension.
 @ParameterizedClass(name = "{0}")
 @MethodSource(Sources.ALL)
+@SuppressWarnings("unused")
 class TestFiles extends Scenario {
 
     TestFiles(Format format) {
@@ -132,7 +133,6 @@ class TestFiles extends Scenario {
     }
 
     @Comment("Comments should be kept even after regeneration!")
-    @SuppressWarnings("unused")
     static class OlderSubject {
 
         @Comment("Foo comment kept")

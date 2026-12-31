@@ -49,6 +49,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /// Sets, single values and empty texts read into collections, and lists of data types with one field.
+@SuppressWarnings("unused")
 class TestCollectionFields extends YamlTesting {
 
     /// Runs `test`, with the serializer of [SingleField] registered if requested.
@@ -104,7 +105,6 @@ class TestCollectionFields extends YamlTesting {
         Collection<String> collection = List.of("x");
     }
 
-    @SuppressWarnings("unused")
     static class OtherList {
         Vector<String> list = new Vector<>(List.of("x"));
     }
@@ -122,7 +122,6 @@ class TestCollectionFields extends YamlTesting {
 
     // <editor-fold desc="Arrays: subjects">
 
-    @SuppressWarnings("unused")
     static class Numbers {
 
         int[] numbers = {1};
@@ -217,7 +216,6 @@ class TestCollectionFields extends YamlTesting {
         public String name;
         public int amount;
 
-        @SuppressWarnings("unused")
         public Item() {}
 
         Item(String name, int amount) {
@@ -317,7 +315,6 @@ class TestCollectionFields extends YamlTesting {
 
     // <editor-fold desc="Single values: subjects">
 
-    @SuppressWarnings("unused")
     static class Scalars {
 
         String text = "a";
@@ -362,7 +359,6 @@ class TestCollectionFields extends YamlTesting {
 
         String foo;
 
-        @SuppressWarnings("unused")
         public SingleField() {}
 
         SingleField(String foo) {

@@ -69,6 +69,7 @@ import org.jspecify.annotations.Nullable;
 /// @author Ivan Pekov
 /// @param <E> enum class
 @NullMarked
+@SuppressWarnings("unused") // for users of the library
 public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextFreeFieldTypeSerializer<E> {
 
     /// The default matches condition.
@@ -114,7 +115,6 @@ public final class AdvancedEnumSerializer<E extends Enum<E>> implements ContextF
     /// @return advanced enum serializer
     /// @throws NullPointerException if null enumClass or null matchesCondition specified
     /// @throws IllegalArgumentException if the specified enumClass is not an [Enum]
-    @SuppressWarnings("unused") // for users of the library
     public static <E extends Enum<E>> AdvancedEnumSerializer<E> forEnumWithCondition(
             Class<E> enumClass, BiPredicate<Integer, List<String>> matchesCondition) {
         return new AdvancedEnumSerializer<>(enumClass, matchesCondition);
