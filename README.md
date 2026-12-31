@@ -242,7 +242,7 @@ Maven:
   <!-- Types: toml, yaml, json -->
   <!-- For .properties files, or a format of your own, set the type to core -->
   <artifactId>annotationconfig-(type)</artifactId> <!-- Replace type -->
-  <version>3.2.0</version>
+  <version>3.2.1</version>
   <scope>compile</scope>
 </dependency>
 ```
@@ -255,7 +255,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.mrivanplays:annotationconfig-(type):3.2.0")
+    implementation("com.mrivanplays:annotationconfig-(type):3.2.1")
 }
 
 java {

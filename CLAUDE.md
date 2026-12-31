@@ -5,8 +5,8 @@ Java 25, Maven multi-module build.
 
 ## Project state
 
-- The version is `3.2.1-SNAPSHOT`; the last release is 3.2.0 (tag `3.2.0`). Compare changes with
-  3.2.0 (`git show 3.2.0:<path>`), not with commits since then: something new in the next version is
+- The version is `3.2.2-SNAPSHOT`; the last release is 3.2.1 (tag `3.2.1`). Compare changes with
+  3.2.1 (`git show 3.2.1:<path>`), not with commits since then: something new in the next version is
   described as a feature, not as a change or a fix.
 - No breaking changes: propose one rather than making it. One the maintainer decides on goes under
   `### Breaking changes` in the version's `CHANGELOG.md` section; its commit is marked with `!` and a
