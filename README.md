@@ -265,6 +265,6 @@ java {
 
 # License
 
-(c) 2020-2026 Ivan Pekov and contributors
+(c) 2020-2027 Ivan Pekov and Contributors
 
 AnnotationConfig is licensed under MIT, available to read [here](LICENSE)

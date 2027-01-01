@@ -1,6 +1,5 @@
 /*
- * Copyright (c) Ivan Pekov 2026
- * Copyright (c) Contributors 2026
+ * Copyright (c) Ivan Pekov and Contributors $YEAR
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
