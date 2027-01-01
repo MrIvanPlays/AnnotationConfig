@@ -18,6 +18,8 @@ import com.mrivanplays.annotationconfig.core.resolver.ValidateException;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.NullReadHandleOption;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.StringToBooleanParser;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
@@ -67,7 +69,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         return INSTANCE;
     }
 
-    /// What [#readScalar(Object,Scalars.Kind)] returns for a value it doesn't read.
+    /// What [#readScalar(Object,Scalars.Kind,Settings)] returns for a value it doesn't read.
     static final Object NOT_SCALAR = new Object();
 
     private static final SerializationAccess.Access ACCESS = SerializationAccess.get();
@@ -258,12 +260,20 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
     /// scalar type or a supertype of one. [#NOT_SCALAR] otherwise. Fields and elements are read this
     /// way first, which skips the data object and the context that `deserialize` takes; it must stay
     /// in step with the start of `deserialize`.
-    static @Nullable Object readScalar(@Nullable Object raw, Scalars.Kind kind) {
+    static @Nullable Object readScalar(@Nullable Object raw, Scalars.Kind kind, Settings settings) {
         if (raw == null) {
             return null;
         }
         // an enum's kind is NONE: it is no supertype of a scalar type
-        return kind.scalar() && !(raw instanceof Map) ? Scalars.read(raw, kind) : NOT_SCALAR;
+        return kind.scalar() && !(raw instanceof Map) ? convertScalar(raw, kind, settings) : NOT_SCALAR;
+    }
+
+    private static @Nullable Object convertScalar(Object value, Scalars.Kind kind, Settings settings) {
+        if (kind == Scalars.Kind.BOOLEAN && !(value instanceof Boolean)) {
+            StringToBooleanParser parser = settings.getOrThrow(ACDefaultSettings.STRING_TO_BOOLEAN_PARSER);
+            return Scalars.readBoolean(value, parser);
+        }
+        return Scalars.read(value, kind);
     }
 
     /// Whether every value of the field `info` is handed to the writers as it is, as
@@ -460,7 +470,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
         if (singleValue && !fieldType.isEnum()) {
             Scalars.Kind kind = Scalars.kind(fieldType);
             if (kind.scalar()) {
-                return Scalars.read(dataRaw, kind);
+                return convertScalar(dataRaw, kind, context.getSettings());
             }
         }
         if (fieldType.isAssignableFrom(DataObject.class)) {
@@ -792,7 +802,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
             NullReadHandleOption nullReadHandle,
             @Nullable KeyResolver keys) {
         FieldTypeSerializer<Object> serializer = Serializers.of(info);
-        Object read = serializer == INSTANCE ? readScalar(raw, info.kind()) : NOT_SCALAR;
+        Object read = serializer == INSTANCE ? readScalar(raw, info.kind(), context.getSettings()) : NOT_SCALAR;
         if (read == NOT_SCALAR) {
             DataObject data = new DataObject(raw, true);
             SerializationContext<Object> fieldContext =
@@ -926,7 +936,7 @@ public final class DefaultSerializer implements FieldTypeSerializer<Object> {
 
         @Nullable
         Object read(@Nullable Object raw) {
-            Object read = readScalar(raw, this.kind);
+            Object read = readScalar(raw, this.kind, this.context.getSettings());
             if (read != NOT_SCALAR) {
                 return read;
             }

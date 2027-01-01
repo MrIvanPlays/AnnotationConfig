@@ -14,7 +14,9 @@ package com.mrivanplays.annotationconfig.core.serialization;
 import com.mrivanplays.annotationconfig.core.internal.SerializationAccess;
 import com.mrivanplays.annotationconfig.core.resolver.key.DottedResolver;
 import com.mrivanplays.annotationconfig.core.resolver.key.KeyResolver;
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.StringToBooleanParser;
 import com.mrivanplays.annotationconfig.core.resolver.versioning.MigrationStrategy;
 import com.mrivanplays.annotationconfig.core.utils.MapUtils;
 import com.mrivanplays.annotationconfig.core.utils.Scalars;
@@ -767,7 +769,9 @@ public final class DataObject {
     }
 
     /// Returns the held value by this data object as a [Boolean]. `true`, `yes` and `on` are `true`,
-    /// in any case, as YAML 1.1 reads them; anything else is `false`.
+    /// in any case, as YAML 1.1 reads them; anything else is `false`. The parser set as
+    /// [ACDefaultSettings#STRING_TO_BOOLEAN_PARSER] is not used: for that, pass the value and the parser to
+    /// [Scalars#readBoolean(Object,StringToBooleanParser)].
     ///
     /// @return held boolean
     /// @see #getAsObject()

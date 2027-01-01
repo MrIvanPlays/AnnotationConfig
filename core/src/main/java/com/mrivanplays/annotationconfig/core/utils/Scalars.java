@@ -11,11 +11,13 @@
 
 package com.mrivanplays.annotationconfig.core.utils;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.StringToBooleanParser;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -204,15 +206,23 @@ public final class Scalars {
     /// @param value the value
     /// @return the value read; `null` for no value
     public static @Nullable Boolean readBoolean(@Nullable Object value) {
-        // YAML already reads yes and on as booleans, as YAML 1.1 does; this lets the other formats read them too
+        return readBoolean(value, StringToBooleanParser.DEFAULT);
+    }
+
+    /// Reads a boolean as it is and passes any other non-empty value to `parser` as trimmed text.
+    ///
+    /// @param value the value
+    /// @param parser how to read the text
+    /// @return the value read, or `null` for no value
+    /// @throws IllegalArgumentException if the parser rejects the text
+    /// @since 3.2.2
+    public static @Nullable Boolean readBoolean(@Nullable Object value, StringToBooleanParser parser) {
         if (value instanceof Boolean bool) {
             return bool;
         }
+        Objects.requireNonNull(parser, "parser");
         String text = nonEmptyText(value);
-        if (text == null) {
-            return null;
-        }
-        return text.equalsIgnoreCase("true") || text.equalsIgnoreCase("yes") || text.equalsIgnoreCase("on");
+        return text == null ? null : parser.parse(text);
     }
 
     /// Reads `value` as a `char`.

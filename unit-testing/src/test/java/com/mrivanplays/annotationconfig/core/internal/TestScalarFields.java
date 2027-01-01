@@ -11,6 +11,8 @@
 
 package com.mrivanplays.annotationconfig.core.internal;
 
+import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
+import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
@@ -88,10 +90,11 @@ class TestScalarFields {
 
     @Test
     void scalarsReadAsDeserializeReadsThem() {
+        Settings settings = ACDefaultSettings.getDefault();
         List<String> mismatches = new ArrayList<>();
         for (Class<?> type : TYPES) {
             for (Object value : VALUES) {
-                Outcome shortcut = outcome(() -> DefaultSerializer.readScalar(value, Scalars.kind(type)));
+                Outcome shortcut = outcome(() -> DefaultSerializer.readScalar(value, Scalars.kind(type), settings));
                 if (shortcut.value() == DefaultSerializer.NOT_SCALAR) {
                     continue;
                 }
@@ -102,6 +105,17 @@ class TestScalarFields {
             }
         }
         Assertions.assertEquals(List.of(), mismatches);
+    }
+
+    @Test
+    void theDefaultSerializerUsesTheParserOfItsContext() {
+        Settings settings = new Settings().put(ACDefaultSettings.STRING_TO_BOOLEAN_PARSER, "enabled"::equals);
+        Assertions.assertEquals(
+                Boolean.TRUE,
+                DefaultSerializer.INSTANCE.deserialize(
+                        new DataObject("enabled", true),
+                        SerializationContext.of(Boolean.class, Boolean.class, this, settings),
+                        AnnotationAccessor.EMPTY));
     }
 
     @Test
@@ -135,13 +149,15 @@ class TestScalarFields {
 
     @Test
     void otherValuesAreLeftToDeserialize() {
+        Settings settings = ACDefaultSettings.getDefault();
         for (Class<?> type : List.of(Color.class, List.class, Map.class, DataObject.class)) {
             Assertions.assertSame(
-                    DefaultSerializer.NOT_SCALAR, DefaultSerializer.readScalar("RED", Scalars.kind(type)));
+                    DefaultSerializer.NOT_SCALAR, DefaultSerializer.readScalar("RED", Scalars.kind(type), settings));
         }
         for (Class<?> type : List.of(Object.class, String.class, int.class)) {
             Assertions.assertSame(
-                    DefaultSerializer.NOT_SCALAR, DefaultSerializer.readScalar(Map.of("a", 1), Scalars.kind(type)));
+                    DefaultSerializer.NOT_SCALAR,
+                    DefaultSerializer.readScalar(Map.of("a", 1), Scalars.kind(type), settings));
         }
     }
 

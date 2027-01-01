@@ -2,6 +2,30 @@
 
 This file summarises the notable changes of each version.
 
+## Version 3.2.2
+
+### New features
+
+#### Reading booleans from text
+
+`ACDefaultSettings.STRING_TO_BOOLEAN_PARSER` accepts a `StringToBooleanParser`. The default still reads
+`true`, `yes` and `on` in any case as `true` and everything else as `false`. With `StringToBooleanParser.STRICT`,
+only `false`, `no` and `off` count as `false`. Other text, such as `ture`, fails the load.
+
+A parser of your own can accept additional spellings. For example, to accept `1` and `0` too:
+
+```java
+Settings settings = new Settings().put(ACDefaultSettings.STRING_TO_BOOLEAN_PARSER, value -> switch (value) {
+    case "1" -> true;
+    case "0" -> false;
+    default -> StringToBooleanParser.STRICT.parse(value);
+});
+```
+
+The default serializer passes trimmed text to the parser, including for elements and map keys.
+Blank text is still no value. A boolean the format already read, such as an unquoted `yes` in YAML,
+bypasses the parser. `DataObject#getAsBoolean()` ignores the setting, and writing booleans is unchanged.
+
 ## Version 3.2.1
 
 ### New features

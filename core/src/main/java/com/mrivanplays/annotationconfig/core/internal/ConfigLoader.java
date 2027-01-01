@@ -124,7 +124,7 @@ final class ConfigLoader {
         this.readInto(info, config, value, prefix, () -> {
             // a scalar read by the default serializer is read without the data object and context
             Object read = serializer == DefaultSerializer.INSTANCE
-                    ? DefaultSerializer.readScalar(value, info.kind())
+                    ? DefaultSerializer.readScalar(value, info.kind(), this.settings)
                     : DefaultSerializer.NOT_SCALAR;
             return read != DefaultSerializer.NOT_SCALAR
                     ? read

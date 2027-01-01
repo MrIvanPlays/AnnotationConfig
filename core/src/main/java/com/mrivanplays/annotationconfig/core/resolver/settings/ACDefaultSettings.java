@@ -43,6 +43,14 @@ public final class ACDefaultSettings {
     public static final Setting<NullReadHandleOption> NULL_READ_HANDLER =
             Setting.of("null_read_handler", NullReadHandleOption.class);
 
+    /// How the default serializer reads text for `boolean` and `Boolean`. Defaults to
+    /// [StringToBooleanParser#DEFAULT]. Use [StringToBooleanParser#STRICT] to reject unknown text
+    /// or supply a parser of your own.
+    ///
+    /// @since 3.2.2
+    public static final Setting<StringToBooleanParser> STRING_TO_BOOLEAN_PARSER =
+            Setting.of("string_to_boolean_parser", StringToBooleanParser.class);
+
     /// Whether loading a file that misses options of the config writes the file again with them.
     /// Defaults to `true`.
     ///
@@ -188,6 +196,7 @@ public final class ACDefaultSettings {
         return new Settings()
                 .put(SHOULD_REVERSE_FIELDS, false)
                 .put(NULL_READ_HANDLER, NullReadHandleOption.SET_NULL)
+                .put(STRING_TO_BOOLEAN_PARSER, StringToBooleanParser.DEFAULT)
                 .put(GENERATE_NEW_OPTIONS, true)
                 .put(FIND_PARENT_FIELDS, false)
                 .put(FIND_STATIC_FIELDS, false)
