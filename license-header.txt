@@ -1,5 +1,5 @@
 /*
- * Copyright (c) $YEAR Ivan Pekov and Contributors
+ * Copyright (c) 2020-$YEAR Ivan Pekov and Contributors
  *
  * This file is part of AnnotationConfig.
  *
