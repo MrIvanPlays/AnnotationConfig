@@ -12,6 +12,10 @@
     "Ivan"
   ],
   "maxPlayers": 20,
+  "ports": [
+    25565,
+    25575
+  ],
   "messages": {
     "no-permission": "You don't have permission to perform this command",
     "no-spamming": "You can't spam this"

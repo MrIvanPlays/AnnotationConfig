@@ -16,6 +16,7 @@ import com.mrivanplays.annotationconfig.core.annotations.type.AnnotationType;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholder;
 import com.mrivanplays.annotationconfig.core.resolver.CommentPlaceholderRegistry;
 import com.mrivanplays.annotationconfig.core.resolver.ConfigLoadException;
+import com.mrivanplays.annotationconfig.core.resolver.WritableObject;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
 import com.mrivanplays.annotationconfig.core.resolver.settings.Settings;
 import com.mrivanplays.annotationconfig.core.serialization.SerializerRegistry;
@@ -28,6 +29,8 @@ import com.mrivanplays.annotationconfig.yaml.SectionObjectList;
 import com.mrivanplays.annotationconfig.yaml.SectionObjectListSerializer;
 import com.mrivanplays.annotationconfig.yaml.YamlConfig;
 import java.io.File;
+import java.nio.file.Path;
+import java.util.Map;
 
 /// Loads [ExampleConfig] and [ExampleConfigProperties], or writes defaults for the config type
 /// there isn't a default for.
@@ -51,6 +54,9 @@ public class ExampleLoadConfig {
         loadToml(config);
         loadYaml(serializers);
         loadProperties();
+        loadDirectory();
+        config.useDeprecatedOptions();
+        readAsMap(config);
 
         // do stuff with config ...
     }
@@ -59,7 +65,7 @@ public class ExampleLoadConfig {
         CommentPlaceholderRegistry commentPlaceholders = CommentPlaceholderRegistry.INSTANCE;
 
         // register a custom placeholder; a real application would put its own version here
-        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.0"));
+        commentPlaceholders.registerPlaceholder(CommentPlaceholder.simple("%version%", "3.2.2"));
 
         // {min}, {max}, {one_of} and {matches} in a comment are what the annotation next to it allows
         commentPlaceholders.registerPlaceholder(CommentPlaceholder.forAnnotation(AnnotationType.MIN));
@@ -96,6 +102,24 @@ public class ExampleLoadConfig {
         // .properties is flat, so it has a config class of its own, without sections and objects
         PropertyConfig.getConfigResolver()
                 .loadOrDump(new ExampleConfigProperties(), new File("examples/application-config.properties"));
+    }
+
+    private static void loadDirectory() {
+        // loads every .properties file in the directory, each into a config of its own, by file name. If
+        // there is none, it writes the defaults to the file given last and returns an empty map
+        Map<String, ExampleConfigProperties> configs = PropertyConfig.getConfigResolver()
+                .resolveMultiple(
+                        Path.of("examples"),
+                        ExampleConfigProperties::new,
+                        WritableObject.createFromPath(Path.of("examples/application-config.properties")));
+        System.out.println("Loaded " + configs.keySet());
+    }
+
+    private static void readAsMap(ExampleConfig cfg) {
+        // the values as they are written, by key; a copy, so one taken before a reload can be compared
+        // with one taken after it
+        Map<String, Object> values = JsonConfig.getConfigResolver().dumpToMap(cfg);
+        System.out.println("gamemode is " + values.get("gamemode"));
     }
 
     private static void loadYaml(SerializerRegistry serializers) {

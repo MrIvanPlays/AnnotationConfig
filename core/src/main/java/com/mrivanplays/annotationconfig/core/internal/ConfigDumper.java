@@ -132,6 +132,32 @@ final class ConfigDumper {
         return withKey;
     }
 
+    /// The values a dump of `config` with `settings` writes, for a user: a copy that shares no map or list
+    /// with the config, and holds only maps, lists and single values.
+    static Map<String, @Nullable Object> toMap(Object config, Settings settings) {
+        ConfigDumper dumper = new ConfigDumper(settings, null);
+        ConfigLayout layout = ClassInfo.of(config.getClass()).layout(settings);
+        Map<String, @Nullable Object> values = dumper.collect(config, layout, null);
+        if (dumper.validate) {
+            ValidateMethods.run(config, "", null);
+        }
+        return MapUtils.copyWithStringKeys(values, ConfigDumper::copyOf);
+    }
+
+    private static @Nullable Object copyOf(@Nullable Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return MapUtils.copyWithStringKeys(map, ConfigDumper::copyOf);
+        }
+        if (value instanceof List<?> || (value != null && value.getClass().isArray())) {
+            List<@Nullable Object> copy = new ArrayList<>();
+            for (Object element : DefaultSerializer.asList(value)) {
+                copy.add(copyOf(element));
+            }
+            return copy;
+        }
+        return value instanceof MultilineString multiline ? multiline.getString() : value;
+    }
+
     /// The values a dump of `config` with `settings` writes, as the map the [ValueWriter] gets, for a
     /// schema: the config is neither validated nor changed.
     static Map<String, @Nullable Object> values(Object config, ConfigLayout layout, Settings settings) {

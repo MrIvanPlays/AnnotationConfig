@@ -12,6 +12,8 @@
 package com.mrivanplays.annotationconfig.core.resolver;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigVersion;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
+import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
 import com.mrivanplays.annotationconfig.core.internal.ConfigResolverImpl;
 import com.mrivanplays.annotationconfig.core.resolver.settings.ACDefaultSettings;
@@ -256,6 +258,48 @@ public interface ConfigResolver {
     /// @throws IllegalArgumentException if the provided settings are immutable
     /// @since 3.1.1
     String dumpToString(Object annotatedConfig, Settings settings);
+
+    /// Dumps the specified `annotatedConfig` to a [Map], using the default [Settings] from the builder of
+    /// this config resolver, or [ACDefaultSettings#getDefault()]. See [#dumpToMap(Object,Settings)].
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @return the values of the config, as a new, mutable map
+    /// @since 3.2.2
+    default Map<String, @Nullable Object> dumpToMap(Object annotatedConfig) {
+        return this.dumpToMap(annotatedConfig, this.settings());
+    }
+
+    /// Dumps the specified `annotatedConfig` to a [Map], using the specified [`settings`][Settings]. It
+    /// holds the values [#dump(Object,File,Settings)] would write to a file, without the comments and
+    /// the schema reference, and [#load(Object,Map)] reads it back.
+    ///
+    /// ```java
+    /// Map<String, Object> before = resolver.dumpToMap(config);
+    /// resolver.load(config, file);
+    /// boolean changed = !before.equals(resolver.dumpToMap(config));
+    /// ```
+    ///
+    /// - A section, record, custom data type or map is a map, and a list, set or array is a list.
+    /// - Numbers, booleans and characters are those of the fields. An enum constant is its text, and so
+    ///   is a date or time, unless [ACDefaultSettings#NATIVE_DATES] is set. What has a serializer is what
+    ///   the serializer writes.
+    /// - Keys are where the key resolver puts them: `server.port` is in the map under `server`, except in
+    ///   `.properties`, where it is a key of its own.
+    /// - The map is a copy: changing it, or loading the config again, doesn't change the other.
+    ///
+    /// No format writes the values, so one the format can't hold, such as a section in `.properties`,
+    /// doesn't fail. Everything else is as in a dump: [ACDefaultSettings#VALIDATE_BEFORE_DUMP] applies, a
+    /// [RawConfig] field is set, and the options with [DeprecatedOption] are left out.
+    ///
+    /// The provided settings must be _mutable_ as AnnotationConfig will fill them with defaults if
+    /// they are missing.
+    ///
+    /// @param annotatedConfig the annotated config to dump
+    /// @param settings the settings to use
+    /// @return the values of the config, as a new, mutable map
+    /// @throws IllegalArgumentException if the provided settings are immutable
+    /// @since 3.2.2
+    Map<String, @Nullable Object> dumpToMap(Object annotatedConfig, Settings settings);
 
     /// Loads the specified `annotatedConfig` from the specified [File] `file` using the default
     /// [Settings] from the builder of this config resolver, or [ACDefaultSettings#getDefault()].

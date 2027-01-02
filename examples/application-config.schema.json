@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "Generated using AnnotationConfig v3.2.0",
+  "description": "Generated using AnnotationConfig v3.2.2",
   "type": "object",
   "properties": {
     "allowOption": {
@@ -11,9 +11,9 @@
     "foo": {
       "description": "This value can only be between 1 and 3 (1 and 3 included)",
       "type": "integer",
-      "default": 2,
       "minimum": 1,
-      "maximum": 3
+      "maximum": 3,
+      "default": 2
     },
     "bar": {
       "description": "This string cannot be longer than 20 characters (spaces are included)",
@@ -68,7 +68,29 @@
     "maxPlayers": {
       "description": "@RejectNull fails loading when this is read as no value (an empty value, '')\ninstead of setting it to null or keeping its default; a missing one keeps its default",
       "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647,
       "default": 20
+    },
+    "max-players": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647,
+      "deprecated": true,
+      "deprecationMessage": "use 'maxPlayers'"
+    },
+    "ports": {
+      "description": "An annotation of your own can check values too: @Port names its rule with @Rule",
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535
+      },
+      "default": [
+        25565,
+        25575
+      ]
     },
     "messages": {
       "description": "All configurable messages",
@@ -134,7 +156,9 @@
       "description": "Lists can be of all primitive types",
       "type": "array",
       "items": {
-        "type": "integer"
+        "type": "integer",
+        "minimum": -2147483648,
+        "maximum": 2147483647
       },
       "default": [
         1,
@@ -153,7 +177,9 @@
             "type": "string"
           },
           "baz": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
           }
         }
       },
@@ -188,6 +214,8 @@
         },
         "bar": {
           "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
           "default": 1
         },
         "baz": {
@@ -220,6 +248,8 @@
             "length": {
               "description": "@Key.Naming makes the key from the field's name: chatMaxLength is chat.max.length\nOn a class, it does so for all of its fields, as in the messages section",
               "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647,
               "default": 256
             }
           }
@@ -236,6 +266,8 @@
             "baz": {
               "description": "Comments are supported here too!",
               "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647,
               "default": 69420
             },
             "foo": {
@@ -281,7 +313,9 @@
               "type": "string"
             },
             "port": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
             }
           }
         }
@@ -308,7 +342,9 @@
                 "const": "MoneyReward"
               },
               "amount": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
               }
             }
           },
@@ -321,7 +357,9 @@
                 "type": "string"
               },
               "count": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
               }
             }
           }

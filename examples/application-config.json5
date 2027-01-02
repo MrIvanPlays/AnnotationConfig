@@ -1,4 +1,4 @@
-// Generated using AnnotationConfig v3.2.0
+// Generated using AnnotationConfig v3.2.2
 
 {
   // A boolean value, whether to allow stuff
@@ -25,6 +25,11 @@
   // @RejectNull fails loading when this is read as no value (an empty value, '')
   // instead of setting it to null or keeping its default; a missing one keeps its default
   maxPlayers: 20,
+  // An annotation of your own can check values too: @Port names its rule with @Rule
+  ports: [
+    25565,
+    25575
+  ],
   // All configurable messages
   messages: {
     // The no permission message

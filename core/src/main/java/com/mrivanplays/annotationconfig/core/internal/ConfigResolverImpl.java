@@ -207,6 +207,14 @@ public final class ConfigResolverImpl implements ConfigResolver {
     }
 
     @Override
+    public Map<String, @Nullable Object> dumpToMap(Object annotatedConfig, Settings settings) {
+        Objects.requireNonNull(annotatedConfig, "annotatedConfig");
+        Objects.requireNonNull(settings, "settings");
+        ConfigMigrator.checkRequired(annotatedConfig.getClass());
+        return ConfigDumper.toMap(annotatedConfig, this.passSettings(settings));
+    }
+
+    @Override
     public void load(Object annotatedConfig, Path path, Settings settings) {
         Objects.requireNonNull(annotatedConfig, "annotatedConfig");
         Objects.requireNonNull(path, "path");

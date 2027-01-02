@@ -26,6 +26,23 @@ The default serializer passes trimmed text to the parser, including for elements
 Blank text is still no value. A boolean the format already read, such as an unquoted `yes` in YAML,
 bypasses the parser. `DataObject#getAsBoolean()` ignores the setting, and writing booleans is unchanged.
 
+#### Dumping to a map
+
+`ConfigResolver#dumpToMap(config)` returns the values a dump would write, as maps, lists and single values. It also
+takes `Settings`. Use it to look an option up by its key, or to find what a reload changed:
+
+```java
+Map<String, Object> before = resolver.dumpToMap(config);
+resolver.load(config, file);
+if (!before.equals(resolver.dumpToMap(config))) {
+  System.out.println("The config has changed");
+}
+```
+
+- The map is a copy, without the comments, and `load(config, map)` reads it back.
+- Values are as the resolver's format gets them: enum constants are text, and dotted keys are nested, except in
+  `.properties`.
+
 ## Version 3.2.1
 
 ### New features

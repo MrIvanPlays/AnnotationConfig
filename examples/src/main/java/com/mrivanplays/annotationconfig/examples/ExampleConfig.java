@@ -12,6 +12,7 @@
 package com.mrivanplays.annotationconfig.examples;
 
 import com.mrivanplays.annotationconfig.core.annotations.ConfigObject;
+import com.mrivanplays.annotationconfig.core.annotations.DeprecatedOption;
 import com.mrivanplays.annotationconfig.core.annotations.Ignore;
 import com.mrivanplays.annotationconfig.core.annotations.Key;
 import com.mrivanplays.annotationconfig.core.annotations.Matches;
@@ -19,13 +20,23 @@ import com.mrivanplays.annotationconfig.core.annotations.Max;
 import com.mrivanplays.annotationconfig.core.annotations.Min;
 import com.mrivanplays.annotationconfig.core.annotations.OneOf;
 import com.mrivanplays.annotationconfig.core.annotations.Polymorphic;
+import com.mrivanplays.annotationconfig.core.annotations.RawConfig;
 import com.mrivanplays.annotationconfig.core.annotations.RejectNull;
 import com.mrivanplays.annotationconfig.core.annotations.Validate;
 import com.mrivanplays.annotationconfig.core.annotations.comment.Comment;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRule;
+import com.mrivanplays.annotationconfig.core.annotations.custom.AnnotationRuleContext;
+import com.mrivanplays.annotationconfig.core.annotations.custom.Rule;
+import com.mrivanplays.annotationconfig.core.annotations.custom.ValidationResult;
 import com.mrivanplays.annotationconfig.core.serialization.AnnotationAccessor;
 import com.mrivanplays.annotationconfig.core.serialization.DataObject;
 import com.mrivanplays.annotationconfig.core.serialization.FieldTypeSerializer;
 import com.mrivanplays.annotationconfig.core.serialization.SerializationContext;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.lang.reflect.AnnotatedType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +86,15 @@ public class ExampleConfig {
     @Comment("instead of setting it to null or keeping its default; a missing one keeps its default")
     @RejectNull
     private Integer maxPlayers = 20;
+
+    // replaced by maxPlayers: still read, with a warning, but left out of dumps. No file has -1, so it
+    // tells that the file didn't have the option
+    @DeprecatedOption(since = "2.0", message = "use 'maxPlayers'")
+    @Key("max-players")
+    private int oldMaxPlayers = -1;
+
+    @Comment("An annotation of your own can check values too: @Port names its rule with @Rule")
+    private List<@Port Integer> ports = List.of(25565, 25575);
 
     @ConfigObject
     private MessagesSection messages = new MessagesSection();
@@ -135,6 +155,20 @@ public class ExampleConfig {
     @Comment("@Polymorphic on a sealed type applies wherever the type is used, lists included")
     private List<Reward> rewards = List.of(new MoneyReward(100), new ItemReward("diamond", 3));
 
+    // everything the config was read from, also the options no field is for. It is no option itself, so
+    // it is never written
+    @RawConfig
+    private DataObject raw = new DataObject();
+
+    /// Copies what the file had for the deprecated option into the one that replaces it; call it after
+    /// loading.
+    void useDeprecatedOptions() {
+        if (this.oldMaxPlayers != -1) {
+            this.maxPlayers = this.oldMaxPlayers;
+            this.oldMaxPlayers = -1;
+        }
+    }
+
     /// Checks options together, once they are loaded: what it throws fails the load with its message.
     @Validate
     private void adminsFitOnTheServer() {
@@ -150,6 +184,30 @@ public class ExampleConfig {
         map.put("bar", "This is a section value");
         map.put("baz", 3);
         return map;
+    }
+
+    /// A port. With `TYPE_USE` in the targets, it can be put on the elements of a list, map or array too.
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target({ElementType.FIELD, ElementType.TYPE_USE})
+    @Rule(PortRule.class)
+    public @interface Port {}
+
+    /// Checks the values of [Port]. One instance serves every load, so it must be thread-safe.
+    static final class PortRule implements AnnotationRule<Port> {
+
+        @Override
+        public ValidationResult check(AnnotationRuleContext<Port> context) {
+            return context.value() instanceof Integer port && port >= 1 && port <= 65535
+                    ? ValidationResult.valid()
+                    : ValidationResult.invalid(context.value() + " is not a port");
+        }
+
+        /// Optional: describes what is allowed in the JSON Schema of the config, see [ExampleSchema].
+        @Override
+        public void populateSchema(Port annotation, AnnotatedType annotatedType, Map<String, Object> schema) {
+            schema.put("minimum", 1);
+            schema.put("maximum", 65535);
+        }
     }
 
     /// Where the application stores its data; the config chooses the implementation.
